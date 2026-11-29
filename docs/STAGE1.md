@@ -216,3 +216,13 @@ v5에 더해:
 - 경쟁 가문의 신축·고용 — 2단계 경쟁 AI.
 - 운반자 2명 이상 정원과 관리인의 운반 분담.
 - 해고하지 않은 인물이 품삯을 오래 못 받을 때 떠나는 규칙.
+
+## 구현 중 정한 것 (1-1 ~ 1-2)
+- 골든 스냅샷 장부 행은 `bark`·`paper`만 비교한다(`tests/golden/scripts.mjs`). 새 물품 입고는 기존 테스트 기대값(`inventory`, 총량 보존)에 반영했다.
+- `words`: 한지 문구는 물품·단위 글자를 그대로 두고 숫자·런타임 값만 변수(`{qty}` `{moved}` `{have}` `{cap}` `{price}` `{lot}` `{pair}` `{amount}` `{hauler}` `{crafter}` …)로 둔다. 설계의 `{in}` `{out}` `{trade}`는 쓰지 않고, 새 유형은 물품 이름을 자기 문장에 직접 쓴다. 검사: 운영 유형마다 키 집합이 paperShop과 같고, 쓰는 변수는 paperShop 같은 키의 변수 안에서만.
+- 키: 걷기 tag(`toCraft` `toPickup` `waitPaper` `delivery` `toBarkPickup` `barkDelivery` `toBarkShop`), `note*`, `done*`·`ifNoBark`·`cancel*`, `option*`, `mandate*`(위임 응답·직접 지시 기록, '공방' 글자가 들어가는 운영비 문구 포함), `status*`(제작자·운반자가 없으면 `statusNoStaff`). 단계 tag 값은 식별자라 유형이 달라도 그대로 쓴다.
+- 건물과 무관한 문구(위임 중지, 수동 운영, 이동·취소, '가산이 부족합니다', 장터 품일, 관아 주문)는 코드에 남는다.
+- 불러오기: 고용 인물 검사가 `counters.hired`를 읽으므로 `validPerson`이 counters를 먼저 보고, counters 전체 검사는 뒤에서 한 번 더 한다. `validBuildings`는 `works`·`works.to` 키 집합까지 정확히 본다(소유자는 보지 않음).
+- `validDeed`: 사용료 일수 상한은 업종과 무관하게 `floor((time − acquiredAt)/하루)`.
+- 지금 `plot`에는 `trade`가 없다(1-3에서 추가). plot을 운영 유형으로 바꾸는 테스트는 `trade:'yangju'`를 넣은 시나리오 복사본을 쓴다.
+- `places[id].model.type`(3D 모델 이름)은 시작 유형에서 온다. 상태로 그리는 것은 1-6.

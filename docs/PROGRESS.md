@@ -4,16 +4,18 @@
 | --- | --- |
 | 기존 한지 하루 | 완료 |
 | 0 엔진 전환 | 완료 (0-1~0-9, 테스트 74개) |
-| 1 건물과 생업 | 설계 완료(`docs/STAGE1.md`). 다음: 1-1 → 1-2 |
+| 1 건물과 생업 | 1-1·1-2 완료(테스트 100개). 다음: 1-3 |
 | 2–7 | 대기 |
 
 ## 다음 작업
-권장 설정: 대화 모델 Opus 5.5 · 수준 high (1-2가 여러 엔진 파일을 한 번에 바꾸는 구조 변경. 구현은 `implementer`)
+권장 설정: 대화 모델 Opus 5.5 · 수준 medium (설계가 정해진 1-3을 `implementer`에 맡기고 검토)
 
-`docs/STAGE1.md`의 10절 1-1, 이어서 1-2를 한 브랜치에서 한다. 설계는 같은 문서 1–6절, 골든 정책은 9절.
-1. 1-1 데이터: `data/items.mjs`·`recipes.mjs`·`markets.mjs`(3절 값), `data/buildings.mjs`에 `levels`·`build`·`operation.carry`, `clothShop`·`brewery` 추가(`operation.staff` 삭제), 새 `data/labor.mjs`. `tests/golden/scripts.mjs` `snapshot`의 장부 행을 `bark`·`paper`만 남기게 거르기. 데이터 검사 테스트 `tests/stage1-data.test.mjs`. 확인: `node --test` 통과, `git diff tests/golden/*.json` 비어 있음.
-2. 1-2 엔진 구조: 10절 1-2 행 그대로(`s.buildings`, `operationOf(s,id)`, `words` 이전, 선택지 `target`, 저장 v6 등). 한지 문구는 글자 하나 바꾸지 않는다. 확인: 골든 바이트 동일, v6 저장 왕복·총량 보존 테스트.
-- 완료: 1-1·1-2 커밋, `docs/STAGE1.md`에 "구현 중 정한 것 (1-1 ~ 1-2)" 추가, PROGRESS 다음 작업을 1-3으로. 끝나면 PR·병합.
+`docs/STAGE1.md` 10절 1-3(매입·신축·증축). 설계는 3절 시나리오 변경, 4절 `works`, 5절 "매입"·"신축·증축", 6절 단계 표·행동. 1-2에서 정한 것은 같은 문서 끝 "구현 중 정한 것 (1-1 ~ 1-2)".
+1. `engine/buildings.mjs`에 `startWorks`·`finishWorks`(업종·규모 교체, 운영 유형이면 `mandates` 생성, 기록).
+2. 단계 `construct`·`startWorks`·`transfer`·`invest`(`engine/steps.mjs`), 행동 `buyBuilding`·`commission`(target `{type}`/`{expand:true}`)·`helpBuild`·`construct`(관리인용).
+3. `scenario-hanji.mjs`: `weaver`(clothShop 매물, `forSale:70`, `trade:'market'`), `plot`에 `trade:'yangju'`·`site`. `landscape.js` 장식 초가 자리와 겹치는지는 1-6에서 화면으로 확인.
+4. 테스트 `tests/stage1-build.test.mjs`: 매입 → 빈터 신축(가주가 `helpBuild`로 직접 공사) → 완공(사용료 멈춤, mandate 생성) → 증축, 공사 중 저장 왕복, 총량 보존. 골든 5개 바이트 동일 유지.
+- 완료: 1-3 커밋, STAGE1에 "구현 중 정한 것 (1-3)", PROGRESS 다음 작업을 1-4로. 끝나면 PR·병합.
 
 ## 확정된 결정
-이전 저장 호환 버림(v5도 읽지 않음, 1단계부터 v6) · 싱글 전용 · 하루 = 한 철, 4일 = 1년.
+이전 저장 호환 버림(v5 읽지 않음, 저장 v6) · 싱글 전용 · 하루 = 한 철, 4일 = 1년.
