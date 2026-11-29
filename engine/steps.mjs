@@ -57,6 +57,21 @@ function textVars(s, p, plan) {
 
 // ---- 인물이 든 짐 ---------------------------------------------------------
 export const carryAddress = (p, item) => address(p.family, '', p.id, item);
+// 화면·테스트가 읽는 인물 현황(저장에 없는 계산 값). 인물 객체는 건드리지 않는다.
+export function personView(s, p) {
+  const plan = p.plans[0], step = currentStep(p), working = step?.kind === 'work';
+  return {
+    task: step?.tag ?? 'idle',
+    mode: step?.kind === 'walk' ? 'walk' : working ? 'work' : 'idle',
+    action: step ? (step.label ?? p.status) : p.status,
+    remaining: working ? plan.remaining : 0,
+    duration: working ? plan.duration : 0,
+    cargo: cargoCount(s, p),
+    cargoItem: Object.keys(carried(s, p))[0] ?? null,
+    // 남은 제작 횟수: 진행 중 1회 포함. 제작자가 아니면 0.
+    batchesLeft: plan ? plan.steps.slice(plan.i).filter(x => x.kind === 'work' && x.tag === 'craft').length : 0
+  };
+}
 export function carried(s, p) {
   const out = {};
   for (const item of Object.keys(items)) {

@@ -3,7 +3,6 @@ import {village} from './landscape.js';
 import {plotAppearance} from './road-map.js';
 import {places,yangjuPlot} from './world.mjs';
 import {makePerson} from './characters.js';
-import {people} from './simulation.mjs';
 
 const labelStyles = {
   position:'absolute',whiteSpace:'nowrap',display:'block',margin:'0',padding:'3px 6px',
@@ -41,8 +40,8 @@ export function createScene(container,{onPick,onPan}={}) {
   const flag=new T.Mesh(new T.ShapeGeometry(flagShape),new T.MeshLambertMaterial({side:T.DoubleSide}));
   flag.position.set(yangjuPlot.signX-.05,2.19,yangjuPlot.signZ);
   flag.rotation.y=.12;scene.add(flag);
-  const peopleModels=new Map(Object.keys(people).map(id=>[id,makePerson(id)]));
-  for(const m of peopleModels.values())scene.add(m.group);
+  // 인물 모델은 인물 데이터의 look으로 처음 그릴 때 만든다.
+  const peopleModels=new Map();
 
   // A roof can hide a traveler when the player orbits the camera. Only the
   // occluded part of this location marker is drawn, so open-road figures stay natural.
@@ -50,9 +49,15 @@ export function createScene(container,{onPick,onPan}={}) {
   const occlusionMaterial=new T.MeshBasicMaterial({
     color:'#efc777',depthFunc:T.GreaterDepth,depthWrite:false,transparent:true,opacity:.93
   });
-  for(const person of peopleModels.values()){
-    const marker=new T.Mesh(occlusionGeometry,occlusionMaterial);
-    marker.position.y=2.28;marker.renderOrder=2;person.group.add(marker);
+  function modelOf(actor){
+    let model=peopleModels.get(actor.id);
+    if(!model){
+      model=makePerson(actor.look,actor.id);
+      const marker=new T.Mesh(occlusionGeometry,occlusionMaterial);
+      marker.position.y=2.28;marker.renderOrder=2;model.group.add(marker);
+      scene.add(model.group);peopleModels.set(actor.id,model);
+    }
+    return model;
   }
 
   const extras=[makePerson('vendor'),makePerson('resident'),makePerson('resident'),makePerson('vendor')];
@@ -145,12 +150,12 @@ export function createScene(container,{onPick,onPan}={}) {
     });
     const active=currentActors.find(a=>a.id===selected);
     if(active&&!hideActorLabel) {
-      activeLabel.textContent=people[active.id]?.name??'';
+      activeLabel.textContent=active.name??'';
       positionLabel(activeLabel,projected(active.x,2.42,active.z),51,occupied,true);
     }else activeLabel.style.visibility='hidden';
     for(const [id,{node}] of Object.entries(signs)){
       // At phone overview scale, leave the rival roof pickable without its extra placard.
-      if(id==='rival'&&height<520&&zoomLevel<1.18){node.style.visibility='hidden';continue;}
+      if(places[id].type==='rivalShop'&&height<520&&zoomLevel<1.18){node.style.visibility='hidden';continue;}
       const {x,z}=places[id].footprint;
       positionLabel(node,projected(x,id==='plot'?2.60:4.25,z),node.textContent.length*11+14,occupied,false);
     }
@@ -246,7 +251,7 @@ export function createScene(container,{onPick,onPan}={}) {
       lastDeed=plotOwner;
     }
     currentActors=actors;selected=selectedId;hideActorLabel=hideLabel;
-    for(const a of actors)peopleModels.get(a.id)?.animate(a,seconds,a.id===selectedId);
+    for(const a of actors)modelOf(a).animate(a,seconds,a.id===selectedId);
     const active=actors.find(a=>a.id===selectedId),follow=actors.find(a=>a.id===followId);
     const now=performance.now(),dt=Math.min(.15,(now-lastUpdate)/1000);lastUpdate=now;
     if(follow&&!inertialFrame) {

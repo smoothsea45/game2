@@ -263,6 +263,12 @@ UI와 테스트는 아래 읽기 전용 값을 본다. 새 상태 위에 계산 
 - `clock`·`marketPrice`·`note`·사건 등록부(`registerEvent`)는 `engine/steps.mjs`에 있다. `world.mjs` 장소에 `type`·`trade` 추가.
 - 불러오기: v5만. 구조 검사(8절 범위) + 저장 왕복·총량 보존 테스트(`tests/save-v5.test.mjs`). 옛 슬롯(v1–v3 키) 읽기는 `persistence.mjs`에서 삭제.
 
+## 구현 중 정한 것 (0-7 ~ 0-8)
+- 호환 getter 전부 삭제. 화면·테스트는 상태를 직접 읽는다(`s.people`, `s.families.player.purse`, `s.counters`, `s.mandates`, `s.events`). 인물의 현재 일은 `personView(s, p)`, 재고 묶음은 `spots` 조건 + `held(s, spot)`, 든 짐은 `carrying(owner, id, item)`.
+- UI 분기는 인물 데이터로: 모델 `look`, 초상 `portrait ?? look`, 가주 `head`, 직원 `job.as`. roster는 플레이어 가문만.
+- 시나리오 주입: `world.mjs` `useScenario(scn)`가 `places`·문 앞 자리를 **같은 객체를 비우고 다시 채워** 바꾼다(import한 모듈이 그대로 봄). `fresh(scn = 한지)`, 저장에 `scenario` id, `loadGame`은 등록부(`registerScenario`)에서 찾고 모르면 null, id 없는 v5 저장은 한지. 한 프로세스에서 진행 중인 시나리오는 하나(마지막 `fresh`/`loadGame`).
+- 0-8 검사: `tests/two-workshops.test.mjs` — 테스트 안 시나리오 복제에 공방 1·직원 2를 데이터로만 더해 두 공방이 각자 매입·생산·판매, 짐꾼은 자기 공방 tag 인수대에서만 닥을 집는다. `estate.mjs`의 가문 이름은 `s.families`에서 읽는다.
+
 ## 미정 (구현 중 결정)
 - 휴대폰 성능 기준 수치(프레임 시간·기기). 확실하지 않음 — 0-9 시작 시 메인 세션이 정한다.
 - 철(계절) 표시: 하루 = 한 철 계산은 `clock()`에 넣되 게임 규칙 영향은 1단계 이후.

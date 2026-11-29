@@ -73,9 +73,9 @@ function part() {
   };
 }
 
-function torso(id, clothes) {
+function torso(look, clothes) {
   const p = part();
-  const skirt = id === 'master' || id === 'vendor' || id === 'rival';
+  const skirt = look === 'master' || look === 'vendor' || look === 'rival';
   const length = skirt ? 0.58 : 0.28;
   p.taper(0.73, 10, 0, 0.96 - length / 2, 0, skirt ? 0.33 : 0.29, length, 0.21, clothes.hem);
   p.taper(1.16, 8, 0, 1.13, 0, 0.265, 0.49, 0.188, clothes.jacket);
@@ -83,7 +83,7 @@ function torso(id, clothes) {
   p.box(0.15, 0.87, 0.17, 0.059, 0.18, 0.025, clothes.sash, 0, 0, 0.16);
   p.box(0.06, 1.266, 0.188, 0.062, 0.30, 0.025, dye.linen, -0.06, 0, -0.56);
   p.box(-0.058, 1.306, 0.188, 0.055, 0.19, 0.026, dye.hemp, -0.06, 0, 0.63);
-  if (id === 'apprentice') {
+  if (look === 'apprentice') {
     p.box(0, 0.94, 0.202, 0.36, 0.38, 0.03, dye.hemp, 0.025);
   }
   p.taper(1.06, 8, 0, 1.398, 0.004, 0.091, 0.14, 0.088, clothes.face);
@@ -113,7 +113,7 @@ function torso(id, clothes) {
     p.box(-0.155, 1.644, -0.148, 0.072, 0.19, 0.06, dye.hemp, 0, 0, -0.21);
   }
 
-  if (id === 'porter' || id === 'rival') {
+  if (look === 'porter' || look === 'rival') {
     for (const side of [-1, 1]) {
       p.box(side * 0.156, 1.16, -0.25, 0.055, 0.91, 0.065, dye.bamboo, -0.14, 0, side * -0.14);
       p.box(side * 0.162, 1.19, 0.172, 0.055, 0.41, 0.046, dye.brown, 0.02, 0, side * 0.16);
@@ -179,19 +179,20 @@ function barkBundle() {
   return p.mesh().geometry;
 }
 
-export function makePerson(id) {
-  const clothes = costumes[id] ?? costumes.resident;
+// look는 인물 데이터의 겉모습(옷·체형), id는 이름표와 걸음 위상용.
+export function makePerson(look, id = look) {
+  const clothes = costumes[look] ?? costumes.resident;
   const group = new THREE.Group();
   group.name = 'person-' + id;
   const body = new THREE.Group();
-  const trunk = torso(id, clothes);
+  const trunk = torso(look, clothes);
   const leftArm = createArm(-1, clothes);
   const rightArm = createArm(1, clothes);
   const leftLeg = createLeg(-1, clothes);
   const rightLeg = createLeg(1, clothes);
   const load = paperLoad();
   const paper = load.geometry;
-  const bark = id === 'porter' ? barkBundle() : null;
+  const bark = look === 'porter' ? barkBundle() : null;
   load.name = 'cargo';
   load.visible = false;
   group.add(body);

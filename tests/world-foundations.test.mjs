@@ -1,17 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeRoadMap} from '../road-map.js';
-import {command, fresh, loadGame, tick} from '../simulation.mjs';
+import {command, fresh, loadGame, personView, tick} from '../simulation.mjs';
 import {distance, doorstep, places, route, validTravel} from '../world.mjs';
 
 test('every existing doorstep connects to every other doorstep along uninterrupted streets', () => {
-  for (const actor of fresh().agents) {
+  for (const actor of fresh().people) {
     for (const from of Object.keys(places)) {
       for (const to of Object.keys(places)) {
         const start = doorstep(actor.id, from);
         const end = doorstep(actor.id, to);
         const leg = {...actor, ...start, at:null, target:to, mode:'walk', path:route(start,end)};
-        assert.ok(validTravel(leg), actor.id+' '+from+' → '+to);
+        assert.ok(validTravel(leg, true), actor.id+' '+from+' → '+to);
         assert.ok(distance(leg.path.at(-1), end) < 1e-8);
       }
     }
@@ -20,7 +20,7 @@ test('every existing doorstep connects to every other doorstep along uninterrupt
 
 test('a ground order at the Jongno entrance enables the same on-site purchase as a named order', () => {
   const state = fresh();
-  const master = state.agents.find(a => a.id === 'master');
+  const master = state.people.find(a => a.id === 'master');
   const {x,z} = places.market;
   assert.ok(command(state,'master','move',{x,z}).ok);
   assert.equal(command(state,'master','buy').ok, false);
@@ -53,7 +53,7 @@ test('save validation checks whole street legs, real doors and order destination
   const crafting=fresh();
   assert.ok(command(crafting,'apprentice','produce').ok);
   tick(crafting,1);
-  assert.equal(crafting.agents[1].task,'craft');
+  assert.equal(personView(crafting,crafting.people[1]).task,'craft');
   assert.ok(edit(()=>{},crafting));
   assert.equal(edit(([,apprentice]) => {
     Object.assign(apprentice,doorstep('apprentice','home'),{at:'home'});

@@ -9,9 +9,10 @@
 3. 코드는 아래 지도로 필요한 파일만 연다. 저장소 전체를 훑지 않는다.
 
 ## 코드 지도
-- `simulation.mjs` 시뮬레이션 코어: 인물, 작업 진행(`complete`), 명령(`command`/`options`), `tick`, 저장 불러오기
-- `world.mjs` 장소·도로·길찾기 · `inventory.mjs` 소유·보관 장부 · `estate.mjs` 토지
-- `workshop.mjs` 공방 위임 · `opportunity.mjs` 빈터·면담 약속 · `persistence.mjs` 브라우저 저장
+- `simulation.mjs` 조립: `fresh(시나리오)`, `tick`, `command`/`options`, `loadGame`(v5), 읽기 함수(`personView`, `held`)
+- `engine/steps.mjs` 단계·계획 실행기 · `engine/actions.mjs` 행동 등록부 · `engine/manager.mjs` 공방 위임 · `engine/ai.mjs` 경쟁 상인 · `engine/ledger.mjs` 재고 장부
+- `data/*.mjs` 물품·건물·생산법·시장·시나리오 · `world.mjs` 장소·도로·길찾기(`useScenario`) · `estate.mjs` 토지
+- `opportunity.mjs` 빈터·면담 약속 사건 · `persistence.mjs` 브라우저 저장
 - `app.js` UI 진입점 · `*-panel.js` 패널 · `scene.js` 3D 장면 · `architecture.js` 한옥 · `landscape.js` 지형 · `characters.js` 인물 모델
 - `tests/*.test.mjs` 규칙 테스트
 

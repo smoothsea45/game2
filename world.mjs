@@ -1,4 +1,4 @@
-import {scenario} from './data/scenario-hanji.mjs';
+import {scenario as hanji} from './data/scenario-hanji.mjs';
 import {buildingTypes} from './data/buildings.mjs';
 // Ground coordinates in metres. A place's x,z identify its entrance on a street;
 // the footprint identifies the building or lot selected by the player.
@@ -16,7 +16,7 @@ function property(name,door,model,storageRoles,initialOwner) {
   const d = (width+.70)*across + (depth+.76)*along;
   return {...door,name,storageRoles,...(initialOwner===undefined?{}:{initialOwner}),model:{x,z,width,depth,type,rotation},footprint:{x,z,w,d,h:3.8}};
 }
-export const yangjuPlot = scenario.places.plot.footprint;
+export const yangjuPlot = hanji.places.plot.footprint;
 // Place instances come from the scenario; storage roles and model from the building type.
 function buildPlace(inst) {
   const kind = buildingTypes[inst.type];
@@ -29,8 +29,19 @@ function buildPlace(inst) {
   return property(inst.name,door,[x,z,width,depth,kind.model,rotation],[...kind.storage],owner);
 }
 // 건물 유형(type)과 거래 상대 장소(trade)는 위임 관리인이 operation 데이터를 읽을 때 쓴다.
-export const places = Object.fromEntries(Object.entries(scenario.places).map(([id,inst])=>
-  [id,{...buildPlace(inst),type:inst.type,...(inst.trade?{trade:inst.trade}:{})}]));
+// 장소 표와 문 앞 자리는 진행 중인 시나리오에서 만든다. import한 곳이 같은 객체를 보도록 자리에서 다시 채운다.
+export const places = {};
+let offsets = {};
+export let activeScenario = null;
+export function useScenario(scn) {
+  if (activeScenario === scn) return;
+  for (const id of Object.keys(places)) delete places[id];
+  for (const [id,inst] of Object.entries(scn.places))
+    places[id] = {...buildPlace(inst),type:inst.type,...(inst.trade?{trade:inst.trade}:{})};
+  offsets = Object.fromEntries(scn.people.map((p,i)=>[p.id,p.doorOffset??(i%2?1:-1)*(Math.floor(i/2)+1)*.5]));
+  activeScenario = scn;
+}
+useScenario(hanji);
 export const roads = [
   [point(-23,0),point(23,0)],
   [point(-16,-10),point(16,-10)],
@@ -65,7 +76,6 @@ function closestRoad(p) {
   return nearest;
 }
 export function streetPoint(p) {return projection(p,closestRoad(p));}
-const offsets=Object.fromEntries(scenario.people.map((p,i)=>[p.id,p.doorOffset??(i%2?1:-1)*(Math.floor(i/2)+1)*.5]));
 export function doorstep(actorId,placeId) {
   const door=places[placeId];
   const road=closestRoad(door),[a,b]=road;
@@ -122,10 +132,10 @@ export function route(from,to) {
   for(let i=1;i!==0;i=previous[i])path.unshift(points[i]);
   return path;
 }
-export function validTravel(a) {
+export function validTravel(a, walking) {
   if(!finitePoint(a)||!roads.some(road=>onSegment(a,road))||!Array.isArray(a.path))return false;
   for(const id of [a.at,a.target])if(id!==null&&!Object.hasOwn(places,id))return false;
-  if(a.mode!=='walk'){
+  if(!walking){
     return a.path.length===0 && a.target===null && (a.at===null || distance(a,doorstep(a.id,a.at))<epsilon);
   }
   if(a.at!==null)return false;

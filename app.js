@@ -1,6 +1,6 @@
 import {browserSaveLock, familySlot, openFamilyStore} from './persistence.mjs';
 import {makeRoadMap} from './road-map.js';
-import {places, people, tick, command, options, price, clock, loadGame, districtName, inventoryAt, workshopCommand} from './simulation.mjs';
+import {places, tick, command, options, price, clock, loadGame, districtName, carrying, held, personView, spots, workshopCommand} from './simulation.mjs';
 
 import {renderWorkshopPanel} from './workshop-panel.js';
 import {renderSchedule} from './schedule-panel.js';
@@ -35,25 +35,32 @@ const familyStore = openFamilyStore(() => globalThis.localStorage, browserSaveLo
 let {game, view:savedView, checkpoint} = familyStore.loaded;
 let saveBlocked = familyStore.frozen;
 let saveNotice = '', mainSession = null;
-let selected=Object.hasOwn(people,savedView?.selected)?savedView.selected:'apprentice';
-let following=Object.hasOwn(people,savedView?.following)?savedView.following:null;
+const actor = id => game.people.find(a => a.id===id);
+const view = id => personView(game,id);
+const byJob = as => game.people.find(p => p.job?.as===as);
+const headOf = () => game.people.find(p => p.head);
+const portraitOf = p => p.portrait ?? p.look;
+const opportunityEvent = () => game.events.yangjuAppointment;
+let selected=actor(savedView?.selected)?savedView.selected:(byJob('crafter')??headOf()).id;
+let following=actor(savedView?.following)?savedView.following:null;
 let lastSpeed=game.speed||1, visual, toastTimer;
 const landscape=matchMedia('(orientation: landscape)');
 const card=el('command-card'),dialog=el('book-dialog');
 const pocketButtons=[...document.querySelectorAll('[data-pocket]')];
 let openPocket=null,pocketSignature='',portraitId=null, inspectedPlace=null;
-const actor = id => game.agents.find(a => a.id===id);
 const rosterNodes = {}, resourceValues = {}, actionNodes = new Map();
-const portrait = {master:'head',apprentice:'apprentice',porter:'porter',rival:'rival'};
-for(const [id,person] of Object.entries(people)){
+// 인물 목록은 플레이어 가문 사람만. 경쟁 상인은 장면에서 눌러 고른다.
+for(const person of game.people.filter(p=>p.family==='player')){
+  const id=person.id;
   const b=document.createElement('button');b.type='button';b.className='person';b.dataset.person=id;
   b.title=person.name+' · '+person.role;b.setAttribute('aria-label',b.title+' 선택');
   if(landscape.matches)b.setAttribute('aria-expanded','false');
-  const img=document.createElement('img');img.src='./portraits/'+portrait[id]+'.webp';img.alt='';img.draggable=false;
+  const img=document.createElement('img');img.src='./portraits/'+portraitOf(person)+'.webp';img.alt='';img.draggable=false;
   const label=document.createElement('span');label.textContent=person.role;
   b.append(img,label);b.onclick=()=>selectPerson(id);b.setAttribute('aria-controls','command-card');
   el('roster').append(b);rosterNodes[id]=b;
 }
+const amountOf=key=>key==='grain'?game.families.player.purse:key==='bark'?held(game,spots.shopBark):key==='paper'?held(game,spots.shopPaper):key==='stock'?held(game,spots.stallPaper):price(game);
 const resources=[
   ['grain','가산','말','grain'],['bark','닥 재료','묶음','bark'],['paper','공방 한지','장','sheet'],
   ['stock','시전 한지','장','stall'],['price','한지 시세','말/장','price']
@@ -119,7 +126,7 @@ function issue(id,target,person=selected){
   if (hasSaveConflict()) return;
   const before=id==='startOpportunity'&&!mainSession?JSON.stringify(game):null;
   const result=command(game,person,id,target);
-  notify(people[person].name+' · '+result.message,!result.ok);
+  notify(actor(person).name+' · '+result.message,!result.ok);
   if(result.ok){
     if(before)checkpoint=before;
     if(id==='move'&&typeof target==='string'&&Math.abs(actor(person).x-places[target].x)>40) following=person;
@@ -144,22 +151,22 @@ function scheduleAction(action){
   }
   if(action==='replay'&&checkpoint&&!mainSession){
     const branch=loadGame(checkpoint);
-    if(!branch||!command(branch,'master','startOpportunity').ok){notify('약속 시작 기록을 불러올 수 없습니다.',true);return;}
+    if(!branch||!command(branch,headOf().id,'startOpportunity').ok){notify('약속 시작 기록을 불러올 수 없습니다.',true);return;}
     persist();
     mainSession={game,selected,following,place:(visual?.getFocusX?.()??0)>50?'yangju':'home'};
-    game=branch;selected='master';following='master';lastSpeed=game.speed||1;
+    game=branch;selected=headOf().id;following=selected;lastSpeed=game.speed||1;
     renderHUD();notify('다른 선택을 체험 중입니다. 일정에서 본편으로 돌아갈 수 있습니다.');return;
   }
   if(action==='plot'||action==='market'){
-    const a=actor('master');
-    if(a.at===action&&a.task==='idle'){
-      issue(action==='plot'?'claimPlot':'meetClient',undefined,'master');
+    const a=headOf();
+    if(a.at===action&&view(a.id).task==='idle'){
+      issue(action==='plot'?'claimPlot':'meetClient',undefined,a.id);
     }else{
-      selected='master';following='master';issue('move',action,'master');
+      selected=a.id;following=a.id;issue('move',action,a.id);
     }
     return;
   }
-  issue(action,undefined,'master');
+  issue(action,undefined,headOf().id);
 }
 function dismissCard(){
   card.classList.remove('open');
@@ -177,7 +184,7 @@ function dismissBook(){
   for(const button of pocketButtons)button.setAttribute('aria-expanded','false');
 }
 function selectPerson(id){
-  if(!Object.hasOwn(people,id))return;
+  if(!actor(id))return;
   selected=id;
   if(following)following=id;
   dismissBook();setCameraMenu(false);
@@ -205,7 +212,7 @@ function positionCard(){
   card.dataset.side=toRight?'right':'left';
   card.dataset.detached=String(!head||Math.abs(clampedX-wantedX)>25);
 }
-el('command-close').onclick=()=>{dismissCard();rosterNodes[selected].focus({preventScroll:true});};
+el('command-close').onclick=()=>{dismissCard();rosterNodes[selected]?.focus({preventScroll:true});};
 el('camera-open').onclick=()=>{
   const open=el('camera-open').getAttribute('aria-expanded')!=='true';
   dismissCard();dismissBook();setCameraMenu(open);
@@ -231,7 +238,7 @@ function pick(hit,button){
 el('go').onclick=()=>issue('move',el('destination').value);
 el('follow').onclick=()=>{
   following=following===selected?null:selected;
-  if(landscape.matches){dismissCard();notify(following?people[selected].name+' 따라가기':'인물 따라가기 해제');}
+  if(landscape.matches){dismissCard();notify(following?actor(selected).name+' 따라가기':'인물 따라가기 해제');}
   renderHUD();
 };
 function setSpeed(n){
@@ -278,7 +285,7 @@ function updateActions(){
 }
 let pauseState;
 function renderHUD(){
-  const t=clock(game),a=actor(selected);
+  const t=clock(game),a=actor(selected),av=view(selected);
   const region=districtName(visual?.getFocusX?.()??0);
   const regionLabel=region==='한성'?['漢城府','운종가','한성부 · 운종가']:region==='양주'?['楊州','양주 장터','양주 · 장터']:['街路','고을길','한성 · 양주 사이'];
   el('district-brand').textContent=regionLabel[2]+(mainSession?' · 체험':'');el('district-seal').textContent=regionLabel[0];el('district-name').textContent=regionLabel[1];
@@ -292,30 +299,32 @@ function renderHUD(){
   }
   el('pause-badge').hidden=!paused;
   document.querySelectorAll('[data-speed]').forEach(b=>b.setAttribute('aria-pressed',String(game.speed===Number(b.dataset.speed))));
-  const completed=[game.crafted>0,game.delivered>0,game.sold>0].filter(Boolean).length;
+  const {crafted,delivered,sold}=game.counters;
+  const crafter=byJob('crafter'),hauler=byJob('hauler'),head=headOf();
+  const completed=[crafted>0,delivered>0,sold>0].filter(Boolean).length;
   el('goal-count').textContent=completed+' / 3';
-  let goal='도제 분이를 선택해 한 번 뜨기 또는 최대 생산을 지시하세요.';
-  if(completed===0&&['toCraft','craft'].includes(actor('apprentice').task))goal='도제가 일하는 동안 가주를 종로 시전으로 보내세요.';
-  if(completed===1)goal=actor('porter').task==='delivery'?'짐꾼이 시전으로 향합니다. 가주를 시전에 보내세요.':'짐꾼 돌석에게 한지 운송을 지시하세요.';
-  if(completed===2)goal=actor('master').at==='market'?'시전에 도착한 가주를 선택해 한지를 판매하세요.':'가주 윤서진을 종로 시전으로 보내 한지를 판매하세요.';
+  let goal='도제 '+crafter.name+'를 선택해 한 번 뜨기 또는 최대 생산을 지시하세요.';
+  if(completed===0&&['toCraft','craft'].includes(view(crafter.id).task))goal='도제가 일하는 동안 가주를 종로 시전으로 보내세요.';
+  if(completed===1)goal=view(hauler.id).task==='delivery'?'짐꾼이 시전으로 향합니다. 가주를 시전에 보내세요.':'짐꾼 '+hauler.name+'에게 한지 운송을 지시하세요.';
+  if(completed===2)goal=head.at==='market'?'시전에 도착한 가주를 선택해 한지를 판매하세요.':'가주 '+head.name+'을 종로 시전으로 보내 한지를 판매하세요.';
   if(completed===3)goal='첫 거래를 성사시켰습니다. 공방을 계속 운영해 보세요.';
-  if(game.workshop.enabled&&completed<3)goal='공방을 위임했습니다. 운영 장부에서 다음 운송과 판매를 확인하세요.';
+  if(game.mandates.workshop.enabled&&completed<3)goal='공방을 위임했습니다. 운영 장부에서 다음 운송과 판매를 확인하세요.';
   el('goal-text').textContent=goal;
   [...el('goal-track').children].forEach((v,i)=>v.classList.toggle('done',i<completed));
-  for(const [key] of resources)resourceValues[key].nodeValue=String(key==='price'?price(game):game[key]);
+  for(const [key] of resources)resourceValues[key].nodeValue=String(amountOf(key));
   for(const [key,b] of Object.entries(rosterNodes)){
-    const person=actor(key);
+    const person=actor(key),pv=view(key);
     b.setAttribute('aria-pressed',String(key===selected));
-    b.dataset.mode=person.mode;b.title=people[key].name+' · '+people[key].role+' · '+person.action;
+    b.dataset.mode=pv.mode;b.title=person.name+' · '+person.role+' · '+pv.action;
   }
-  if(portraitId!==selected){el('active-portrait').src='./portraits/'+portrait[selected]+'.webp';portraitId=selected;}
-  el('actor-role').textContent=people[selected].role;el('actor-name').textContent=people[selected].name;
-  el('actor-status').textContent=(a.at?places[a.at].name:districtName(a.x))+' · '+a.action+(a.cargo?' · '+(a.cargoItem==='bark'?'닥 '+a.cargo+'묶음':'한지 '+a.cargo+'장'):'')+(a.id==='apprentice'&&a.batchesLeft>1?' · 남은 작업 '+a.batchesLeft+'회':'')+(a.mode==='work'?' · '+Math.ceil(a.remaining)+'초':'');
-  el('work-meter').hidden=a.mode!=='work'||!a.duration;
-  if(!el('work-meter').hidden)el('work-meter').firstElementChild.style.width=(100*(1-a.remaining/a.duration))+'%';
+  if(portraitId!==selected){el('active-portrait').src='./portraits/'+portraitOf(a)+'.webp';portraitId=selected;}
+  el('actor-role').textContent=a.role;el('actor-name').textContent=a.name;
+  el('actor-status').textContent=(a.at?places[a.at].name:districtName(a.x))+' · '+av.action+(av.cargo?' · '+(av.cargoItem==='bark'?'닥 '+av.cargo+'묶음':'한지 '+av.cargo+'장'):'')+(av.batchesLeft>1?' · 남은 작업 '+av.batchesLeft+'회':'')+(av.mode==='work'?' · '+Math.ceil(av.remaining)+'초':'');
+  el('work-meter').hidden=av.mode!=='work'||!av.duration;
+  if(!el('work-meter').hidden)el('work-meter').firstElementChild.style.width=(100*(1-av.remaining/av.duration))+'%';
   el('follow').setAttribute('aria-pressed',String(following===selected));
-  el('travel').hidden=selected==='rival';
-  const busy=!['idle','waitPaper','move'].includes(a.task);el('go').disabled=busy;el('go').title=busy?'맡은 일을 마치면 이동할 수 있습니다.':'선택한 인물을 보냅니다.';
+  el('travel').hidden=a.family!=='player';
+  const busy=!['idle','waitPaper','move'].includes(av.task);el('go').disabled=busy;el('go').title=busy?'맡은 일을 마치면 이동할 수 있습니다.':'선택한 인물을 보냅니다.';
   updateActions();
   if(game.log.length){
     el('news-time').textContent=clock({time:game.log[0].time}).text;
@@ -341,11 +350,12 @@ function renderPocket(){
     el('dialog-title').textContent=mainSession?'가주 일정 · 다른 선택 체험':'가주 일정';
     renderSchedule(content,game,scheduleAction,{rehearsal:!!mainSession,canReplay:!!checkpoint});return;
   }
-  const amounts=resources.map(([key])=>key==='price'?price(game):game[key]);
-  const carried=inventoryAt(game,'player','porter','paper');
-  const marketBark=inventoryAt(game,'market','market','bark'), pickupBark=inventoryAt(game,'player','marketPickup','bark');
-  const packedBark=inventoryAt(game,'player','porter','bark');
-  const reserved=inventoryAt(game,'player','workshop:reserved','bark');
+  const amounts=resources.map(([key])=>amountOf(key));
+  const hauler=byJob('hauler');
+  const carried=held(game,carrying('player',hauler.id,'paper'));
+  const marketBark=held(game,spots.marketBark), pickupBark=held(game,spots.pickupBark);
+  const packedBark=held(game,carrying('player',hauler.id,'bark'));
+  const reserved=held(game,spots.reservedBark);
   const firstLog=game.log[0];
   const signatures={stock:[...amounts,carried,reserved,marketBark,pickupBark,packedBark].join(','),log:firstLog?.time+'|'+firstLog?.text,help:'help'};
   const signature=which+'|'+signatures[which];
@@ -355,11 +365,11 @@ function renderPocket(){
   if(which==='stock'){
     el('dialog-title').textContent='가문 재고';
     const stockRows=[
-      ['가산',game.grain,'말','grain'],['시전 상인의 닥 · 매입 가능',marketBark,'묶음','bark'],
-      ['시전에서 사 둔 닥',pickupBark,'묶음','bark'],['돌석의 등짐 · 닥',packedBark,'묶음','haul'],
-      ['공방 · 닥 재료',game.bark,'묶음','bark'],
-      ['작업에 배정한 닥',reserved,'묶음','bark'],['공방 선반 · 한지',game.paper,'장','sheet'],
-      ['돌석의 등짐 · 한지',carried,'장','haul'],['시전 판매대 · 한지',game.stock,'장','stall'],
+      ['가산',game.families.player.purse,'말','grain'],['시전 상인의 닥 · 매입 가능',marketBark,'묶음','bark'],
+      ['시전에서 사 둔 닥',pickupBark,'묶음','bark'],[hauler.name+'의 등짐 · 닥',packedBark,'묶음','haul'],
+      ['공방 · 닥 재료',amountOf('bark'),'묶음','bark'],
+      ['작업에 배정한 닥',reserved,'묶음','bark'],['공방 선반 · 한지',amountOf('paper'),'장','sheet'],
+      [hauler.name+'의 등짐 · 한지',carried,'장','haul'],['시전 판매대 · 한지',amountOf('stock'),'장','stall'],
       ['한지 시세',price(game),'말/장','price']
     ];
     for(const [name,value,unit,image] of stockRows){
@@ -414,7 +424,7 @@ document.addEventListener('keydown',e=>{
   }
   if(e.defaultPrevented||e.altKey||e.metaKey||e.ctrlKey||el('book-dialog').open||e.target.matches('input,select,textarea'))return;
   if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();if(!e.repeat)setSpeed(game.speed?0:lastSpeed);}
-  const key=Number(e.key);if(key>=1&&key<=4)selectPerson(Object.keys(people)[key-1]);
+  const key=Number(e.key);if(key>=1&&key<=4)selectPerson(Object.keys(rosterNodes)[key-1]);
 });
 
 renderHUD();
@@ -430,7 +440,7 @@ try {
   notify('3D 화면을 열 수 없어 평면 지도로 시작합니다.');
 }
 if(savedView?.place==='yangju'&&!following)visual.focusPlace?.('yangju');
-if(landscape.matches&&game.crafted===0&&game.time<8&&el('toast').hidden){
+if(landscape.matches&&game.counters.crafted===0&&game.time<8&&el('toast').hidden){
   notify('도제 분이의 초상화에서 한 번 뜨기 또는 최대 생산을 선택하세요.');
 }
 let previous=0,lastHUD=0,lastSave=0;
@@ -438,7 +448,7 @@ function frame(now){
   if(!document.hidden){
     const dt=previous?Math.min((now-previous)/1000,.25):0;
     if (!saveBlocked) tick(game,dt*game.speed);
-    visual.render({actors:game.agents,selectedId:selected,followId:following,seconds:game.time,paused:!game.speed,meetingAvailable:game.opportunity.startedAt!==null&&!game.opportunity.closed&&!game.opportunity.met,plotOwner:game.properties.plot.owner,hideActorLabel:landscape.matches&&card.classList.contains('open')});
+    visual.render({actors:game.people.map(p=>({...p,...view(p.id)})),selectedId:selected,followId:following,seconds:game.time,paused:!game.speed,meetingAvailable:opportunityEvent().startedAt!==null&&!opportunityEvent().closed&&!opportunityEvent().met,plotOwner:game.properties.plot.owner,hideActorLabel:landscape.matches&&card.classList.contains('open')});
     positionCard();
     if(now-lastHUD>200){renderHUD();lastHUD=now;}
     if(now-lastSave>3500){persist();lastSave=now;}

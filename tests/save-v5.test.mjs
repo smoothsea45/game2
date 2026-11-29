@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {command, fresh, loadGame, tick, workshopCommand} from '../simulation.mjs';
+import {command, fresh, held, loadGame, personView, spots, tick, workshopCommand} from '../simulation.mjs';
 import {conservationErrors} from '../engine/ledger.mjs';
 
 const person = (s, id) => s.people.find(p => p.id === id);
@@ -125,8 +125,8 @@ const states = {
   waitPaper() {
     const s = fresh();
     ok(s, 'porter', 'haul');
-    for (let t = 0; t < 120 && person(s, 'porter').task !== 'waitPaper'; t += 0.5) tick(s, 0.5);
-    assert.equal(person(s, 'porter').task, 'waitPaper');
+    for (let t = 0; t < 120 && personView(s, 'porter').task !== 'waitPaper'; t += 0.5) tick(s, 0.5);
+    assert.equal(personView(s, 'porter').task, 'waitPaper');
     return s;
   },
   delegated() {
@@ -148,7 +148,7 @@ const states = {
     ok(s, 'master', 'move', 'plot');
     for (let t = 0; t < 120 && person(s, 'master').at !== 'plot'; t += 0.5) tick(s, 0.5);
     ok(s, 'master', 'claimPlot');
-    assert.equal(s.opportunity.queued, 'plot');
+    assert.equal(s.events.yangjuAppointment.queued, 'plot');
     return s;
   }
 };
@@ -179,7 +179,7 @@ test('every tick changes stock only through production, consumption, decay and r
   while (s.time < 760) {
     const before = s.ledger.totals(), crafted = s.counters.crafted, oldTime = s.time, day = Math.floor((7 * 60 + Math.floor(oldTime * 4)) / 1440);
     const barkOnMarket = s.ledger.get(marketBark), supplyBefore = s.ledger.get(supply);
-    const rival = person(s, 'rival'), tagBefore = rival.task;
+    const rival = person(s, 'rival'), tagBefore = personView(s, rival).task;
     tick(s, STEP);
     const made = s.counters.crafted - crafted;
     const expected = {paper: made, bark: -made / 4};
@@ -188,7 +188,7 @@ test('every tick changes stock only through production, consumption, decay and r
       const arriving = Math.min(3, 12 - barkOnMarket);
       expected.bark += Math.max(0, arriving); restocked += Math.max(0, arriving);
     }
-    if (tagBefore === 'rivalReturn' && rival.task === 'rivalWork') { expected.paper += 6; refilled++; }
+    if (tagBefore === 'rivalReturn' && personView(s, rival).task === 'rivalWork') { expected.paper += 6; refilled++; }
     produced += made;
     const errors = conservationErrors(before, s.ledger, expected);
     assert.deepEqual(errors, [], 'tick at t=' + s.time);

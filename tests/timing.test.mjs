@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { command, fresh, loadGame, tick, workshopCommand } from '../simulation.mjs';
+import { command, fresh, held, loadGame, personView, spots, tick, workshopCommand } from '../simulation.mjs';
 import { opportunityView } from '../opportunity.mjs';
 
 function order(state, actor, action, target) {
@@ -34,8 +34,8 @@ test('market settlements and worker schedules agree across frame rates, speed an
   }
   const expected = simulate(4, 1);
   assert.equal(expected.time, 605);
-  assert.equal(expected.sold, 52);
-  assert.ok(expected.rivalSales > 0);
+  assert.equal(expected.counters.sold, 52);
+  assert.ok(expected.counters.rivalSales > 0);
   for (const fps of [30, 60, 144]) {
     for (const speed of [1, 4]) {
       assert.deepEqual(simulate(fps, speed), expected, `${fps} FPS, ${speed}×`);
@@ -61,7 +61,7 @@ test('manual commands, a timed appointment and an interrupted rival settle alike
     return s;
   }
   const expected = simulate(60, 1);
-  assert.equal(expected.sold, 4);
+  assert.equal(expected.counters.sold, 4);
   assert.equal(opportunityView(expected).landOwner, 'rival');
   assert.deepEqual(simulate(30, 4), expected);
   assert.deepEqual(simulate(144, 1), expected);
@@ -111,20 +111,20 @@ test('a delegated porter abandons an empty wait to sell paper already at the sta
     order(s, 'porter', 'haul');
     tick(s, 50);
   }
-  assert.equal(s.stock, 16);
-  assert.equal(s.bark, 0);
+  assert.equal(held(s, spots.stallPaper), 16);
+  assert.equal(held(s, spots.shopBark), 0);
   order(s, 'porter', 'haul');
   tick(s, 30);
-  const porter = s.agents.find(a => a.id === 'porter');
-  assert.equal(porter.task, 'waitPaper');
+  const porter = s.people.find(a => a.id === 'porter');
+  assert.equal(personView(s, porter).task, 'waitPaper');
   assert.equal(porter.at, 'workshop');
   assert.ok(workshopCommand(s, 'start').ok);
   tick(s, 3);
-  assert.equal(s.sold, 0, 'the porter must reach the stall to sell');
+  assert.equal(s.counters.sold, 0, 'the porter must reach the stall to sell');
   const restored = restore(s);
   tick(restored, 60);
-  assert.equal(restored.stock, 0);
-  assert.equal(restored.sold, 16);
-  assert.equal(restored.workshop.sales, 4);
-  assert.equal(restored.workshop.spent, 0);
+  assert.equal(held(restored, spots.stallPaper), 0);
+  assert.equal(restored.counters.sold, 16);
+  assert.equal(restored.mandates.workshop.sales, 4);
+  assert.equal(restored.mandates.workshop.spent, 0);
 });

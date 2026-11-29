@@ -1,4 +1,4 @@
-import {clock, options} from './simulation.mjs';
+import {clock, options, personView} from './simulation.mjs';
 import {opportunityView} from './opportunity.mjs';
 
 function dateAt(time) {
@@ -24,7 +24,7 @@ export function renderSchedule(panel,game,act,{rehearsal,canReplay}) {
       button.onclick=()=>act(button.dataset.schedule);
     });
   }
-  const view=opportunityView(game), master=game.agents.find(a=>a.id==='master');
+  const view=opportunityView(game), master=game.people.find(a=>a.head),masterView=personView(game,master);
   const ready=view.phase==='ready', closed=view.phase==='closed', active=!ready&&!closed;
   const text=(selector,value)=>{const node=panel.querySelector(selector);if(node.textContent!==value)node.textContent=value;};
   const progress=ready?'두 곳의 약속이 같은 시각에 열립니다.':
@@ -35,32 +35,32 @@ export function renderSchedule(panel,game,act,{rehearsal,canReplay}) {
     active?'가주를 보낸 뒤 현장에서 매입 또는 면담을 신청하세요. 먼저 도착하면 접수 시각까지 기다릴 수 있습니다.':'두 약속의 결과는 가문에 기록됩니다.');
   panel.querySelector('[data-schedule="startOpportunity"]').hidden=!ready;
   const price=view.landPrice;
-  const lotOwned=view.landOwner==='master';
+  const lotOwned=view.landOwner===master.id;
   text('.plot-terms',view.landOwner?
     (lotOwned?'윤 가문 소유':'박만길 가문 소유')+' · 하루 사용료 '+view.rentPerDay+'말':
-    '매입가 '+price+'말 · 보유 하루마다 '+view.rentPerDay+'말'+(game.grain<price?' · 가산 '+game.grain+'말':''));
+    '매입가 '+price+'말 · 보유 하루마다 '+view.rentPerDay+'말'+(game.families.player.purse<price?' · 가산 '+game.families.player.purse+'말':''));
   text('.meeting-terms',view.met?
     '단골 거래처 확보 · 한지 한 장에 '+view.relationshipBonus+'말 추가':
     '면담에 참석하면 시전에서 한지 한 장에 '+view.relationshipBonus+'말을 더 받습니다.');
-  const choices=options(game,'master');
+  const choices=options(game,master.id);
   for(const [place,task,queued,name] of [['plot','claimPlot','plot','빈터로 이동'],['market','meetClient','meeting','시전으로 이동']]){
     const button=panel.querySelector('[data-schedule="'+place+'"]');
     button.hidden=!active||(place==='plot'?!!view.landOwner:view.met);
-    const at=master.at===place&&master.task==='idle';
-    const enRoute=master.mode==='walk'&&master.target===place;
+    const at=master.at===place&&masterView.task==='idle';
+    const enRoute=masterView.mode==='walk'&&master.target===place;
     const choice=choices.find(c=>c.id===task);
-    button.disabled=at?!choice?.enabled||view.queued===queued:enRoute||!['move','idle'].includes(master.task);
+    button.disabled=at?!choice?.enabled||view.queued===queued:enRoute||!['move','idle'].includes(masterView.task);
     button.textContent=at?(view.queued===queued?'현장에서 접수 대기':choice?.label||(place==='plot'?'빈터 매입':'면담 참석')):enRoute?'이동 중':name;
   }
-  const outcome=closed?[lotOwned?'양주 빈터 매입':view.landOwner==='rival'?'박만길이 빈터를 매입함':'빈터 미매각',view.met?'거래처 면담 성사':'면담 종료'].join(' · '):'';
+  const outcome=closed?[lotOwned?'양주 빈터 매입':view.landOwner?(game.people.find(p=>p.id===view.landOwner)?.name??'경쟁 가문')+'이 빈터를 매입함':'빈터 미매각',view.met?'거래처 면담 성사':'면담 종료'].join(' · '):'';
   text('.schedule-outcome',outcome);
   const replay=panel.querySelector('.schedule-replay');
   replay.hidden=!rehearsal&&!(closed&&canReplay);
   replay.textContent=rehearsal?'본편으로 돌아가기':'같은 시각에서 다른 선택 체험';
   replay.onclick=()=>act(rehearsal?'return':'replay');
   text('.schedule-trade',[
-    (game.crafted?'✓':'○')+' 분이가 한지 뜨기',
-    (game.delivered?'✓':'○')+' 돌석이 시전에 운송',
-    (game.sold?'✓':'○')+' 시전에서 판매'
+    (game.counters.crafted?'✓':'○')+' 분이가 한지 뜨기',
+    (game.counters.delivered?'✓':'○')+' 돌석이 시전에 운송',
+    (game.counters.sold?'✓':'○')+' 시전에서 판매'
   ].join('  /  '));
 }
