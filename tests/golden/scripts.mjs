@@ -1,0 +1,165 @@
+// Golden scripts for the reproduction check (docs/ENGINE.md section 10).
+// Each script drives the public simulation API and returns snapshots taken
+// right after every command and at regular simulation times. Shared by
+// record.mjs (writes the files) and golden.test.mjs (compares against them).
+import {command, fresh, loadGame, tick, workshopCommand} from '../../simulation.mjs';
+
+const STEP = 0.5;          // seconds per tick call (exact in binary)
+const EVERY = 10;          // periodic snapshot interval in simulation seconds
+const round = n => {const r = Math.round(n * 1e6) / 1e6; return Object.is(r, -0) ? 0 : r;};
+const clean = v => typeof v === 'number' ? round(v) : v;
+
+export function snapshot(s, label, extra = {}) {
+  const sorted = [...s.inventory].sort((a, b) =>
+    [a.owner, a.placeId ?? '', a.holder, a.item].join('/').localeCompare([b.owner, b.placeId ?? '', b.holder, b.item].join('/')));
+  return {
+    label, ...extra,
+    time: round(s.time),
+    wallet: {player: s.grain, workshopBudget: s.workshop.budget, rival: s.opportunity.rivalPurse},
+    stock: sorted.map(r => ({owner: r.owner, place: r.placeId, holder: r.holder, item: r.item, quantity: r.quantity})),
+    totals: {sold: s.sold, crafted: s.crafted, delivered: s.delivered, rivalSales: s.rivalSales, contractDay: s.contractDay,
+      workshopSales: s.workshop.sales, workshopSpent: s.workshop.spent, plotOwner: s.properties.plot.owner,
+      workshopEnabled: s.workshop.enabled, met: s.opportunity.met, queued: s.opportunity.queued},
+    log: s.log.map(l => ({time: round(l.time), text: l.text})),
+    people: s.agents.map(a => ({id: a.id, task: a.task, at: a.at, x: clean(a.x), y: clean(a.y), z: clean(a.z),
+      remaining: clean(a.remaining), mode: a.mode, action: a.action}))
+  };
+}
+
+class Run {
+  constructor(state) {this.s = state; this.snaps = []; this.nextSnap = EVERY;}
+  snap(label, extra) {this.snaps.push(snapshot(this.s, label, extra));}
+  person(id) {return this.s.agents.find(a => a.id === id);}
+  cmd(id, action, target) {
+    const r = command(this.s, id, action, target);
+    this.snap(`${id}.${action}${typeof target === 'string' ? ':' + target : ''}`, {ok: r.ok, message: r.message});
+    return r;
+  }
+  manage(action, amount) {
+    const r = workshopCommand(this.s, action, amount);
+    this.snap(`workshop.${action}`, {ok: r.ok, message: r.message});
+    return r;
+  }
+  // Advance by fixed steps, taking a periodic snapshot at each multiple of EVERY.
+  advance(seconds, stop = () => false) {
+    const end = this.s.time + seconds;
+    while (this.s.time < end - 1e-9 && !stop()) {
+      tick(this.s, STEP);
+      if (this.s.time >= this.nextSnap) {this.snap('t'); this.nextSnap += EVERY;}
+    }
+  }
+  until(cond, reason, max = 400) {
+    this.advance(max, cond);
+    if (!cond()) throw new Error('script stalled: ' + reason);
+  }
+  at(id, place) {return () => this.person(id).at === place;}
+}
+
+function stall(r, n) {return r.s.stock >= n;}
+
+const scripts = {
+  // 1. manual lap: purchase, production, carriage, sale, labour, cancel, day-2 contract
+  manual() {
+    const r = new Run(fresh()); r.snap('start');
+    r.cmd('master', 'move', 'market');
+    r.until(r.at('master', 'market'), 'master at market');
+    r.cmd('master', 'buy');
+    r.cmd('porter', 'haulBark');
+    r.cmd('apprentice', 'produce');
+    r.advance(4);
+    r.cmd('apprentice', 'cancel');          // cancel mid-craft
+    r.cmd('apprentice', 'produceMax');
+    r.until(() => r.s.crafted >= 4, 'first batch');
+    r.until(() => r.person('porter').task === 'idle', 'bark delivered');
+    r.cmd('porter', 'haul');
+    r.until(() => stall(r, 4), 'paper at stall');
+    r.cmd('master', 'sell');
+    r.cmd('master', 'labor');
+    r.until(() => r.person('master').task === 'idle', 'labor done');
+    r.until(() => r.s.crafted >= 12, 'more crafting');
+    r.until(() => r.person('porter').task === 'idle', 'porter back', 200);
+    r.cmd('porter', 'haul');
+    r.until(() => r.person('porter').task === 'idle', 'porter back again', 200);
+    r.cmd('porter', 'haul');
+    r.until(() => r.person('porter').task === 'idle', 'third trip', 200);
+    r.advance(20);
+    r.until(() => r.s.time >= 270, 'day two', 400);   // day 2 begins at 255s
+    r.cmd('master', 'contract');
+    r.cmd('master', 'sell');
+    r.advance(30);
+    return r.snaps;
+  },
+  // 2. delegated workshop for two days
+  mandate() {
+    const r = new Run(fresh()); r.snap('start');
+    r.cmd('master', 'move', 'yangju');
+    r.until(r.at('master', 'yangju'), 'master left');
+    r.manage('fund', 10);
+    r.manage('start');
+    r.advance(260);
+    r.manage('fund', 5);
+    r.advance(260);
+    r.manage('stop');
+    r.advance(30);
+    return r.snaps;
+  },
+  // 3. opportunity, purchase branch: master takes the lot at Yangju
+  'opportunity-plot'() {
+    const r = new Run(fresh()); r.snap('start');
+    r.cmd('master', 'startOpportunity');
+    r.cmd('master', 'move', 'plot');
+    r.until(r.at('master', 'plot'), 'master at plot');
+    r.cmd('master', 'claimPlot');
+    r.advance(100);
+    r.cmd('master', 'claimPlot');
+    r.advance(300);          // rent days and rival's return
+    return r.snaps;
+  },
+  // 4. opportunity, meeting branch: rival takes the lot
+  'opportunity-meeting'() {
+    const r = new Run(fresh()); r.snap('start');
+    r.cmd('master', 'startOpportunity');
+    r.cmd('master', 'move', 'market');
+    r.until(r.at('master', 'market'), 'master at market');
+    r.cmd('master', 'meetClient');
+    r.advance(90);
+    r.cmd('master', 'meetClient');
+    r.cmd('porter', 'haul');
+    r.cmd('apprentice', 'produce');
+    r.advance(60);
+    r.cmd('porter', 'haul');
+    r.advance(60);
+    r.cmd('master', 'sell');
+    r.advance(120);
+    return r.snaps;
+  },
+  // 5. save mid-activity, load, continue; the loaded game must keep running
+  'save-load'() {
+    let r = new Run(fresh()); r.snap('start');
+    r.cmd('master', 'move', 'market');
+    r.cmd('apprentice', 'produceMax');
+    r.cmd('porter', 'haul');
+    r.until(r.at('master', 'market'), 'master at market');
+    r.cmd('master', 'buy');
+    r.advance(7.25);
+    const text = JSON.stringify(r.s);
+    r.snap('saved');
+    const loaded = loadGame(text);
+    if (!loaded) throw new Error('save did not load');
+    const next = new Run(loaded);
+    next.nextSnap = r.nextSnap;
+    next.snap('loaded');
+    next.until(() => next.person('porter').task === 'idle', 'bark delivered');
+    next.cmd('porter', 'haul');
+    next.until(() => next.s.stock > 0, 'paper at stall');
+    next.cmd('master', 'sell');
+    next.advance(100);
+    next.cmd('master', 'labor');
+    next.advance(60);
+    return [...r.snaps, ...next.snaps];
+  }
+};
+
+export const scriptNames = Object.keys(scripts);
+export function runScript(name) {return scripts[name]();}
+export function render(name) {return JSON.stringify({script: name, snapshots: runScript(name)}, null, 1) + '\n';}

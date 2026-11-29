@@ -1,0 +1,7279 @@
+{
+ "script": "manual",
+ "snapshots": [
+  {
+   "label": "start",
+   "time": 0,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 18
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 0,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "home",
+     "x": 0,
+     "z": -5,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "home",
+     "x": 0,
+     "z": -3.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 10,
+     "mode": "work",
+     "action": "팔 종이를 꾸리는 중"
+    }
+   ]
+  },
+  {
+   "label": "master.move:market",
+   "ok": true,
+   "message": "종로 시전 이동 지시",
+   "time": 0,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 18
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 0,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "move",
+     "at": null,
+     "x": 0,
+     "z": -5,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "종로 시전 방면으로 이동 중"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "home",
+     "x": 0,
+     "z": -3.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 10,
+     "mode": "work",
+     "action": "팔 종이를 꾸리는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 10,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 18
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 0,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "home",
+     "x": 0,
+     "z": -3.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": -16,
+     "z": 3.8,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  },
+  {
+   "label": "master.buy",
+   "ok": true,
+   "message": "시전에서 닥 매입 · 완료",
+   "time": 10,
+   "wallet": {
+    "player": 13,
+    "workshopBudget": 0,
+    "rival": 18
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "pickup",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 0,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "home",
+     "x": 0,
+     "z": -3.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": -16,
+     "z": 3.8,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  },
+  {
+   "label": "porter.haulBark",
+   "ok": true,
+   "message": "닥 인수·운송 · 지시함",
+   "time": 10,
+   "wallet": {
+    "player": 13,
+    "workshopBudget": 0,
+    "rival": 18
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "pickup",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 0,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "porter",
+     "task": "toBarkPickup",
+     "at": null,
+     "x": 0,
+     "z": -3.9,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "시전에 맡긴 닥을 받으러 가는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": -16,
+     "z": 3.8,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  },
+  {
+   "label": "apprentice.produce",
+   "ok": true,
+   "message": "한 번 뜨기 · 지시함",
+   "time": 10,
+   "wallet": {
+    "player": 13,
+    "workshopBudget": 0,
+    "rival": 18
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "pickup",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "reserved",
+     "item": "bark",
+     "quantity": 1
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 0,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "toCraft",
+     "at": null,
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "공방으로 출근 중"
+    },
+    {
+     "id": "porter",
+     "task": "toBarkPickup",
+     "at": null,
+     "x": 0,
+     "z": -3.9,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "시전에 맡긴 닥을 받으러 가는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": -16,
+     "z": 3.8,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  },
+  {
+   "label": "apprentice.cancel",
+   "ok": true,
+   "message": "작업을 중단하고 닥 1묶음을 재고로 돌렸습니다.",
+   "time": 14,
+   "wallet": {
+    "player": 13,
+    "workshopBudget": 0,
+    "rival": 18
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "pickup",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 0,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "porter",
+     "task": "toBarkPickup",
+     "at": null,
+     "x": 6.3,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "시전에 맡긴 닥을 받으러 가는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": -12.4,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  },
+  {
+   "label": "apprentice.produceMax",
+   "ok": true,
+   "message": "최대 생산 · 지시함",
+   "time": 14,
+   "wallet": {
+    "player": 13,
+    "workshopBudget": 0,
+    "rival": 18
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "pickup",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "reserved",
+     "item": "bark",
+     "quantity": 1
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 0,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "toCraft",
+     "at": null,
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "공방으로 출근 중"
+    },
+    {
+     "id": "porter",
+     "task": "toBarkPickup",
+     "at": null,
+     "x": 6.3,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "시전에 맡긴 닥을 받으러 가는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": -12.4,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 20,
+   "wallet": {
+    "player": 13,
+    "workshopBudget": 0,
+    "rival": 18
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 2
+    },
+    {
+     "owner": "player",
+     "place": null,
+     "holder": "porter",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "reserved",
+     "item": "bark",
+     "quantity": 1
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 0,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "craft",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 3,
+     "mode": "work",
+     "action": "발로 한지를 뜨는 중"
+    },
+    {
+     "id": "porter",
+     "task": "barkDelivery",
+     "at": null,
+     "x": 16,
+     "z": 4.737255,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "공방으로 닥 운반 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": -1.3,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 30,
+   "wallet": {
+    "player": 13,
+    "workshopBudget": 0,
+    "rival": 18
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 1
+    },
+    {
+     "owner": "player",
+     "place": null,
+     "holder": "porter",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "reserved",
+     "item": "bark",
+     "quantity": 1
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 2
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 4,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "craft",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 2,
+     "mode": "work",
+     "action": "발로 한지를 뜨는 중"
+    },
+    {
+     "id": "porter",
+     "task": "barkDelivery",
+     "at": null,
+     "x": 2.237255,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "공방으로 닥 운반 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": 16,
+     "z": 1.2,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 40,
+   "wallet": {
+    "player": 13,
+    "workshopBudget": 0,
+    "rival": 84
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "player",
+     "place": null,
+     "holder": "porter",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "reserved",
+     "item": "bark",
+     "quantity": 1
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 1
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 8
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 8,
+    "delivered": 0,
+    "rivalSales": 1,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "craft",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 1,
+     "mode": "work",
+     "action": "발로 한지를 뜨는 중"
+    },
+    {
+     "id": "porter",
+     "task": "barkDelivery",
+     "at": null,
+     "x": -16,
+     "z": -0.262745,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "공방으로 닥 운반 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalReturn",
+     "at": null,
+     "x": -4.494595,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "가게로 돌아가는 중"
+    }
+   ]
+  },
+  {
+   "label": "porter.haul",
+   "ok": true,
+   "message": "한지 운송 · 지시함",
+   "time": 41.5,
+   "wallet": {
+    "player": 13,
+    "workshopBudget": 0,
+    "rival": 84
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "reserved",
+     "item": "bark",
+     "quantity": 1
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 12
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 12,
+    "delivered": 0,
+    "rivalSales": 1,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "craft",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 8.5,
+     "mode": "work",
+     "action": "발로 한지를 뜨는 중"
+    },
+    {
+     "id": "porter",
+     "task": "toPickup",
+     "at": null,
+     "x": -16,
+     "z": -2.9,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "공방으로 한지를 받으러 가는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalReturn",
+     "at": null,
+     "x": -8.319595,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "가게로 돌아가는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 50,
+   "wallet": {
+    "player": 13,
+    "workshopBudget": 0,
+    "rival": 84
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "player",
+     "place": null,
+     "holder": "porter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 12
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 16,
+    "delivered": 0,
+    "rivalSales": 1,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "delivery",
+     "at": null,
+     "x": -3.175,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "시전으로 한지 운반 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 17.00212,
+     "mode": "work",
+     "action": "다음 장에 낼 종이를 꾸리는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 60,
+   "wallet": {
+    "player": 13,
+    "workshopBudget": 0,
+    "rival": 84
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": null,
+     "holder": "porter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 12
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 16,
+    "delivered": 0,
+    "rivalSales": 1,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "delivery",
+     "at": null,
+     "x": 15.325,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "시전으로 한지 운반 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 7.00212,
+     "mode": "work",
+     "action": "다음 장에 낼 종이를 꾸리는 중"
+    }
+   ]
+  },
+  {
+   "label": "master.sell",
+   "ok": true,
+   "message": "한지 판매 · 완료",
+   "time": 63.5,
+   "wallet": {
+    "player": 53,
+    "workshopBudget": 0,
+    "rival": 84
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 7
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 12
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 16,
+    "delivered": 4,
+    "rivalSales": 1,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "시전에 짐을 내려놓음"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 3.50212,
+     "mode": "work",
+     "action": "다음 장에 낼 종이를 꾸리는 중"
+    }
+   ]
+  },
+  {
+   "label": "master.labor",
+   "ok": true,
+   "message": "장터 품일 · 지시함",
+   "time": 63.5,
+   "wallet": {
+    "player": 53,
+    "workshopBudget": 0,
+    "rival": 84
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 7
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 12
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 16,
+    "delivered": 4,
+    "rivalSales": 1,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "labor",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 6,
+     "mode": "work",
+     "action": "시전 장부 정리를 돕는 중"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "시전에 짐을 내려놓음"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 3.50212,
+     "mode": "work",
+     "action": "다음 장에 낼 종이를 꾸리는 중"
+    }
+   ]
+  },
+  {
+   "label": "porter.haul",
+   "ok": true,
+   "message": "한지 운송 · 지시함",
+   "time": 69.5,
+   "wallet": {
+    "player": 56,
+    "workshopBudget": 0,
+    "rival": 84
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 7
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 12
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 16,
+    "delivered": 4,
+    "rivalSales": 1,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "toPickup",
+     "at": null,
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "공방으로 한지를 받으러 가는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": -15.178922,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 70,
+   "wallet": {
+    "player": 56,
+    "workshopBudget": 0,
+    "rival": 84
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 7
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 12
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 16,
+    "delivered": 4,
+    "rivalSales": 1,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "toPickup",
+     "at": null,
+     "x": 16,
+     "z": 3.825,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "공방으로 한지를 받으러 가는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": -14.253922,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 80,
+   "wallet": {
+    "player": 56,
+    "workshopBudget": 0,
+    "rival": 84
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 12
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 16,
+    "delivered": 4,
+    "rivalSales": 1,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "toPickup",
+     "at": null,
+     "x": -5.675,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "공방으로 한지를 받으러 가는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": 4.246078,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 90,
+   "wallet": {
+    "player": 56,
+    "workshopBudget": 0,
+    "rival": 144
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 10
+    },
+    {
+     "owner": "player",
+     "place": null,
+     "holder": "porter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 8
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 16,
+    "delivered": 4,
+    "rivalSales": 2,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 87.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 85.1875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "delivery",
+     "at": null,
+     "x": -9.994608,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "시전으로 한지 운반 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalReturn",
+     "at": null,
+     "x": 13.360811,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "가게로 돌아가는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 100,
+   "wallet": {
+    "player": 56,
+    "workshopBudget": 0,
+    "rival": 144
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 9
+    },
+    {
+     "owner": "player",
+     "place": null,
+     "holder": "porter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 8
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 16,
+    "delivered": 4,
+    "rivalSales": 2,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 87.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 85.1875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "delivery",
+     "at": null,
+     "x": 8.505392,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "시전으로 한지 운반 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalReturn",
+     "at": null,
+     "x": -12.139189,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "가게로 돌아가는 중"
+    }
+   ]
+  },
+  {
+   "label": "porter.haul",
+   "ok": true,
+   "message": "한지 운송 · 지시함",
+   "time": 107,
+   "wallet": {
+    "player": 56,
+    "workshopBudget": 0,
+    "rival": 144
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 9
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 8
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 16,
+    "delivered": 8,
+    "rivalSales": 2,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 106.8125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 87.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 85.1875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "toPickup",
+     "at": null,
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "공방으로 한지를 받으러 가는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 17.00424,
+     "mode": "work",
+     "action": "다음 장에 낼 종이를 꾸리는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 110,
+   "wallet": {
+    "player": 56,
+    "workshopBudget": 0,
+    "rival": 144
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 8
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 8
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 16,
+    "delivered": 8,
+    "rivalSales": 2,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 106.8125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 87.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 85.1875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "toPickup",
+     "at": null,
+     "x": 13.45,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "공방으로 한지를 받으러 가는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 14.00424,
+     "mode": "work",
+     "action": "다음 장에 낼 종이를 꾸리는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 120,
+   "wallet": {
+    "player": 56,
+    "workshopBudget": 0,
+    "rival": 144
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 7
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 8
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 16,
+    "delivered": 8,
+    "rivalSales": 2,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 106.8125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 87.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 85.1875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "toPickup",
+     "at": null,
+     "x": -12.05,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "공방으로 한지를 받으러 가는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 4.00424,
+     "mode": "work",
+     "action": "다음 장에 낼 종이를 꾸리는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 130,
+   "wallet": {
+    "player": 56,
+    "workshopBudget": 0,
+    "rival": 144
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "player",
+     "place": null,
+     "holder": "porter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 16,
+    "delivered": 8,
+    "rivalSales": 2,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 122.6875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 106.8125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 87.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 85.1875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "delivery",
+     "at": null,
+     "x": -5.369608,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "시전으로 한지 운반 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": -8.707843,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 140,
+   "wallet": {
+    "player": 56,
+    "workshopBudget": 0,
+    "rival": 144
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "player",
+     "place": null,
+     "holder": "porter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 16,
+    "delivered": 8,
+    "rivalSales": 2,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 122.6875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 106.8125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 87.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 85.1875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "delivery",
+     "at": null,
+     "x": 13.130392,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "시전으로 한지 운반 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": 9.792157,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 150,
+   "wallet": {
+    "player": 56,
+    "workshopBudget": 0,
+    "rival": 204
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 10
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 8
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 4
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 16,
+    "delivered": 12,
+    "rivalSales": 3,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 144.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.3125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 122.6875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 106.8125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 87.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 85.1875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "시전에 짐을 내려놓음"
+    },
+    {
+     "id": "rival",
+     "task": "rivalReturn",
+     "at": null,
+     "x": 5.716216,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "가게로 돌아가는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 160,
+   "wallet": {
+    "player": 56,
+    "workshopBudget": 0,
+    "rival": 204
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 9
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 8
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 4
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 16,
+    "delivered": 12,
+    "rivalSales": 3,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 144.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.3125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 122.6875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 106.8125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 87.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 85.1875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "시전에 짐을 내려놓음"
+    },
+    {
+     "id": "rival",
+     "task": "rivalReturn",
+     "at": null,
+     "x": -16,
+     "z": 3.783784,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "가게로 돌아가는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 170,
+   "wallet": {
+    "player": 56,
+    "workshopBudget": 0,
+    "rival": 204
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 8
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 8
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 16,
+    "delivered": 12,
+    "rivalSales": 3,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 144.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.3125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 122.6875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 106.8125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 87.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 85.1875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "시전에 짐을 내려놓음"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 11.006359,
+     "mode": "work",
+     "action": "다음 장에 낼 종이를 꾸리는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 180,
+   "wallet": {
+    "player": 56,
+    "workshopBudget": 0,
+    "rival": 204
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 8
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 16,
+    "delivered": 12,
+    "rivalSales": 3,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 144.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.3125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 122.6875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 106.8125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 87.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 85.1875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "시전에 짐을 내려놓음"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 1.006359,
+     "mode": "work",
+     "action": "다음 장에 낼 종이를 꾸리는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 190,
+   "wallet": {
+    "player": 56,
+    "workshopBudget": 0,
+    "rival": 204
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 8
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 16,
+    "delivered": 12,
+    "rivalSales": 3,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 144.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.3125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 122.6875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 106.8125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 87.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 85.1875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "시전에 짐을 내려놓음"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": -3.161765,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 200,
+   "wallet": {
+    "player": 56,
+    "workshopBudget": 0,
+    "rival": 204
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 8
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 16,
+    "delivered": 12,
+    "rivalSales": 3,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 144.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.3125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 122.6875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 106.8125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 87.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 85.1875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "시전에 짐을 내려놓음"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": 15.338235,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 210,
+   "wallet": {
+    "player": 56,
+    "workshopBudget": 0,
+    "rival": 264
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 9
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 8
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 4
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 16,
+    "delivered": 12,
+    "rivalSales": 4,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 201.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.3125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 122.6875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 106.8125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 87.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 85.1875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "시전에 짐을 내려놓음"
+    },
+    {
+     "id": "rival",
+     "task": "rivalReturn",
+     "at": null,
+     "x": -1.928378,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "가게로 돌아가는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 220,
+   "wallet": {
+    "player": 56,
+    "workshopBudget": 0,
+    "rival": 264
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 8
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 8
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 16,
+    "delivered": 12,
+    "rivalSales": 4,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 201.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.3125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 122.6875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 106.8125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 87.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 85.1875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "시전에 짐을 내려놓음"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 18.008479,
+     "mode": "work",
+     "action": "다음 장에 낼 종이를 꾸리는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 230,
+   "wallet": {
+    "player": 56,
+    "workshopBudget": 0,
+    "rival": 264
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 7
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 8
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 16,
+    "delivered": 12,
+    "rivalSales": 4,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 201.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.3125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 122.6875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 106.8125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 87.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 85.1875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "시전에 짐을 내려놓음"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 8.008479,
+     "mode": "work",
+     "action": "다음 장에 낼 종이를 꾸리는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 240,
+   "wallet": {
+    "player": 56,
+    "workshopBudget": 0,
+    "rival": 264
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 8
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 16,
+    "delivered": 12,
+    "rivalSales": 4,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 201.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.3125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 122.6875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 106.8125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 87.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 85.1875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "시전에 짐을 내려놓음"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": -16,
+     "z": 0.115686,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 250,
+   "wallet": {
+    "player": 56,
+    "workshopBudget": 0,
+    "rival": 264
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 8
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 16,
+    "delivered": 12,
+    "rivalSales": 4,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 201.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.3125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 122.6875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 106.8125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 87.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 85.1875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "시전에 짐을 내려놓음"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": 2.384314,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 260,
+   "wallet": {
+    "player": 56,
+    "workshopBudget": 0,
+    "rival": 324
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 10
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 8
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 4
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 16,
+    "delivered": 12,
+    "rivalSales": 5,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 258.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 201.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.3125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 122.6875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 106.8125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 87.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 85.1875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "시전에 짐을 내려놓음"
+    },
+    {
+     "id": "rival",
+     "task": "rivalReturn",
+     "at": null,
+     "x": 15.927027,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "가게로 돌아가는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 270,
+   "wallet": {
+    "player": 56,
+    "workshopBudget": 0,
+    "rival": 324
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 8
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 8
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 4
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 16,
+    "delivered": 12,
+    "rivalSales": 5,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 258.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 201.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.3125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 122.6875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 106.8125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 87.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 85.1875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "시전에 짐을 내려놓음"
+    },
+    {
+     "id": "rival",
+     "task": "rivalReturn",
+     "at": null,
+     "x": -9.572973,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "가게로 돌아가는 중"
+    }
+   ]
+  },
+  {
+   "label": "master.contract",
+   "ok": true,
+   "message": "관아 주문 납품 · 완료",
+   "time": 270,
+   "wallet": {
+    "player": 104,
+    "workshopBudget": 0,
+    "rival": 324
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 8
+    },
+    {
+     "owner": "office",
+     "place": "market",
+     "holder": "office",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 2
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 4
+    }
+   ],
+   "totals": {
+    "sold": 10,
+    "crafted": 16,
+    "delivered": 12,
+    "rivalSales": 5,
+    "contractDay": 2,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 270,
+     "text": "관아에 한지 6장을 납품하고 곡식 48말을 받았다."
+    },
+    {
+     "time": 258.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 201.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.3125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 122.6875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 106.8125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 87.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 85.1875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "시전에 짐을 내려놓음"
+    },
+    {
+     "id": "rival",
+     "task": "rivalReturn",
+     "at": null,
+     "x": -9.572973,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "가게로 돌아가는 중"
+    }
+   ]
+  },
+  {
+   "label": "master.sell",
+   "ok": true,
+   "message": "한지 판매 · 완료",
+   "time": 270,
+   "wallet": {
+    "player": 122,
+    "workshopBudget": 0,
+    "rival": 324
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 10
+    },
+    {
+     "owner": "office",
+     "place": "market",
+     "holder": "office",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 4
+    }
+   ],
+   "totals": {
+    "sold": 12,
+    "crafted": 16,
+    "delivered": 12,
+    "rivalSales": 5,
+    "contractDay": 2,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 270,
+     "text": "종로 시전에서 한지 2장을 팔아 곡식 18말을 받았다."
+    },
+    {
+     "time": 270,
+     "text": "관아에 한지 6장을 납품하고 곡식 48말을 받았다."
+    },
+    {
+     "time": 258.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 201.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.3125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 122.6875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 106.8125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 87.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 85.1875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "시전에 짐을 내려놓음"
+    },
+    {
+     "id": "rival",
+     "task": "rivalReturn",
+     "at": null,
+     "x": -9.572973,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "가게로 돌아가는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 280,
+   "wallet": {
+    "player": 122,
+    "workshopBudget": 0,
+    "rival": 324
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 9
+    },
+    {
+     "owner": "office",
+     "place": "market",
+     "holder": "office",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 12,
+    "crafted": 16,
+    "delivered": 12,
+    "rivalSales": 5,
+    "contractDay": 2,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 270,
+     "text": "종로 시전에서 한지 2장을 팔아 곡식 18말을 받았다."
+    },
+    {
+     "time": 270,
+     "text": "관아에 한지 6장을 납품하고 곡식 48말을 받았다."
+    },
+    {
+     "time": 258.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 201.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.3125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 122.6875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 106.8125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 87.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 85.1875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "시전에 짐을 내려놓음"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 15.010599,
+     "mode": "work",
+     "action": "다음 장에 낼 종이를 꾸리는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 290,
+   "wallet": {
+    "player": 122,
+    "workshopBudget": 0,
+    "rival": 324
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 8
+    },
+    {
+     "owner": "office",
+     "place": "market",
+     "holder": "office",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 12,
+    "crafted": 16,
+    "delivered": 12,
+    "rivalSales": 5,
+    "contractDay": 2,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 270,
+     "text": "종로 시전에서 한지 2장을 팔아 곡식 18말을 받았다."
+    },
+    {
+     "time": 270,
+     "text": "관아에 한지 6장을 납품하고 곡식 48말을 받았다."
+    },
+    {
+     "time": 258.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 201.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.3125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 122.6875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 106.8125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 87.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 85.1875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "시전에 짐을 내려놓음"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 5.010599,
+     "mode": "work",
+     "action": "다음 장에 낼 종이를 꾸리는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 300,
+   "wallet": {
+    "player": 122,
+    "workshopBudget": 0,
+    "rival": 324
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 7
+    },
+    {
+     "owner": "office",
+     "place": "market",
+     "holder": "office",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 12,
+    "crafted": 16,
+    "delivered": 12,
+    "rivalSales": 5,
+    "contractDay": 2,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 270,
+     "text": "종로 시전에서 한지 2장을 팔아 곡식 18말을 받았다."
+    },
+    {
+     "time": 270,
+     "text": "관아에 한지 6장을 납품하고 곡식 48말을 받았다."
+    },
+    {
+     "time": 258.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 201.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 144.3125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 122.6875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 106.8125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 87.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 85.1875,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 69.5,
+     "text": "가주가 장터 품삯으로 곡식 3말을 받았다."
+    },
+    {
+     "time": 63.5,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 40말을 받았다."
+    },
+    {
+     "time": 63.125,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 50,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 41.515625,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 41.4375,
+     "text": "돌석이 공방에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 41,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 32,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 30.875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 23,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 19.8125,
+     "text": "돌석이 시전 인수대에서 닥 3묶음을 받아 공방으로 출발했다."
+    },
+    {
+     "time": 14,
+     "text": "분이 · 작업을 중단하고 닥 1묶음을 재고로 돌렸습니다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로에서 닥 3묶음을 5말에 사서 인수대에 맡겼다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "장터 품일을 마침"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "시전에 짐을 내려놓음"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": -10.569608,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  }
+ ]
+}

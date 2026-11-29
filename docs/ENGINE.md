@@ -237,7 +237,7 @@ UI와 테스트는 아래 읽기 전용 값을 본다. 새 상태 위에 계산 
 | # | 내용 | 담당 | 메인 권장 | 완료 확인 |
 | --- | --- | --- | --- | --- |
 | 0-1 | 골든 기록 스크립트와 기록 파일(`tests/golden/`) — 현재 코드 기준 | implementer | Opus · medium | 기록 파일 생성, 재실행 시 동일 |
-| 0-2 | `data/*.mjs` 작성, `world.mjs`가 시나리오에서 `places`·`doorOffset` 사용 | implementer | Opus · medium | 기존 테스트 50개 통과 |
+| 0-2 | `data/*.mjs` 작성, `world.mjs`가 시나리오에서 `places`·`doorOffset` 사용 | implementer | Opus · medium | 기존 테스트 통과 |
 | 0-3 | `engine/ledger.mjs` (문자열 주소 Map, `tag`, 총량 보존 검사) | implementer | Opus · medium | 장부 테스트 |
 | 0-4 | `engine/steps.mjs`, `engine/actions.mjs`, 현재 명령 전부 이식, 새 `simulation.mjs` + 8절 호환 값 | implementer | Opus · high | 골든 ①⑤ 일치, 남긴 테스트 통과 |
 | 0-5 | `manager.mjs`, `ai.mjs`, 빈터 약속을 계획 스택으로 이식, 지갑 통합 | implementer | Opus · high | 골든 ②③④ 일치 |
@@ -247,6 +247,11 @@ UI와 테스트는 아래 읽기 전용 값을 본다. 새 상태 위에 계산 
 | 0-9 | 성능: `scenario-stress`, 9절 대책, 벤치마크·휴대폰 측정 | implementer, 결과 검토는 메인 | Opus · high | 기준 수치 통과 |
 
 0-4부터 0-6은 한 브랜치에서 연속 진행한다. 각 묶음 끝에 `node --test`가 통과해야 한다.
+
+## 구현 중 정한 것 (0-1 ~ 0-3)
+- 골든: `tests/golden/scripts.mjs`가 대본 ①~⑤ 공유, `golden.test.mjs`는 json 문자열 완전 일치(좌표·`remaining` 소수 6자리 반올림). 인물 스냅샷에 `mode`·`action` 포함. 0-4 이후 부동소수 차이만으로 깨지면 비교를 1e-6 허용오차로 바꾼다.
+- 데이터: `buildingTypes.countryMarket` 추가(양주 장터, `office` 칸 없음). 시나리오 장소에 `name`, `model`은 `[x,z,w,d,회전]`, 빈터는 `footprint` 직접. `owner` 키 유무 = 소유권 이전 가능 여부(공용 장소는 키 없음, 빈터는 `owner:null`).
+- 장부: 정식 주소는 tag 없으면 4칸 `owner:place:role:item`, 있으면 5칸. 인물이 든 짐은 `owner::<인물id>:item`. 주소 유효성은 `validate` 콜백으로 주입. 생산·소비는 `conservationErrors(before, ledger, {item: 순증감})`로만 허용.
 
 ## 미정 (구현 중 결정)
 - 휴대폰 성능 기준 수치(프레임 시간·기기). 확실하지 않음 — 0-9 시작 시 메인 세션이 정한다.

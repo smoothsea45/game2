@@ -1,0 +1,131 @@
+// 재고 장부. 주소 문자열 'owner:place:role:item:tag' -> 수량 (Map).
+// 장소 칸을 비우면 인물이 든 짐이다: 'owner::personId:item'.
+// tag는 수탁 건물 구분용이며 보통 비어 있다. 정식 표기는 tag가 비면 생략한다.
+// 장부는 월드 정보를 모른다. 알려진 주소인지는 생성 때 받은 validate가 판단한다.
+
+export function address(owner, place, role, item, tag = '') {
+  for (const part of [owner, place, role, item, tag]) {
+    if (typeof part !== 'string' || part.includes(':')) throw new Error('Invalid address part');
+  }
+  if (!owner || !role || !item) throw new Error('Invalid address part');
+  return tag ? `${owner}:${place}:${role}:${item}:${tag}` : `${owner}:${place}:${role}:${item}`;
+}
+
+export function parseAddress(text) {
+  if (typeof text !== 'string') throw new Error('Invalid address');
+  const p = text.split(':');
+  if (p.length !== 4 && p.length !== 5) throw new Error('Invalid address');
+  const [owner, place, role, item, tag = ''] = p;
+  if (!owner || !role || !item) throw new Error('Invalid address');
+  if (p.length === 5 && !tag) throw new Error('Invalid address'); // 정식 표기는 빈 tag를 쓰지 않는다
+  return {owner, place, role, item, tag};
+}
+
+function canon(text) {
+  const a = parseAddress(text);
+  return address(a.owner, a.place, a.role, a.item, a.tag);
+}
+
+const isCount = n => Number.isSafeInteger(n) && n >= 0;
+
+export class Ledger {
+  // validate(parsedAddress) -> boolean, 생략하면 형식만 검사
+  constructor({validate = null} = {}) {
+    this.rows = new Map();
+    this.validate = validate;
+  }
+
+  check(text) {
+    const key = canon(text);
+    if (this.validate && !this.validate(parseAddress(key))) throw new Error('Unknown stock address');
+    return key;
+  }
+
+  get(text) { return this.rows.get(canon(text)) ?? 0; }
+
+  // from/to 가 null이면 생산·소비. 검사를 모두 마친 뒤에만 바꾼다.
+  move(from, to, count) {
+    if (!isCount(count)) throw new Error('Invalid stock quantity');
+    if (from === null && to === null) throw new Error('Missing stock address');
+    const a = from === null ? null : this.check(from);
+    const b = to === null ? null : this.check(to);
+    if (a && b && parseAddress(a).item !== parseAddress(b).item) throw new Error('Cannot change item in transit');
+    if (count === 0 || a === b) return 0;
+    if (a && this.get(a) < count) throw new Error('Insufficient stock');
+    if (b && !Number.isSafeInteger(this.get(b) + count)) throw new Error('Stock overflow');
+    if (a) this.#set(a, this.get(a) - count);
+    if (b) this.#set(b, this.get(b) + count);
+    return count;
+  }
+
+  // 가진 만큼만 옮긴다(steps의 max). 옮긴 수량을 돌려준다.
+  moveUpTo(from, to, max) {
+    if (!isCount(max)) throw new Error('Invalid stock quantity');
+    const n = from === null ? max : Math.min(max, this.get(from));
+    return this.move(from, to, n);
+  }
+
+  produce(to, count) { return this.move(null, to, count); }
+  consume(from, count) { return this.move(from, null, count); }
+
+  #set(key, qty) {
+    if (qty === 0) this.rows.delete(key); else this.rows.set(key, qty);
+  }
+
+  // 조건에 맞는 칸의 [주소 객체, 수량] 목록
+  entries(filter = null) {
+    const out = [];
+    for (const [key, quantity] of this.rows) {
+      const a = parseAddress(key);
+      if (!filter || Object.entries(filter).every(([k, v]) => a[k] === v)) out.push({...a, key, quantity});
+    }
+    return out;
+  }
+
+  // 물품별 총량 {item: qty}. filter로 일부만 합산 가능.
+  totals(filter = null) {
+    const out = {};
+    for (const e of this.entries(filter)) out[e.item] = (out[e.item] ?? 0) + e.quantity;
+    return out;
+  }
+
+  total(item) { return this.totals({item})[item] ?? 0; }
+
+  toObject() { return Object.fromEntries(this.rows); }
+
+  static fromObject(obj, opts = {}) {
+    const ledger = new Ledger(opts);
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('Invalid stock');
+    for (const [key, qty] of Object.entries(obj)) {
+      if (!Number.isSafeInteger(qty) || qty <= 0) throw new Error('Invalid stock quantity');
+      if (canon(key) !== key) throw new Error('Invalid address');
+      ledger.check(key);
+      ledger.rows.set(key, qty);
+    }
+    return ledger;
+  }
+
+  clone() {
+    const c = new Ledger({validate: this.validate});
+    c.rows = new Map(this.rows);
+    return c;
+  }
+}
+
+// 총량 보존 검사: 이동은 총량을 바꾸지 않는다. 생산·소비만 expected로 허용한다.
+// before: ledger.totals() 스냅샷, expected: {item: 순증감}. 어긋난 물품 목록을 돌려준다(비면 정상).
+export function conservationErrors(before, ledger, expected = {}) {
+  const after = ledger.totals();
+  const errors = [];
+  for (const item of new Set([...Object.keys(before), ...Object.keys(after), ...Object.keys(expected)])) {
+    const want = (before[item] ?? 0) + (expected[item] ?? 0);
+    const got = after[item] ?? 0;
+    if (want !== got) errors.push({item, want, got});
+  }
+  return errors;
+}
+
+export function assertConserved(before, ledger, expected = {}) {
+  const errors = conservationErrors(before, ledger, expected);
+  if (errors.length) throw new Error('Stock not conserved: ' + JSON.stringify(errors));
+}

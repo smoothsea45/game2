@@ -1,3 +1,5 @@
+import {scenario} from './data/scenario-hanji.mjs';
+import {buildingTypes} from './data/buildings.mjs';
 // Ground coordinates in metres. A place's x,z identify its entrance on a street;
 // the footprint identifies the building or lot selected by the player.
 const point = (x,z) => ({x,z});
@@ -14,16 +16,19 @@ function property(name,door,model,storageRoles,initialOwner) {
   const d = (width+.70)*across + (depth+.76)*along;
   return {...door,name,storageRoles,...(initialOwner===undefined?{}:{initialOwner}),model:{x,z,width,depth,type,rotation},footprint:{x,z,w,d,h:3.8}};
 }
-const quarterTurn = Math.PI/2;
-export const yangjuPlot = {x:75.1,z:-6.7,w:5.1,d:6.7,h:.86,signX:77.5,signZ:-6.3};
-export const places = {
-  home:property('본가',point(0,-5),[4.9,-5.15,6.5,4.3,'home',-quarterTurn],['shelf'],'player'),
-  workshop:property('한지 공방',point(-16,-4),[-20.8,-5,6.2,4.5,'workshop',quarterTurn],['shelf','reserved'],'player'),
-  market:property('종로 시전',point(16,4),[21.3,4.5,7.4,4.4,'market',-quarterTurn],['seller','pickup','stall','office']),
-  rival:property('경쟁 지물전',point(-16,5),[-21,5,5.7,4.5,'rival',quarterTurn],['shelf','reserved'],'rival'),
-  yangju:property('양주 장터',point(79,4),[85,5.7,6.4,4.4,'cottage',-quarterTurn],['seller','pickup','stall']),
-  plot:{name:'양주 빈터',...point(79,-5),footprint:yangjuPlot,storageRoles:[],initialOwner:null,rentPerDay:4}
-};
+export const yangjuPlot = scenario.places.plot.footprint;
+// Place instances come from the scenario; storage roles and model from the building type.
+function buildPlace(inst) {
+  const kind = buildingTypes[inst.type];
+  const door = point(...inst.door);
+  const owner = Object.hasOwn(inst,'owner') ? inst.owner : undefined;
+  if (inst.footprint) {
+    return {name:inst.name,...door,footprint:inst.footprint,storageRoles:[...kind.storage],initialOwner:owner,rentPerDay:kind.rentPerDay};
+  }
+  const [x,z,width,depth,rotation] = inst.model;
+  return property(inst.name,door,[x,z,width,depth,kind.model,rotation],[...kind.storage],owner);
+}
+export const places = Object.fromEntries(Object.entries(scenario.places).map(([id,inst])=>[id,buildPlace(inst)]));
 export const roads = [
   [point(-23,0),point(23,0)],
   [point(-16,-10),point(16,-10)],
@@ -58,7 +63,7 @@ function closestRoad(p) {
   return nearest;
 }
 export function streetPoint(p) {return projection(p,closestRoad(p));}
-const offsets={master:0,apprentice:-.8,porter:1.1,rival:-1.2};
+const offsets=Object.fromEntries(scenario.people.map((p,i)=>[p.id,p.doorOffset??(i%2?1:-1)*(Math.floor(i/2)+1)*.5]));
 export function doorstep(actorId,placeId) {
   const door=places[placeId];
   const road=closestRoad(door),[a,b]=road;
