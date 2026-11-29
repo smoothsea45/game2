@@ -56,7 +56,7 @@ test('builder job: construction finishes with the manager giving construct to an
   goTo(s, 'master', labor.hireAt);
   ok(s, 'master', 'hire');
   s.families.player.purse = 100;
-  s.properties.plot = {owner: 'player', acquiredAt: 0, rentDays: 0};
+  s.properties.plot = {owner: 'player', acquiredAt: 0, rentDays: 0, asking: null};
   startWorks(s, 'plot', {type: 'paperShop', level: 1}, 60);
   const offers = hiredOptions(s, 'hire-0', 'assignJob').filter(o => o.target.place === 'plot');
   assert.deepEqual(offers.map(o => o.target), [{place: 'plot', as: 'builder'}]);
@@ -70,7 +70,7 @@ test('builder job: construction finishes with the manager giving construct to an
 
 test('builder slots: capped by labor.builderSlots; operating shop has its level staff vacancies; scenario staff can move', () => {
   const s = fresh();
-  s.properties.plot = {owner: 'player', acquiredAt: 0, rentDays: 0};
+  s.properties.plot = {owner: 'player', acquiredAt: 0, rentDays: 0, asking: null};
   startWorks(s, 'plot', {type: 'paperShop', level: 1}, 60);
   goTo(s, 'master', labor.hireAt);
   for (let i = 0; i < labor.builderSlots + 1; i++) ok(s, 'master', 'hire');
@@ -112,7 +112,7 @@ test('unpaid wages: short purse accrues owed, refuses new work, pays next day wi
 
 test('manager skips a builder who is owed wages', () => {
   const s = withHire();
-  s.properties.plot = {owner: 'player', acquiredAt: 0, rentDays: 0};
+  s.properties.plot = {owner: 'player', acquiredAt: 0, rentDays: 0, asking: null};
   startWorks(s, 'plot', {type: 'paperShop', level: 1}, 60);
   ok(s, 'hire-0', 'assignJob', {place: 'plot', as: 'builder'});
   person(s, 'hire-0').owed = 3;

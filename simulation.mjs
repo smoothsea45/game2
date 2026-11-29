@@ -85,7 +85,7 @@ function freshFamilies() {
     for (const [market, rules] of Object.entries(markets)) {
       premiums[market] = Object.fromEntries(Object.entries(rules).filter(([, rule]) => rule?.base !== undefined).map(([item]) => [item, 0]));
     }
-    families[id] = {name: def.name, purse: def.purse, ...(def.ai ? {ai: def.ai} : {}), premiums};
+    families[id] = {name: def.name, purse: def.purse, ...(def.ai ? {ai: def.ai} : {}), premiums, ...(def.ai ? {goal: null} : {})};
   }
   return families;
 }
@@ -100,19 +100,33 @@ export function fresh(scn = hanji) {
   s.ledger = makeLedger(s);
   for (const [addr, qty] of scenario.stock) s.ledger.produce(addr, qty);
   for (const name of scenario.events) s.events[name] = eventHooks[name].fresh(s);
-  runAi(s);
+  runAi(s, act);
   return s;
 }
 
 // ---- 불러오기 (구조만 검사) -------------------------------------------------
 const knownPlace = id => id === null || (typeof id === 'string' && Object.hasOwn(places, id));
 const str = v => typeof v === 'string' && v.length > 0;
+const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+function validGoal(g) {
+  if (g === null) return true;
+  if (!isObj(g) || Object.keys(g).length !== 3 || !['action', 'target', 'at'].every(k => Object.hasOwn(g, k))) return false;
+  if (typeof g.action !== 'string' || !Object.hasOwn(actions, g.action) || !knownPlace(g.at) || g.at === null) return false;
+  if (g.action !== 'hire') return g.target === null;
+  const t = g.target;
+  if (t === null) return true;
+  if (!isObj(t)) return false;
+  const keys = Object.keys(t);
+  return (keys.length === 1 && keys[0] === 'route' && str(t.route)) || (keys.length === 2 && str(t.place) && str(t.as) && Object.hasOwn(places, t.place));
+}
 function validFamilies(s) {
   const ids = Object.keys(scenario.families), f = s.families;
   if (!f || typeof f !== 'object' || Object.keys(f).length !== ids.length || !ids.every(id => Object.hasOwn(f, id))) return false;
   return ids.every(id => {
     const fam = f[id];
     if (!fam || !str(fam.name) || !isCount(fam.purse) || fam.ai !== scenario.families[id].ai) return false;
+    // goal: AI 가문만 가진다. null 또는 {action(등록된 행동), target, at(알려진 장소)}
+    if (fam.ai ? !validGoal(fam.goal) : Object.hasOwn(fam, 'goal')) return false;
     return Object.entries(markets).every(([market, rules]) => Object.entries(rules).filter(([, rule]) => rule?.base !== undefined)
       .every(([item]) => isCount(fam.premiums?.[market]?.[item])));
   });
@@ -133,7 +147,7 @@ function validPerson(s, p) {
     if (p.head !== undefined && typeof p.head !== 'boolean') return false;
   } else {
     const n = hireIndex(p?.id);
-    if (n === null || !isCount(s.counters?.hired) || n >= s.counters.hired || p.family !== 'player' || p.head !== undefined) return false;
+    if (n === null || !isCount(s.counters?.hired) || n >= s.counters.hired || !Object.hasOwn(s.families, p.family) || p.head !== undefined) return false;
     if (!Number.isSafeInteger(p.wage) || p.wage <= 0 || !isCount(p.owed)) return false;
   }
   if (![p.name, p.role, p.look].every(str) || !Object.hasOwn(s.families, p.family)) return false;
@@ -202,7 +216,7 @@ export function tick(s, seconds) {
     for (const p of s.people) progress(s, p, SIMULATION_STEP);
     runMandates(s);
     runRoutes(s);
-    runAi(s);
+    runAi(s, act, newDay);
   }
 }
 
@@ -212,6 +226,10 @@ const personOf = (s, id) => s.people.find(p => p.id === id);
 export function options(s, id) {
   const p = personOf(s, id);
   if (!p || isAiPerson(s, p)) return [];
+  return optionsFor(s, p);
+}
+// 규칙 본문. AI 가주도 같은 선택지를 본다(공정성) — 공개 options만 AI 인물을 막는다.
+function optionsFor(s, p) {
   // 행동의 option은 선택지 하나 또는 배열(각 원소 {target?, label, detail, enabled})을 돌려줄 수 있다.
   const make = (name, choice) => (Array.isArray(choice) ? choice : [choice]).map(c => ({id: name, ...c}));
   const out = [];
@@ -253,6 +271,11 @@ const canonical = v => v === undefined ? undefined : JSON.stringify(sortKeys(v))
 export function command(s, id, cmd, target) {
   const p = personOf(s, id);
   if (!p || isAiPerson(s, p)) return result(false, '경쟁 상인은 자기 가문의 지시를 따릅니다.');
+  return act(s, p, cmd, target);
+}
+// 내부 명령 경로: 플레이어 command와 같은 규칙(선택지 찾기 -> enabled 확인 -> exec/startAction)이고 AI 차단만 없다.
+// AI 가문은 ai.mjs가 이 함수로만 행동한다.
+function act(s, p, cmd, target) {
   if (cmd === 'move') {
     if (!interruptible(p)) return result(false, '맡은 작업을 마친 뒤 이동할 수 있습니다.');
     const named = typeof target === 'string';
@@ -265,7 +288,7 @@ export function command(s, id, cmd, target) {
     const response = eventHooks[name]?.command?.(s, p, cmd, target);
     if (response) return response;
   }
-  const list = options(s, id).filter(o => o.id === cmd);
+  const list = optionsFor(s, p).filter(o => o.id === cmd);
   // target 없이 부르면 같은 행동의 선택지가 하나뿐일 때 그것을 쓴다(가주 거래 {shop} 등).
   if (target === undefined && list.length === 1) target = list[0].target;
   const option = list.find(o => canonical(o.target) === canonical(target));

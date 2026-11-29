@@ -21,9 +21,16 @@ export function parseAddress(text) {
   return {owner, place, role, item, tag};
 }
 
+// 정식 표기 변환은 같은 주소 문자열로 매 tick 수천 번 불린다. 결과를 기억해 둔다(잘못된 주소는 던지므로 기억하지 않는다).
+const canonical = new Map();
 function canon(text) {
+  const known = canonical.get(text);
+  if (known !== undefined) return known;
   const a = parseAddress(text);
-  return address(a.owner, a.place, a.role, a.item, a.tag);
+  const key = address(a.owner, a.place, a.role, a.item, a.tag);
+  if (canonical.size > 50000) canonical.clear();
+  canonical.set(text, key);
+  return key;
 }
 
 const isCount = n => Number.isSafeInteger(n) && n >= 0;

@@ -7,6 +7,8 @@ import {conservationErrors} from '../../engine/ledger.mjs';
 import {clock, tick} from '../../simulation.mjs';
 
 export const hanjiRecipe = {inItem: 'bark', outItem: 'paper', inQty: 1, outQty: 4};
+// 2-3부터 최 가문 술도가(탁주)와 베 짜는 집도 돌 수 있다. 다른 생산법도 같은 방식으로 비율을 검사한다.
+const otherRecipes = [{inItem: 'rice', outItem: 'liquor', inQty: 1, outQty: 2}, {inItem: 'cotton', outItem: 'cloth', inQty: 1, outQty: 1}];
 // 돌려주는 값: {made, demanded, restocked} (이번 단계의 제작 횟수, 수요 소모량 합, 입고량 합)
 export function conservedTick(s, seconds = 1 / 64, {inItem, outItem, inQty, outQty} = hanjiRecipe) {
   const before = s.ledger.totals(), oldTime = s.time, day = clock(s).day;
@@ -31,9 +33,15 @@ export function conservedTick(s, seconds = 1 / 64, {inItem, outItem, inQty, outQ
       }
     }
   }
-  const made = -((s.ledger.totals()[inItem] ?? 0) - (before[inItem] ?? 0) - (expected[inItem] ?? 0)) / inQty;
-  assert.ok(Number.isInteger(made) && made >= 0, 'recipe input changed off-ratio at t=' + s.time);
-  add(inItem, -made * inQty); add(outItem, made * outQty);
+  const after = s.ledger.totals();
+  const craft = ({inItem, outItem, inQty, outQty}) => {
+    const n = -((after[inItem] ?? 0) - (before[inItem] ?? 0) - (expected[inItem] ?? 0)) / inQty;
+    assert.ok(Number.isInteger(n) && n >= 0, 'recipe input changed off-ratio at t=' + s.time);
+    add(inItem, -n * inQty); add(outItem, n * outQty);
+    return n;
+  };
+  const made = craft({inItem, outItem, inQty, outQty});
+  for (const other of otherRecipes) if (other.inItem !== inItem) craft(other);
   assert.deepEqual(conservationErrors(before, s.ledger, expected), [], 'tick at t=' + s.time);
   return {made, demanded, restocked};
 }

@@ -25,9 +25,11 @@ const hired = s => s.people.filter(p => p.id.startsWith('hire-'));
 // 운영 건물 하나: 술도가(양주 빈터에 지은 상태) 또는 베 짜는 집(매입). 규모, 고용 인원을 정원대로 배정하고 위임한다.
 function running(kind, level = 1, s = fresh()) {
   s.families.player.purse = 500;
+  // 1단계 기준은 플레이어 건물 단독 측정이다. 최 가문(양주 탁주 경쟁자)의 영향은 2-4 균형이 다룬다.
+  delete s.families.choe.ai; delete s.families.choe.goal;
   const id = kind === 'brewery' ? 'plot' : 'weaver';
   if (kind === 'brewery') {
-    s.properties.plot = {owner: 'player', acquiredAt: 0, rentDays: 0};
+    s.properties.plot = {owner: 'player', acquiredAt: 0, rentDays: 0, asking: null};
     startWorks(s, 'plot', {type: 'brewery', level: 1}, 1); finishWorks(s, 'plot');
   } else {
     goTo(s, 'master', 'weaver'); ok(s, 'master', 'buyBuilding');

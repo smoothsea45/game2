@@ -390,7 +390,7 @@ registerStep('startWorks', {
 registerStep('transfer', {
   wait: false,
   validate: (step, s) => knownPlace(step.place) && Object.hasOwn(s.families, step.family),
-  run(s, p, step) { Object.assign(s.properties[step.place], {owner: step.family, acquiredAt: s.time, rentDays: 0}); }
+  run(s, p, step) { Object.assign(s.properties[step.place], {owner: step.family, acquiredAt: s.time, rentDays: 0, asking: null}); }
 });
 // 즉시: 건물 투자액 증가.
 registerStep('invest', {
