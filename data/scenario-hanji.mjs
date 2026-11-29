@@ -25,7 +25,8 @@ export const scenario = {
   ],
   stock:[
     ['player:workshop:shelf:bark',4], ['market:market:seller:paper',4],
-    ['rival:rival:shelf:paper',6], ['market:market:seller:bark',12]
+    ['rival:rival:shelf:paper',6], ['market:market:seller:bark',12],
+    ['market:market:seller:cotton',8], ['market:yangju:seller:rice',6]
   ],
   events:['yangjuAppointment']
 };

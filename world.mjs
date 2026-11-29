@@ -7,26 +7,27 @@ export const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
 const epsilon = 0.001;
 export const finitePoint = p => p && Number.isFinite(p.x) && Number.isFinite(p.z);
 
-function property(name,door,model,storageRoles,initialOwner) {
+function property(name,door,model,initialOwner) {
   const [x,z,width,depth,type,rotation] = model;
   const across = Math.abs(Math.sin(rotation));
   const along = Math.abs(Math.cos(rotation));
   // Account for the overhang of the four eaves on the selectable roof.
   const w = (width+.70)*along + (depth+.76)*across;
   const d = (width+.70)*across + (depth+.76)*along;
-  return {...door,name,storageRoles,...(initialOwner===undefined?{}:{initialOwner}),model:{x,z,width,depth,type,rotation},footprint:{x,z,w,d,h:3.8}};
+  return {...door,name,...(initialOwner===undefined?{}:{initialOwner}),model:{x,z,width,depth,type,rotation},footprint:{x,z,w,d,h:3.8}};
 }
 export const yangjuPlot = hanji.places.plot.footprint;
-// Place instances come from the scenario; storage roles and model from the building type.
+// Place instances come from the scenario; the 3D model comes from the starting building type.
+// 보관 칸·사용료·운영은 상태의 현재 업종(engine/buildings.mjs)이 정한다.
 function buildPlace(inst) {
   const kind = buildingTypes[inst.type];
   const door = point(...inst.door);
   const owner = Object.hasOwn(inst,'owner') ? inst.owner : undefined;
   if (inst.footprint) {
-    return {name:inst.name,...door,footprint:inst.footprint,storageRoles:[...kind.storage],initialOwner:owner,rentPerDay:kind.rentPerDay};
+    return {name:inst.name,...door,footprint:inst.footprint,initialOwner:owner};
   }
   const [x,z,width,depth,rotation] = inst.model;
-  return property(inst.name,door,[x,z,width,depth,kind.model,rotation],[...kind.storage],owner);
+  return property(inst.name,door,[x,z,width,depth,kind.model,rotation],owner);
 }
 // 건물 유형(type)과 거래 상대 장소(trade)는 위임 관리인이 operation 데이터를 읽을 때 쓴다.
 // 장소 표와 문 앞 자리는 진행 중인 시나리오에서 만든다. import한 곳이 같은 객체를 보도록 자리에서 다시 채운다.
@@ -37,7 +38,7 @@ export function useScenario(scn) {
   if (activeScenario === scn) return;
   for (const id of Object.keys(places)) delete places[id];
   for (const [id,inst] of Object.entries(scn.places))
-    places[id] = {...buildPlace(inst),type:inst.type,...(inst.trade?{trade:inst.trade}:{})};
+    places[id] = {...buildPlace(inst),initialType:inst.type,...(inst.trade?{trade:inst.trade}:{})};
   offsets = Object.fromEntries(scn.people.map((p,i)=>[p.id,p.doorOffset??(i%2?1:-1)*(Math.floor(i/2)+1)*.5]));
   activeScenario = scn;
 }

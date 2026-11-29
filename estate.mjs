@@ -1,10 +1,13 @@
 import {places} from './world.mjs';
+import {buildingTypes} from './data/buildings.mjs';
+import {typeOf} from './engine/buildings.mjs';
 
 // The world defines which sites have transferable title. This register contains
 // the deeds as they stand in this family save, independent of the goods on site.
 const dayLength = 360;
-export const plotRentPerDay = places.plot.rentPerDay;
+export const plotRentPerDay = buildingTypes.lot.rentPerDay;
 const hasTitle = place => Object.hasOwn(place,'initialOwner');
+const rentOf = (s, id) => typeOf(s,id)?.rentPerDay ?? 0;
 const knownFamily = (s, id) => typeof id === 'string' && Object.hasOwn(s.families,id);
 
 export function freshProperties() {
@@ -21,7 +24,8 @@ function validDeed(s, deed, place, time) {
   if (deed.acquiredAt === null) return deed.owner === place.initialOwner && deed.rentDays === 0;
   return deed.owner !== null && Number.isFinite(deed.acquiredAt)
     && deed.acquiredAt >= 0 && deed.acquiredAt <= time
-    && deed.rentDays <= (place.rentPerDay ? Math.floor((time - deed.acquiredAt) / dayLength) : 0);
+    // 업종이 바뀌어도 지난 사용료 일수는 인정한다.
+    && deed.rentDays <= Math.floor((time - deed.acquiredAt) / dayLength);
 }
 
 export function validProperties(s) {
@@ -46,18 +50,18 @@ export function propertyView(s, placeId) {
     owner:title.owner,
     ownerLabel:title.owner ? s.families[title.owner].name : '매각 전',
     acquiredAt:title.acquiredAt,
-    rentPerDay:place.rentPerDay ?? 0,
-    nextRentAt:place.rentPerDay && title.acquiredAt !== null ? title.acquiredAt + (title.rentDays + 1) * dayLength : null
+    rentPerDay:rentOf(s,placeId),
+    nextRentAt:rentOf(s,placeId) && title.acquiredAt !== null ? title.acquiredAt + (title.rentDays + 1) * dayLength : null
   };
 }
 
 export function settlePlotRent(s, note) {
   for (const id in s.properties) {
-    const deed = s.properties[id],place = places[id];
-    if (!place.rentPerDay || deed.acquiredAt === null) continue;
+    const deed = s.properties[id],place = places[id],rent = rentOf(s,id);
+    if (!rent || deed.acquiredAt === null) continue;
     const days = Math.floor((s.time - deed.acquiredAt) / dayLength);
     if (days <= deed.rentDays) continue;
-    const payment = (days - deed.rentDays) * place.rentPerDay;
+    const payment = (days - deed.rentDays) * rent;
     deed.rentDays = days;
     s.families[deed.owner].purse += payment;
     note(s, s.families[deed.owner].name+'의 '+place.name+'에 짐을 부린 객주가 사용료 '+payment+'말을 치렀다.');

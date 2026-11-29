@@ -23,7 +23,8 @@ test('a fresh game and a mid-craft game load; version and clock ranges are check
   const base = crafting();
   assert.ok(loadGame(JSON.stringify(base)));
   assert.equal(edit(base, r => { r.version = 4; }), null);
-  assert.equal(edit(base, r => { r.version = 6; }), null);
+  assert.equal(edit(base, r => { r.version = 5; }), null);
+  assert.equal(edit(base, r => { r.version = 7; }), null);
   assert.equal(edit(base, r => { delete r.version; }), null);
   assert.equal(edit(base, r => { r.time = -1; }), null);
   assert.equal(edit(base, r => { r.time = 'x'; }), null);
@@ -41,6 +42,10 @@ test('wallets, mandates and counters must be non-negative integers', () => {
   assert.equal(edit(base, r => { r.families.player.premiums.market.paper = -1; }), null);
   assert.equal(edit(base, r => { r.families.nobody = {name: 'x', purse: 1, premiums: {}}; }), null);
   assert.equal(edit(base, r => { r.mandates.workshop.budget = -5; }), null);
+  assert.equal(edit(base, r => { r.mandates.workshop.income = -1; }), null);
+  assert.equal(edit(base, r => { r.mandates.workshop.wages = 1.5; }), null);
+  assert.equal(edit(base, r => { delete r.mandates.workshop.income; }), null);
+  assert.equal(edit(base, r => { r.counters.hired = -1; }), null);
   assert.equal(edit(base, r => { r.mandates.workshop.enabled = 'yes'; }), null);
   assert.equal(edit(base, r => { r.mandates.ghost = r.mandates.workshop; }), null);
   assert.equal(edit(base, r => { r.counters.sold = -1; }), null);
@@ -49,7 +54,7 @@ test('wallets, mandates and counters must be non-negative integers', () => {
   assert.equal(edit(base, r => { r.log = [{time: 0}]; }), null);
 });
 
-test('people must be exactly the scenario people (any order), with known places', () => {
+test('people must include every scenario person once (any order), with known places', () => {
   const base = fresh();
   assert.ok(edit(base, r => { r.people.reverse(); }));
   assert.equal(edit(base, r => { r.people[1].id = 'stranger'; }), null);
@@ -178,6 +183,7 @@ test('every tick changes stock only through production, consumption, decay and r
   let produced = 0, restocked = 0, refilled = 0, decayed = 0;
   while (s.time < 760) {
     const before = s.ledger.totals(), crafted = s.counters.crafted, oldTime = s.time, day = Math.floor((7 * 60 + Math.floor(oldTime * 4)) / 1440);
+    const cottonOnMarket = s.ledger.get('market:market:seller:cotton'), riceOnMarket = s.ledger.get('market:yangju:seller:rice');
     const barkOnMarket = s.ledger.get(marketBark), supplyBefore = s.ledger.get(supply);
     const rival = person(s, 'rival'), tagBefore = personView(s, rival).task;
     tick(s, STEP);
@@ -187,6 +193,7 @@ test('every tick changes stock only through production, consumption, decay and r
     if (Math.floor((7 * 60 + Math.floor(s.time * 4)) / 1440) !== day) {
       const arriving = Math.min(3, 12 - barkOnMarket);
       expected.bark += Math.max(0, arriving); restocked += Math.max(0, arriving);
+      expected.cotton = Math.max(0, Math.min(4, 12 - cottonOnMarket)); expected.rice = Math.max(0, Math.min(6, 12 - riceOnMarket));
     }
     if (tagBefore === 'rivalReturn' && personView(s, rival).task === 'rivalWork') { expected.paper += 6; refilled++; }
     produced += made;

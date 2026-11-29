@@ -294,14 +294,15 @@ registerStep('pay', {
 
 // 시장에 판다. 수량 = min(max, 가진 수량), 단가 = 시세 + 가문 premiums(premium:false면 시세만).
 // 대금은 family 지갑으로, 팔린 한지는 시장 상인(seller)에게로 간다. counter가 있으면 집계에 더하고,
-// mandate가 있으면 그 위임의 sales·lastSale을 갱신한다. text 변수: qty unit total oldPrice price.
+// shop이 있으면 그 건물 mandates[shop].income에 대금을 더하고, mandate가 있으면 그 위임의 sales·lastSale을 갱신한다. text 변수: qty unit total oldPrice price.
 registerStep('sell', {
   wait: false,
   validate: (step, s) => Object.hasOwn(markets, step.market) && Object.hasOwn(items, step.item) && step.from !== null
     && validAddress(s, step.from) && Object.hasOwn(s.families, step.family)
     && ((step.max === undefined) !== (step.all === undefined)) && (step.max === undefined || isCount(step.max))
     && optionalBool(step.premium) && (step.counter === undefined || text(step.counter))
-    && (step.mandate === undefined || Object.hasOwn(s.mandates, step.mandate)) && text(step.text),
+    && (step.mandate === undefined || Object.hasOwn(s.mandates, step.mandate))
+    && (step.shop === undefined || Object.hasOwn(s.mandates, step.shop)) && text(step.text),
   run(s, p, step, plan) {
     const have = s.ledger.get(step.from);
     const count = step.all ? have : Math.min(step.max, have);
@@ -313,6 +314,7 @@ registerStep('sell', {
     s.families[step.family].purse += total;
     Object.assign(plan.vars, {qty: count, unit: unitPrice, total, oldPrice, price: marketPrice(s, step.market, step.item)});
     note(s, fillText(step.text, textVars(s, p, plan)));
+    if (step.shop) s.mandates[step.shop].income += total;
     if (step.mandate) {
       const mandate = s.mandates[step.mandate];
       mandate.sales++;

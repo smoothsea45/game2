@@ -11,7 +11,8 @@ const clean = v => typeof v === 'number' ? round(v) : v;
 
 export function snapshot(s, label, extra = {}) {
   // 장부 항목을 이전 모양(owner, place, holder, item)으로 바꾸고 tag는 버린다.
-  const rows = s.ledger.entries().map(e => ({owner: e.owner, placeId: e.place || null, holder: e.role, item: e.item, quantity: e.quantity}));
+  // 1단계 골든은 한지 계열(bark, paper)만 비교한다. 새 물품 행은 거른다.
+  const rows = s.ledger.entries().filter(e => e.item === 'bark' || e.item === 'paper').map(e => ({owner: e.owner, placeId: e.place || null, holder: e.role, item: e.item, quantity: e.quantity}));
   const sorted = rows.sort((a, b) =>
     [a.owner, a.placeId ?? '', a.holder, a.item].join('/').localeCompare([b.owner, b.placeId ?? '', b.holder, b.item].join('/')));
   return {
