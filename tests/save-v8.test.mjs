@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {command, fresh, held, loadGame, personView, spots, tick, workshopCommand} from '../simulation.mjs';
 import {conservedTick} from './support/conserved.mjs';
+import {doorstep} from '../world.mjs';
 
 const person = (s, id) => s.people.find(p => p.id === id);
 const ok = (s, id, cmd, target) => { const r = command(s, id, cmd, target); assert.ok(r.ok, r.message); };
@@ -25,7 +26,8 @@ test('a fresh game and a mid-craft game load; version and clock ranges are check
   assert.equal(edit(base, r => { r.version = 4; }), null);
   assert.equal(edit(base, r => { r.version = 5; }), null);
   assert.equal(edit(base, r => { r.version = 6; }), null);
-  assert.equal(edit(base, r => { r.version = 8; }), null);
+  assert.equal(edit(base, r => { r.version = 7; }), null);
+  assert.equal(edit(base, r => { r.version = 9; }), null);
   assert.equal(edit(base, r => { delete r.version; }), null);
   assert.equal(edit(base, r => { r.time = -1; }), null);
   assert.equal(edit(base, r => { r.time = 'x'; }), null);
@@ -36,11 +38,11 @@ test('a fresh game and a mid-craft game load; version and clock ranges are check
   assert.equal(loadGame('null'), null);
 });
 
-test('v7 frame: empty routes and counter keys sold crafted delivered contractDay hired routes', () => {
+test('v8 frame: empty routes and counter keys sold crafted delivered contractDay hired routes kin residents', () => {
   const base = fresh();
-  assert.equal(base.version, 7);
+  assert.equal(base.version, 8);
   assert.deepEqual(base.routes, {});
-  assert.deepEqual(Object.keys(base.counters).sort(), ['contractDay', 'crafted', 'delivered', 'hired', 'routes', 'sold']);
+  assert.deepEqual(Object.keys(base.counters).sort(), ['contractDay', 'crafted', 'delivered', 'hired', 'kin', 'residents', 'routes', 'sold']);
   assert.ok(loadGame(JSON.stringify(base)));
   assert.equal(edit(base, r => { delete r.routes; }), null);
   assert.equal(edit(base, r => { r.routes = {'route-0': {}}; }), null);       // 2-1은 빈 객체만
@@ -48,6 +50,16 @@ test('v7 frame: empty routes and counter keys sold crafted delivered contractDay
   assert.equal(edit(base, r => { r.counters.routes = 1; }), null);
   assert.equal(edit(base, r => { delete r.counters.routes; }), null);
   assert.equal(edit(base, r => { r.counters.rivalSales = 0; }), null);
+});
+
+test('a version 7 save is not read', () => {
+  const old = clone(fresh());
+  old.version = 7;
+  for (const k of ['year', 'settings', 'rng', 'residents']) delete old[k];
+  delete old.counters.kin; delete old.counters.residents;
+  for (const f of Object.values(old.families)) for (const k of ['home', 'heir', 'lineage', 'succession', 'extinct']) delete f[k];
+  for (const p of old.people) { delete p.abilities; delete p.kin; }
+  assert.equal(loadGame(JSON.stringify(old)), null);
 });
 
 test('a version 6 save is not read', () => {
@@ -282,4 +294,198 @@ test('every tick changes stock only through production, demand consumption and r
   // 긴 실행이 세 가지 변화를 모두 겪었는지 확인한다(박 가문 제작도 포함해 센다).
   assert.ok(produced >= 8 && demanded > 0 && restocked > 0, JSON.stringify({produced, demanded, restocked}));
   assert.ok(s.mandates.workshop.sales > 0 && s.mandates.rival.sales > 0);
+});
+
+// ---- v8: 시간·난수·능력·가족·가문·혼처 후보 (3-1) ---------------------------------------
+const kinAdd = (r, id, over = {}, k = {}) => {
+  const base = clone(r.people.find(p => p.id === 'porter'));
+  delete base.job; delete base.carry; delete base.doorOffset;
+  r.counters.kin = Math.max(r.counters.kin, Number(id.slice(4)) + 1);
+  r.people.push(Object.assign(base, doorstep(id, base.at), {id, name: '다온', role: '가족', ...over,
+    kin: {born: 1580, sex: 'f', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, trade: null, ...k}}));
+};
+
+test('year, settings and rng are checked', () => {
+  const base = fresh();
+  assert.equal(base.year, 1600);
+  assert.deepEqual(base.settings, {yearsPerDay: 4});
+  assert.ok(Number.isInteger(base.rng) && base.rng >= 0 && base.rng <= 0xFFFFFFFF);
+  for (const y of [1, 2, 4]) assert.ok(edit(base, r => { r.settings.yearsPerDay = y; }));
+  for (const y of [0, 3, 8, '4', 1.5]) assert.equal(edit(base, r => { r.settings.yearsPerDay = y; }), null, String(y));
+  assert.equal(edit(base, r => { r.settings.extra = 1; }), null);
+  assert.equal(edit(base, r => { delete r.settings; }), null);
+  assert.equal(edit(base, r => { r.year = 1600.5; }), null);
+  assert.equal(edit(base, r => { r.year = '1600'; }), null);
+  assert.equal(edit(base, r => { delete r.year; }), null);
+  for (const v of [-1, 2 ** 32, 1.5, '5', null]) assert.equal(edit(base, r => { r.rng = v; }), null, String(v));
+  assert.ok(edit(base, r => { r.rng = 0; }));
+  assert.ok(edit(base, r => { r.rng = 2 ** 32 - 1; }));
+});
+
+test('abilities: exactly four whole numbers from 1 to 5, on every person', () => {
+  const base = fresh();
+  assert.ok(edit(base, r => { r.people[1].abilities = {craft: 5, trade: 1, vigor: 3, charm: 2}; }));
+  for (const bad of [{craft: 0, trade: 3, vigor: 3, charm: 3}, {craft: 6, trade: 3, vigor: 3, charm: 3}, {craft: 2.5, trade: 3, vigor: 3, charm: 3},
+    {craft: 3, trade: 3, vigor: 3}, {craft: 3, trade: 3, vigor: 3, charm: 3, luck: 3}, {craft: '3', trade: 3, vigor: 3, charm: 3}, null, []]) {
+    assert.equal(edit(base, r => { r.people[1].abilities = bad; }), null, JSON.stringify(bad));
+  }
+  assert.equal(edit(base, r => { delete r.people[2].abilities; }), null);
+  assert.equal(edit(base, r => { r.people[0].abilities.charm = 9; }), null);
+});
+
+test('scenario heads carry kin; a hired worker does not; kin fields are checked', () => {
+  const base = fresh();
+  assert.deepEqual(person(base, 'master').kin, {born: 1580, sex: 'm', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, trade: null});
+  assert.deepEqual(person(base, 'master').abilities, {craft: 3, trade: 3, vigor: 3, charm: 4});
+  assert.equal(person(base, 'rival').kin.born, 1566);
+  assert.equal(person(base, 'choe').kin.lifespan, 64);
+  assert.equal(person(base, 'porter').kin, undefined);
+  assert.equal(edit(base, r => { person(r, 'porter').kin = clone(person(r, 'master').kin); }), null);
+  assert.equal(edit(base, r => { delete person(r, 'master').kin; }), null);
+  const bad = fn => assert.equal(edit(base, r => fn(person(r, 'master').kin)), null);
+  bad(k => { k.sex = 'x'; });
+  bad(k => { k.born = 1580.5; });
+  bad(k => { k.lifespan = 0; });
+  bad(k => { k.spouse = 5; });
+  bad(k => { k.parents = ['하나']; });
+  bad(k => { k.expecting = 'no'; });
+  bad(k => { k.triedDay = -1; });
+  bad(k => { k.school = 1; });
+  bad(k => { k.trade = 'farm'; });
+  bad(k => { k.extra = 1; });
+  bad(k => { delete k.trade; });
+  assert.ok(edit(base, r => { person(r, 'master').kin.trade = 'craft'; }));
+});
+
+test('kin people: id is kin-N below the kin counter, no wage, head may be boolean', () => {
+  const base = fresh();
+  assert.ok(edit(base, r => kinAdd(r, 'kin-0')));
+  assert.ok(edit(base, r => kinAdd(r, 'kin-3')));                                  // 순번이 비어도 N < counters.kin
+  assert.equal(edit(base, r => { kinAdd(r, 'kin-0'); r.counters.kin = 0; }), null);
+  assert.equal(edit(base, r => kinAdd(r, 'kin-01')), null);
+  assert.equal(edit(base, r => kinAdd(r, 'kin-x')), null);
+  assert.equal(edit(base, r => kinAdd(r, 'kin-0', {wage: 3, owed: 0})), null);
+  assert.equal(edit(base, r => kinAdd(r, 'kin-0', {head: 'yes'})), null);
+  assert.ok(edit(base, r => kinAdd(r, 'kin-0', {head: false})));
+  assert.equal(edit(base, r => { kinAdd(r, 'kin-0'); r.people.push(clone(r.people.at(-1))); }), null);   // 중복
+  assert.equal(edit(base, r => kinAdd(r, 'kin-0', {family: 'nobody'})), null);
+});
+
+test('people keep the saved order outside the scenario people (hires and kin)', () => {
+  const base = fresh();
+  const loaded = edit(base, r => {
+    r.counters.hired = 1;
+    kinAdd(r, 'kin-1'); kinAdd(r, 'kin-0');
+    const h = clone(r.people.find(p => p.id === 'porter')); delete h.job; delete h.carry; delete h.doorOffset;
+    r.people.push(Object.assign(h, doorstep('hire-0', h.at), {id: 'hire-0', wage: 3, owed: 0}));
+    r.people.reverse();
+  });
+  assert.deepEqual(loaded.people.slice(9).map(p => p.id), ['hire-0', 'kin-0', 'kin-1']);
+});
+
+test('spouses: mutual, same family, opposite sex, both adults', () => {
+  const base = fresh();
+  const marry = (r, over = {}, kOver = {}) => {
+    kinAdd(r, 'kin-0', {family: 'player', ...over}, {sex: 'f', born: 1580, spouse: 'master', ...kOver});
+    person(r, 'master').kin.spouse = 'kin-0';
+  };
+  assert.ok(edit(base, r => marry(r)));
+  assert.equal(edit(base, r => { marry(r); person(r, 'master').kin.spouse = null; }), null);             // 한쪽만
+  assert.equal(edit(base, r => marry(r, {family: 'rival'})), null);                                   // 다른 가문
+  assert.equal(edit(base, r => marry(r, {}, {sex: 'm'})), null);                                       // 같은 성
+  assert.equal(edit(base, r => marry(r, {}, {born: 1590})), null);                                     // 아내가 미성년(10세)
+  assert.equal(edit(base, r => { marry(r); person(r, 'master').kin.born = 1590; }), null);              // 남편이 미성년
+  assert.equal(edit(base, r => { kinAdd(r, 'kin-0', {}, {spouse: 'nobody'}); }), null);
+  assert.equal(edit(base, r => { kinAdd(r, 'kin-0', {}, {spouse: 'kin-0'}); }), null);
+});
+
+test('expecting: only a married woman', () => {
+  const base = fresh();
+  const wife = (r, k = {}) => {
+    kinAdd(r, 'kin-0', {}, {sex: 'f', spouse: 'master', ...k});
+    person(r, 'master').kin.spouse = 'kin-0';
+  };
+  assert.ok(edit(base, r => wife(r, {expecting: true})));
+  assert.equal(edit(base, r => kinAdd(r, 'kin-0', {}, {expecting: true})), null);                       // 배우자 없음
+  assert.equal(edit(base, r => { wife(r); person(r, 'master').kin.expecting = true; }), null);          // 남성
+});
+
+test('family fields: heir, succession, extinct, lineage, head count', () => {
+  const base = fresh();
+  const f = r => r.families.player;
+  assert.deepEqual(base.families.player.home, 'home');
+  assert.equal(base.families.rival.home, 'rival');
+  assert.equal(base.families.choe.home, 'tavern');
+  assert.deepEqual([f(base).heir, f(base).lineage, f(base).succession, f(base).extinct], [null, [], null, null]);
+  assert.equal(edit(base, r => { delete f(r).heir; }), null);
+  assert.equal(edit(base, r => { f(r).home = 'rival'; }), null);
+  // heir: 같은 가문 살아 있는 가족
+  assert.ok(edit(base, r => { kinAdd(r, 'kin-0', {family: 'player'}, {born: 1590}); f(r).heir = 'kin-0'; }));
+  assert.ok(edit(base, r => { f(r).heir = 'master'; }));
+  assert.equal(edit(base, r => { f(r).heir = 'kin-0'; }), null);                                       // 없는 사람
+  assert.equal(edit(base, r => { f(r).heir = 'rival'; }), null);                                       // 다른 가문
+  assert.equal(edit(base, r => { f(r).heir = 'porter'; }), null);                                      // 가족 아님
+  assert.equal(edit(base, r => { kinAdd(r, 'kin-0', {family: 'rival'}); f(r).heir = 'kin-0'; }), null);
+  // succession
+  assert.ok(edit(base, r => { kinAdd(r, 'kin-0', {family: 'player'}, {born: 1570}); f(r).succession = {candidates: ['kin-0']}; }));
+  assert.equal(edit(base, r => { kinAdd(r, 'kin-0', {family: 'player'}, {born: 1595}); f(r).succession = {candidates: ['kin-0']}; }), null);   // 미성년
+  assert.equal(edit(base, r => { f(r).succession = {candidates: ['kin-9']}; }), null);
+  assert.equal(edit(base, r => { f(r).succession = {candidates: 'master'}; }), null);
+  assert.equal(edit(base, r => { f(r).succession = {}; }), null);
+  assert.equal(edit(base, r => { f(r).succession = {candidates: [], extra: 1}; }), null);
+  // extinct: 단절 가문은 가주 0명, 그 밖은 정확히 1명
+  assert.equal(edit(base, r => { f(r).extinct = 5; }), null);                                           // 가주가 있는데 단절
+  assert.ok(edit(base, r => { f(r).extinct = 5; person(r, 'master').head = false; }));
+  assert.equal(edit(base, r => { f(r).extinct = Infinity; person(r, 'master').head = false; }), null);
+  assert.equal(edit(base, r => { f(r).extinct = -1; person(r, 'master').head = false; }), null);
+  assert.equal(edit(base, r => { f(r).extinct = '5'; person(r, 'master').head = false; }), null);
+  assert.equal(edit(base, r => { person(r, 'master').head = false; }), null);                           // 가주 0명
+  assert.equal(edit(base, r => { kinAdd(r, 'kin-0', {family: 'player', head: true}); }), null);         // 가주 2명
+  // lineage
+  const entry = {name: '이전', born: 1500, died: 1560, head: true};
+  assert.ok(edit(base, r => { f(r).lineage = [entry]; }));
+  assert.ok(edit(base, r => { f(r).lineage = Array.from({length: 16}, () => entry); }));
+  assert.equal(edit(base, r => { f(r).lineage = Array.from({length: 17}, () => entry); }), null);
+  assert.equal(edit(base, r => { f(r).lineage = {}; }), null);
+  assert.equal(edit(base, r => { f(r).lineage = [{...entry, head: 1}]; }), null);
+  assert.equal(edit(base, r => { f(r).lineage = [{...entry, died: 'x'}]; }), null);
+  assert.equal(edit(base, r => { f(r).lineage = [{name: '이전', born: 1500, died: 1560}]; }), null);
+  assert.equal(edit(base, r => { f(r).lineage = [{...entry, extra: 1}]; }), null);
+});
+
+test('residents: res-N entries below the counter, court by an unmarried adult kin', () => {
+  const base = fresh();
+  const res = (over = {}) => ({id: 'res-0', name: '곱단', sex: 'f', born: 1580, abilities: {craft: 3, trade: 3, vigor: 3, charm: 3},
+    taste: 'talk', town: 'hanseong', court: null, ...over});
+  const add = (over, count = 1) => r => { r.residents = [res(over)]; r.counters.residents = count; };
+  assert.ok(edit(base, add()));
+  assert.ok(edit(base, add({court: {by: 'master', progress: 20, last: 'gift'}})));
+  assert.ok(edit(base, add({court: {by: 'master', progress: 0, last: null}})));
+  assert.equal(edit(base, add({}, 0)), null);                                                          // N < counters.residents
+  assert.equal(edit(base, add({id: 'res-x'})), null);
+  assert.equal(edit(base, add({id: 'res-01'}, 2)), null);
+  assert.equal(edit(base, add({id: 'kin-0'})), null);
+  assert.equal(edit(base, add({sex: 'x'})), null);
+  assert.equal(edit(base, add({born: 1580.5})), null);
+  assert.equal(edit(base, add({taste: 'sing'})), null);
+  assert.equal(edit(base, add({town: 'nowhere'})), null);
+  assert.equal(edit(base, add({name: ''})), null);
+  assert.equal(edit(base, add({abilities: {craft: 3}})), null);
+  assert.equal(edit(base, add({extra: 1})), null);
+  assert.equal(edit(base, add({court: {by: 'porter', progress: 0, last: null}})), null);               // 가족 아님
+  assert.equal(edit(base, add({court: {by: 'nobody', progress: 0, last: null}})), null);
+  assert.equal(edit(base, add({court: {by: 'master', progress: -1, last: null}})), null);
+  assert.equal(edit(base, add({court: {by: 'master', progress: 1.5, last: null}})), null);
+  assert.equal(edit(base, add({court: {by: 'master', progress: 0, last: 'sing'}})), null);
+  assert.equal(edit(base, add({court: {by: 'master', progress: 0, last: null, extra: 1}})), null);
+  assert.equal(edit(base, add({court: 'master'})), null);
+  assert.equal(edit(base, r => { add({court: {by: 'master', progress: 0, last: null}})(r); person(r, 'master').kin.born = 1590; }), null);   // 미성년 구혼자
+  assert.equal(edit(base, r => { r.residents = {}; r.counters.residents = 0; }), null);
+  assert.equal(edit(base, r => { r.residents = [res(), res()]; r.counters.residents = 2; }), null);       // 같은 id 두 번
+  assert.equal(edit(base, r => { delete r.residents; }), null);
+  // 구혼자가 기혼이면 거부
+  assert.equal(edit(base, r => {
+    kinAdd(r, 'kin-0', {}, {sex: 'f', spouse: 'master'}); person(r, 'master').kin.spouse = 'kin-0';
+    add({court: {by: 'master', progress: 0, last: null}})(r);
+  }), null);
 });

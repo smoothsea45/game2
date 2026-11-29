@@ -6,15 +6,17 @@
 | 0 엔진 전환 | 완료 (0-1~0-9, 테스트 74개) |
 | 1 건물과 생업 | 완료 (1-1~1-7, 테스트 125개) |
 | 2 시장과 주민 | 완료 (2-1~2-5, 테스트 194개) |
-| 3 인물과 세대 | 설계 완료(`docs/STAGE3.md`), 3-1 대기 |
+| 3 인물과 세대 | 진행 중 (3-1 완료, 테스트 224개), 3-2 대기 |
 | 4–7 | 대기 |
 
 ## 다음 작업
-권장 설정: 대화 모델 Opus 5.5 · 수준 high (저장 v8·인물 구조 변경)
+권장 설정: 대화 모델 Opus 5.5 · 수준 medium (3-1 상태 위에 규칙 추가)
 
-3-1 인물 바탕(`docs/STAGE3.md` 10절 3-1 행, 규칙은 3·4·5절 "시간과 나이"). `implementer`에 맡기고 메인이 검토.
-- `data/kin.mjs`, `engine/random.mjs`(씨앗 난수, `s.rng`), 모든 인물 `abilities`(3 = 계산 생략)·가족 `kin`, `s.year`·`settings.yearsPerDay`(기본 4, `setYearsPerDay`), `lifeDay` 틀(연도 증가·성장 기록), 능력 효과 4종, 가문 `home`·`heir`·`lineage`·`succession`·`extinct`, `opportunity.mjs`의 `'master'` → `headOf`, 저장 v8(v7 읽지 않음).
-- 완료 확인: `node --test` 통과, **골든 5개 바이트 동일**, 새 시험 `tests/stage3-kin.test.mjs`·`tests/save-v8.test.mjs`(구 save-v7 대체). 구현 중 정한 것은 STAGE3.md 끝에 "구현 중 정한 것 (3-1)"으로 적는다.
+3-2 혼인과 자녀(`docs/STAGE3.md` 10절 3-2 행, 규칙은 5절 "혼처 후보"·"구혼과 혼례"·"자녀"·"교육"·"성인 가족", 6절 등록부). `implementer`에 맡기고 메인이 검토.
+- 혼처 후보: fresh에서 고을마다 `perTown`명 생성(`engine/random.mjs`로 이름·능력·취향), `lifeDay`의 "혼처 후보 갱신" 자리 채우기(구혼 중 후보 유지). 첫 뽑기부터 `s.rng`가 변하므로 골든 스냅숏 밖인지 확인.
+- 행동 `court`·`gift`·`wedding`(`courtGain`은 `engine/kin.mjs`에 있음), 단계 `courtGain`·`conceive`, 행동 `seekChild`·출생(`lifeDay` 출생 자리, `lifespanFor`·유전), `educate`, 성인 가족 명령·무급 `assignJob`, 읽기 `familyView`.
+- 완료 확인: `node --test` 통과, **골든 5개 바이트 동일**, 새 시험 `tests/stage3-marriage.test.mjs`·`tests/stage3-children.test.mjs`. 구현 중 정한 것은 STAGE3.md 끝 "구현 중 정한 것 (3-2)".
+- 3-1에서 넘긴 것(STAGE3.md "구현 중 정한 것 (3-1)" 끝): 시나리오 가주 사망 시 불러오기 검사·`person(s,'rival')`은 3-3, `quoteSell`·작업 초 문구 능력 보정은 3-4.
 - 사용자 확인 대기 항목(진행은 막지 않음): STAGE3 "참고한 구조"의 **확실하지 않음** 행(단절·배우자 승계·구혼 방식).
 
 ## 확정된 결정
