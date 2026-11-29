@@ -8,12 +8,13 @@
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./workshop-panel.css">
   <link rel="stylesheet" href="./route-panel.css">
+  <link rel="stylesheet" href="./family-panel.css">
 </head>
 <body>
 <header class="masthead">
   <div class="brand"><span class="seal" aria-hidden="true">漢城<br>家錄</span><div><h1>한성가록</h1><p class="brand-place" id="district-brand">한성부 · 운종가</p></div></div>
   <div class="timebar">
-    <div class="calendar"><span>선조 33년</span><b id="day">첫째 날</b></div>
+    <div class="calendar"><span id="year">1600년 · 봄</span><b id="day">첫째 날</b></div>
     <div class="hour"><span data-icon="sun"></span><strong id="time">07:00</strong></div>
     <div class="speeds" aria-label="시간 조작">
       <button type="button" id="pause" aria-label="일시정지" title="일시정지 (스페이스)"><span data-icon="pause"></span></button>
@@ -47,7 +48,7 @@
     <aside class="desk" aria-label="가문 지휘">
       <section class="mission">
         <div class="mission-head"><h2><span data-icon="flag"></span> 첫 거래</h2><span id="goal-count"></span></div>
-        <div class="mission-tools"><button type="button" data-pocket="goal" aria-controls="book-dialog" aria-expanded="false">가주 일정</button><button type="button" data-pocket="workshop" aria-controls="book-dialog" aria-expanded="false">공방 운영</button><button type="button" data-pocket="market" aria-controls="book-dialog" aria-expanded="false">시세</button><button type="button" data-pocket="routes" aria-controls="book-dialog" aria-expanded="false" hidden>수레 장부</button></div>
+        <div class="mission-tools"><button type="button" data-pocket="goal" aria-controls="book-dialog" aria-expanded="false">가주 일정</button><button type="button" data-pocket="workshop" aria-controls="book-dialog" aria-expanded="false">공방 운영</button><button type="button" data-pocket="market" aria-controls="book-dialog" aria-expanded="false">시세</button><button type="button" data-pocket="family" aria-controls="book-dialog" aria-expanded="false">가문</button><button type="button" data-pocket="settings" aria-controls="book-dialog" aria-expanded="false">설정</button><button type="button" data-pocket="routes" aria-controls="book-dialog" aria-expanded="false" hidden>수레 장부</button></div>
         <p id="goal-text"></p><div class="goal-track" id="goal-track" aria-hidden="true"><i></i><i></i><i></i></div>
       </section>
       <section class="people">
@@ -68,6 +69,8 @@
     <button type="button" data-pocket="workshop" aria-label="공방 운영 열기" aria-expanded="false" aria-controls="book-dialog"><span data-icon="sheet"></span><span>공방</span></button>
     <button type="button" data-pocket="market" aria-label="시세판 열기" aria-expanded="false" aria-controls="book-dialog"><span data-icon="price"></span><span>시세</span></button>
     <button type="button" data-pocket="routes" aria-label="수레 장부 열기" aria-expanded="false" aria-controls="book-dialog" hidden><span data-icon="haul"></span><span>수레</span></button>
+    <button type="button" data-pocket="family" aria-label="가문 열기" aria-expanded="false" aria-controls="book-dialog"><span data-icon="flag"></span><span>가문</span></button>
+    <button type="button" data-pocket="settings" aria-label="설정 열기" aria-expanded="false" aria-controls="book-dialog"><span data-icon="sun"></span><span>설정</span></button>
     <button type="button" data-pocket="stock" aria-label="재고 열기" aria-expanded="false" aria-controls="book-dialog"><span data-icon="stall"></span><span>재고</span></button>
     <button type="button" data-pocket="log" aria-label="일지 열기" aria-expanded="false" aria-controls="book-dialog"><span data-icon="feather"></span><span>일지</span></button>
     <button type="button" id="camera-open" aria-label="시점 조절" aria-expanded="false" aria-controls="camera-tools"><span data-icon="frame"></span><span>시점</span></button>
@@ -76,6 +79,8 @@
   <div class="footnote"><span><span data-icon="pointer"></span> <span id="map-hint">건물을 누르면 현장을 살피고, 길을 누르면 이동합니다.</span></span><button id="ledger-open" type="button" aria-controls="book-dialog">재고 장부</button><span id="save-state"></span></div>
 </main>
 <dialog id="book-dialog" aria-labelledby="dialog-title"><div class="dialog-head"><h2 id="dialog-title"></h2><button type="button" id="close" aria-label="닫기"><span data-icon="close"></span></button></div><div id="dialog-content"></div></dialog>
+<dialog id="succession-dialog" aria-labelledby="succession-title"></dialog>
+<dialog id="extinct-dialog" aria-labelledby="extinct-title"></dialog>
 <script type="module" src="./app.js"></script>
 </body>
 </html>

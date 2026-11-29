@@ -7,6 +7,8 @@ import {vehicles} from './data/vehicles.mjs';
 import {labor} from './data/labor.mjs';
 import {ask, bid, dailyDemand, quoteSell, stockOf} from './engine/market.mjs';
 import {operationOf, ownerOf} from './engine/actions.mjs';
+import {clock} from './engine/steps.mjs';
+import {kin as kinRules} from './data/kin.mjs';
 
 const cart = vehicles.cart;
 
@@ -77,3 +79,14 @@ export function logFamily(s, text) {
   return found ? s.families[found].name : null;
 }
 export const logLine = (s, text) => { const head = logFamily(s, text); return head ? head + ' · ' + text : text; };
+
+// ---- 3-4 연도·철, 인물 모습 -------------------------------------------------------------------
+export const seasons = ['봄', '여름', '가을', '겨울'];
+// 철 = (날 − 1) mod 4. 한 날이 한 철이다.
+export const seasonOf = day => seasons[(((day - 1) % 4) + 4) % 4];
+export const yearText = s => s.year + '년 · ' + seasonOf(clock(s).day);
+// 장면에 그릴 모습: 여성 가족은 'woman', 성인 기준 미만 아이는 0.65배. 엔진 상태(look)는 건드리지 않는다.
+export function appearance(s, p) {
+  if (!p.kin) return {look: p.look, scale: 1};
+  return {look: p.kin.sex === 'f' ? 'woman' : p.look, scale: s.year - p.kin.born < kinRules.adult ? 0.65 : 1};
+}

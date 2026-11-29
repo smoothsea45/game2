@@ -13,7 +13,7 @@ import * as payroll from './payroll.mjs';
 import {assign, bindPlanner, josa, kinds, carried, cargoCount, clock, currentStep, fillText, interruptible, makePlan,
   note, premiumOf, runUndo} from './steps.mjs';
 import {quoteBuy, quoteSell, stockOf} from './market.mjs';
-import {ageOf, craftSeconds, fertileAge, isSuitor, marry, residentsAt, spouseOf} from './kin.mjs';
+import {ageOf, craftSeconds, fertileAge, isSuitor, marry, residentsAt, spouseOf, tradeTotal} from './kin.mjs';
 import {kin as kinRules} from '../data/kin.mjs';
 
 export const actions = {};
@@ -233,7 +233,7 @@ registerAction('sell', {
   option: (s, p) => tradeShops(s, p).map(shop => {
     const op = operationOf(s, shop), stock = s.ledger.get(stall(s, shop)), market = places[shop].trade;
     const count = Math.min(op.sell.batch, stock);
-    const total = quoteSell(s, market, op.sell.item, count) + count * premiumOf(s, p.family, market, op.sell.item);
+    const total = tradeTotal(p, quoteSell(s, market, op.sell.item, count) + count * premiumOf(s, p.family, market, op.sell.item));   // 실제 sell과 같은 셈 보정
     return {target: {shop}, label: words(s, shop, 'optionSell'),
       detail: count ? words(s, shop, 'optionSellDetail', {count, total}) : words(s, shop, 'optionSellNone'),
       enabled: parked(p, market) && count > 0};

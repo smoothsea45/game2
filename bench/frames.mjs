@@ -1,4 +1,4 @@
-// NODE_PATH=$(npm root -g) node bench/frames.mjs [scenario=stress|built|hanji] [초=10] [CPU 감속=4] [quality=low|high] [people=on|off] [swap]
+// NODE_PATH=$(npm root -g) node bench/frames.mjs [scenario=stress|built|family|hanji] [초=10] [CPU 감속=4] [quality=low|high] [people=on|off] [swap]
 // 정적 서버(python3 -m http.server 8000)를 띄운 뒤 실행. 휴대폰 크기 + CPU 감속에서 rAF 간격을 잰다.
 // Chromium은 소프트웨어 GL이라 절대값보다 대책 전후 비교로 본다.
 import {createRequire} from 'node:module';
@@ -9,7 +9,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage({viewport: {width: 390, height: 844}, deviceScaleFactor: 2, isMobile: true, hasTouch: true});
 const cdp = await page.context().newCDPSession(page);
 await cdp.send('Emulation.setCPUThrottlingRate', {rate: Number(rate)});
-const url = 'http://localhost:' + (process.env.PORT ?? 8000) + '/index.html' + (scenario === 'stress' ? '?scenario=stress&speed=4' : scenario === 'built' ? '?scenario=built' : '?bench') + (quality ? '&quality=' + quality : '');
+const url = 'http://localhost:' + (process.env.PORT ?? 8000) + '/index.html' + (scenario === 'stress' ? '?scenario=stress&speed=4' : scenario === 'built' ? '?scenario=built' : scenario === 'family' ? '?scenario=family' : '?bench') + (quality ? '&quality=' + quality : '');
 page.on('pageerror', e => console.error('pageerror', e.message));
 await page.goto(url);
 await page.waitForFunction(() => document.querySelector('#scene canvas'), null, {timeout: 60000});

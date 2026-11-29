@@ -12,6 +12,7 @@ const costumes = {
   porter:     { jacket: '#ab925a', sleeve: '#e0c79c', hem: '#927947', sash: '#715137', trousers: '#65777b', hat: 'wrap', face: '#b7815d' },
   rival:      { jacket: '#98503e', sleeve: '#a76149', hem: '#7f4437', sash: '#dbaf64', trousers: '#aaa087', hat: 'straw', face: '#bb8661' },
   vendor:     { jacket: '#b97753', sleeve: '#d19572', hem: '#496d70', sash: '#943f40', trousers: '#5a7976', hat: 'braid', face: '#d7a17b' },
+  woman:      { jacket: '#e0c07a', sleeve: '#efdcae', hem: '#a24b5c', sash: '#7b3544', trousers: '#a24b5c', hat: 'braid', face: '#d4a37f' },
   resident:   { jacket: '#a8a69b', sleeve: '#dccfba', hem: '#657785', sash: '#70745e', trousers: '#7d8c8b', hat: 'wrap', face: '#c59276' }
 };
 
@@ -85,9 +86,12 @@ function solid(geometry) {
 
 function torso(look, clothes) {
   const p = part();
-  const skirt = look === 'master' || look === 'vendor' || look === 'rival';
-  const length = skirt ? 0.58 : 0.28;
-  p.taper(0.73, 10, 0, 0.96 - length / 2, 0, skirt ? 0.33 : 0.29, length, 0.21, clothes.hem);
+  const woman = look === 'woman';
+  const skirt = woman || look === 'master' || look === 'vendor' || look === 'rival';
+  const length = woman ? 0.74 : skirt ? 0.58 : 0.28;
+  // 여성: 치마가 발목까지 넓게 퍼지는 실루엣
+  if (woman) p.taper(1.5, 12, 0, 0.96 - length / 2, 0, 0.43, length, 0.34, clothes.hem);
+  else p.taper(0.73, 10, 0, 0.96 - length / 2, 0, skirt ? 0.33 : 0.29, length, 0.21, clothes.hem);
   p.taper(1.16, 8, 0, 1.13, 0, 0.265, 0.49, 0.188, clothes.jacket);
   p.taper(1, 10, 0, 0.957, 0, 0.284, 0.076, 0.207, clothes.sash);
   p.box(0.15, 0.87, 0.17, 0.059, 0.18, 0.025, clothes.sash, 0, 0, 0.16);
@@ -212,6 +216,7 @@ export function makePerson(look, id = look) {
     animate(actor, simSeconds) {
       group.position.set(actor.x, 0, actor.z);
       group.rotation.y = actor.heading || 0;
+      group.scale.setScalar(actor.scale || 1);
       load.visible = actor.cargo > 0;
       if (bark && load.visible) load.geometry = actor.cargoItem === 'bark' ? bark : paper;
       const walk = actor.mode === 'walk';
