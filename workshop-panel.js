@@ -4,6 +4,7 @@ import {items} from './data/items.mjs';
 import {placeLabel} from './place-panel.js';
 import {typeOf} from './engine/buildings.mjs';
 import {bid} from './engine/market.mjs';
+import {buildingBooks} from './screen.mjs';
 
 const panels = new WeakMap();
 
@@ -38,6 +39,7 @@ function buildPanel(container) {
       <div><dt>임금</dt><dd data-readout="wages"></dd></div>
       <div><dt><b>운영 이익</b></dt><dd data-readout="profit"></dd></div>
     </dl>
+    <p class="workshop-cart" data-readout="cart" hidden></p>
     <p class="workshop-note">직원에게 직접 지시하면 위임이 멈춥니다.</p>
   `;
   const values = Object.fromEntries([...root.querySelectorAll('[data-readout]')].map(node => [node.dataset.readout, node]));
@@ -110,4 +112,9 @@ export function renderWorkshopPanel(container, game, id, act) {
   updateText(values.spent, workshop.spent + '말');
   updateText(values.wages, workshop.wages + '말');
   updateText(values.profit, (workshop.income - workshop.spent - workshop.wages) + '말');
+  // 수레가 이 건물 생산물을 싣고 가면 판매 수입은 수레 장부에 잡혀 위임 판매 수입이 0일 수 있다.
+  const books = buildingBooks(game, id);
+  values.cart.hidden = !books.routes.length;
+  if (books.routes.length) updateText(values.cart, (books.active ? '판매는 수레 장부에 잡힘. ' : '수레 노선이 이 건물에서 출발합니다. ')
+    + '위임 장부 이익 ' + books.mandateProfit + '말 + 수레 노선 수입 ' + books.routeIncome + '말 = 합계 ' + books.total + '말');
 }

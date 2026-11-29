@@ -1,8 +1,11 @@
 import {browserSaveLock, familySlot, openFamilyStore} from './persistence.mjs';
 import {makeRoadMap} from './road-map.js';
-import {places, fresh, tick, command, options, price, clock, loadGame, districtName, carrying, held, personView, spots, headOf, workshopCommand} from './simulation.mjs';
+import {places, fresh, tick, command, options, price, clock, loadGame, districtName, carrying, held, personView, spots, headOf, workshopCommand, routeCommand} from './simulation.mjs';
 
 import {renderWorkshopPanel} from './workshop-panel.js';
+import {renderRoutePanel} from './route-panel.js';
+import {renderMarketPanel} from './market-panel.js';
+import {logLine} from './screen.mjs';
 import {renderSchedule} from './schedule-panel.js';
 import {scheduleActive} from './opportunity.mjs';
 import {renderPlacePanel,placeLabel} from './place-panel.js';
@@ -172,6 +175,12 @@ function manageWorkshop(action,amount,id=shopId){
   if(r.ok)persist();
   notify(r.message,!r.ok);renderHUD();
 }
+function manageRoute(id,action,args){
+  if (hasSaveConflict()) return;
+  const r=routeCommand(game,id,action,args);
+  if(r.ok)persist();
+  notify(r.message,!r.ok);renderHUD();
+}
 function scheduleAction(action){
   if (hasSaveConflict()) return;
   if(action==='return'&&mainSession){
@@ -322,7 +331,7 @@ function renderHUD(){
   syncRoster();
   // 약속 사건이 끝나면 가주 일정 버튼을 거둔다. 체험 중에는 본편 복귀를 위해 남긴다.
   const showSchedule=!!mainSession||scheduleActive(game);
-  for(const b of pocketButtons)if(b.dataset.pocket==='goal')b.hidden=!showSchedule;
+  for(const b of pocketButtons){if(b.dataset.pocket==='goal')b.hidden=!showSchedule;else if(b.dataset.pocket==='routes')b.hidden=!Object.values(game.routes).some(r=>r.family==='player');}
   if(!showSchedule&&openPocket==='goal'&&!dialog.open)openPocket=null;
   const t=clock(game),a=actor(selected),av=view(selected);
   const region=districtName(visual?.getFocusX?.()??0);
@@ -370,7 +379,7 @@ function renderHUD(){
   updateActions();
   if(game.log.length){
     el('news-time').textContent=clock({time:game.log[0].time}).text;
-    el('news-text').textContent=game.log[0].text;
+    el('news-text').textContent=logLine(game,game.log[0].text);
   }
   if(openPocket&&openPocket!=='help')renderPocket();
 }
@@ -388,6 +397,14 @@ function renderPocket(){
   if(which==='workshop'){
     el('dialog-title').textContent=placeLabel(game,shopId)+' 운영';
     renderWorkshopPanel(content,game,shopId,manageWorkshop);return;
+  }
+  if(which==='market'){
+    el('dialog-title').textContent='시세판';
+    renderMarketPanel(content,game);return;
+  }
+  if(which==='routes'){
+    el('dialog-title').textContent='수레 장부';
+    renderRoutePanel(content,game,manageRoute);return;
   }
   if(which==='goal'){
     el('dialog-title').textContent=mainSession?'가주 일정 · 다른 선택 체험':'가주 일정';
@@ -439,7 +456,7 @@ function renderPocket(){
     const list=document.createElement('ol');
     for(const entry of game.log){
       const li=document.createElement('li'),stamp=document.createElement('time'),t=clock({time:entry.time});
-      stamp.textContent=t.day+'일 '+t.text;li.append(stamp,document.createTextNode(entry.text));list.append(li);
+      stamp.textContent=t.day+'일 '+t.text;li.append(stamp,document.createTextNode(logLine(game,entry.text)));list.append(li);
     }content.append(list);
   }
 }

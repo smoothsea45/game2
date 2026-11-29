@@ -390,7 +390,8 @@ export function buildingModel(id,b) {
     scaffold(s,0,0,f.w,f.d);
     return group;
   }
-  const kind=buildingTypes[b.type].model;
+  // 시나리오가 장소에 준 외형(look)은 시작 업종 그대로일 때만 쓴다(박 가문 지물전·최 가문 술도가).
+  const kind=b.type===place.initialType?place.model?.type??buildingTypes[b.type].model:buildingTypes[b.type].model;
   const main=makeHanok({width:f.w,depth:f.d,type:kind,rotation:f.r});
   main.position.set(f.x,.03,f.z);group.add(main);
   const spot=shedSpot(f);

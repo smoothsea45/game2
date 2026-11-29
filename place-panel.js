@@ -47,7 +47,7 @@ function writeText(node, value) {
 }
 function rowsAtPlace(game,id) {
   return holdingsAtPlace(game,id).map(row=>({
-    label:(owners[row.owner]||row.owner)+' · '+(keeperNames[row.holder]||row.holder)+' · '+(itemNames[row.item]||row.item),
+    label:(owners[row.owner]||game.families[row.owner]?.name||row.owner)+' · '+(keeperNames[row.holder]||row.holder)+' · '+(itemNames[row.item]||row.item),
     amount:row.quantity+(units[row.item]||'개')
   })).sort((a,b)=>a.label.localeCompare(b.label,'ko'));
 }
