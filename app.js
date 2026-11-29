@@ -1,6 +1,6 @@
 import {browserSaveLock, familySlot, openFamilyStore} from './persistence.mjs';
 import {makeRoadMap} from './road-map.js';
-import {places, tick, command, options, price, clock, loadGame, districtName, carrying, held, personView, spots, workshopCommand} from './simulation.mjs';
+import {places, fresh, tick, command, options, price, clock, loadGame, districtName, carrying, held, personView, spots, workshopCommand} from './simulation.mjs';
 
 import {renderWorkshopPanel} from './workshop-panel.js';
 import {renderSchedule} from './schedule-panel.js';
@@ -34,6 +34,14 @@ document.querySelectorAll('[data-icon]').forEach(node => node.replaceWith(icon(n
 const familyStore = openFamilyStore(() => globalThis.localStorage, browserSaveLock());
 let {game, view:savedView, checkpoint} = familyStore.loaded;
 let saveBlocked = familyStore.frozen;
+// 성능 측정용(?scenario=stress): 저장하지 않는 새 판, 모든 공방 위임. ?speed=n 으로 배속.
+const query = new URLSearchParams(location.search);
+const trial = query.get('scenario')==='stress';
+if (trial) {
+  const {scenario, delegateAll} = await import('./data/scenario-stress.mjs');
+  game = delegateAll(fresh(scenario)); savedView = null; checkpoint = null; saveBlocked = false;
+  if (query.has('speed')) game.speed = Number(query.get('speed'));
+}
 let saveNotice = '', mainSession = null;
 const actor = id => game.people.find(a => a.id===id);
 const view = id => personView(game,id);
@@ -100,7 +108,7 @@ function stopStaleTab() {
   showSaveNotice('conflict', '다른 탭에 새 기록이 있어 이 탭을 일시정지했습니다.', true);
 }
 function persist(){
-  if(mainSession || hasSaveConflict())return;
+  if(trial || mainSession || hasSaveConflict())return;
   const view = visual ? {selected, following, place:(visual.getFocusX?.()??0)>50?'yangju':'home'} : savedView;
   familyStore.save(game, view, checkpoint).then(result => {
     if (result === 'conflict') { stopStaleTab(); return; }
@@ -314,6 +322,9 @@ function renderHUD(){
   for(const [key] of resources)resourceValues[key].nodeValue=String(amountOf(key));
   for(const [key,b] of Object.entries(rosterNodes)){
     const person=actor(key),pv=view(key);
+    // 바뀐 값만 DOM에 쓴다(roster 58개 기준).
+    const sig=(key===selected)+'|'+pv.mode+'|'+pv.action;
+    if(b._sig===sig)continue;b._sig=sig;
     b.setAttribute('aria-pressed',String(key===selected));
     b.dataset.mode=pv.mode;b.title=person.name+' · '+person.role+' · '+pv.action;
   }
@@ -439,6 +450,7 @@ try {
   el('map-hint').textContent='이 기기에서는 평면 지도로 표시합니다. 건물을 눌러 살피거나 길을 눌러 이동하세요.';
   notify('3D 화면을 열 수 없어 평면 지도로 시작합니다.');
 }
+if(trial||query.has('bench'))globalThis.hanseongBench={visual,game:()=>game};
 if(savedView?.place==='yangju'&&!following)visual.focusPlace?.('yangju');
 if(landscape.matches&&game.counters.crafted===0&&game.time<8&&el('toast').hidden){
   notify('도제 분이의 초상화에서 한 번 뜨기 또는 최대 생산을 선택하세요.');

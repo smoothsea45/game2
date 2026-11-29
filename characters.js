@@ -17,7 +17,7 @@ const costumes = {
 
 const unit = new THREE.BoxGeometry(1, 1, 1);
 const faceShape = new THREE.SphereGeometry(1, 8, 6);
-const sharedMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+export const sharedMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 const cylinders = new Map();
 
 function cylinder(upperRadius, sides) {
@@ -59,18 +59,28 @@ function part() {
     box: (...args) => add(unit, ...args),
     oval: (...args) => add(faceShape, ...args),
     taper: (ratio, sides, ...args) => add(cylinder(ratio, sides), ...args),
-    mesh() {
+    geometry() {
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
       geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
       geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
       geometry.computeBoundingSphere();
-      const mesh = new THREE.Mesh(geometry, sharedMaterial);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      return mesh;
+      return geometry;
     }
   };
+}
+
+// 같은 look의 인물은 형상을 공유한다(만드는 비용·메모리 절약).
+const shapes = new Map();
+function shared(key, build) {
+  if (!shapes.has(key)) shapes.set(key, build());
+  return shapes.get(key);
+}
+function solid(geometry) {
+  const mesh = new THREE.Mesh(geometry, sharedMaterial);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
 }
 
 function torso(look, clothes) {
@@ -121,7 +131,7 @@ function torso(look, clothes) {
     p.box(0, 0.893, -0.32, 0.48, 0.055, 0.35, dye.bamboo);
     p.box(0, 1.21, -0.254, 0.34, 0.065, 0.051, dye.straw);
   }
-  return p.mesh();
+  return p.geometry();
 }
 
 function createArm(side, clothes) {
@@ -129,9 +139,7 @@ function createArm(side, clothes) {
   p.taper(0.74, 7, 0.038 * side, -0.142, 0, 0.139, 0.324, 0.124, clothes.sleeve, 0, 0, 0.15 * side);
   p.taper(1, 7, 0.063 * side, -0.301, 0.014, 0.112, 0.081, 0.104, dye.hemp, -0.20);
   p.oval(0.06 * side, -0.376, 0.034, 0.083, 0.085, 0.075, clothes.face);
-  const mesh = p.mesh();
-  mesh.position.set(0.258 * side, 1.343, 0);
-  return mesh;
+  return p.geometry();
 }
 
 function createLeg(side, clothes) {
@@ -140,9 +148,7 @@ function createLeg(side, clothes) {
   p.taper(1.37, 8, 0, -0.55, -0.002, 0.084, 0.22, 0.094, dye.hemp);
   p.oval(0, -0.666, 0.055, 0.131, 0.077, 0.197, dye.shoe);
   p.box(0, -0.718, 0.057, 0.183, 0.037, 0.262, dye.sole);
-  const mesh = p.mesh();
-  mesh.position.set(0.137 * side, 0.746, 0);
-  return mesh;
+  return p.geometry();
 }
 
 function paperLoad() {
@@ -153,7 +159,7 @@ function paperLoad() {
     p.box(-0.273, y + 0.012, -0.39, 0.031, 0.125, 0.402, dye.straw);
     p.box(0.175, y + 0.012, -0.39, 0.031, 0.125, 0.402, dye.straw);
   }
-  return p.mesh();
+  return p.geometry();
 }
 
 function barkBundle() {
@@ -176,7 +182,7 @@ function barkBundle() {
     p.taper(1, 10, .01, y, -.413, .268, .067, .145, dye.straw);
     p.taper(1, 10, .01, y + .074, -.413, .264, .031, .143, dye.bamboo);
   }
-  return p.mesh().geometry;
+  return p.geometry();
 }
 
 // look는 인물 데이터의 겉모습(옷·체형), id는 이름표와 걸음 위상용.
@@ -185,14 +191,16 @@ export function makePerson(look, id = look) {
   const group = new THREE.Group();
   group.name = 'person-' + id;
   const body = new THREE.Group();
-  const trunk = torso(look, clothes);
-  const leftArm = createArm(-1, clothes);
-  const rightArm = createArm(1, clothes);
-  const leftLeg = createLeg(-1, clothes);
-  const rightLeg = createLeg(1, clothes);
-  const load = paperLoad();
-  const paper = load.geometry;
-  const bark = look === 'porter' ? barkBundle() : null;
+  const trunk = solid(shared('torso-' + look, () => torso(look, clothes)));
+  const leftArm = solid(shared('arm-' + look + '-1', () => createArm(-1, clothes)));
+  const rightArm = solid(shared('arm-' + look + '1', () => createArm(1, clothes)));
+  const leftLeg = solid(shared('leg-' + look + '-1', () => createLeg(-1, clothes)));
+  const rightLeg = solid(shared('leg-' + look + '1', () => createLeg(1, clothes)));
+  leftArm.position.set(-0.258, 1.343, 0); rightArm.position.set(0.258, 1.343, 0);
+  leftLeg.position.set(-0.137, 0.746, 0); rightLeg.position.set(0.137, 0.746, 0);
+  const paper = shared('paper', paperLoad);
+  const load = solid(paper);
+  const bark = look === 'porter' ? shared('bark', barkBundle) : null;
   load.name = 'cargo';
   load.visible = false;
   group.add(body);
@@ -226,4 +234,34 @@ export function makePerson(look, id = look) {
       }
     }
   };
+}
+
+// 멀리 있는 인물용: 쉬는 자세 전신을 한 형상으로 합친다(look마다 하나, 짐 없음).
+const simples = new Map();
+export function simpleGeometry(look) {
+  if (simples.has(look)) return simples.get(look);
+  const clothes = costumes[look] ?? costumes.resident;
+  const parts = [
+    [torso(look, clothes), new THREE.Matrix4()],
+    ...[-1, 1].map(side => [createArm(side, clothes), new THREE.Matrix4().makeTranslation(0.258 * side, 1.343, 0).multiply(new THREE.Matrix4().makeRotationX(-0.07))]),
+    ...[-1, 1].map(side => [createLeg(side, clothes), new THREE.Matrix4().makeTranslation(0.137 * side, 0.746, 0)])
+  ];
+  const out = {position: [], normal: [], color: []};
+  const p = new THREE.Vector3();
+  for (const [geometry, matrix] of parts) {
+    const normalMatrix = new THREE.Matrix3().getNormalMatrix(matrix);
+    for (const name of ['position', 'normal', 'color']) {
+      const a = geometry.attributes[name];
+      for (let i = 0; i < a.count; i++) {
+        p.fromBufferAttribute(a, i);
+        if (name === 'position') p.applyMatrix4(matrix); else if (name === 'normal') p.applyNormalMatrix(normalMatrix);
+        out[name].push(p.x, p.y, p.z);
+      }
+    }
+  }
+  const merged = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal', 'color']) merged.setAttribute(name, new THREE.Float32BufferAttribute(out[name], 3));
+  merged.computeBoundingSphere();
+  simples.set(look, merged);
+  return merged;
 }

@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.js';
 import {village} from './landscape.js';
 import {plotAppearance} from './road-map.js';
 import {places,yangjuPlot} from './world.mjs';
-import {makePerson} from './characters.js';
+import {makePerson,simpleGeometry,sharedMaterial} from './characters.js';
 
 const labelStyles = {
   position:'absolute',whiteSpace:'nowrap',display:'block',margin:'0',padding:'3px 6px',
@@ -17,8 +17,13 @@ const elevation=.65;
 export function createScene(container,{onPick,onPan}={}) {
   const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.outputColorSpace=T.SRGBColorSpace;
-  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));
+  // 화질 단계: 휴대폰류는 low(해상도·그림자 낮춤). ?quality=low|high로 강제.
+  const forced=new URLSearchParams(location.search).get('quality');
+  const phone=matchMedia('(pointer: coarse)').matches||Math.min(innerWidth,innerHeight)<600;
+  const quality=forced==='low'||forced==='high'?forced:phone?'low':'high';
+  const low=quality==='low';
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=low?T.PCFShadowMap:T.PCFSoftShadowMap;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,low?1:1.6));
   const canvas=renderer.domElement;
   canvas.setAttribute('aria-label','한성과 양주를 잇는 3D 거리. 인물을 선택하고 건물을 눌러 살펴볼 수 있습니다.');
   Object.assign(canvas.style,{display:'block',width:'100%',height:'100%',touchAction:'none',cursor:'grab'});
@@ -32,7 +37,7 @@ export function createScene(container,{onPick,onPan}={}) {
   sun.position.set(-24,42,-16);sun.castShadow=true;
   Object.assign(sun.shadow.camera,{left:-37,right:37,top:32,bottom:-32,near:1,far:115});
   sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.mapSize.set(1536,1536);sun.shadow.bias=-.00045;sun.shadow.normalBias=.032;
+  const shadowSize=low?1024:1536;sun.shadow.mapSize.set(shadowSize,shadowSize);sun.shadow.bias=-.00045;sun.shadow.normalBias=.032;
   scene.add(fill,sun,sun.target,village());
   const flagShape=new T.Shape();
   flagShape.moveTo(0,0);flagShape.lineTo(-1.02,0);flagShape.lineTo(-1.02,-.94);
@@ -53,11 +58,56 @@ export function createScene(container,{onPick,onPan}={}) {
     let model=peopleModels.get(actor.id);
     if(!model){
       model=makePerson(actor.look,actor.id);
-      const marker=new T.Mesh(occlusionGeometry,occlusionMaterial);
-      marker.position.y=2.28;marker.renderOrder=2;model.group.add(marker);
       scene.add(model.group);peopleModels.set(actor.id,model);
     }
     return model;
+  }
+  // 먼 인물은 look마다 한 형상을 인스턴스로 그린다(그림자 없음). 가까운 12명+선택 인물만 자세히 그린다.
+  const NEAR=12;
+  const crowds=new Map();
+  function crowdOf(look,need){
+    let c=crowds.get(look);
+    if(!c||c.cap<need){
+      if(c){scene.remove(c.mesh);c.mesh.dispose();}
+      const cap=Math.max(16,need*2),mesh=new T.InstancedMesh(simpleGeometry(look),sharedMaterial,cap);
+      mesh.frustumCulled=false;mesh.receiveShadow=true;scene.add(mesh);
+      c={mesh,cap,n:0};crowds.set(look,c);
+    }
+    return c;
+  }
+  let markCap=0,markers=null;
+  const mat=new T.Matrix4(),probe=new T.Vector3();
+  function updatePeople(actors,selectedId,seconds){
+    if(actors.length>markCap){
+      if(markers){scene.remove(markers);markers.dispose();}
+      markCap=Math.max(64,actors.length*2);
+      markers=new T.InstancedMesh(occlusionGeometry,occlusionMaterial,markCap);
+      markers.frustumCulled=false;markers.renderOrder=2;scene.add(markers);
+    }
+    const seen=[];
+    for(const a of actors){
+      probe.set(a.x,1,a.z).project(camera);
+      const on=Math.abs(probe.x)<=1.2&&Math.abs(probe.y)<=1.2;
+      a._d=on?(a.x-target.x)**2+(a.z-target.z)**2:Infinity;
+      if(on)seen.push(a);
+    }
+    seen.sort((p,q)=>p._d-q._d);
+    const near=new Set(seen.slice(0,NEAR));
+    for(const c of crowds.values())c.n=0;
+    let m=0;
+    for(const a of actors){
+      const isNear=near.has(a)||a.id===selectedId,model=peopleModels.get(a.id);
+      if(isNear){modelOf(a).group.visible=true;modelOf(a).animate(a,seconds,a.id===selectedId);}
+      else if(model)model.group.visible=false;
+      if(a._d===Infinity)continue;
+      markers.setMatrixAt(m++,mat.makeTranslation(a.x,2.28,a.z));
+      if(isNear)continue;
+      const c=crowdOf(a.look,seen.length);
+      mat.makeRotationY(a.heading||0).setPosition(a.x,0,a.z);
+      c.mesh.setMatrixAt(c.n++,mat);
+    }
+    markers.count=m;markers.instanceMatrix.needsUpdate=true;
+    for(const c of crowds.values()){c.mesh.count=c.n;c.mesh.instanceMatrix.needsUpdate=true;}
   }
 
   const extras=[makePerson('vendor'),makePerson('resident'),makePerson('resident'),makePerson('vendor')];
@@ -251,13 +301,13 @@ export function createScene(container,{onPick,onPan}={}) {
       lastDeed=plotOwner;
     }
     currentActors=actors;selected=selectedId;hideActorLabel=hideLabel;
-    for(const a of actors)modelOf(a).animate(a,seconds,a.id===selectedId);
     const active=actors.find(a=>a.id===selectedId),follow=actors.find(a=>a.id===followId);
     const now=performance.now(),dt=Math.min(.15,(now-lastUpdate)/1000);lastUpdate=now;
     if(follow&&!inertialFrame) {
       const ease=follow.id===previousFollow ? 1-Math.exp(-dt*7) : 1;target.x+=(follow.x-target.x)*ease;target.z+=(follow.z-target.z)*ease;updateCamera();
     }
     previousFollow=inertialFrame?null:(follow?.id??null);inertialFrame=false;
+    updatePeople(actors,selectedId,seconds);
     if(active){circle.visible=true;circle.position.set(active.x,.068,active.z);}else circle.visible=false;
     extras[0].animate({x:18.3,z:-3.2,mode:'work',heading:-.9,cargo:0},seconds,false);
     extras[3].animate({x:68.5,z:-6.1,mode:'work',heading:1.18,cargo:0},seconds,false);
@@ -276,6 +326,6 @@ export function createScene(container,{onPick,onPan}={}) {
     }
     positionLabels();renderer.render(scene,camera);
   }
-  return {render,rotate,zoom,projectActor,focusPlace,getFocusX:()=>target.x,reset(){target.set(0,0,-.5);angle=.30;zoomLevel=1;updateCamera();},
+  return {render,info:()=>({...renderer.info.render,pixelRatio:renderer.getPixelRatio(),quality}),rotate,zoom,projectActor,focusPlace,getFocusX:()=>target.x,reset(){target.set(0,0,-.5);angle=.30;zoomLevel=1;updateCamera();},
     dispose(){observer.disconnect();flag.geometry.dispose();flag.material.dispose();renderer.dispose();canvas.remove();labels.remove();}};
 }

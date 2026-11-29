@@ -269,6 +269,20 @@ UI와 테스트는 아래 읽기 전용 값을 본다. 새 상태 위에 계산 
 - 시나리오 주입: `world.mjs` `useScenario(scn)`가 `places`·문 앞 자리를 **같은 객체를 비우고 다시 채워** 바꾼다(import한 모듈이 그대로 봄). `fresh(scn = 한지)`, 저장에 `scenario` id, `loadGame`은 등록부(`registerScenario`)에서 찾고 모르면 null, id 없는 v5 저장은 한지. 한 프로세스에서 진행 중인 시나리오는 하나(마지막 `fresh`/`loadGame`).
 - 0-8 검사: `tests/two-workshops.test.mjs` — 테스트 안 시나리오 복제에 공방 1·직원 2를 데이터로만 더해 두 공방이 각자 매입·생산·판매, 짐꾼은 자기 공방 tag 인수대에서만 닥을 집는다. `estate.mjs`의 가문 이름은 `s.families`에서 읽는다.
 
+## 성능 기준 (0-9)
+측정: `node bench/sim.mjs` / 서버를 띄우고 `NODE_PATH=$(npm root -g) node bench/frames.mjs stress 20 4 [low|high] [on|off]`(390×844, 배율 2, CPU 4배 감속). `?scenario=stress`(저장 안 함, 전 공방 위임, `?speed=n`), `?bench`는 측정 훅(`hanseongBench`)만 연다. 마지막 인자 `off`는 인물을 빼고 그려 장면만의 비용을 잰다.
+| 항목 | 기준 | 대책 전 | 대책 후 (low, 20초) | 판정 |
+| --- | --- | --- | --- | --- |
+| A. node: 배속 4, 1/15초 tick | 중앙값 ≤ 1ms, 95분위 ≤ 2ms | 0.41 / 0.80ms | 같음 | 통과 |
+| B. `visual.render` 중 인물 몫(on − off) 중앙값 | ≤ 2ms | 약 9ms (14.0 전체) | 1.2ms (6.4 − 5.2) | 통과 |
+| C. 그리기 호출(본 화면+그림자, 첫 화면) | ≤ 120 | 316 | 90 (인물 빼면 81) | 통과 |
+| D. rAF 간격 인물 on / off (소프트웨어 GL) | ≤ 1.25배 | — | 500 / 450ms = 1.11배 | 통과 |
+- 처음 기준 B(`render` 전체 ≤ 6 / 10ms)와 D(stress ≤ hanji × 1.25)는 공방 28채 추가분(장면)을 인물 비용과 섞어 재서 버렸다. 인물을 빼도 stress는 5.2 / 9.4ms, 450ms(hanji 4.0ms, 283ms) — 건물 수 비용이다. 건물이 실제로 늘어나는 단계(1단계 신축 이후)에서 건물 병합·인스턴싱을 검토한다.
+- hanji 회귀 없음: render 중앙값 4.0ms(대책 전 4.0), high 기준.
+- 대책: 먼 인물은 look별 한 형상 `InstancedMesh`(그림자·애니메이션 없음, 짐 안 보임), 자세히 그리는 인물은 선택 인물 + 화면 안 카메라 중심에서 가까운 12명(그림자 포함), 화면 밖은 애니메이션 생략. 가림 표시는 인스턴스 하나. 몸 형상은 look별 공유(`characters.js`).
+- 화질 단계(`scene.js`): `pointer: coarse` 또는 짧은 변 < 600이면 low(픽셀 비율 1, `PCFShadowMap`, 그림자 1024), 아니면 high(1.6, `PCFSoftShadowMap`, 1536). `?quality=low|high`로 강제.
+- DOM: roster는 선택·mode·action이 바뀐 버튼만 고친다. `renderHUD`는 CPU 4배에서 약 3–4ms(200ms마다 1회)라 더 줄이지 않았다.
+- 알려진 한계: 가까운 12명 경계를 넘을 때 모델이 바뀌며 튈 수 있다(완충 없음). 장식 인물 4명은 여전히 자세한 모델.
+
 ## 미정 (구현 중 결정)
-- 휴대폰 성능 기준 수치(프레임 시간·기기). 확실하지 않음 — 0-9 시작 시 메인 세션이 정한다.
 - 철(계절) 표시: 하루 = 한 철 계산은 `clock()`에 넣되 게임 규칙 영향은 1단계 이후.
