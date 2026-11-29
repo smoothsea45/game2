@@ -8,8 +8,9 @@
 import {places, distance, doorstep, doorAtGround, streetPoint, route, finitePoint} from '../world.mjs';
 import {markets} from '../data/markets.mjs';
 import {items} from '../data/items.mjs';
+import {vehicles} from '../data/vehicles.mjs';
 import {address} from './ledger.mjs';
-import {ask, bid, stockOf} from './market.mjs';
+import {affordable, bid, stockOf} from './market.mjs';
 import {buildingOf, finishWorks, startWorks} from './buildings.mjs';
 
 const EPS = 0.000001;
@@ -202,7 +203,8 @@ registerStep('walk', {
       const next = p.path[0];
       if (!next) { p.at = p.target; p.target = null; return {left, done: true}; }
       const length = distance(p, next);
-      const pace = cargoCount(s, p) ? 1.85 : 2.55;
+      const loaded = cargoCount(s, p) > 0;
+      const pace = p.job?.as === 'carter' ? vehicles.cart.pace[loaded ? 'loaded' : 'empty'] : loaded ? 1.85 : 2.55;
       if (length > 0.0001) p.heading = Math.atan2(next.x - p.x, next.z - p.z);
       const reach = pace * left;
       if (length <= reach) {
@@ -290,10 +292,11 @@ registerStep('move', {
 function walletOf(s, ref) {
   const [kind, id] = ref.split(':');
   if (kind === 'purse' && s.families[id]) return {get: () => s.families[id].purse, set: v => { s.families[id].purse = v; }};
-  if (kind === 'budget' && s.mandates[id]) return {get: () => s.mandates[id].budget, set: v => { s.mandates[id].budget = v; }, mandate: s.mandates[id]};
+  if (kind === 'budget' && s.mandates[id]) return {get: () => s.mandates[id].budget, set: v => { s.mandates[id].budget = v; }, book: s.mandates[id]};
+  if (kind === 'route' && Object.hasOwn(s.routes ?? {}, id)) return {get: () => s.routes[id].budget, set: v => { s.routes[id].budget = v; }, book: s.routes[id]};
   return null;
 }
-// 즉시 지갑 이동. from/to: null | 'purse:가문' | 'budget:건물'. 운영비에서 나가면 mandate.spent도 더한다.
+// 즉시 지갑 이동. from/to: null | 'purse:가문' | 'budget:건물' | 'route:노선'. 운영비에서 나가면 그 장부(위임·노선)의 spent도 더한다.
 registerStep('pay', {
   wait: false,
   validate: (step, s) => isCount(step.amount) && [step.from, step.to].every(r => r === null || (typeof r === 'string' && walletOf(s, r)))
@@ -303,7 +306,7 @@ registerStep('pay', {
       const from = walletOf(s, step.from);
       if (from.get() < step.amount) throw new Error('Insufficient funds');
       from.set(from.get() - step.amount);
-      if (from.mandate) from.mandate.spent += step.amount;
+      if (from.book) from.book.spent += step.amount;
     }
     if (step.to !== null) { const to = walletOf(s, step.to); to.set(to.get() + step.amount); }
   }
@@ -312,7 +315,7 @@ registerStep('pay', {
 // 시장에 판다. 수량 = min(max, 가진 수량). 한 개씩 차례로 값을 매긴다(팔수록 시세가 내려간다):
 // i번째 값 = 재고가 (현재 + i)일 때 bid + 가문 premiums(premium:false면 bid만). total = 실제 합.
 // 대금은 family 지갑으로, 팔린 물품은 시장 상인(seller)에게로 간다. counter가 있으면 집계에 더하고,
-// shop이 있으면 그 건물 mandates[shop].income에 대금을 더하고, mandate가 있으면 그 위임의 sales·lastSale을 갱신한다.
+// shop이 있으면 그 건물 mandates[shop].income에, route가 있으면 노선 income·plan.vars.tripIncome에 대금을 더하고, mandate가 있으면 그 위임의 sales·lastSale을 갱신한다.
 // text 변수: qty unit(평균 내림, 0개면 판매 전 값) total oldPrice price.
 registerStep('sell', {
   wait: false,
@@ -321,7 +324,8 @@ registerStep('sell', {
     && ((step.max === undefined) !== (step.all === undefined)) && (step.max === undefined || isCount(step.max))
     && optionalBool(step.premium) && (step.counter === undefined || text(step.counter))
     && (step.mandate === undefined || Object.hasOwn(s.mandates, step.mandate))
-    && (step.shop === undefined || Object.hasOwn(s.mandates, step.shop)) && text(step.text),
+    && (step.shop === undefined || Object.hasOwn(s.mandates, step.shop))
+    && (step.route === undefined || Object.hasOwn(s.routes, step.route)) && text(step.text),
   run(s, p, step, plan) {
     const have = s.ledger.get(step.from);
     const count = step.all ? have : Math.min(step.max, have);
@@ -335,8 +339,12 @@ registerStep('sell', {
     if (step.counter) s.counters[step.counter] += count;
     s.families[step.family].purse += total;
     Object.assign(plan.vars, {qty: count, unit: unitPrice, total, oldPrice, price: bid(s, step.market, step.item)});
-    note(s, fillText(step.text, textVars(s, p, plan)));
+    if (!(step.route && count === 0)) note(s, fillText(step.text, textVars(s, p, plan)));
     if (step.shop) s.mandates[step.shop].income += total;
+    if (step.route) {
+      s.routes[step.route].income += total;
+      plan.vars.tripIncome = (plan.vars.tripIncome ?? 0) + total;
+    }
     if (step.mandate) {
       const mandate = s.mandates[step.mandate];
       mandate.sales++;
@@ -346,26 +354,28 @@ registerStep('sell', {
 });
 
 // 시장에서 산다. 실행 순간 한 개씩 차례로 ask를 치르며 qty개(재고 한도)를 사되, wallet이 모자라면 살 수 있는 만큼만(0이면 0).
+// route가 있으면 routes[route].spent에 지불액을 더하고 plan.vars.loaded(처음 실은 수)를 정한다. ifNone이 있고 0개를 샀으면 계획을 그 문구로 끝낸다.
 // 물품은 시장 상인(seller)에게서 to로 온다. shop이 있으면 mandates[shop].spent에 지불액을 직접 더한다(pay 단계의 spent 규칙을 쓰지 않는다).
 // plan.vars에 qty·total. text가 있으면 기록한다.
 registerStep('buy', {
   wait: false,
   validate: (step, s) => Object.hasOwn(markets, step.market) && Object.hasOwn(items, step.item) && isCount(step.qty)
     && step.to !== null && validAddress(s, step.to) && typeof step.wallet === 'string' && Boolean(walletOf(s, step.wallet))
-    && (step.shop === undefined || Object.hasOwn(s.mandates, step.shop)) && (step.text === undefined || text(step.text)),
+    && (step.shop === undefined || Object.hasOwn(s.mandates, step.shop)) && (step.route === undefined || Object.hasOwn(s.routes, step.route))
+    && (step.text === undefined || text(step.text)) && (step.ifNone === undefined || text(step.ifNone)),
   run(s, p, step, plan) {
-    const wallet = walletOf(s, step.wallet), stock = stockOf(s, step.market, step.item);
-    let qty = 0, total = 0;
-    for (let i = 0; i < Math.min(step.qty, stock); i++) {
-      const price = ask(s, step.market, step.item, stock - i);
-      if (total + price > wallet.get()) break;
-      total += price; qty++;
-    }
+    const wallet = walletOf(s, step.wallet);
+    const {qty, total} = affordable(s, step.market, step.item, step.qty, wallet.get());
     s.ledger.move(address('market', step.market, 'seller', step.item), step.to, qty);
     wallet.set(wallet.get() - total);
     if (step.shop) s.mandates[step.shop].spent += total;
+    if (step.route) {
+      s.routes[step.route].spent += total;
+      plan.vars.loaded ??= qty;
+    }
     Object.assign(plan.vars, {qty, total});
-    if (step.text) note(s, fillText(step.text, textVars(s, p, plan)));
+    if (qty === 0 && step.ifNone !== undefined) return {end: step.ifNone};
+    if (step.text && !(step.route && qty === 0)) note(s, fillText(step.text, textVars(s, p, plan)));
   }
 });
 

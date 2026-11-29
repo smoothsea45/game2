@@ -215,3 +215,13 @@ tick 순서: 1. 시장(수요·입고·일급·이탈) 2. 사건 3. 사용료 4.
 - 인물 위치 줄: 박만길은 계획 없이 문 앞에 서 있고(전: 순환 걷기), 직원이 오간다. 우회 대본(opportunity-plot·meeting)의 박만길은 빈터에서 끝까지 쉼.
 - 대본 끝까지 도는지: 5개 모두 첫 판매·관아 주문(manual 2일째 `contract`)·약속 사건(plot 매입/meeting 면담)이 이전과 같은 순서로 성공(실패 명령은 접수 시각 전 시도뿐으로 이전과 같음).
 
+
+## 구현 중 정한 것 (2-2)
+- 노선 끝(`from`/`to`) = 시장 id 또는 그 가문 소유·`shelf` 보관 칸이 있고 **거래 시장(`trade`)이 있는** 건물(본가는 시장이 없어 제외, `forgone` 계산에 필요). 끝마다 규칙이 대칭이다: 시장 끝 싣기 = `buy`(노선 운영비), 내리기 = `sell`(차례 값, 대금은 가문 지갑·노선 `income`); 건물 끝 싣기 = `load`(`forgone += quoteSell`), 내리기 = `move` all(선반으로, 수입 없음). `back`도 같은 규칙.
+- `buyCart`·`tradeRun` 행동 등록은 `engine/trade.mjs`에서 한다(`actions.mjs`와 순환 import를 피함). `load`·`trip` 단계도 거기서 등록.
+- `buy` 단계에 `route?`(노선 `spent`, `plan.vars.loaded ??= 산 수`)·`ifNone?`, `sell` 단계에 `route?`(`income`, `plan.vars.tripIncome` 누적) 추가. 노선이 있고 0개면 거래 기록 줄을 남기지 않는다. 지갑 `route:<id>`는 `pay`에서 나가면 `spent`도 더한다(`walletOf`의 `mandate` 키를 `book`으로 바꿈). 산 값 계산은 `market.affordable`로 뽑아 `buy` 단계와 `runRoutes`가 같이 쓴다.
+- `lastTrip.qty` = 그 운행에서 처음 실은 수(`vars.loaded`), `income` = 그 운행 판매 합. `trip` 단계는 완주한 `tradeRun`에만 있고, 취소 뒤 짐 내리기 운행에는 없다.
+- `tradeRun`은 계획을 만들 때 노선 값을 복사한다. 짐이 있으면(취소 재개) 짐 물품이 `back`이면 `from`, 아니면 `to`로 가서 내리고 끝. 싣기 0개면 '실을 짐이 없어 수레를 세웠다'로 끝낸다(`runRoutes`가 실을 수 있는 양 ≥ ceil(qty/2)일 때만 보내므로 드묾).
+- 수레꾼 `job = {route, as:'carter'}`는 `place`가 없다(`app.js`·패널의 `job.place` 검사는 그대로 안전). `driver` 명령은 이전·새 수레꾼 모두 계획·짐이 없어야 바꾼다. 해고·`assignJob`은 `releaseCarter`로 노선 `driver = null`.
+- 불러오기: 노선 수 = `counters.routes`(키가 `route-0`..`route-(N-1)` 전부), 노선 필드 정확히 15개, 물품 미지정 노선은 꺼짐, `trips > 0` ⇔ `lastTrip` 있음, 수레꾼 job ⇔ 노선 `driver` 양방향, 가주는 수레꾼 불가. `validPerson`의 job은 `{place, as}` 또는 `{route, as:'carter'}`.
+- 2-3 인계: AI 노선 운영비 보충·노선 선택은 아직 없다. `buyCart(s, head)`·`changeRoute(s, id, action, args, family)`가 AI용 입구다. 화면(수레 장부·수레 모델)은 2-5.
