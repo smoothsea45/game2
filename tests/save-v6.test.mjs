@@ -23,7 +23,8 @@ test('a fresh game and a mid-craft game load; version and clock ranges are check
   const base = crafting();
   assert.ok(loadGame(JSON.stringify(base)));
   assert.equal(edit(base, r => { r.version = 4; }), null);
-  assert.equal(edit(base, r => { r.version = 6; }), null);
+  assert.equal(edit(base, r => { r.version = 5; }), null);
+  assert.equal(edit(base, r => { r.version = 7; }), null);
   assert.equal(edit(base, r => { delete r.version; }), null);
   assert.equal(edit(base, r => { r.time = -1; }), null);
   assert.equal(edit(base, r => { r.time = 'x'; }), null);
@@ -41,6 +42,10 @@ test('wallets, mandates and counters must be non-negative integers', () => {
   assert.equal(edit(base, r => { r.families.player.premiums.market.paper = -1; }), null);
   assert.equal(edit(base, r => { r.families.nobody = {name: 'x', purse: 1, premiums: {}}; }), null);
   assert.equal(edit(base, r => { r.mandates.workshop.budget = -5; }), null);
+  assert.equal(edit(base, r => { r.mandates.workshop.income = -1; }), null);
+  assert.equal(edit(base, r => { r.mandates.workshop.wages = 1.5; }), null);
+  assert.equal(edit(base, r => { delete r.mandates.workshop.income; }), null);
+  assert.equal(edit(base, r => { r.counters.hired = -1; }), null);
   assert.equal(edit(base, r => { r.mandates.workshop.enabled = 'yes'; }), null);
   assert.equal(edit(base, r => { r.mandates.ghost = r.mandates.workshop; }), null);
   assert.equal(edit(base, r => { r.counters.sold = -1; }), null);
@@ -49,7 +54,7 @@ test('wallets, mandates and counters must be non-negative integers', () => {
   assert.equal(edit(base, r => { r.log = [{time: 0}]; }), null);
 });
 
-test('people must be exactly the scenario people (any order), with known places', () => {
+test('people must include every scenario person once (any order), with known places', () => {
   const base = fresh();
   assert.ok(edit(base, r => { r.people.reverse(); }));
   assert.equal(edit(base, r => { r.people[1].id = 'stranger'; }), null);

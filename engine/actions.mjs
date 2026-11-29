@@ -2,11 +2,11 @@
 //   registerAction(이름, {who(p,s), option(s,p) -> {label,detail,enabled}|null, plan(s,p,args) -> plan, exec(s,p) -> 결과})
 // plan이 있으면 명령은 그 계획으로 현재 계획을 교체하고 첫 대기 단계까지 즉시 실행한다.
 import {places} from '../world.mjs';
-import {buildingTypes} from '../data/buildings.mjs';
 import {items} from '../data/items.mjs';
 import {markets} from '../data/markets.mjs';
 import {recipes} from '../data/recipes.mjs';
 import {address} from './ledger.mjs';
+import {typeOf} from './buildings.mjs';
 import {assign, bindPlanner, carried, cargoCount, clock, currentStep, fillText, interruptible, makePlan,
   marketPrice, note, premiumOf, runUndo} from './steps.mjs';
 
@@ -26,21 +26,23 @@ export function startAction(s, p, name, args = {}) {
 
 // ---- 건물·장부 도우미 ------------------------------------------------------
 export const MARKET = Object.keys(markets)[0];
-export const operationOf = id => buildingTypes[places[id]?.type]?.operation ?? null;
+export const operationOf = (s, id) => typeOf(s, id)?.operation ?? null;
 export const ownerOf = (s, id) => s.properties[id]?.owner ?? null;
 function familyShops(s, family) {
-  return Object.keys(places).filter(id => operationOf(id) && ownerOf(s, id) === family);
+  return Object.keys(s.buildings).filter(id => operationOf(s, id) && ownerOf(s, id) === family);
 }
 // 이 인물이 일하는 공방. 직원이 아니면(가주) 가문의 첫 공방.
 export const shopOf = (s, p, args = {}) => args.shop ?? p.job?.place ?? familyShops(s, p.family)[0];
+// 건물 유형의 문구(words)를 변수로 채운다. 계획에 넣는 문장은 런타임 변수({name} {moved} …)를 남긴다.
+const words = (s, shop, key, vars = {}) => fillText(typeOf(s, shop).words[key], vars);
+// 운반 한 번에 지는 양: 인물의 carry가 먼저, 없으면 유형의 operation.carry.
+export const capacity = (p, op, item) => p.carry?.[item] ?? op.carry[item];
 const shelf = (s, shop, item) => address(ownerOf(s, shop), shop, 'shelf', item);
 const reserved = (s, shop, item) => address(ownerOf(s, shop), shop, 'reserved', item);
 const pickup = (s, shop, item) => address(ownerOf(s, shop), places[shop].trade, 'pickup', item, shop);
-const stall = (s, shop) => address(ownerOf(s, shop), places[shop].trade, operationOf(shop).sell.role, operationOf(shop).sell.item);
+const stall = (s, shop) => address(ownerOf(s, shop), places[shop].trade, operationOf(s, shop).sell.role, operationOf(s, shop).sell.item);
 const seller = (market, item) => address('market', market, 'seller', item);
-const unitName = item => items[item].name;
-const amountText = (item, n) => n + items[item].unit;
-const labelOf = (item, n) => items[item].name + ' ' + amountText(item, n);
+const labelOf = (item, n) => items[item].name + ' ' + n + items[item].unit;
 export const parked = (p, place) => p.plans.length === 0 && p.at === place;
 
 const move = (from, to, o = {}) => ({kind: 'move', from, to, ...o});
@@ -87,117 +89,121 @@ registerAction('cancel', {
 // ---- 제작 ------------------------------------------------------------------
 const isCrafter = p => p.job?.as === 'crafter';
 function craftPlan(s, p, batches) {
-  const shop = p.job.place, rec = recipes[operationOf(shop).recipe];
+  const shop = p.job.place, rec = recipes[operationOf(s, shop).recipe];
   const inputs = Object.entries(rec.inputs), outputs = Object.entries(rec.outputs);
-  const [mainItem, mainQty] = outputs[0];
+  const [, mainQty] = outputs[0], inQty = inputs[0][1];
   const reserve = () => inputs.map(([item, qty]) => move(shelf(s, shop, item), reserved(s, shop, item), {qty}));
-  const steps = [...reserve(), {kind: 'walk', to: shop, tag: 'toCraft', label: '공방으로 출근 중'}];
+  const steps = [...reserve(), {kind: 'walk', to: shop, tag: 'toCraft', label: words(s, shop, 'toCraft')}];
   for (let b = 0; b < batches; b++) {
     steps.push({kind: 'work', tag: 'craft', at: shop, seconds: rec.seconds, label: rec.action});
     for (const [item, qty] of inputs) steps.push(move(reserved(s, shop, item), null, {qty}));
     for (const [item, qty] of outputs) steps.push(move(null, shelf(s, shop, item), {qty}));
     steps.push({kind: 'count', key: 'crafted', by: mainQty});
-    steps.push({kind: 'note', text: '{name|이/가} ' + labelOf(mainItem, mainQty) + '을 공방 선반에 올렸다.'});
+    steps.push({kind: 'note', text: words(s, shop, 'noteCrafted', {made: mainQty})});
     if (b < batches - 1) steps.push(...reserve());
   }
-  const inputLabel = inputs.map(([item, qty]) => labelOf(item, qty)).join(' ');
   return makePlan('produce', steps, {
     args: {batches},
-    undo: inputs.map(([item]) => move(reserved(s, shop, item), shelf(s, shop, item), {max: 1})),
-    done: items[mainItem].name + ' 한 묶음 완성',
-    cancel: {detail: '중단하면 작업용 ' + inputLabel + '을 공방 재고로 돌립니다.',
-      message: '작업을 중단하고 ' + inputLabel + '을 재고로 돌렸습니다.'}
+    undo: inputs.map(([item, qty]) => move(reserved(s, shop, item), shelf(s, shop, item), {max: qty})),
+    done: words(s, shop, 'doneCrafted'),
+    cancel: {detail: words(s, shop, 'cancelDetail', {inQty}), message: words(s, shop, 'cancelMessage', {inQty})}
   });
 }
-const inputItem = (shop) => Object.keys(recipes[operationOf(shop).recipe].inputs)[0];
 function craftOption(max) {
   return (s, p) => {
-    const shop = p.job.place, rec = recipes[operationOf(shop).recipe];
-    const [inItem, inQty] = Object.entries(rec.inputs)[0], [outItem, outQty] = Object.entries(rec.outputs)[0];
+    const shop = p.job.place, rec = recipes[operationOf(s, shop).recipe];
+    const [inItem, inQty] = Object.entries(rec.inputs)[0], [, outQty] = Object.entries(rec.outputs)[0];
     const have = s.ledger.get(shelf(s, shop, inItem));
     const ready = interruptible(p) && have >= inQty;
-    if (!max) return {label: '한 번 뜨기', detail: labelOf(inItem, inQty) + ' → ' + labelOf(outItem, outQty) + ' · 작업 ' + rec.seconds + '초', enabled: ready};
-    return {label: '최대 생산', detail: '지금 있는 ' + unitName(inItem) + ' ' + amountText(inItem, have) + '으로 ' + labelOf(outItem, Math.floor(have / inQty) * outQty) + ' · 한 묶음씩 생산', enabled: ready};
+    if (!max) return {label: words(s, shop, 'optionCraft'), detail: words(s, shop, 'optionCraftDetail', {inQty, outQty, seconds: rec.seconds}), enabled: ready};
+    return {label: words(s, shop, 'optionCraftMax'),
+      detail: words(s, shop, 'optionCraftMaxDetail', {have, total: Math.floor(have / inQty) * outQty}), enabled: ready};
   };
 }
 registerAction('produce', {who: isCrafter, option: craftOption(false), plan: (s, p) => craftPlan(s, p, 1)});
 registerAction('produceMax', {
   who: isCrafter, option: craftOption(true),
   plan(s, p) {
-    const shop = p.job.place, [inItem, inQty] = Object.entries(recipes[operationOf(shop).recipe].inputs)[0];
+    const shop = p.job.place, [inItem, inQty] = Object.entries(recipes[operationOf(s, shop).recipe].inputs)[0];
     return craftPlan(s, p, Math.floor(s.ledger.get(shelf(s, shop, inItem)) / inQty));
   }
 });
 
 // ---- 운송 ------------------------------------------------------------------
 const isHauler = p => p.job?.as === 'hauler';
-const paperItem = shop => operationOf(shop).sell.item;
-const barkItem = shop => operationOf(shop).buy.item;
+const paperItem = (s, shop) => operationOf(s, shop).sell.item;
+const barkItem = (s, shop) => operationOf(s, shop).buy.item;
 function deliverSteps(s, p, shop) {
-  const item = paperItem(shop);
+  const item = paperItem(s, shop);
   return [
-    {kind: 'walk', to: places[shop].trade, tag: 'delivery', label: '시전으로 한지 운반 중'},
+    {kind: 'walk', to: places[shop].trade, tag: 'delivery', label: words(s, shop, 'delivery')},
     move(address(p.family, '', p.id, item), stall(s, shop), {all: true}),
     {kind: 'count', key: 'delivered', by: 'moved'},
-    {kind: 'note', text: '{name|이/가} 시전 판매대에 ' + unitName(item) + ' {moved}' + items[item].unit + '을 내려놓았다.'}
+    {kind: 'note', text: words(s, shop, 'noteDelivered')}
   ];
 }
 registerAction('haul', {
   who: isHauler,
   option(s, p) {
-    const shop = p.job.place, item = paperItem(shop), held = carried(s, p);
-    const paper = Boolean(held[item]), bark = Boolean(held[barkItem(shop)]);
+    const shop = p.job.place, op = operationOf(s, shop), item = paperItem(s, shop), held = carried(s, p);
+    const paper = Boolean(held[item]), bark = Boolean(held[barkItem(s, shop)]);
     return {
-      label: paper ? '한지 운송 재개' : '한지 운송',
-      detail: paper ? '지닌 한지 ' + held[item] + '장을 시전 판매대에 운반' : '공방에서 최대 ' + p.carry[item] + '장을 지고 시전으로 · 재고가 없으면 대기',
+      label: words(s, shop, paper ? 'optionHaulResume' : 'optionHaul'),
+      detail: paper ? words(s, shop, 'optionHaulResumeDetail', {held: held[item]}) : words(s, shop, 'optionHaulDetail', {cap: capacity(p, op, item)}),
       enabled: !bark && interruptible(p) && currentStep(p)?.tag !== 'waitPaper'
     };
   },
   plan(s, p) {
-    const shop = p.job.place, item = paperItem(shop);
-    if (carried(s, p)[item]) return makePlan('haul', deliverSteps(s, p, shop), {done: '시전에 짐을 내려놓음'});
+    const shop = p.job.place, op = operationOf(s, shop), item = paperItem(s, shop);
+    const done = words(s, shop, 'doneHaul');
+    if (carried(s, p)[item]) return makePlan('haul', deliverSteps(s, p, shop), {done});
     return makePlan('haul', [
-      {kind: 'walk', to: shop, tag: 'toPickup', label: '공방으로 한지를 받으러 가는 중'},
-      {kind: 'waitFor', tag: 'waitPaper', stock: shelf(s, shop, item), min: 1, interruptible: true, label: '공방에서 한지를 기다리는 중'},
-      move(shelf(s, shop, item), address(p.family, '', p.id, item), {max: p.carry[item]}),
-      {kind: 'note', text: '{name|이/가} 공방에서 ' + unitName(item) + ' {moved}' + items[item].unit + '을 지고 출발했다.'},
+      {kind: 'walk', to: shop, tag: 'toPickup', label: words(s, shop, 'toPickup')},
+      {kind: 'waitFor', tag: 'waitPaper', stock: shelf(s, shop, item), min: 1, interruptible: true, label: words(s, shop, 'waitPaper')},
+      move(shelf(s, shop, item), address(p.family, '', p.id, item), {max: capacity(p, op, item)}),
+      {kind: 'note', text: words(s, shop, 'noteHaulStart')},
       ...deliverSteps(s, p, shop)
-    ], {done: '시전에 짐을 내려놓음'});
+    ], {done});
   }
 });
 registerAction('haulBark', {
   who: isHauler,
   option(s, p) {
-    const shop = p.job.place, item = barkItem(shop), held = carried(s, p);
-    const paper = Boolean(held[paperItem(shop)]), bark = Boolean(held[item]);
+    const shop = p.job.place, op = operationOf(s, shop), item = barkItem(s, shop), held = carried(s, p);
+    const paper = Boolean(held[paperItem(s, shop)]), bark = Boolean(held[item]);
     const waiting = s.ledger.get(pickup(s, shop, item));
     return {
-      label: bark ? '닥 운송 재개' : '닥 인수·운송',
-      detail: bark ? '지닌 닥 ' + held[item] + '묶음을 공방으로 운반' : '종로 인수대에 맡긴 닥 ' + waiting + '묶음 · 한 번에 ' + p.carry[item] + '묶음씩',
+      label: words(s, shop, bark ? 'optionFetchResume' : 'optionFetch'),
+      detail: bark ? words(s, shop, 'optionFetchResumeDetail', {held: held[item]})
+        : words(s, shop, 'optionFetchDetail', {waiting, cap: capacity(p, op, item)}),
       enabled: !paper && interruptible(p) && (bark || waiting > 0)
     };
   },
   plan(s, p) {
-    const shop = p.job.place, item = barkItem(shop), carry = address(p.family, '', p.id, item);
+    const shop = p.job.place, op = operationOf(s, shop), item = barkItem(s, shop), carry = address(p.family, '', p.id, item);
     const toShop = [
-      {kind: 'walk', to: shop, tag: 'barkDelivery', label: '공방으로 닥 운반 중'},
+      {kind: 'walk', to: shop, tag: 'barkDelivery', label: words(s, shop, 'barkDelivery')},
       move(carry, shelf(s, shop, item), {all: true}),
-      {kind: 'note', text: '{name|이/가} 공방에 닥 {moved}묶음을 내려놓았다.'}
+      {kind: 'note', text: words(s, shop, 'noteBarkDelivered')}
     ];
-    if (carried(s, p)[item]) return makePlan('haulBark', toShop, {done: '공방에 닥을 내려놓음'});
+    const done = words(s, shop, 'doneBark');
+    if (carried(s, p)[item]) return makePlan('haulBark', toShop, {done});
     return makePlan('haulBark', [
-      {kind: 'walk', to: places[shop].trade, tag: 'toBarkPickup', label: '시전에 맡긴 닥을 받으러 가는 중'},
-      move(pickup(s, shop, item), carry, {max: p.carry[item], ifNone: '인수할 닥이 없음'}),
-      {kind: 'note', text: '{name|이/가} 시전 인수대에서 닥 {moved}묶음을 받아 공방으로 출발했다.'},
+      {kind: 'walk', to: places[shop].trade, tag: 'toBarkPickup', label: words(s, shop, 'toBarkPickup')},
+      move(pickup(s, shop, item), carry, {max: capacity(p, op, item), ifNone: words(s, shop, 'ifNoBark')}),
+      {kind: 'note', text: words(s, shop, 'noteBarkStart')},
       ...toShop
-    ], {done: '공방에 닥을 내려놓음'});
+    ], {done});
   }
 });
 // 관리인용: 닥 인수·판매를 위해 시전으로 간다.
 registerAction('marketErrand', {
-  plan: (s, p) => makePlan('marketErrand', [
-    {kind: 'walk', to: places[shopOf(s, p)].trade, tag: 'toBarkShop', label: '공방 일로 종로 시전으로'}
-  ], {done: '종로 인수대 도착'})
+  plan(s, p) {
+    const shop = shopOf(s, p);
+    return makePlan('marketErrand', [
+      {kind: 'walk', to: places[shop].trade, tag: 'toBarkShop', label: words(s, shop, 'toBarkShop')}
+    ], {done: words(s, shop, 'doneErrand')});
+  }
 });
 
 // ---- 시전 거래(가주·관리인) ---------------------------------------------------
@@ -205,37 +211,37 @@ const isHead = p => p.head === true;
 registerAction('sell', {
   who: isHead,
   option(s, p) {
-    const shop = shopOf(s, p), op = operationOf(shop), stock = s.ledger.get(stall(s, shop));
+    const shop = shopOf(s, p), op = operationOf(s, shop), stock = s.ledger.get(stall(s, shop));
     const count = Math.min(op.sell.batch, stock);
     const unit = marketPrice(s, places[shop].trade, op.sell.item) + premiumOf(s, p.family, places[shop].trade, op.sell.item);
-    return {label: '한지 판매',
-      detail: count ? '시전에서 ' + count + '장 × ' + unit + '말' : '시전에서 운송된 한지를 판매',
+    return {label: words(s, shop, 'optionSell'),
+      detail: count ? words(s, shop, 'optionSellDetail', {count, unit}) : words(s, shop, 'optionSellNone'),
       enabled: parked(p, places[shop].trade) && count > 0};
   },
   plan(s, p, args) {
-    const shop = shopOf(s, p, args), op = operationOf(shop);
+    const shop = shopOf(s, p, args), op = operationOf(s, shop);
     return makePlan('sell', [{kind: 'sell', market: places[shop].trade, item: op.sell.item, from: stall(s, shop), max: op.sell.batch,
-      family: p.family, counter: 'sold', ...(args.mandate ? {mandate: args.mandate} : {}),
-      text: '종로 시전에서 한지 {qty}장을 팔아 곡식 {total}말을 받았다.'}], {args});
+      family: p.family, counter: 'sold', shop, ...(args.mandate ? {mandate: args.mandate} : {}),
+      text: words(s, shop, 'noteSold')}], {args});
   }
 });
 // args: {shop, funding:'purse'|'budget'}. 위임 매입은 운영비로, 가주는 지갑으로 산다.
 registerAction('buy', {
   who: isHead,
   option(s, p) {
-    const shop = shopOf(s, p), buy = operationOf(shop).buy, market = places[shop].trade;
+    const shop = shopOf(s, p), buy = operationOf(s, shop).buy, market = places[shop].trade;
     const left = s.ledger.get(seller(market, buy.item));
-    return {label: '시전에서 닥 매입',
-      detail: '종로 재고 ' + left + '묶음 · 곡식 ' + buy.price + '말 → ' + labelOf(buy.item, buy.lot) + ', 짐꾼이 공방으로 운반',
+    return {label: words(s, shop, 'optionBuy'),
+      detail: words(s, shop, 'optionBuyDetail', {left, price: buy.price, lot: buy.lot}),
       enabled: parked(p, market) && s.families[p.family].purse >= buy.price && left >= buy.lot};
   },
   plan(s, p, args) {
-    const shop = shopOf(s, p, args), buy = operationOf(shop).buy, market = places[shop].trade;
+    const shop = shopOf(s, p, args), buy = operationOf(s, shop).buy, market = places[shop].trade;
     const budget = args.funding === 'budget';
     return makePlan('buy', [
       move(seller(market, buy.item), pickup(s, shop, buy.item), {qty: buy.lot}),
       {kind: 'pay', from: budget ? 'budget:' + shop : 'purse:' + p.family, to: null, amount: buy.price},
-      {kind: 'note', text: (budget ? '{name|이/가} 운영비로' : '{role|이/가}') + ' 종로에서 ' + labelOf(buy.item, buy.lot) + '을 ' + buy.price + '말에 사서 인수대에 맡겼다.'}
+      {kind: 'note', text: words(s, shop, budget ? 'noteBuyBudget' : 'noteBuy', {lot: buy.lot, price: buy.price})}
     ], {args});
   }
 });
@@ -259,16 +265,16 @@ const orderOf = () => markets[MARKET].orders.office;
 registerAction('contract', {
   who: isHead,
   option(s, p) {
-    const order = orderOf(), day = clock(s).day, shop = shopOf(s, p);
+    const order = orderOf(), day = clock(s).day;
     if (day < order.fromDay) return null;
     return {label: '관아 주문 납품',
       detail: s.counters.contractDay === day ? '오늘 주문 납품 완료' : '시전에서 ' + labelOf(order.item, order.qty) + ' 납품 · 곡식 ' + order.pay + '말',
-      enabled: parked(p, MARKET) && s.ledger.get(stall(s, shop)) >= order.qty && s.counters.contractDay !== day};
+      enabled: parked(p, MARKET) && s.ledger.get(address(p.family, MARKET, 'stall', order.item)) >= order.qty && s.counters.contractDay !== day};
   },
   plan(s, p) {
-    const order = orderOf(), shop = shopOf(s, p);
+    const order = orderOf();
     return makePlan('contract', [
-      move(stall(s, shop), address('office', MARKET, 'office', order.item), {qty: order.qty}),
+      move(address(p.family, MARKET, 'stall', order.item), address('office', MARKET, 'office', order.item), {qty: order.qty}),
       {kind: 'count', key: 'sold', by: order.qty},
       {kind: 'pay', from: null, to: 'purse:' + p.family, amount: order.pay},
       {kind: 'set', key: 'contractDay', value: 'today'},
@@ -281,7 +287,7 @@ registerAction('contract', {
 // 꾸리기(seconds초) -> 짐 싣기 -> 시전에서 판매 -> 귀가 -> 선반 채우기 -> 다음 순환(chain)
 registerAction('rivalCycle', {
   plan(s, p, {seconds, label}) {
-    const shop = Object.keys(places).find(id => places[id].type === 'rivalShop' && ownerOf(s, id) === p.family);
+    const shop = Object.keys(s.buildings).find(id => s.buildings[id].type === 'rivalShop' && ownerOf(s, id) === p.family);
     const batch = 6, paper = 'paper';
     const shelfAddress = address(p.family, shop, 'shelf', paper), packed = address(p.family, '', p.id, paper);
     return makePlan('rivalCycle', [

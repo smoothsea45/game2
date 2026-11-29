@@ -6,6 +6,7 @@ import {markets} from './data/markets.mjs';
 import {places, finitePoint, doorstep, validTravel, useScenario, activeScenario as scenario} from './world.mjs';
 import {freshProperties, settlePlotRent, validProperties} from './estate.mjs';
 import {Ledger, address} from './engine/ledger.mjs';
+import {freshBuildings, typeOf, validBuildings} from './engine/buildings.mjs';
 import {clock, eventHooks, interruptible, isCount, marketPrice, note, personHolds, personView as viewOf, progress, validPlan}
   from './engine/steps.mjs';
 import {actions, startAction} from './engine/actions.mjs';
@@ -17,7 +18,6 @@ export {clock};
 
 export const price = (s, market = 'market') => marketPrice(s, market, 'paper');
 const SIMULATION_STEP = 1 / 64;
-const personOrder = () => scenario.people.map(p => p.id);
 // 시나리오 등록부. 저장에는 시나리오 id만 남고, 불러올 때 여기서 찾는다.
 const scenarios = {[hanji.id]: hanji};
 export function registerScenario(scn) {
@@ -32,7 +32,8 @@ function ledgerRule(s) {
     if (!Object.hasOwn(s.families, a.owner) && !['market', 'office'].includes(a.owner)) return false;
     if (!Object.hasOwn(items, a.item)) return false;
     if (a.place === '') return s.people.some(p => p.id === a.role);
-    return Object.hasOwn(places, a.place) && places[a.place].storageRoles.includes(a.role);
+    // 보관 칸은 그 장소의 현재 업종이 정한다. 클로저는 s.buildings를 그때그때 읽는다.
+    return Boolean(typeOf(s, a.place)?.storage.includes(a.role));
   };
 }
 // validate 콜백은 저장에 들어가지 않게(그리고 상태 비교에 끼지 않게) 열거되지 않는 속성으로 둔다.
@@ -88,10 +89,11 @@ function freshFamilies() {
 export function fresh(scn = hanji) {
   registerScenario(scn);
   useScenario(scn);
-  const s = {version: 5, scenario: scn.id, time: 0, timeRemainder: 0, speed: 1, families: freshFamilies(), mandates: freshMandates(),
+  const s = {version: 6, scenario: scn.id, time: 0, timeRemainder: 0, speed: 1, families: freshFamilies(), buildings: freshBuildings(), mandates: null,
     properties: freshProperties(), ledger: null, people: scenario.people.map(freshPerson),
-    counters: {sold: 0, crafted: 0, delivered: 0, rivalSales: 0, contractDay: 0}, events: {},
+    counters: {sold: 0, crafted: 0, delivered: 0, rivalSales: 0, contractDay: 0, hired: 0}, events: {},
     log: [{time: 0, text: '한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자.'}]};
+  s.mandates = freshMandates(s);
   s.ledger = makeLedger(s);
   for (const [addr, qty] of scenario.stock) s.ledger.produce(addr, qty);
   for (const name of scenario.events) s.events[name] = eventHooks[name].fresh(s);
@@ -112,15 +114,29 @@ function validFamilies(s) {
       .every(([item]) => isCount(fam.premiums?.[market]?.[item])));
   });
 }
+// 고용 인물 id: hire-N (N = 고용 순번). 시나리오 인물이 아니면 이 꼴이어야 한다.
+const hireIndex = id => { const m = typeof id === 'string' ? /^hire-(0|[1-9]\d*)$/.exec(id) : null; return m ? Number(m[1]) : null; };
 function validPerson(s, p) {
   const def = scenario.people.find(d => d.id === p?.id);
-  if (!def || p.family !== def.family || ![p.name, p.role, p.look].every(str) || !Object.hasOwn(s.families, p.family)) return false;
-  if (p.head !== undefined && typeof p.head !== 'boolean') return false;
+  if (def) {
+    if (p.family !== def.family || p.wage !== undefined || p.owed !== undefined) return false;
+    if (p.head !== undefined && typeof p.head !== 'boolean') return false;
+  } else {
+    const n = hireIndex(p?.id);
+    if (n === null || !isCount(s.counters?.hired) || n >= s.counters.hired || p.family !== 'player' || p.head !== undefined) return false;
+    if (!Number.isSafeInteger(p.wage) || p.wage <= 0 || !isCount(p.owed)) return false;
+  }
+  if (![p.name, p.role, p.look].every(str) || !Object.hasOwn(s.families, p.family)) return false;
   if (p.portrait !== undefined && !str(p.portrait)) return false;
   if (p.doorOffset !== undefined && !Number.isFinite(p.doorOffset)) return false;
   if (p.job !== undefined && !(knownPlace(p.job?.place) && p.job.place !== null && str(p.job.as))) return false;
   if (p.carry !== undefined && !(p.carry && typeof p.carry === 'object' && Object.entries(p.carry).every(([item, n]) => Object.hasOwn(items, item) && isCount(n)))) return false;
   return Number.isFinite(p.heading) && str(p.status) && knownPlace(p.at) && knownPlace(p.target) && Array.isArray(p.path) && Array.isArray(p.plans);
+}
+// 정렬: 시나리오 순서, 그다음 고용 순번 오름차순.
+function personRank(id) {
+  const i = scenario.people.findIndex(d => d.id === id);
+  return i >= 0 ? i : scenario.people.length + hireIndex(id);
 }
 const validLog = log => Array.isArray(log) && log.every(v => v && Number.isFinite(v.time) && typeof v.text === 'string');
 export function loadGame(text) {
@@ -132,14 +148,16 @@ export function loadGame(text) {
     if (!scn) return null;
     useScenario(scn);
     s.scenario = scn.id;
-    if (s?.version !== 5 || !Number.isFinite(s.time) || s.time < 0 || ![0, 1, 2, 4].includes(s.speed)
+    if (s?.version !== 6 || !Number.isFinite(s.time) || s.time < 0 || ![0, 1, 2, 4].includes(s.speed)
       || !Number.isFinite(s.timeRemainder) || s.timeRemainder < 0 || s.timeRemainder >= SIMULATION_STEP
       || !validLog(s.log) || !validFamilies(s)) return null;
-    if (!Array.isArray(s.people) || s.people.length !== personOrder().length || !s.people.every(p => validPerson(s, p))
-      || new Set(s.people.map(p => p.id)).size !== personOrder().length) return null;
-    { const order = personOrder(); s.people.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)); }
+    if (!validBuildings(s)) return null;
+    if (!Array.isArray(s.people) || !s.people.every(p => validPerson(s, p))
+      || new Set(s.people.map(p => p.id)).size !== s.people.length
+      || !scenario.people.every(d => s.people.some(p => p.id === d.id))) return null;
+    s.people.sort((a, b) => personRank(a.id) - personRank(b.id));
     s.ledger = makeLedger(s, s.ledger);
-    const counterKeys = ['sold', 'crafted', 'delivered', 'rivalSales', 'contractDay'];
+    const counterKeys = ['sold', 'crafted', 'delivered', 'rivalSales', 'contractDay', 'hired'];
     if (!s.counters || Object.keys(s.counters).length !== counterKeys.length || !counterKeys.every(k => isCount(s.counters[k]))) return null;
     if (!validMandates(s) || !validProperties(s)) return null;
     if (!s.people.every(p => p.plans.every(plan => validPlan(plan, s)))) return null;
@@ -200,15 +218,16 @@ const personOf = (s, id) => s.people.find(p => p.id === id);
 export function options(s, id) {
   const p = personOf(s, id);
   if (!p || isAiPerson(s, p)) return [];
-  const make = (name, choice) => ({id: name, ...choice});
+  // 행동의 option은 선택지 하나 또는 배열(각 원소 {target?, label, detail, enabled})을 돌려줄 수 있다.
+  const make = (name, choice) => (Array.isArray(choice) ? choice : [choice]).map(c => ({id: name, ...c}));
   const out = [];
   const cancel = actions.cancel.option(s, p);
-  if (cancel) out.push(make('cancel', cancel));
+  if (cancel) out.push(...make('cancel', cancel));
   for (const name of Object.keys(s.events)) out.push(...(eventHooks[name]?.options?.(s, p) ?? []));
   for (const [name, action] of Object.entries(actions)) {
     if (name === 'cancel' || !action.option || !action.who?.(p, s)) continue;
     const choice = action.option(s, p);
-    if (choice) out.push(make(name, choice));
+    if (choice) out.push(...make(name, choice));
   }
   return out;
 }
@@ -222,9 +241,13 @@ function manualControl(s, p) {
   const mandate = p.job && s.mandates[p.job.place];
   if (mandate?.enabled) {
     mandate.enabled = false; mandate.manualPause = true;
-    note(s, '직원에게 직접 지시해 공방 운영 위임을 멈췄다.');
+    note(s, typeOf(s, p.job.place).words.mandateManual);
   }
 }
+// 키 순서를 무시한 JSON. 선택지 target과 호출 target을 비교한다(둘 다 없으면 같다).
+const sortKeys = v => Array.isArray(v) ? v.map(sortKeys)
+  : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sortKeys(v[k])])) : v;
+const canonical = v => v === undefined ? undefined : JSON.stringify(sortKeys(v));
 export function command(s, id, cmd, target) {
   const p = personOf(s, id);
   if (!p || isAiPerson(s, p)) return result(false, '경쟁 상인은 자기 가문의 지시를 따릅니다.');
@@ -240,11 +263,11 @@ export function command(s, id, cmd, target) {
     const response = eventHooks[name]?.command?.(s, p, cmd, target);
     if (response) return response;
   }
-  const option = options(s, id).find(o => o.id === cmd);
+  const option = options(s, id).find(o => o.id === cmd && canonical(o.target) === canonical(target));
   if (!option?.enabled) return result(false, option ? option.detail : '이 인물에게 맞는 명령을 선택하세요.');
   manualControl(s, p);
   const action = actions[cmd];
-  if (action.exec) return action.exec(s, p);
-  startAction(s, p, cmd);
+  if (action.exec) return action.exec(s, p, target ?? {});
+  startAction(s, p, cmd, target ?? {});
   return result(true, option.label + ' · ' + (viewOf(s, p).mode === 'idle' ? '완료' : '지시함'));
 }

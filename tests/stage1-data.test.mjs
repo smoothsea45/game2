@@ -68,3 +68,23 @@ test('labor', () => {
   for (const r of ['crafter', 'hauler', 'builder']) assert.ok(labor.roles[r]);
   assert.ok(posInt(labor.builderSlots));
 });
+
+// ---- words: 운영 유형마다 같은 키, 값은 비지 않은 문자열, 변수는 paperShop의 같은 키 변수 안에서만 ----
+const varsOf = text => new Set([...text.matchAll(/\{(\w+)(?:\|[^}]+)?\}/g)].map(m => m[1]));
+
+test('words: 모든 운영 유형이 paperShop과 같은 키를 가진다', () => {
+  const keys = Object.keys(buildingTypes.paperShop.words).sort();
+  assert.ok(keys.length > 0);
+  for (const [id, b] of operated) assert.deepEqual(Object.keys(b.words ?? {}).sort(), keys, `${id} words 키`);
+});
+
+test('words: 값은 비어 있지 않은 문자열이고 변수는 paperShop 같은 키의 변수에 포함된다', () => {
+  const base = buildingTypes.paperShop.words;
+  for (const [id, b] of operated) {
+    for (const [key, value] of Object.entries(b.words)) {
+      assert.ok(typeof value === 'string' && value.trim().length > 0, `${id}.${key} 문자열`);
+      const allowed = varsOf(base[key]);
+      for (const name of varsOf(value)) assert.ok(allowed.has(name), `${id}.${key}: 변수 {${name}} 는 paperShop에 없다`);
+    }
+  }
+});
