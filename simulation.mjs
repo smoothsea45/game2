@@ -1,9 +1,9 @@
 // 시뮬레이션 조립: fresh, loadGame, tick, command, options.
 // 규칙은 engine/ 모듈과 data/*.mjs에 있고, 여기서는 시나리오에서 상태를 만들고 순서를 맞춘다.
-import {scenario} from './data/scenario-hanji.mjs';
+import {scenario as hanji} from './data/scenario-hanji.mjs';
 import {items} from './data/items.mjs';
 import {markets} from './data/markets.mjs';
-import {places, finitePoint, doorstep, validTravel} from './world.mjs';
+import {places, finitePoint, doorstep, validTravel, useScenario, activeScenario as scenario} from './world.mjs';
 import {freshProperties, settlePlotRent, validProperties} from './estate.mjs';
 import {Ledger, address} from './engine/ledger.mjs';
 import {clock, eventHooks, interruptible, isCount, marketPrice, note, personHolds, personView as viewOf, progress, validPlan}
@@ -17,7 +17,13 @@ export {clock};
 
 export const price = (s, market = 'market') => marketPrice(s, market, 'paper');
 const SIMULATION_STEP = 1 / 64;
-const personOrder = scenario.people.map(p => p.id);
+const personOrder = () => scenario.people.map(p => p.id);
+// 시나리오 등록부. 저장에는 시나리오 id만 남고, 불러올 때 여기서 찾는다.
+const scenarios = {[hanji.id]: hanji};
+export function registerScenario(scn) {
+  if (scenarios[scn.id] && scenarios[scn.id] !== scn) throw new Error('Scenario id already registered: ' + scn.id);
+  scenarios[scn.id] = scn;
+}
 
 // ---- 장부 ----------------------------------------------------------------
 // owner는 가문이거나 시장·관아, 장소가 있으면 그 장소의 보관 역할, 장소가 비면 role은 인물 id.
@@ -79,8 +85,10 @@ function freshFamilies() {
   }
   return families;
 }
-export function fresh() {
-  const s = {version: 5, time: 0, timeRemainder: 0, speed: 1, families: freshFamilies(), mandates: freshMandates(),
+export function fresh(scn = hanji) {
+  registerScenario(scn);
+  useScenario(scn);
+  const s = {version: 5, scenario: scn.id, time: 0, timeRemainder: 0, speed: 1, families: freshFamilies(), mandates: freshMandates(),
     properties: freshProperties(), ledger: null, people: scenario.people.map(freshPerson),
     counters: {sold: 0, crafted: 0, delivered: 0, rivalSales: 0, contractDay: 0}, events: {},
     log: [{time: 0, text: '한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자.'}]};
@@ -118,12 +126,18 @@ const validLog = log => Array.isArray(log) && log.every(v => v && Number.isFinit
 export function loadGame(text) {
   try {
     const s = JSON.parse(text);
+    // 시나리오 id가 없는 v5 저장(0-7 이전)은 한지 시나리오다.
+    const id = s?.scenario ?? hanji.id;
+    const scn = typeof id === 'string' && Object.hasOwn(scenarios, id) ? scenarios[id] : null;
+    if (!scn) return null;
+    useScenario(scn);
+    s.scenario = scn.id;
     if (s?.version !== 5 || !Number.isFinite(s.time) || s.time < 0 || ![0, 1, 2, 4].includes(s.speed)
       || !Number.isFinite(s.timeRemainder) || s.timeRemainder < 0 || s.timeRemainder >= SIMULATION_STEP
       || !validLog(s.log) || !validFamilies(s)) return null;
-    if (!Array.isArray(s.people) || s.people.length !== personOrder.length || !s.people.every(p => validPerson(s, p))
-      || new Set(s.people.map(p => p.id)).size !== personOrder.length) return null;
-    s.people.sort((a, b) => personOrder.indexOf(a.id) - personOrder.indexOf(b.id));
+    if (!Array.isArray(s.people) || s.people.length !== personOrder().length || !s.people.every(p => validPerson(s, p))
+      || new Set(s.people.map(p => p.id)).size !== personOrder().length) return null;
+    { const order = personOrder(); s.people.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)); }
     s.ledger = makeLedger(s, s.ledger);
     const counterKeys = ['sold', 'crafted', 'delivered', 'rivalSales', 'contractDay'];
     if (!s.counters || Object.keys(s.counters).length !== counterKeys.length || !counterKeys.every(k => isCount(s.counters[k]))) return null;
