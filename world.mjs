@@ -28,7 +28,9 @@ function buildPlace(inst) {
   const [x,z,width,depth,rotation] = inst.model;
   return property(inst.name,door,[x,z,width,depth,kind.model,rotation],[...kind.storage],owner);
 }
-export const places = Object.fromEntries(Object.entries(scenario.places).map(([id,inst])=>[id,buildPlace(inst)]));
+// 건물 유형(type)과 거래 상대 장소(trade)는 위임 관리인이 operation 데이터를 읽을 때 쓴다.
+export const places = Object.fromEntries(Object.entries(scenario.places).map(([id,inst])=>
+  [id,{...buildPlace(inst),type:inst.type,...(inst.trade?{trade:inst.trade}:{})}]));
 export const roads = [
   [point(-23,0),point(23,0)],
   [point(-16,-10),point(16,-10)],

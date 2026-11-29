@@ -10,18 +10,21 @@ const round = n => {const r = Math.round(n * 1e6) / 1e6; return Object.is(r, -0)
 const clean = v => typeof v === 'number' ? round(v) : v;
 
 export function snapshot(s, label, extra = {}) {
-  const sorted = [...s.inventory].sort((a, b) =>
+  // 장부 항목을 이전 모양(owner, place, holder, item)으로 바꾸고 tag는 버린다.
+  const rows = s.ledger.entries().map(e => ({owner: e.owner, placeId: e.place || null, holder: e.role, item: e.item, quantity: e.quantity}));
+  const sorted = rows.sort((a, b) =>
     [a.owner, a.placeId ?? '', a.holder, a.item].join('/').localeCompare([b.owner, b.placeId ?? '', b.holder, b.item].join('/')));
   return {
     label, ...extra,
     time: round(s.time),
-    wallet: {player: s.grain, workshopBudget: s.workshop.budget, rival: s.opportunity.rivalPurse},
+    wallet: {player: s.families.player.purse, workshopBudget: s.mandates.workshop.budget, rival: s.families.rival.purse},
     stock: sorted.map(r => ({owner: r.owner, place: r.placeId, holder: r.holder, item: r.item, quantity: r.quantity})),
-    totals: {sold: s.sold, crafted: s.crafted, delivered: s.delivered, rivalSales: s.rivalSales, contractDay: s.contractDay,
-      workshopSales: s.workshop.sales, workshopSpent: s.workshop.spent, plotOwner: s.properties.plot.owner,
-      workshopEnabled: s.workshop.enabled, met: s.opportunity.met, queued: s.opportunity.queued},
+    totals: {sold: s.counters.sold, crafted: s.counters.crafted, delivered: s.counters.delivered, rivalSales: s.counters.rivalSales,
+      contractDay: s.counters.contractDay, workshopSales: s.mandates.workshop.sales, workshopSpent: s.mandates.workshop.spent,
+      plotOwner: s.properties.plot.owner, workshopEnabled: s.mandates.workshop.enabled,
+      met: s.events.yangjuAppointment.met, queued: s.events.yangjuAppointment.queued},
     log: s.log.map(l => ({time: round(l.time), text: l.text})),
-    people: s.agents.map(a => ({id: a.id, task: a.task, at: a.at, x: clean(a.x), y: clean(a.y), z: clean(a.z),
+    people: s.people.map(a => ({id: a.id, task: a.task, at: a.at, x: clean(a.x), y: clean(a.y), z: clean(a.z),
       remaining: clean(a.remaining), mode: a.mode, action: a.action}))
   };
 }

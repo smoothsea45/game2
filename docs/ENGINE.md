@@ -253,6 +253,16 @@ UI와 테스트는 아래 읽기 전용 값을 본다. 새 상태 위에 계산 
 - 데이터: `buildingTypes.countryMarket` 추가(양주 장터, `office` 칸 없음). 시나리오 장소에 `name`, `model`은 `[x,z,w,d,회전]`, 빈터는 `footprint` 직접. `owner` 키 유무 = 소유권 이전 가능 여부(공용 장소는 키 없음, 빈터는 `owner:null`).
 - 장부: 정식 주소는 tag 없으면 4칸 `owner:place:role:item`, 있으면 5칸. 인물이 든 짐은 `owner::<인물id>:item`. 주소 유효성은 `validate` 콜백으로 주입. 생산·소비는 `conservationErrors(before, ledger, {item: 순증감})`로만 허용.
 
+## 구현 중 정한 것 (0-4 ~ 0-6)
+- 0-4와 0-5는 한 번에 이식했다(중간 단계용 어댑터가 버려질 코드라서).
+- 저장 키: 장부는 `stock`이 아니라 `ledger`(호환 값 `s.stock`=판매대 한지와 충돌). 인물에 `status`(계획이 없을 때 문구) 추가.
+- 계획: `{action, steps, i, remaining, duration, args, undo, vars, done?, cancel?}`. `done`이 없으면 끝나도 `status` 유지(즉시 판매·매입). `done`의 `{arrival}` = 도착 장소명+' 도착' / '길에서 대기'. 옮긴 수량은 `vars.moved`.
+- 문구 틀 `{name|이/가}` — 받침으로 조사 판정(`steps.mjs` `josa`).
+- 추가 단계 종류: `chain {action,args}`(계획 교체 후 같은 tick 이어감, 경쟁 상인 순환), `signal {event,name}`(사건 갈고리), `set {key, value|'today'}`, `move`의 `ifNone`(0개면 그 문구로 계획 종료)·`all`. `pay` 주소는 `purse:가문` / `budget:건물`(운영비 지출은 `spent` 증가). `sell`은 `family`, `premium`, `counter`, `mandate`, 문구 변수 `qty unit total oldPrice price`.
+- 재개(규칙 4) 옵션 `{relabel:{tag:문구}, workLabel, back:{tag,label}}` — 문구 선택은 사건 코드가 한다.
+- `clock`·`marketPrice`·`note`·사건 등록부(`registerEvent`)는 `engine/steps.mjs`에 있다. `world.mjs` 장소에 `type`·`trade` 추가.
+- 불러오기: v5만. 구조 검사(8절 범위) + 저장 왕복·총량 보존 테스트(`tests/save-v5.test.mjs`). 옛 슬롯(v1–v3 키) 읽기는 `persistence.mjs`에서 삭제.
+
 ## 미정 (구현 중 결정)
 - 휴대폰 성능 기준 수치(프레임 시간·기기). 확실하지 않음 — 0-9 시작 시 메인 세션이 정한다.
 - 철(계절) 표시: 하루 = 한 철 계산은 `clock()`에 넣되 게임 규칙 영향은 1단계 이후.

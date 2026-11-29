@@ -1,11 +1,6 @@
-import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { clock, command, fresh, inventoryAt, loadGame, price, tick } from '../simulation.mjs';
-
-// Captured by playing commit 6ef8730: the first batch is on the road and
-// the second has seven seconds left on the mould. Never regenerate with v2.
-const legacySave = readFileSync(new URL('./v1-production-delivery.json', import.meta.url), 'utf8');
 
 function actor(state, id) {
   return state.agents.find(person => person.id === id);
@@ -27,37 +22,10 @@ function resume(state) {
   return restored;
 }
 
-test('a real v1 save migrates ongoing work and treats carried paper separately from the stall', () => {
-  const original = JSON.parse(legacySave);
-  const state = loadGame(legacySave);
-  assert.ok(state);
-  assert.equal(state.version, 4);
-  assert.equal(state.time, original.time);
-  assert.equal(state.grain, original.grain);
-  assert.equal(actor(state, 'apprentice').remaining, 7);
-  assert.equal(actor(state, 'porter').x, actor(original, 'porter').x);
-  assert.deepEqual(actor(state, 'porter').path, actor(original, 'porter').path);
-  assert.equal(inventoryAt(state, 'player', 'workshop', 'bark'), 2);
-  assert.equal(inventoryAt(state, 'player', 'workshop:reserved', 'bark'), 1);
-  assert.equal(inventoryAt(state, 'player', 'porter', 'paper'), 4);
-  assert.equal(inventoryAt(state, 'player', 'stall', 'paper'), 0);
-  assert.equal(inventoryAt(state, 'rival', 'rival', 'paper'), 6);
-
-  const restored = resume(state);
-  tick(state, 45);
-  tick(restored, 45);
-  assert.deepEqual(restored, state);
-  assert.equal(restored.crafted, 8);
-  assert.equal(restored.delivered, 4);
-  assert.equal(inventoryAt(restored, 'player', 'workshop', 'bark'), 2);
-  assert.equal(inventoryAt(restored, 'player', 'workshop:reserved', 'bark'), 0);
-  assert.equal(inventoryAt(restored, 'player', 'workshop', 'paper'), 4);
-  assert.equal(inventoryAt(restored, 'player', 'porter', 'paper'), 0);
-  assert.equal(inventoryAt(restored, 'player', 'stall', 'paper'), 4);
-});
-
 test('a cancelled production order refunds its reserved bark once, including after a reload', () => {
-  const state = loadGame(legacySave);
+  const state = fresh();
+  order(state, 'apprentice', 'produceMax');
+  until(state, () => state.crafted === 4 && inventoryAt(state, 'player', 'workshop:reserved', 'bark') === 1, 'second bundle reserved');
   order(state, 'apprentice', 'cancel');
   assert.equal(inventoryAt(state, 'player', 'workshop', 'bark'), 3);
   assert.equal(inventoryAt(state, 'player', 'workshop:reserved', 'bark'), 0);
@@ -70,7 +38,7 @@ test('a cancelled production order refunds its reserved bark once, including aft
   assert.equal(restored.crafted, 8);
   assert.equal(inventoryAt(restored, 'player', 'workshop', 'bark'), 2);
   assert.equal(inventoryAt(restored, 'player', 'workshop:reserved', 'bark'), 0);
-  assert.equal(inventoryAt(restored, 'player', 'workshop', 'paper'), 4);
+  assert.equal(inventoryAt(restored, 'player', 'workshop', 'paper'), 8);
 });
 
 test('a worker reserves a single input en route and can return it before work begins', () => {
@@ -91,7 +59,10 @@ test('a worker reserves a single input en route and can return it before work be
 });
 
 test('a porter can interrupt a delivery, carry the same goods elsewhere and complete it once', () => {
-  const state = loadGame(legacySave);
+  const state = fresh();
+  order(state, 'apprentice', 'produce');
+  order(state, 'porter', 'haul');
+  until(state, () => actor(state, 'porter').cargo === 4 && actor(state, 'porter').mode === 'walk', 'porter is on the road with four sheets');
   order(state, 'porter', 'cancel');
   assert.equal(inventoryAt(state, 'player', 'porter', 'paper'), 4);
   assert.equal(inventoryAt(state, 'player', 'stall', 'paper'), 0);
@@ -105,17 +76,22 @@ test('a porter can interrupt a delivery, carry the same goods elsewhere and comp
   until(restored, () => restored.delivered === 4, 'existing freight was delivered');
   tick(restored, 10);
   assert.equal(restored.delivered, 4);
-  assert.equal(inventoryAt(restored, 'player', 'workshop', 'paper'), 4);
+  assert.equal(inventoryAt(restored, 'player', 'workshop', 'paper'), 0);
   assert.equal(inventoryAt(restored, 'player', 'porter', 'paper'), 0);
   assert.equal(inventoryAt(restored, 'player', 'stall', 'paper'), 4);
 });
 
 test('selling or fulfilling the office order transfers title out of the player stall exactly once', () => {
-  const state = loadGame(legacySave);
+  const state = fresh();
   order(state, 'master', 'move', 'market');
-  until(state, () => state.delivered === 4 && state.paper === 4, 'second batch is ready for pickup');
-  order(state, 'porter', 'haul');
-  until(state, () => state.delivered === 8 && clock(state).day === 2, 'day two with eight sheets at market');
+  order(state, 'apprentice', 'produceMax');
+  for (let trip = 0; trip < 2; trip++) {
+    until(state, () => state.paper >= 4 && actor(state, 'porter').task === 'idle', 'a batch is ready for pickup');
+    order(state, 'porter', 'haul');
+    until(state, () => state.delivered === 4 * (trip + 1), 'batch reached the stall');
+  }
+  until(state, () => clock(state).day === 2 && actor(state, 'master').task === 'idle', 'day two with eight sheets at market');
+  assert.equal(state.stock, 8);
   const before = state.grain;
   order(state, 'master', 'contract');
   const restored = resume(state);

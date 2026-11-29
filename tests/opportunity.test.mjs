@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fresh, command, tick, loadGame, price} from '../simulation.mjs';
+import {fresh, command, tick, loadGame, price, inventoryAt} from '../simulation.mjs';
 import {opportunityView, clientBonus} from '../opportunity.mjs';
-import {quantity, bins} from '../inventory.mjs';
 
 const person=(s,id)=>s.agents.find(a=>a.id===id);
+const rivalCargo=s=>inventoryAt(s,'rival','rival','paper');
+const rivalShelf=s=>inventoryAt(s,'rival','rivalShop','paper');
 function order(s,id,action,to){
   const response=command(s,id,action,to);assert.ok(response.ok,response.message);
 }
@@ -45,9 +46,9 @@ test('an early sign-in is cancelled on departure, and the rival pays the same pr
 
 test('meeting unlocks recurring premiums on actual market sales; a carrying rival resumes the original delivery',()=>{
   const s=fresh();tick(s,11);assert.equal(person(s,'rival').task,'rivalDeliver');
-  const held=quantity(s,bins.rival),initialSales=s.rivalSales;
+  const held=rivalCargo(s),initialSales=s.rivalSales;
   assert.ok(held>0);order(s,'master','startOpportunity');
-  assert.equal(quantity(s,bins.rival),held);
+  assert.equal(rivalCargo(s),held);
   order(s,'apprentice','produce');order(s,'porter','haul');travel(s,'market');
   order(s,'master','meetClient');const saved=load(s);
   saved.speed=0;const now=saved.time;tick(saved,30);assert.equal(saved.time,now);saved.speed=1;
@@ -57,7 +58,7 @@ test('meeting unlocks recurring premiums on actual market sales; a carrying riva
     travel(g,'plot');assert.equal(command(g,'master','claimPlot').ok,false);
     for(let elapsed=0;elapsed<90&&g.rivalSales===initialSales;elapsed+=.25)tick(g,.25);
     assert.equal(g.rivalSales,initialSales+1);
-    assert.equal(quantity(g,bins.rival),0);
+    assert.equal(rivalCargo(g),0);
   }
   assert.deepEqual(s,saved);assert.deepEqual(s,load(saved));
 });
@@ -72,19 +73,22 @@ test('every leg of the rival detour survives a save without replacing an interru
   for(const initialTime of [2,16,39]){
     const s=fresh();tick(s,initialTime);
     const prior=person(s,'rival').task;order(s,'master','startOpportunity');
-    assert.equal(s.opportunity.rivalResume.task,prior);
-    const cargo=quantity(s,bins.rival),shop=quantity(s,bins.rivalShop);
+    // 우회 계획 밑에 원래 계획이 그대로 남는다.
+    const below=person(s,'rival').plans[1];
+    assert.equal(below.steps[below.i].tag,prior);
+    const cargo=rivalCargo(s),shop=rivalShelf(s);
     let restored=load(s);
     for(let t=0;t<125;t+=.5){
       tick(s,.5);tick(restored,.5);
       assert.deepEqual(restored,s);
       if(person(s,'rival').task.startsWith('rivalPlot')){
-        assert.equal(quantity(s,bins.rival),cargo);
-        assert.equal(quantity(s,bins.rivalShop),shop);
+        assert.equal(rivalCargo(s),cargo);
+        assert.equal(rivalShelf(s),shop);
       }
       restored=load(restored);
     }
-    assert.equal(s.opportunity.rivalResume,null);
+    assert.equal(s.opportunity.detour,false);
+    assert.equal(person(s,'rival').plans.length,1);
     assert.equal(opportunityView(s).landOwner,'rival');
   }
 });

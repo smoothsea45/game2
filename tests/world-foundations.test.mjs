@@ -38,21 +38,26 @@ test('a ground order at the Jongno entrance enables the same on-site purchase as
 test('save validation checks whole street legs, real doors and order destinations', () => {
   const state=fresh();
   assert.ok(command(state,'master','move','market').ok);
-  function edit(fn) {
-    const raw=JSON.parse(JSON.stringify(state));
-    fn(raw.agents);
+  function edit(fn,source=state) {
+    const raw=JSON.parse(JSON.stringify(source));
+    fn(raw.people);
     return loadGame(JSON.stringify(raw));
   }
   assert.ok(edit(()=>{}));
   assert.equal(edit(([master]) => {master.path=[doorstep('master','market')];}), null);
   assert.equal(edit(([master]) => {master.target='yangju';}), null);
   assert.equal(edit(([master]) => {
-    Object.assign(master,{at:'market',target:null,path:[],mode:'idle',task:'idle'});
+    Object.assign(master,{at:'market',target:null,path:[]});
   }), null);
+  // 작업 중인 제작자를 다른 건물 문 앞으로 옮긴 저장은 거부한다.
+  const crafting=fresh();
+  assert.ok(command(crafting,'apprentice','produce').ok);
+  tick(crafting,1);
+  assert.equal(crafting.agents[1].task,'craft');
+  assert.ok(edit(()=>{},crafting));
   assert.equal(edit(([,apprentice]) => {
-    const door=doorstep('apprentice','home');
-    Object.assign(apprentice,door,{at:'home',mode:'work',task:'craft'});
-  }), null);
+    Object.assign(apprentice,doorstep('apprentice','home'),{at:'home'});
+  },crafting), null);
   assert.equal(edit(([, , ,rival]) => {
     Object.assign(rival,doorstep('rival','home'),{at:'home'});
   }), null);

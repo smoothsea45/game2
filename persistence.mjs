@@ -1,10 +1,8 @@
-// A single record commits the family, camera and appointment together. Older
-// clients still writing their versioned keys cannot overwrite this slot.
+// A single record commits the family, camera and appointment together.
 import {fresh, loadGame} from './simulation.mjs';
 
 export const familySlot = 'hanseong-garok-family';
 export const backupSlot = familySlot + '-previous';
-const oldSlots = [3, 2, 1].map(v => 'hanseong-garok-realtime-v' + v);
 
 function parse(text) {
   try { return JSON.parse(text); } catch { return null; }
@@ -30,19 +28,6 @@ function newerThanReader(raw, version) {
   return record?.format > 1 || parse(record?.game)?.version > version;
 }
 
-function readLegacy(storage) {
-  let skipped = false;
-  for (const slot of oldSlots) {
-    const raw = storage.getItem(slot);
-    const game = loadGame(raw);
-    if (!game) { if (raw !== null) skipped = true; continue; }
-    const view = parse(storage.getItem(slot + '-view'));
-    const checkpoint = restoreCheckpoint(storage.getItem(slot + '-appointment'), game);
-    return {game, view, checkpoint, skipped};
-  }
-  return null;
-}
-
 export function openFamilyStore(getStorage, exclusiveWrite) {
   let storage, expected, lastGood, recovery = '', needsArchive = false, frozen = false;
   let loaded = null;
@@ -55,15 +40,14 @@ export function openFamilyStore(getStorage, exclusiveWrite) {
       const backupRaw = storage.getItem(backupSlot);
       const backup = readRecord(backupRaw);
       const currentVersion = fresh().version;
-      loaded = backup || readLegacy(storage);
+      loaded = backup;
       lastGood = backup ? backupRaw : null;
-      const priorData = expected !== null || backupRaw !== null || oldSlots.some(k => storage.getItem(k) !== null);
-      const future = newerThanReader(expected, currentVersion) ||
-        (!expected && !backup && oldSlots.some(k => parse(storage.getItem(k))?.version > currentVersion));
+      const priorData = expected !== null || backupRaw !== null;
+      const future = newerThanReader(expected, currentVersion);
       if (future) {
         frozen = true;
         recovery = '더 최신 버전의 저장 기록이 있습니다. 게임을 새로고침해 주세요.';
-      } else if (backup || loaded?.skipped || expected !== null || (priorData && !loaded)) {
+      } else if (backup || expected !== null || (priorData && !loaded)) {
         recovery = loaded ? '읽을 수 있는 이전 저장본으로 복구했습니다.' : '기존 기록을 읽지 못해 새 가문을 열었습니다. 원본 기록은 보존합니다.';
       }
       needsArchive = expected !== null;

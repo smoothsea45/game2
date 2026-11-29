@@ -1,10 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {openFamilyStore, familySlot, backupSlot} from '../persistence.mjs';
 import {fresh, command, loadGame, tick} from '../simulation.mjs';
 
-const oldKey = 'hanseong-garok-realtime-v3';
 const camera = {selected:'master', following:'master', place:'yangju'};
 function setup() {
   const records = new Map();
@@ -38,39 +36,6 @@ test('a stale tab cannot replace main progress on pagehide or on another retry',
   assert.equal(resumed.checkpoint, before);
   assert.deepEqual(resumed.view, camera);
   assert.equal(JSON.parse(records.get(backupSlot)).checkpoint, null);
-});
-
-test('migrates valid old family and checkpoint independently of malformed camera data', async () => {
-  const {open, records} = setup();
-  const game = fresh(), before = JSON.stringify(game);
-  command(game, 'master', 'startOpportunity'); tick(game, 70);
-  const oldGame = JSON.stringify(game);
-  records.set(oldKey, oldGame);
-  records.set(oldKey + '-view', '{');
-  records.set(oldKey + '-appointment', before);
-  const migrated = open();
-  assert.equal(migrated.loaded.game.time, 70);
-  assert.equal(migrated.loaded.checkpoint, before);
-  assert.equal(migrated.loaded.view, null);
-  await migrated.save(migrated.loaded.game, camera, before);
-  assert.equal(records.get(oldKey), oldGame);
-  assert.deepEqual(open().loaded.view, camera);
-  // An old, still-open client only knows its old key.
-  records.set(oldKey, before);
-  assert.equal(open().loaded.game.time, 70);
-});
-
-test('recovers in-flight legacy gameplay with an older key when newer legacy save is damaged', async () => {
-  const {open, records} = setup();
-  const v2 = readFileSync(new URL('./v2-production-delivery.json', import.meta.url), 'utf8');
-  records.set(oldKey, '{bad'); records.set('hanseong-garok-realtime-v2', v2);
-  const store = open();
-  assert.ok(store.recovery);
-  assert.equal(store.loaded.game.time, 11);
-  assert.equal(store.loaded.game.agents.find(a => a.id === 'porter').cargo, 4);
-  await store.save(store.loaded.game, null, null);
-  assert.equal(records.get(oldKey), '{bad');
-  assert.equal(records.get('hanseong-garok-realtime-v2'), v2);
 });
 
 test('a truncated primary is archived intact when restoring last good family and view', async () => {
@@ -123,14 +88,28 @@ test('quota failure during archive and invalid in-memory work both preserve the 
   assert.equal(records.get(familySlot), primary);
 });
 
-test('a legacy checkpoint from a different event time is not offered for replay', () => {
+test('a checkpoint from a different event time is not offered for replay', async () => {
   const {records, open} = setup();
   const primary = fresh(), foreign = fresh();
   command(primary, 'master', 'startOpportunity'); tick(primary, 70);
   tick(foreign, 20);
-  records.set(oldKey, JSON.stringify(primary)); records.set(oldKey+'-appointment', JSON.stringify(foreign));
+  records.set(familySlot, JSON.stringify({format:1, game:JSON.stringify(primary), view:null, checkpoint:JSON.stringify(foreign)}));
   assert.equal(open().loaded.checkpoint, null);
-  assert.equal(loadGame(records.get(oldKey)).opportunity.closed, true);
+  const matching = fresh(), before = JSON.stringify(matching);
+  command(matching, 'master', 'startOpportunity'); tick(matching, 70);
+  records.set(familySlot, JSON.stringify({format:1, game:JSON.stringify(matching), view:null, checkpoint:before}));
+  assert.equal(open().loaded.checkpoint, before);
+});
+
+test('a save from an older version is archived and a new family opens', async () => {
+  const {records, open} = setup();
+  const old = JSON.stringify({format:1, game:JSON.stringify({version:4, time:5}), view:null, checkpoint:null});
+  records.set(familySlot, old);
+  const store = open();
+  assert.ok(store.recovery);
+  assert.equal(store.loaded.game.time, 0);
+  assert.equal(await store.save(store.loaded.game, null, null), 'saved');
+  assert.ok([...records.values()].includes(old));
 });
 
 test('a queued save captures the main timeline before a rehearsal can start', async () => {
