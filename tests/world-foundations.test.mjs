@@ -58,9 +58,13 @@ test('save validation checks whole street legs, real doors and order destination
   assert.equal(edit(([,apprentice]) => {
     Object.assign(apprentice,doorstep('apprentice','home'),{at:'home'});
   },crafting), null);
-  assert.equal(edit(([, , ,rival]) => {
-    Object.assign(rival,doorstep('rival','home'),{at:'home'});
-  }), null);
+  // 박 가문 지물전 장인도 마찬가지다(위임으로 일하는 중).
+  const rivalWorking=fresh();
+  tick(rivalWorking,1);
+  assert.equal(personView(rivalWorking,rivalWorking.people[4]).task,'craft');
+  assert.equal(edit(([, , ,, rivalCrafter]) => {
+    Object.assign(rivalCrafter,doorstep('rivalCrafter','home'),{at:'home'});
+  },rivalWorking), null);
   assert.ok(edit(([master]) => {
     Object.assign(master,doorstep('master','market'),{path:[]});
   }), 'a route at its final waypoint can be saved just before arrival settles');

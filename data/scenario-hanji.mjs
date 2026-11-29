@@ -3,14 +3,15 @@ export const scenario = {
   id:'hanji',
   families:{
     player:{name:'윤 가문', purse:18},
-    rival:{name:'박 가문', purse:18, ai:'paperRival'}
+    rival:{name:'박 가문', purse:40, ai:'merchant'}
   },
   // owner 키가 있으면 소유권 이전이 가능한 터(null = 매각 전). 없으면 공용.
   places:{
     home:{name:'본가', type:'home', owner:'player', door:[0,-5], model:[4.9,-5.15,6.5,4.3,-quarterTurn]},
     workshop:{name:'한지 공방', type:'paperShop', owner:'player', trade:'market', door:[-16,-4], model:[-20.8,-5,6.2,4.5,quarterTurn]},
     market:{name:'종로 시전', type:'market', door:[16,4], model:[21.3,4.5,7.4,4.4,-quarterTurn]},
-    rival:{name:'경쟁 지물전', type:'rivalShop', owner:'rival', door:[-16,5], model:[-21,5,5.7,4.5,quarterTurn]},
+    // look: 건물 모델을 유형 대신 이 이름으로(박 가문 지물전은 한지 공방과 다른 외형).
+    rival:{name:'경쟁 지물전', type:'paperShop', owner:'rival', trade:'market', look:'rival', door:[-16,5], model:[-21,5,5.7,4.5,quarterTurn]},
     yangju:{name:'양주 장터', type:'countryMarket', door:[79,4], model:[85,5.7,6.4,4.4,-quarterTurn]},
     plot:{name:'양주 빈터', type:'lot', owner:null, trade:'yangju', door:[79,-5], site:[75.3,-6.4,5.2,4.0,quarterTurn],
           footprint:{x:75.1,z:-6.7,w:5.1,d:6.7,h:.86,signX:77.5,signZ:-6.3}},
@@ -22,11 +23,15 @@ export const scenario = {
      job:{place:'workshop', as:'crafter'}},
     {id:'porter', name:'돌석', role:'짐꾼', family:'player', start:'home', look:'porter', doorOffset:1.1,
      job:{place:'workshop', as:'hauler'}, carry:{paper:4, bark:3}},
-    {id:'rival', name:'박만길', role:'경쟁 상인', family:'rival', start:'rival', look:'rival', doorOffset:-1.2}
+    {id:'rival', name:'박만길', role:'경쟁 상인', family:'rival', start:'rival', look:'rival', head:true, doorOffset:-1.2},
+    {id:'rivalCrafter', name:'두칠', role:'장인', family:'rival', start:'rival', look:'apprentice', doorOffset:.1,
+     job:{place:'rival', as:'crafter'}},
+    {id:'rivalHauler', name:'말순', role:'짐꾼', family:'rival', start:'rival', look:'porter', doorOffset:1.3,
+     job:{place:'rival', as:'hauler'}}
   ],
   stock:[
     ['player:workshop:shelf:bark',4], ['market:market:seller:paper',4],
-    ['rival:rival:shelf:paper',6], ['market:market:seller:bark',12],
+    ['rival:rival:shelf:bark',4], ['market:market:seller:bark',12],
     ['market:market:seller:cotton',8], ['market:yangju:seller:rice',6]
   ],
   events:['yangjuAppointment']

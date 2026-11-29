@@ -1,0 +1,64 @@
+// 시장: 값(bid·ask), 여러 개 거래의 차례 값(quote), 하루 수요 소모, 날마다 입고.
+// 시장 재고 = 장부 주소 market:<시장>:seller:<물품>. 규칙은 data/markets.mjs, 인구는 data/towns.mjs.
+import {markets} from '../data/markets.mjs';
+import {towns} from '../data/towns.mjs';
+import {address} from './ledger.mjs';
+
+const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+const DAY = 360;   // 수요 계산의 하루(초)
+
+export const stockOf = (s, market, item) => s.ledger.get(address('market', market, 'seller', item));
+// 파는 값(시장이 사 주는 값). stock이 몇 개일 때의 값인지 지정할 수 있다.
+export function bid(s, market, item, stock = stockOf(s, market, item)) {
+  const rule = markets[market][item];
+  return clamp(rule.base - Math.floor(stock / rule.perUnits), rule.min, rule.max);
+}
+// 사는 값(시장이 파는 값) = bid + spread
+export const ask = (s, market, item, stock = stockOf(s, market, item)) => bid(s, market, item, stock) + markets[market][item].spread;
+// n개를 한 개씩 차례로 팔 때 합계. i번째는 재고가 (현재 + i)일 때 bid.
+export function quoteSell(s, market, item, n) {
+  const stock = stockOf(s, market, item);
+  let total = 0;
+  for (let i = 0; i < n; i++) total += bid(s, market, item, stock + i);
+  return total;
+}
+// 살 수 있는 수: 시장 재고가 한도.
+export const buyable = (s, market, item, n) => Math.min(n, stockOf(s, market, item));
+// n개를 한 개씩 차례로 살 때 합계(재고가 모자라면 살 수 있는 만큼의 합). i번째는 재고가 (현재 − i)일 때 ask.
+export function quoteBuy(s, market, item, n) {
+  const stock = stockOf(s, market, item);
+  let total = 0;
+  for (let i = 0, k = buyable(s, market, item, n); i < k; i++) total += ask(s, market, item, stock - i);
+  return total;
+}
+
+// 시장이 속한 고을의 하루 수요(물품 하루 소비량)
+export function dailyDemand(market, item) {
+  const rule = markets[market]?.[item];
+  const town = Object.values(towns).find(t => t.markets.includes(market));
+  return rule?.need && town ? town.population * rule.need / 100 : 0;
+}
+
+// 한 단계의 시장 처리: 수요 소모, 새 날이면 입고. 일급 등 새 날 처리는 부르는 쪽 몫.
+export function marketTurn(s, oldTime, newDay) {
+  for (const [market, rules] of Object.entries(markets)) {
+    for (const [item, rule] of Object.entries(rules)) {
+      if (rule?.base === undefined) continue;
+      const demand = dailyDemand(market, item);
+      if (!demand) continue;
+      const due = Math.floor(s.time * demand / DAY) - Math.floor(oldTime * demand / DAY);
+      if (due > 0) {
+        const seller = address('market', market, 'seller', item);
+        s.ledger.consume(seller, Math.min(due, s.ledger.get(seller)));
+      }
+    }
+  }
+  if (!newDay) return;
+  for (const [market, rules] of Object.entries(markets)) {
+    for (const [item, rule] of Object.entries(rules)) {
+      if (!rule?.restockDaily) continue;
+      const arriving = Math.min(rule.restockDaily, rule.cap - stockOf(s, market, item));
+      if (arriving > 0) s.ledger.produce(address('market', market, 'seller', item), arriving);
+    }
+  }
+}

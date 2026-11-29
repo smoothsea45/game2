@@ -22,7 +22,7 @@ test('stock belongs to a specific market or workshop across a save, independentl
   assert.equal(restored.ledger.get(yangju),4);
   assert.equal(restored.ledger.get(bark),2);
   assert.equal(restored.ledger.get(familiesBark),1);
-  assert.equal(restored.ledger.get(rivalBark),1);
+  assert.equal(restored.ledger.get(rivalBark),5);   // 시작 선반 닥 4 + 옮긴 1
   const rows=holdingsAtPlace(restored,'yangju').filter(r=>r.item==='bark');
   assert.deepEqual(rows,[{owner:'market',placeId:'yangju',holder:'seller',item:'bark',quantity:4}]);
   rows[0].quantity=20;

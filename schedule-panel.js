@@ -1,4 +1,4 @@
-import {clock, options, personView} from './simulation.mjs';
+import {clock, options, personView, headOf} from './simulation.mjs';
 import {opportunityView} from './opportunity.mjs';
 
 function dateAt(time) {
@@ -24,7 +24,7 @@ export function renderSchedule(panel,game,act,{rehearsal,canReplay}) {
       button.onclick=()=>act(button.dataset.schedule);
     });
   }
-  const view=opportunityView(game), master=game.people.find(a=>a.head),masterView=personView(game,master);
+  const view=opportunityView(game), master=headOf(game,'player'),masterView=personView(game,master);
   const ready=view.phase==='ready', closed=view.phase==='closed', active=!ready&&!closed;
   const text=(selector,value)=>{const node=panel.querySelector(selector);if(node.textContent!==value)node.textContent=value;};
   const progress=ready?'두 곳의 약속이 같은 시각에 열립니다.':

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { command, fresh, held, loadGame, personView, price, spots, tick } from '../simulation.mjs';
+import { quoteSell } from '../engine/market.mjs';
 
 function startFirstDelivery() {
   const state = fresh();
@@ -39,7 +40,7 @@ test('people move and work concurrently; sales require delivered paper and the m
 
   assert.ok(command(state, 'master', 'move', 'market').ok);
   advanceUntil(state, () => actor('master').at === 'market');
-  const cashAfterSale = state.families.player.purse + held(state, spots.stallPaper) * price(state);
+  const cashAfterSale = state.families.player.purse + quoteSell(state, 'market', 'paper', held(state, spots.stallPaper));
   assert.ok(command(state, 'master', 'sell').ok);
   assert.equal(state.families.player.purse, cashAfterSale);
   assert.equal(held(state, spots.stallPaper), 0);
@@ -62,18 +63,18 @@ test('a mid-haul save resumes with the same route, cargo, deliveries and market'
   assert.deepEqual(restored, state);
   assert.equal(restored.counters.delivered, 4);
   assert.equal(held(restored, spots.stallPaper), 4);
-  assert.equal(restored.counters.rivalSales, 1);
 });
 
-test('the rival changes the market price only on delivering the cargo', () => {
+test('the rival shop changes the market price only when its hauler delivers the cargo', () => {
   const state = fresh();
-  advanceUntil(state, () => state.people.some(person => person.id === 'rival' && personView(state, person).cargo === 6));
-  assert.equal(state.counters.rivalSales, 0);
+  const hauler = () => state.people.find(person => person.id === 'rivalHauler');
+  advanceUntil(state, () => personView(state, hauler()).cargoItem === 'paper' && hauler().at === null, 120);
+  assert.equal(state.mandates.rival.sales, 0);
   let priorPrice;
-  while (state.counters.rivalSales === 0 && state.time < 60) {
+  while (state.mandates.rival.sales === 0 && state.time < 120) {
     priorPrice = price(state);
     tick(state, 0.1);
   }
-  assert.equal(state.counters.rivalSales, 1);
+  assert.equal(state.mandates.rival.sales, 1);
   assert.ok(price(state) < priorPrice);
 });

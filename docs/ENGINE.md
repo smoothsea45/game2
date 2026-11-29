@@ -60,10 +60,9 @@ export const buildingTypes = {
              operation:{
                recipe:'hanji',
                staff:{crafter:1, hauler:1},          // 역할별 인원
-               buy:{item:'bark', lot:3, price:5, restockBelow:1},
+               buy:{item:'bark', lot:3, restockBelow:1},          // 값은 시장 ask(engine/market.mjs)
                sell:{item:'paper', role:'stall', batch:4}
              }},
-  rivalShop:{name:'지물전', model:'rival', storage:['shelf','reserved']},
   market:   {name:'시전', model:'market', storage:['seller','pickup','stall','office'], public:true},
   lot:      {name:'빈터', storage:[], rentPerDay:4}
 };
@@ -72,18 +71,20 @@ export const buildingTypes = {
 ### 시장
 ```js
 export const markets = {
-  market: {paper:{base:11, perUnits:3, min:3, max:11, decayEvery:9},
-           bark:{restockDaily:3, cap:12},
+  market: {paper:{base:11, perUnits:3, min:3, max:11, spread:1, need:6},
+           bark:{base:2, perUnits:6, min:1, max:2, spread:1, need:0, restockDaily:15, cap:24},   // 6물품 전부 같은 모양
            orders:{office:{item:'paper', qty:6, pay:48, fromDay:2, perDay:1}},   // 관아 주문 납품
            labor:{seconds:6, pay:3}}                                          // 장터 품일
 };
-// 시세 = clamp(base - floor(시장 재고 / perUnits), min, max)  ← 현재 price()와 동일
+// data/towns.mjs: towns = {hanseong:{population:600, markets:['market']}, ...}
+// bid = clamp(base - floor(시장 재고 / perUnits), min, max), ask = bid + spread. 하루 수요 = 인구 × need / 100.
+// 값 계산·여러 개 거래의 차례 값(quoteSell/quoteBuy)·수요 소모·입고는 engine/market.mjs.
 ```
 
 ### 시나리오 (시작 상태)
 ```js
 export const scenario = {
-  families:{player:{name:'윤 가문', purse:18}, rival:{name:'박 가문', purse:18, ai:'paperRival'}},
+  families:{player:{name:'윤 가문', purse:18}, rival:{name:'박 가문', purse:40, ai:'merchant'}},
   places:{
     workshop:{type:'paperShop', owner:'player', trade:'market', door:[-16,-4], model:[-20.8,-5,6.2,4.5,quarterTurn]},
     // home, market, rival, yangju, plot 동일 방식
@@ -94,10 +95,11 @@ export const scenario = {
      job:{place:'workshop', as:'crafter'}},
     {id:'porter', name:'돌석', role:'짐꾼', family:'player', start:'home', look:'porter', doorOffset:1.1,
      job:{place:'workshop', as:'hauler'}, carry:{paper:4, bark:3}},
-    {id:'rival', name:'박만길', role:'경쟁 상인', family:'rival', start:'rival', look:'rival', doorOffset:-1.2}
+    {id:'rival', name:'박만길', role:'경쟁 상인', family:'rival', start:'rival', look:'rival', head:true, doorOffset:-1.2}
+    // + 박 가문 지물전 직원 rivalCrafter·rivalHauler (job:{place:'rival', as})
   ],
   stock:[['player:workshop:shelf:bark',4], ['market:market:seller:paper',4],
-         ['rival:rival:shelf:paper',6], ['market:market:seller:bark',12]],
+         ['rival:rival:shelf:bark',4], ['market:market:seller:bark',12]],
   events:['yangjuAppointment']   // 현재 opportunity.mjs
 };
 ```
@@ -105,7 +107,7 @@ export const scenario = {
 
 **공방·직원 추가 = `places`에 `{type:'paperShop', owner:'player', trade:'market', ...}` 한 줄 + `people`에 `job.place`가 그 공방인 인물 두 줄.** 코드 수정 없음. 이것이 0단계 완료 검사다.
 
-## 4. 런타임 상태 (저장 v5)
+## 4. 런타임 상태 (저장 v5; 2-1부터 v7 — 아래 "구현 중 정한 것 (2-1)"과 STAGE2 4절)
 ```js
 {
   version:5, time, timeRemainder, speed,
@@ -182,18 +184,18 @@ registerAction('produce', {
 });
 ```
 수치는 `recipes`·`markets`에서 읽는다. 현재 명령 전부를 행동으로 옮긴다:
-`move, cancel, produce, produceMax, haul, haulBark, buy, sell, labor, contract`, 경쟁 상인 `rivalCycle`.
+`move, cancel, produce, produceMax, haul, haulBark, buy, sell, labor, contract`(경쟁 상인 `rivalCycle`은 2-1에서 없어짐: 박 가문 지물전이 `paperShop` 위임 건물).
 `options(s,id)` = 등록부에서 `who`가 맞는 행동의 `option` 목록.
 
 ## 6. 위임 관리인, AI, 사건
 - `manager.mjs`: `mandates[id].enabled`인 건물마다, 그 건물에 `job`이 묶인 `available` 인물에게 `operation`을 보고 행동을 준다. 우선순위는 현재 `runMandate`와 같다(제작자: 재료 있으면 생산 / 운반자: 짐 → 판매 → 매입 → 인수 → 운송). 인물 id를 직접 쓰지 않는다. `workshopStatus` 문구도 직원 이름을 데이터에서 읽는다.
 - 직원에게 직접 지시하면 그 직원의 건물 위임만 멈춘다(`manualControl` 동작 유지).
-- `ai.mjs`: `families[id].ai` 이름으로 등록된 선택 함수. 0단계는 경쟁 상인의 현재 순환(꾸리기 10초 → 6장 시전 판매 → 귀가 → 21초)만 옮긴다. 2단계 경쟁 AI가 여기에 붙는다.
+- `ai.mjs`: `families[id].ai` 이름으로 등록된 가문 단위 함수 `(s, familyId)`가 매 tick 불린다. 2-1의 `merchant`는 상시 규칙(그 가문 운영 건물 위임 켜기, 운영비가 재료 2회분 `quoteBuy`보다 모자라면 지갑에서 채우되 예비 10말)만 한다. 날마다 경영 판단은 2-3.
 - 사건(`yangjuAppointment`): 코드 모듈로 남긴다(가주·경쟁 상인·빈터를 직접 참조하는 대본). 엔진에는 `{options, command, tick}` 세 갈고리로만 붙는다. 경쟁 상인 우회는 `[walk 빈터, hold]` 계획을 끼워 넣고, 매입이 끝나거나 접수가 닫히면 걷어낸다 → 실행 규칙 4로 원래 일이 재개된다. `rivalResume`, `opportunityArrive`, `rivalPlotBack` 작업은 없어진다.
 
 ## 7. tick 순서 (현재와 동일하게 유지)
 한 단계 1/64초마다:
-1. 시장 소모(`decayEvery`), 날 바뀌면 닥 입고
+1. 시장(`engine/market.mjs` `marketTurn`: 수요 소모, 새 날이면 입고) → 새 날이면 일급(`payDay`)
 2. 일정 사건(`events`) — 빈터 약속
 3. 토지 사용료
 4. 인물 진행 — 시나리오 인물 순서 고정
@@ -260,7 +262,7 @@ UI와 테스트는 아래 읽기 전용 값을 본다. 새 상태 위에 계산 
 - 문구 틀 `{name|이/가}` — 받침으로 조사 판정(`steps.mjs` `josa`).
 - 추가 단계 종류: `chain {action,args}`(계획 교체 후 같은 tick 이어감, 경쟁 상인 순환), `signal {event,name}`(사건 갈고리), `set {key, value|'today'}`, `move`의 `ifNone`(0개면 그 문구로 계획 종료)·`all`. `pay` 주소는 `purse:가문` / `budget:건물`(운영비 지출은 `spent` 증가). `sell`은 `family`, `premium`, `counter`, `mandate`, 문구 변수 `qty unit total oldPrice price`.
 - 재개(규칙 4) 옵션 `{relabel:{tag:문구}, workLabel, back:{tag,label}}` — 문구 선택은 사건 코드가 한다.
-- `clock`·`marketPrice`·`note`·사건 등록부(`registerEvent`)는 `engine/steps.mjs`에 있다. `world.mjs` 장소에 `type`·`trade` 추가.
+- `clock`·`note`·사건 등록부(`registerEvent`)는 `engine/steps.mjs`에 있다. `world.mjs` 장소에 `type`·`trade` 추가.
 - 불러오기: v5만. 구조 검사(8절 범위) + 저장 왕복·총량 보존 테스트(`tests/save-v5.test.mjs`). 옛 슬롯(v1–v3 키) 읽기는 `persistence.mjs`에서 삭제.
 
 ## 구현 중 정한 것 (0-7 ~ 0-8)
@@ -286,3 +288,8 @@ UI와 테스트는 아래 읽기 전용 값을 본다. 새 상태 위에 계산 
 
 ## 미정 (구현 중 결정)
 - 철(계절) 표시: 하루 = 한 철 계산은 `clock()`에 넣되 게임 규칙 영향은 1단계 이후.
+
+## 구현 중 정한 것 (2-1)
+- 시세·거래: `engine/market.mjs`(`bid`/`ask`/`quoteSell`/`quoteBuy`/`buyable`/`dailyDemand`/`marketTurn`). `steps.mjs`의 `marketPrice`는 없다.
+- `sell` 단계는 한 개씩 차례 bid + premium(개당), 변수 `unit`은 평균(내림)·`total`은 실제 합. 새 `buy` 단계 `{market, item, qty, to, wallet, shop?, text?}`는 실행 순간 차례 ask로 재고·지갑 한도까지 사고 `shop`이면 `mandates[shop].spent`에 직접 더한다(변수 `qty`·`total`). `buy` 행동은 항상 shop을 넘긴다.
+- `headOf(s, family)`는 `steps.mjs`에 있고 `simulation.mjs`가 다시 내보낸다. 저장 v7: `routes:{}`(2-1은 빈 객체만), `counters`에 `routes`, `rivalSales` 없음.

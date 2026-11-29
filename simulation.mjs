@@ -7,17 +7,18 @@ import {places, finitePoint, doorstep, validTravel, useScenario, activeScenario 
 import {freshProperties, settlePlotRent, validProperties} from './estate.mjs';
 import {Ledger, address} from './engine/ledger.mjs';
 import {freshBuildings, typeOf, validBuildings} from './engine/buildings.mjs';
-import {clock, eventHooks, interruptible, isCount, marketPrice, note, personHolds, personView as viewOf, progress, validPlan}
+import {clock, eventHooks, headOf, interruptible, isCount, note, personHolds, personView as viewOf, progress, validPlan}
   from './engine/steps.mjs';
 import {actions, startAction} from './engine/actions.mjs';
 import {changeMandate, freshMandates, runMandates, validMandates, workshopStatus as mandateStatus} from './engine/manager.mjs';
 import {payDay} from './engine/payroll.mjs';
+import {bid, marketTurn} from './engine/market.mjs';
 import {isAiPerson, runAi} from './engine/ai.mjs';
 import './opportunity.mjs';
 export {places, roads, districtName} from './world.mjs';
-export {clock};
+export {clock, headOf};
 
-export const price = (s, market = 'market') => marketPrice(s, market, 'paper');
+export const price = (s, market = 'market') => bid(s, market, 'paper');
 const SIMULATION_STEP = 1 / 64;
 // 시나리오 등록부. 저장에는 시나리오 id만 남고, 불러올 때 여기서 찾는다.
 const scenarios = {[hanji.id]: hanji};
@@ -90,9 +91,9 @@ function freshFamilies() {
 export function fresh(scn = hanji) {
   registerScenario(scn);
   useScenario(scn);
-  const s = {version: 6, scenario: scn.id, time: 0, timeRemainder: 0, speed: 1, families: freshFamilies(), buildings: freshBuildings(), mandates: null,
+  const s = {version: 7, scenario: scn.id, time: 0, timeRemainder: 0, speed: 1, families: freshFamilies(), buildings: freshBuildings(), mandates: null,
     properties: freshProperties(), ledger: null, people: scenario.people.map(freshPerson),
-    counters: {sold: 0, crafted: 0, delivered: 0, rivalSales: 0, contractDay: 0, hired: 0}, events: {},
+    routes: {}, counters: {sold: 0, crafted: 0, delivered: 0, contractDay: 0, hired: 0, routes: 0}, events: {},
     log: [{time: 0, text: '한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자.'}]};
   s.mandates = freshMandates(s);
   s.ledger = makeLedger(s);
@@ -149,7 +150,7 @@ export function loadGame(text) {
     if (!scn) return null;
     useScenario(scn);
     s.scenario = scn.id;
-    if (s?.version !== 6 || !Number.isFinite(s.time) || s.time < 0 || ![0, 1, 2, 4].includes(s.speed)
+    if (s?.version !== 7 || !Number.isFinite(s.time) || s.time < 0 || ![0, 1, 2, 4].includes(s.speed)
       || !Number.isFinite(s.timeRemainder) || s.timeRemainder < 0 || s.timeRemainder >= SIMULATION_STEP
       || !validLog(s.log) || !validFamilies(s)) return null;
     if (!validBuildings(s)) return null;
@@ -158,8 +159,9 @@ export function loadGame(text) {
       || !scenario.people.every(d => s.people.some(p => p.id === d.id))) return null;
     s.people.sort((a, b) => personRank(a.id) - personRank(b.id));
     s.ledger = makeLedger(s, s.ledger);
-    const counterKeys = ['sold', 'crafted', 'delivered', 'rivalSales', 'contractDay', 'hired'];
+    const counterKeys = ['sold', 'crafted', 'delivered', 'contractDay', 'hired', 'routes'];
     if (!s.counters || Object.keys(s.counters).length !== counterKeys.length || !counterKeys.every(k => isCount(s.counters[k]))) return null;
+    if (!s.routes || typeof s.routes !== 'object' || Array.isArray(s.routes) || Object.keys(s.routes).length !== 0 || s.counters.routes !== 0) return null;
     if (!validMandates(s) || !validProperties(s)) return null;
     if (!s.people.every(p => p.plans.every(plan => validPlan(plan, s)))) return null;
     if (!s.events || Object.keys(s.events).length !== scenario.events.length || !scenario.events.every(name => Object.hasOwn(s.events, name))) return null;
@@ -170,28 +172,7 @@ export function loadGame(text) {
 }
 
 // ---- tick -------------------------------------------------------------------
-// 한 단계마다: 시장 소모·날 바뀜 입고 -> 사건 -> 토지 사용료 -> 인물(시나리오 순서) -> 관리인 -> AI
-function marketTurn(s, oldTime, oldDay) {
-  const newDay = clock(s).day !== oldDay;
-  for (const [market, rules] of Object.entries(markets)) {
-    for (const [item, rule] of Object.entries(rules)) {
-      const seller = address('market', market, 'seller', item);
-      if (rule?.decayEvery && Math.floor(oldTime / rule.decayEvery) < Math.floor(s.time / rule.decayEvery) && s.ledger.get(seller) > 0) {
-        s.ledger.consume(seller, 1);
-      }
-    }
-  }
-  if (!newDay) return;
-  for (const [market, rules] of Object.entries(markets)) {
-    for (const [item, rule] of Object.entries(rules)) {
-      if (!rule?.restockDaily) continue;
-      const seller = address('market', market, 'seller', item);
-      const arriving = Math.min(rule.restockDaily, rule.cap - s.ledger.get(seller));
-      if (arriving > 0) s.ledger.produce(seller, arriving);
-    }
-  }
-  payDay(s);
-}
+// 한 단계마다: 시장(수요·입고) -> 새 날이면 일급 -> 사건 -> 토지 사용료 -> 인물(시나리오 순서) -> 관리인 -> AI
 export function tick(s, seconds) {
   if (!Number.isFinite(seconds) || seconds <= 0 || s.speed === 0) return;
   // Browser frames supply scaled seconds. Bank the partial step so a slower
@@ -205,7 +186,9 @@ export function tick(s, seconds) {
   for (let step = 0; step < steps; step++) {
     const oldTime = s.time, oldDay = clock(s).day;
     s.time += SIMULATION_STEP;
-    marketTurn(s, oldTime, oldDay);
+    const newDay = clock(s).day !== oldDay;
+    marketTurn(s, oldTime, newDay);
+    if (newDay) payDay(s);
     for (const name of Object.keys(s.events)) eventHooks[name]?.tick?.(s);
     settlePlotRent(s, note);
     for (const p of s.people) progress(s, p, SIMULATION_STEP);

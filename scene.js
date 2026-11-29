@@ -239,7 +239,7 @@ export function createScene(container,{onPick,onPan}={}) {
     }else activeLabel.style.visibility='hidden';
     for(const [id,{node}] of Object.entries(signs)){
       // At phone overview scale, leave the rival roof pickable without its extra placard.
-      if(places[id].initialType==='rivalShop'&&height<520&&zoomLevel<1.18){node.style.visibility='hidden';continue;}
+      if(id==='rival'&&height<520&&zoomLevel<1.18){node.style.visibility='hidden';continue;}
       const {x,z}=places[id].footprint;
       positionLabel(node,projected(x,id==='plot'&&placeTypes.get(id)==='lot'?2.60:4.25,z),node.textContent.length*11+14,occupied,false);
     }

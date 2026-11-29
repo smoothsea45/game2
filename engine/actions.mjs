@@ -11,7 +11,8 @@ import {buildingTypes} from '../data/buildings.mjs';
 import {labor} from '../data/labor.mjs';
 import * as payroll from './payroll.mjs';
 import {assign, bindPlanner, josa, kinds, carried, cargoCount, clock, currentStep, fillText, interruptible, makePlan,
-  marketPrice, note, premiumOf, runUndo} from './steps.mjs';
+  note, premiumOf, runUndo} from './steps.mjs';
+import {quoteBuy, quoteSell, stockOf} from './market.mjs';
 
 export const actions = {};
 export function registerAction(name, def) {
@@ -44,11 +45,13 @@ const shelf = (s, shop, item) => address(ownerOf(s, shop), shop, 'shelf', item);
 const reserved = (s, shop, item) => address(ownerOf(s, shop), shop, 'reserved', item);
 const pickup = (s, shop, item) => address(ownerOf(s, shop), places[shop].trade, 'pickup', item, shop);
 const stall = (s, shop) => address(ownerOf(s, shop), places[shop].trade, operationOf(s, shop).sell.role, operationOf(s, shop).sell.item);
-const seller = (market, item) => address('market', market, 'seller', item);
 const labelOf = (item, n) => items[item].name + ' ' + n + items[item].unit;
 export const parked = (p, place) => p.plans.length === 0 && p.at === place;
 
 const move = (from, to, o = {}) => ({kind: 'move', from, to, ...o});
+// AI 가문 건물의 계획에는 집계(count)·기록(note) 단계를 넣지 않는다(판매 한 줄만 남긴다).
+const quiet = (s, shop) => Boolean(s.families[ownerOf(s, shop)]?.ai);
+const noted = (s, shop, ...steps) => quiet(s, shop) ? [] : steps;
 
 // ---- 이동 -----------------------------------------------------------------
 registerAction('move', {
@@ -101,8 +104,8 @@ function craftPlan(s, p, batches) {
     steps.push({kind: 'work', tag: 'craft', at: shop, seconds: rec.seconds, label: rec.action});
     for (const [item, qty] of inputs) steps.push(move(reserved(s, shop, item), null, {qty}));
     for (const [item, qty] of outputs) steps.push(move(null, shelf(s, shop, item), {qty}));
-    steps.push({kind: 'count', key: 'crafted', by: mainQty});
-    steps.push({kind: 'note', text: words(s, shop, 'noteCrafted', {made: mainQty})});
+    steps.push(...noted(s, shop, {kind: 'count', key: 'crafted', by: mainQty},
+      {kind: 'note', text: words(s, shop, 'noteCrafted', {made: mainQty})}));
     if (b < batches - 1) steps.push(...reserve());
   }
   return makePlan('produce', steps, {
@@ -141,8 +144,7 @@ function deliverSteps(s, p, shop) {
   return [
     {kind: 'walk', to: places[shop].trade, tag: 'delivery', label: words(s, shop, 'delivery')},
     move(address(p.family, '', p.id, item), stall(s, shop), {all: true}),
-    {kind: 'count', key: 'delivered', by: 'moved'},
-    {kind: 'note', text: words(s, shop, 'noteDelivered')}
+    ...noted(s, shop, {kind: 'count', key: 'delivered', by: 'moved'}, {kind: 'note', text: words(s, shop, 'noteDelivered')})
   ];
 }
 registerAction('haul', {
@@ -164,7 +166,7 @@ registerAction('haul', {
       {kind: 'walk', to: shop, tag: 'toPickup', label: words(s, shop, 'toPickup')},
       {kind: 'waitFor', tag: 'waitPaper', stock: shelf(s, shop, item), min: 1, interruptible: true, label: words(s, shop, 'waitPaper')},
       move(shelf(s, shop, item), address(p.family, '', p.id, item), {max: capacity(p, op, item)}),
-      {kind: 'note', text: words(s, shop, 'noteHaulStart')},
+      ...noted(s, shop, {kind: 'note', text: words(s, shop, 'noteHaulStart')}),
       ...deliverSteps(s, p, shop)
     ], {done});
   }
@@ -187,14 +189,14 @@ registerAction('haulBark', {
     const toShop = [
       {kind: 'walk', to: shop, tag: 'barkDelivery', label: words(s, shop, 'barkDelivery')},
       move(carry, shelf(s, shop, item), {all: true}),
-      {kind: 'note', text: words(s, shop, 'noteBarkDelivered')}
+      ...noted(s, shop, {kind: 'note', text: words(s, shop, 'noteBarkDelivered')})
     ];
     const done = words(s, shop, 'doneBark');
     if (carried(s, p)[item]) return makePlan('haulBark', toShop, {done});
     return makePlan('haulBark', [
       {kind: 'walk', to: places[shop].trade, tag: 'toBarkPickup', label: words(s, shop, 'toBarkPickup')},
       move(pickup(s, shop, item), carry, {max: capacity(p, op, item), ifNone: words(s, shop, 'ifNoBark')}),
-      {kind: 'note', text: words(s, shop, 'noteBarkStart')},
+      ...noted(s, shop, {kind: 'note', text: words(s, shop, 'noteBarkStart')}),
       ...toShop
     ], {done});
   }
@@ -217,40 +219,45 @@ function tradeShops(s, p) {
   const here = shops.filter(id => places[id].trade === p.at);
   return here.length ? here : shops.slice(0, 1);
 }
+// 판매 기록: 플레이어 건물은 문구 데이터(noteSold), AI 건물은 한 줄(가게 이름 · 물품 이름·단위는 items에서).
+function soldText(s, shop, item) {
+  if (!quiet(s, shop)) return words(s, shop, 'noteSold');
+  const name = places[shop].name, {name: itemName, unit} = items[item];
+  return name + josa(name, '이/가') + ' ' + itemName + ' {qty}' + unit + josa(unit, '을/를') + ' 풀었다. 시세 {oldPrice}말 → {price}말.';
+}
 registerAction('sell', {
   who: isHead,
   option: (s, p) => tradeShops(s, p).map(shop => {
-    const op = operationOf(s, shop), stock = s.ledger.get(stall(s, shop));
+    const op = operationOf(s, shop), stock = s.ledger.get(stall(s, shop)), market = places[shop].trade;
     const count = Math.min(op.sell.batch, stock);
-    const unit = marketPrice(s, places[shop].trade, op.sell.item) + premiumOf(s, p.family, places[shop].trade, op.sell.item);
+    const total = quoteSell(s, market, op.sell.item, count) + count * premiumOf(s, p.family, market, op.sell.item);
     return {target: {shop}, label: words(s, shop, 'optionSell'),
-      detail: count ? words(s, shop, 'optionSellDetail', {count, unit}) : words(s, shop, 'optionSellNone'),
-      enabled: parked(p, places[shop].trade) && count > 0};
+      detail: count ? words(s, shop, 'optionSellDetail', {count, total}) : words(s, shop, 'optionSellNone'),
+      enabled: parked(p, market) && count > 0};
   }),
   plan(s, p, args) {
     const shop = shopOf(s, p, args), op = operationOf(s, shop);
     return makePlan('sell', [{kind: 'sell', market: places[shop].trade, item: op.sell.item, from: stall(s, shop), max: op.sell.batch,
-      family: p.family, counter: 'sold', shop, ...(args.mandate ? {mandate: args.mandate} : {}),
-      text: words(s, shop, 'noteSold')}], {args});
+      family: p.family, ...(quiet(s, shop) ? {} : {counter: 'sold'}), shop, ...(args.mandate ? {mandate: args.mandate} : {}),
+      text: soldText(s, shop, op.sell.item)}], {args});
   }
 });
-// args: {shop, funding:'purse'|'budget'}. 위임 매입은 운영비로, 가주는 지갑으로 산다.
+// args: {shop, funding:'purse'|'budget'}. 위임 매입은 운영비로, 가주는 지갑으로 산다. 값은 실행 순간의 시장 ask(차례 값).
 registerAction('buy', {
   who: isHead,
   option: (s, p) => tradeShops(s, p).map(shop => {
     const buy = operationOf(s, shop).buy, market = places[shop].trade;
-    const left = s.ledger.get(seller(market, buy.item));
+    const left = stockOf(s, market, buy.item), price = quoteBuy(s, market, buy.item, buy.lot);
     return {target: {shop}, label: words(s, shop, 'optionBuy'),
-      detail: words(s, shop, 'optionBuyDetail', {left, price: buy.price, lot: buy.lot}),
-      enabled: parked(p, market) && s.families[p.family].purse >= buy.price && left >= buy.lot};
+      detail: words(s, shop, 'optionBuyDetail', {left, price, lot: buy.lot}),
+      enabled: parked(p, market) && left >= buy.lot && s.families[p.family].purse >= price};
   }),
   plan(s, p, args) {
     const shop = shopOf(s, p, args), buy = operationOf(s, shop).buy, market = places[shop].trade;
     const budget = args.funding === 'budget';
     return makePlan('buy', [
-      move(seller(market, buy.item), pickup(s, shop, buy.item), {qty: buy.lot}),
-      {kind: 'pay', from: budget ? 'budget:' + shop : 'purse:' + p.family, to: null, amount: buy.price},
-      {kind: 'note', text: words(s, shop, budget ? 'noteBuyBudget' : 'noteBuy', {lot: buy.lot, price: buy.price})}
+      {kind: 'buy', market, item: buy.item, qty: buy.lot, to: pickup(s, shop, buy.item), wallet: budget ? 'budget:' + shop : 'purse:' + p.family, shop,
+        ...(quiet(s, shop) ? {} : {text: words(s, shop, budget ? 'noteBuyBudget' : 'noteBuy')})}
     ], {args});
   }
 });
@@ -289,27 +296,6 @@ registerAction('contract', {
       {kind: 'set', key: 'contractDay', value: 'today'},
       {kind: 'note', text: '관아에 ' + labelOf(order.item, order.qty) + '을 납품하고 곡식 ' + order.pay + '말을 받았다.'}
     ]);
-  }
-});
-
-// ---- 경쟁 상인 순환 ---------------------------------------------------------
-// 꾸리기(seconds초) -> 짐 싣기 -> 시전에서 판매 -> 귀가 -> 선반 채우기 -> 다음 순환(chain)
-registerAction('rivalCycle', {
-  plan(s, p, {seconds, label}) {
-    const shop = Object.keys(s.buildings).find(id => s.buildings[id].type === 'rivalShop' && ownerOf(s, id) === p.family);
-    const batch = 6, paper = 'paper';
-    const shelfAddress = address(p.family, shop, 'shelf', paper), packed = address(p.family, '', p.id, paper);
-    return makePlan('rivalCycle', [
-      {kind: 'work', tag: 'rivalWork', at: shop, seconds, label},
-      move(shelfAddress, packed, {qty: batch}),
-      {kind: 'walk', to: MARKET, tag: 'rivalDeliver', label: '이웃 점포의 한지를 싣고 장으로'},
-      {kind: 'sell', market: MARKET, item: paper, from: packed, all: true, family: p.family, premium: false,
-        text: '경쟁 상인이 한지 {qty}장을 풀었다. 시세 {oldPrice}말 → {price}말.'},
-      {kind: 'count', key: 'rivalSales', by: 1},
-      {kind: 'walk', to: shop, tag: 'rivalReturn', label: '가게로 돌아가는 중'},
-      move(null, shelfAddress, {qty: batch}),
-      {kind: 'chain', action: 'rivalCycle', args: {seconds: 21, label: '다음 장에 낼 종이를 꾸리는 중'}}
-    ], {args: {seconds, label}});
   }
 });
 

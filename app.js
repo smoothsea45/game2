@@ -1,6 +1,6 @@
 import {browserSaveLock, familySlot, openFamilyStore} from './persistence.mjs';
 import {makeRoadMap} from './road-map.js';
-import {places, fresh, tick, command, options, price, clock, loadGame, districtName, carrying, held, personView, spots, workshopCommand} from './simulation.mjs';
+import {places, fresh, tick, command, options, price, clock, loadGame, districtName, carrying, held, personView, spots, headOf, workshopCommand} from './simulation.mjs';
 
 import {renderWorkshopPanel} from './workshop-panel.js';
 import {renderSchedule} from './schedule-panel.js';
@@ -53,10 +53,10 @@ let saveNotice = '', mainSession = null;
 const actor = id => game.people.find(a => a.id===id);
 const view = id => personView(game,id);
 const byJob = as => game.people.find(p => p.job?.as===as&&p.job.place==='workshop');
-const headOf = () => game.people.find(p => p.head);
+const playerHead = () => headOf(game,'player');
 const portraitOf = p => p.portrait ?? p.look;
 const opportunityEvent = () => game.events.yangjuAppointment;
-let selected=actor(savedView?.selected)?savedView.selected:(byJob('crafter')??headOf()).id;
+let selected=actor(savedView?.selected)?savedView.selected:(byJob('crafter')??playerHead()).id;
 let shopId='workshop';
 let following=actor(savedView?.following)?savedView.following:null;
 let lastSpeed=game.speed||1, visual, toastTimer;
@@ -85,7 +85,7 @@ function buildRoster(){
 function syncRoster(){
   const key=game.people.filter(p=>p.family==='player').map(p=>p.id).join();
   if(key===rosterKey)return;
-  if(!actor(selected)){selected=headOf().id;portraitId=null;}
+  if(!actor(selected)){selected=playerHead().id;portraitId=null;}
   if(following&&!actor(following))following=null;
   buildRoster();
 }
@@ -182,14 +182,14 @@ function scheduleAction(action){
   }
   if(action==='replay'&&checkpoint&&!mainSession){
     const branch=loadGame(checkpoint);
-    if(!branch||!command(branch,headOf().id,'startOpportunity').ok){notify('약속 시작 기록을 불러올 수 없습니다.',true);return;}
+    if(!branch||!command(branch,playerHead().id,'startOpportunity').ok){notify('약속 시작 기록을 불러올 수 없습니다.',true);return;}
     persist();
     mainSession={game,selected,following,place:(visual?.getFocusX?.()??0)>50?'yangju':'home'};
-    game=branch;selected=headOf().id;following=selected;lastSpeed=game.speed||1;
+    game=branch;selected=playerHead().id;following=selected;lastSpeed=game.speed||1;
     renderHUD();notify('다른 선택을 체험 중입니다. 일정에서 본편으로 돌아갈 수 있습니다.');return;
   }
   if(action==='plot'||action==='market'){
-    const a=headOf();
+    const a=playerHead();
     if(a.at===action&&view(a.id).task==='idle'){
       issue(action==='plot'?'claimPlot':'meetClient',undefined,a.id);
     }else{
@@ -197,7 +197,7 @@ function scheduleAction(action){
     }
     return;
   }
-  issue(action,undefined,headOf().id);
+  issue(action,undefined,playerHead().id);
 }
 function dismissCard(){
   card.classList.remove('open');
@@ -299,7 +299,7 @@ function updateActions(){
   let note=el('rival-note');
   if(!choices.length){
     if(!note){note=document.createElement('p');note.id='rival-note';note.className='rival-note';el('actions').append(note);}
-    note.textContent='이웃 지물전의 상인입니다. 그가 시전에 종이를 풀면 한지 시세가 달라집니다.';
+    note.textContent='박 가문 지물전의 사람입니다. 이웃 지물전이 시전에 종이를 풀면 한지 시세가 달라집니다.';
   } else {note?.remove();}
   let primary=true;
   for(const c of choices){
@@ -339,7 +339,7 @@ function renderHUD(){
   el('pause-badge').hidden=!paused;
   document.querySelectorAll('[data-speed]').forEach(b=>b.setAttribute('aria-pressed',String(game.speed===Number(b.dataset.speed))));
   const {crafted,delivered,sold}=game.counters;
-  const head=headOf(),crafter=byJob('crafter')??head,hauler=byJob('hauler')??head;
+  const head=playerHead(),crafter=byJob('crafter')??head,hauler=byJob('hauler')??head;
   const completed=[crafted>0,delivered>0,sold>0].filter(Boolean).length;
   el('goal-count').textContent=completed+' / 3';
   let goal='도제 '+crafter.name+'를 선택해 한 번 뜨기 또는 최대 생산을 지시하세요.';
@@ -394,7 +394,7 @@ function renderPocket(){
     renderSchedule(content,game,scheduleAction,{rehearsal:!!mainSession,canReplay:!!checkpoint});return;
   }
   const amounts=resources.map(([key])=>amountOf(key));
-  const hauler=byJob('hauler')??headOf();
+  const hauler=byJob('hauler')??playerHead();
   const carried=held(game,carrying('player',hauler.id,'paper'));
   const marketBark=held(game,spots.marketBark), pickupBark=held(game,spots.pickupBark);
   const packedBark=held(game,carrying('player',hauler.id,'bark'));
