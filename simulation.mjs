@@ -15,6 +15,10 @@ import {payDay} from './engine/payroll.mjs';
 import {changeRoute, runRoutes, validRoutes} from './engine/trade.mjs';
 import {bid, marketTurn} from './engine/market.mjs';
 import {isAiPerson, runAi} from './engine/ai.mjs';
+import {lifeDay} from './engine/kin.mjs';
+import {seedOf} from './engine/random.mjs';
+import {abilityKeys, defaultAbilities, kin as kinRules} from './data/kin.mjs';
+import {towns} from './data/towns.mjs';
 import './opportunity.mjs';
 export {places, roads, districtName} from './world.mjs';
 export {clock, headOf};
@@ -76,6 +80,8 @@ export const workshopStatus = (s, id = 'workshop') => mandateStatus(s, id);
 function freshPerson(def) {
   const p = {id: def.id, name: def.name, role: def.role, family: def.family, look: def.look};
   for (const key of ['portrait', 'head', 'job', 'carry', 'doorOffset']) if (def[key] !== undefined) p[key] = structuredClone(def[key]);
+  p.abilities = def.abilities ? {...def.abilities} : defaultAbilities();
+  if (def.kin) p.kin = {spouse: null, parents: [], expecting: false, triedDay: 0, school: false, trade: null, ...structuredClone(def.kin)};
   return Object.assign(p, doorstep(def.id, def.start), {at: def.start, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: []});
 }
 function freshFamilies() {
@@ -85,16 +91,18 @@ function freshFamilies() {
     for (const [market, rules] of Object.entries(markets)) {
       premiums[market] = Object.fromEntries(Object.entries(rules).filter(([, rule]) => rule?.base !== undefined).map(([item]) => [item, 0]));
     }
-    families[id] = {name: def.name, purse: def.purse, ...(def.ai ? {ai: def.ai} : {}), premiums, ...(def.ai ? {goal: null} : {})};
+    families[id] = {name: def.name, purse: def.purse, ...(def.ai ? {ai: def.ai} : {}), premiums, ...(def.ai ? {goal: null} : {}),
+      home: def.home, heir: null, lineage: [], succession: null, extinct: null};
   }
   return families;
 }
 export function fresh(scn = hanji) {
   registerScenario(scn);
   useScenario(scn);
-  const s = {version: 7, scenario: scn.id, time: 0, timeRemainder: 0, speed: 1, families: freshFamilies(), buildings: freshBuildings(), mandates: null,
+  const s = {version: 8, scenario: scn.id, time: 0, timeRemainder: 0, speed: 1, year: 1600, settings: {yearsPerDay: 4}, rng: seedOf(scn), residents: [],
+    families: freshFamilies(), buildings: freshBuildings(), mandates: null,
     properties: freshProperties(), ledger: null, people: scenario.people.map(freshPerson),
-    routes: {}, counters: {sold: 0, crafted: 0, delivered: 0, contractDay: 0, hired: 0, routes: 0}, events: {},
+    routes: {}, counters: {sold: 0, crafted: 0, delivered: 0, contractDay: 0, hired: 0, routes: 0, kin: 0, residents: 0}, events: {},
     log: [{time: 0, text: '한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자.'}]};
   s.mandates = freshMandates(s);
   s.ledger = makeLedger(s);
@@ -127,10 +135,31 @@ function validFamilies(s) {
     if (!fam || !str(fam.name) || !isCount(fam.purse) || fam.ai !== scenario.families[id].ai) return false;
     // goal: AI 가문만 가진다. null 또는 {action(등록된 행동), target, at(알려진 장소)}
     if (fam.ai ? !validGoal(fam.goal) : Object.hasOwn(fam, 'goal')) return false;
+    if (fam.home !== scenario.families[id].home || fam.heir !== null && !str(fam.heir)) return false;
+    if (!validLineage(fam.lineage) || !(fam.extinct === null || (Number.isFinite(fam.extinct) && fam.extinct >= 0))) return false;
+    if (!(fam.succession === null || (isObj(fam.succession) && Object.keys(fam.succession).length === 1 && Array.isArray(fam.succession.candidates)
+      && fam.succession.candidates.every(str)))) return false;
     return Object.entries(markets).every(([market, rules]) => Object.entries(rules).filter(([, rule]) => rule?.base !== undefined)
       .every(([item]) => isCount(fam.premiums?.[market]?.[item])));
   });
 }
+const isInt = n => Number.isSafeInteger(n);
+function validLineage(list) {
+  return Array.isArray(list) && list.length <= 16 && list.every(e => isObj(e) && Object.keys(e).length === 4 && str(e.name)
+    && isInt(e.born) && isInt(e.died) && typeof e.head === 'boolean');
+}
+function validAbilities(a) {
+  return isObj(a) && Object.keys(a).length === abilityKeys.length && abilityKeys.every(k => Number.isSafeInteger(a[k]) && a[k] >= 1 && a[k] <= 5);
+}
+// 가족 형식(구조만): 쌍방 확인 같은 인물 사이의 검사는 validKin이 한다.
+function validKinFields(k) {
+  const keys = ['born', 'sex', 'lifespan', 'spouse', 'parents', 'expecting', 'triedDay', 'school', 'trade'];
+  return isObj(k) && Object.keys(k).length === keys.length && keys.every(key => Object.hasOwn(k, key))
+    && isInt(k.born) && ['m', 'f'].includes(k.sex) && isInt(k.lifespan) && k.lifespan > 0
+    && (k.spouse === null || str(k.spouse)) && Array.isArray(k.parents) && (k.parents.length === 0 || (k.parents.length === 2 && k.parents.every(str)))
+    && typeof k.expecting === 'boolean' && isCount(k.triedDay) && typeof k.school === 'boolean' && [null, 'craft', 'trade'].includes(k.trade);
+}
+const kinIndex = id => { const m = typeof id === 'string' ? /^kin-(0|[1-9]\d*)$/.exec(id) : null; return m ? Number(m[1]) : null; };
 // 고용 인물 id: hire-N (N = 고용 순번). 시나리오 인물이 아니면 이 꼴이어야 한다.
 const hireIndex = id => { const m = typeof id === 'string' ? /^hire-(0|[1-9]\d*)$/.exec(id) : null; return m ? Number(m[1]) : null; };
 // 직무: 건물에 묶인 {place, as} 또는 수레꾼 {route, as:'carter'}(가주는 수레꾼이 될 수 없다)
@@ -142,12 +171,18 @@ function validJob(p) {
 }
 function validPerson(s, p) {
   const def = scenario.people.find(d => d.id === p?.id);
+  if (!validAbilities(p?.abilities)) return false;
   if (def) {
     if (p.family !== def.family || p.wage !== undefined || p.owed !== undefined) return false;
     if (p.head !== undefined && typeof p.head !== 'boolean') return false;
+    if ((def.kin !== undefined) !== (p.kin !== undefined) || (p.kin !== undefined && !validKinFields(p.kin))) return false;
+  } else if (kinIndex(p?.id) !== null) {
+    if (!isCount(s.counters?.kin) || kinIndex(p.id) >= s.counters.kin || !Object.hasOwn(s.families, p.family)) return false;
+    if (p.head !== undefined && typeof p.head !== 'boolean') return false;
+    if (p.wage !== undefined || p.owed !== undefined || !validKinFields(p.kin)) return false;
   } else {
     const n = hireIndex(p?.id);
-    if (n === null || !isCount(s.counters?.hired) || n >= s.counters.hired || !Object.hasOwn(s.families, p.family) || p.head !== undefined) return false;
+    if (n === null || !isCount(s.counters?.hired) || n >= s.counters.hired || !Object.hasOwn(s.families, p.family) || p.head !== undefined || p.kin !== undefined) return false;
     if (!Number.isSafeInteger(p.wage) || p.wage <= 0 || !isCount(p.owed)) return false;
   }
   if (![p.name, p.role, p.look].every(str) || !Object.hasOwn(s.families, p.family)) return false;
@@ -157,10 +192,45 @@ function validPerson(s, p) {
   if (p.carry !== undefined && !(p.carry && typeof p.carry === 'object' && Object.entries(p.carry).every(([item, n]) => Object.hasOwn(items, item) && isCount(n)))) return false;
   return Number.isFinite(p.heading) && str(p.status) && knownPlace(p.at) && knownPlace(p.target) && Array.isArray(p.path) && Array.isArray(p.plans);
 }
-// 정렬: 시나리오 순서, 그다음 고용 순번 오름차순.
+// 정렬: 시나리오 인물은 시나리오 순서, 그 밖(고용·가족)은 모두 같은 순위라 저장된 순서가 그대로 남는다(안정 정렬).
 function personRank(id) {
   const i = scenario.people.findIndex(d => d.id === id);
-  return i >= 0 ? i : scenario.people.length + hireIndex(id);
+  return i >= 0 ? i : scenario.people.length;
+}
+// 가족·가문·혼처 후보 사이의 검사. people은 이미 형식 검사를 마쳤다.
+function validKin(s) {
+  const byId = new Map(s.people.map(p => [p.id, p]));
+  const age = p => s.year - p.kin.born, alive = id => byId.get(id)?.kin !== undefined ? byId.get(id) : null;
+  for (const p of s.people) {
+    if (!p.kin) continue;
+    const k = p.kin;
+    if (k.spouse !== null) {
+      const o = alive(k.spouse);
+      if (!o || o.kin.spouse !== p.id || o.family !== p.family || o.kin.sex === k.sex || age(p) < kinRules.adult || age(o) < kinRules.adult) return false;
+    }
+    if (k.expecting && !(k.spouse !== null && k.sex === 'f')) return false;
+  }
+  for (const [id, fam] of Object.entries(s.families)) {
+    const heads = s.people.filter(p => p.family === id && p.head === true).length;
+    if (fam.extinct !== null ? heads !== 0 : heads !== 1) return false;
+    if (fam.heir !== null && !(alive(fam.heir)?.family === id)) return false;
+    if (fam.succession !== null && !fam.succession.candidates.every(c => alive(c)?.family === id && age(alive(c)) >= kinRules.adult)) return false;
+  }
+  if (!Array.isArray(s.residents) || !isCount(s.counters.residents) || !isCount(s.counters.kin)) return false;
+  const seen = new Set();
+  return s.residents.every(r => {
+    const keys = ['id', 'name', 'sex', 'born', 'abilities', 'taste', 'town', 'court'];
+    if (!isObj(r) || Object.keys(r).length !== keys.length || !keys.every(k => Object.hasOwn(r, k))) return false;
+    const m = typeof r.id === 'string' ? /^res-(0|[1-9]\d*)$/.exec(r.id) : null;
+    if (!m || Number(m[1]) >= s.counters.residents || seen.has(r.id)) return false;
+    seen.add(r.id);
+    if (!str(r.name) || !['m', 'f'].includes(r.sex) || !isInt(r.born) || !validAbilities(r.abilities) || !['talk', 'gift'].includes(r.taste)
+      || !Object.hasOwn(towns, r.town)) return false;
+    if (r.court === null) return true;
+    const by = alive(r.court?.by);
+    return isObj(r.court) && Object.keys(r.court).length === 3 && Boolean(by) && by.kin.spouse === null && age(by) >= kinRules.adult
+      && isCount(r.court.progress) && [null, 'talk', 'gift'].includes(r.court.last);
+  });
 }
 const validLog = log => Array.isArray(log) && log.every(v => v && Number.isFinite(v.time) && typeof v.text === 'string');
 export function loadGame(text) {
@@ -172,17 +242,20 @@ export function loadGame(text) {
     if (!scn) return null;
     useScenario(scn);
     s.scenario = scn.id;
-    if (s?.version !== 7 || !Number.isFinite(s.time) || s.time < 0 || ![0, 1, 2, 4].includes(s.speed)
+    if (s?.version !== 8 || !Number.isFinite(s.time) || s.time < 0 || ![0, 1, 2, 4].includes(s.speed)
       || !Number.isFinite(s.timeRemainder) || s.timeRemainder < 0 || s.timeRemainder >= SIMULATION_STEP
-      || !validLog(s.log) || !validFamilies(s)) return null;
+      || !validLog(s.log) || !Number.isSafeInteger(s.year) || !isObj(s.settings) || Object.keys(s.settings).length !== 1
+      || ![1, 2, 4].includes(s.settings.yearsPerDay) || !Number.isSafeInteger(s.rng) || s.rng < 0 || s.rng > 0xFFFFFFFF
+      || !validFamilies(s)) return null;
     if (!validBuildings(s)) return null;
     if (!Array.isArray(s.people) || !s.people.every(p => validPerson(s, p))
       || new Set(s.people.map(p => p.id)).size !== s.people.length
       || !scenario.people.every(d => s.people.some(p => p.id === d.id))) return null;
     s.people.sort((a, b) => personRank(a.id) - personRank(b.id));
     s.ledger = makeLedger(s, s.ledger);
-    const counterKeys = ['sold', 'crafted', 'delivered', 'contractDay', 'hired', 'routes'];
+    const counterKeys = ['sold', 'crafted', 'delivered', 'contractDay', 'hired', 'routes', 'kin', 'residents'];
     if (!s.counters || Object.keys(s.counters).length !== counterKeys.length || !counterKeys.every(k => isCount(s.counters[k]))) return null;
+    if (!validKin(s)) return null;
     if (!validRoutes(s)) return null;
     if (!validMandates(s) || !validProperties(s)) return null;
     if (!s.people.every(p => p.plans.every(plan => validPlan(plan, s)))) return null;
@@ -194,7 +267,7 @@ export function loadGame(text) {
 }
 
 // ---- tick -------------------------------------------------------------------
-// 한 단계마다: 시장(수요·입고) -> 새 날이면 일급 -> 사건 -> 토지 사용료 -> 인물(시나리오 순서) -> 관리인 -> 수레 노선 -> AI
+// 한 단계마다: 시장(수요·입고) -> 새 날이면 일급·생애(연도·나이) -> 사건 -> 토지 사용료 -> 인물(시나리오 순서) -> 관리인 -> 수레 노선 -> AI
 export function tick(s, seconds) {
   if (!Number.isFinite(seconds) || seconds <= 0 || s.speed === 0) return;
   // Browser frames supply scaled seconds. Bank the partial step so a slower
@@ -210,7 +283,7 @@ export function tick(s, seconds) {
     s.time += SIMULATION_STEP;
     const newDay = clock(s).day !== oldDay;
     marketTurn(s, oldTime, newDay);
-    if (newDay) payDay(s);
+    if (newDay) { payDay(s); lifeDay(s); }
     for (const name of Object.keys(s.events)) eventHooks[name]?.tick?.(s);
     settlePlotRent(s, note);
     for (const p of s.people) progress(s, p, SIMULATION_STEP);
@@ -218,6 +291,13 @@ export function tick(s, seconds) {
     runRoutes(s);
     runAi(s, act, newDay);
   }
+}
+
+// 설정: 새 날마다 늘어나는 연수(1·2·4). 값만 바꾸므로 다음 새 날부터 적용된다.
+export function setYearsPerDay(s, n) {
+  if (![1, 2, 4].includes(n)) return {ok: false, message: '턴당 연수는 1, 2, 4년 중에서 고릅니다.'};
+  s.settings.yearsPerDay = n;
+  return {ok: true, message: '한 턴(하루)에 ' + n + '년이 흐릅니다. 다음 날부터 적용됩니다.'};
 }
 
 // ---- 명령·선택지 --------------------------------------------------------------

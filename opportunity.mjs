@@ -1,5 +1,5 @@
 import {plotRentPerDay, propertyView} from './estate.mjs';
-import {registerEvent, makePlan, note, pushPlan, dropPlan, currentStep, clock} from './engine/steps.mjs';
+import {registerEvent, makePlan, note, pushPlan, dropPlan, currentStep, clock, headOf, josa} from './engine/steps.mjs';
 import {parked} from './engine/actions.mjs';
 
 // One deed and one buyer appointment share registration hours on the simulation clock.
@@ -19,6 +19,7 @@ const resumeWording = {
   back:{tag:'rivalPlotBack', label:'지물전으로 돌아가 멈춘 일을 이으러 가는 중'}
 };
 const eventOf = s => s.events[EVENT];
+const headName = s => headOf(s,'player')?.name ?? '윤서진';
 const person = (s, id) => s.people.find(p => p.id === id);
 
 export function freshOpportunity() {
@@ -43,7 +44,7 @@ export function opportunityView(s) {
   return {phase:state,opensAt:started?opens(o):null,closesAt:started?closes(o):null,
     secondsUntilOpen:started?Math.max(0,opens(o)-s.time):LEAD,
     secondsLeft:started?Math.max(0,closes(o)-s.time):LEAD+WINDOW,
-    landOwner:plot.owner==='player'?'master':plot.owner,met:o.met,queued:o.queued,landPrice:LOT_PRICE,
+    landOwner:plot.owner==='player'?(headOf(s,'player')?.id ?? 'player'):plot.owner,met:o.met,queued:o.queued,landPrice:LOT_PRICE,
     relationshipBonus:CLIENT_PREMIUM,rentPerDay:plot.rentPerDay,rivalPurse:s.families.rival.purse,
     nextRentAt:plot.nextRentAt};
 }
@@ -69,8 +70,9 @@ function canRegister(s,a,kind){
   const o=eventOf(s);
   return parked(a,destination[kind]) && (kind==='plot'?s.properties.plot.owner===null&&s.families.player.purse>=LOT_PRICE:!o.met);
 }
+const isHead=(s,a)=>a.family==='player'&&a===headOf(s,'player');
 function options(s,a){
-  if(a.id!=='master')return [];
+  if(!isHead(s,a))return [];
   const o=eventOf(s),p=phase(s);
   if(p==='ready')return [{id:'startOpportunity',label:'두 약속의 초대장 열기',detail:'양주 빈터 매입과 한성 거래처 면담을 같은 시각에 잡습니다.',enabled:true}];
   if(p==='closed')return [];
@@ -88,14 +90,14 @@ function buyLot(s,buyer){
   plot.owner=buyer;
   plot.acquiredAt=s.time;
   plot.asking=null;
-  note(s,(buyer==='player'?'윤서진이 윤 가문':'박만길이 박 가문')+' 명의로 양주 빈터 문서를 받았다. 매입 대금 '+LOT_PRICE+'말.');
+  note(s,(buyer==='player'?headName(s)+josa(headName(s),'이/가')+' 윤 가문':'박만길이 박 가문')+' 명의로 양주 빈터 문서를 받았다. 매입 대금 '+LOT_PRICE+'말.');
   return true;
 }
 function confirm(s,kind){
   if(kind==='plot')return buyLot(s,'player');
   eventOf(s).met=true;
   s.families.player.premiums.market.paper=CLIENT_PREMIUM;
-  note(s,'윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다.');
+  note(s,headName(s)+josa(headName(s),'이/가')+' 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다.');
   return true;
 }
 // 경쟁 상인의 우회: 빈터까지 걷고, 도착을 알리고, 사건이 걷어낼 때까지 기다린다.
@@ -113,7 +115,7 @@ function endDetour(s){
 }
 function command(s,a,id){
   if(!['startOpportunity','claimPlot','meetClient'].includes(id))return null;
-  if(a.id!=='master')return {ok:false,message:'가주가 직접 참석해야 합니다.'};
+  if(!isHead(s,a))return {ok:false,message:'가주가 직접 참석해야 합니다.'};
   const o=eventOf(s),p=phase(s);
   if(id==='startOpportunity'){
     if(p!=='ready')return {ok:false,message:'이번 약속은 이미 정해졌습니다.'};
@@ -150,8 +152,8 @@ function tick(s){
   if(o.startedAt===null)return;
   relist(s,o);
   if(!o.closed){
-    const a=person(s,'master'),r=person(s,'rival');
-    if(o.queued&&!canRegister(s,a,o.queued)){
+    const a=headOf(s,'player'),r=person(s,'rival');
+    if(o.queued&&!(a&&canRegister(s,a,o.queued))){
       o.queued=null;note(s,'가주가 현장 접수 조건을 벗어나 대기를 취소했다.');
     }
     const p=phase(s);
