@@ -8,7 +8,7 @@
 import {places, distance, doorstep, doorAtGround, streetPoint, route, finitePoint} from '../world.mjs';
 import {markets} from '../data/markets.mjs';
 import {items} from '../data/items.mjs';
-import {address, parseAddress} from './ledger.mjs';
+import {address} from './ledger.mjs';
 
 const EPS = 0.000001;
 export const isCount = n => Number.isSafeInteger(n) && n >= 0;
@@ -356,4 +356,3 @@ export function personHolds(p) {
   const step = currentStep(p);
   return !step || !kinds[step.kind].holds || kinds[step.kind].holds(step, p);
 }
-export {parseAddress};

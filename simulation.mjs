@@ -40,7 +40,7 @@ function makeLedger(s, rows = {}) {
 
 // ---- 호환 값(8절) ---------------------------------------------------------
 // 화면과 테스트가 읽는 값. 열거되지 않는 계산 속성이라 저장에는 들어가지 않는다.
-const legacyHolders = {
+const holderNames = {
   workshop:['workshop', 'shelf'], 'workshop:reserved':['workshop', 'reserved'], market:['market', 'seller'],
   marketPickup:['market', 'pickup'], porter:['', 'porter'], stall:['market', 'stall'],
   rivalShop:['rival', 'shelf'], rival:['', 'rival'], office:['market', 'office']
@@ -74,14 +74,13 @@ function decorate(s) {
   return s;
 }
 export function inventoryAt(s, owner, holder, item) {
-  const legacy = legacyHolders[holder];
-  if (!legacy) return 0;
-  return s.ledger.entries({owner, place: legacy[0], role: legacy[1], item}).reduce((sum, row) => sum + row.quantity, 0);
+  const names = holderNames[holder];
+  if (!names) return 0;
+  return s.ledger.entries({owner, place: names[0], role: names[1], item}).reduce((sum, row) => sum + row.quantity, 0);
 }
-const oldRow = e => ({owner: e.owner, placeId: e.place || null, holder: e.role, item: e.item, quantity: e.quantity});
-export const inventoryRows = s => s.ledger.entries().map(oldRow);
+const rowOf = e => ({owner: e.owner, placeId: e.place || null, holder: e.role, item: e.item, quantity: e.quantity});
 export function holdingsAtPlace(s, placeId) {
-  return Object.hasOwn(places, placeId) ? s.ledger.entries({place: placeId}).map(oldRow) : [];
+  return Object.hasOwn(places, placeId) ? s.ledger.entries({place: placeId}).map(rowOf) : [];
 }
 export const workshopStatus = (s, id = 'workshop') => mandateStatus(s, id);
 

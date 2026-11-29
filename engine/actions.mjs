@@ -28,7 +28,7 @@ export function startAction(s, p, name, args = {}) {
 export const MARKET = Object.keys(markets)[0];
 export const operationOf = id => buildingTypes[places[id]?.type]?.operation ?? null;
 export const ownerOf = (s, id) => s.properties[id]?.owner ?? null;
-export function familyShops(s, family) {
+function familyShops(s, family) {
   return Object.keys(places).filter(id => operationOf(id) && ownerOf(s, id) === family);
 }
 // 이 인물이 일하는 공방. 직원이 아니면(가주) 가문의 첫 공방.
