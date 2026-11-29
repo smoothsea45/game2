@@ -35,6 +35,8 @@ function phase(s) {
 }
 // 면담이 성사되면 가문의 시장 프리미엄이 1이 된다. 판매 단계와 이 값이 같은 곳을 읽는다.
 export function clientBonus(s) {return s.families.player.premiums?.market?.paper ?? 0;}
+// 약속 사건이 접수 종료 전이면 가주 일정 버튼을 보인다.
+export const scheduleActive = s => Boolean(eventOf(s)) && phase(s) !== 'closed';
 export function opportunityView(s) {
   const o=eventOf(s), state=phase(s), started=o.startedAt!==null;
   const plot=propertyView(s,'plot');

@@ -1,4 +1,5 @@
 import {propertyView} from './estate.mjs';
+import {scheduleActive} from './opportunity.mjs';
 import {clock, districtName, holdingsAtPlace, options, personView, places} from './simulation.mjs';
 import {items} from './data/items.mjs';
 import {typeOf} from './engine/buildings.mjs';
@@ -119,6 +120,6 @@ export function renderPlacePanel(container,game,id,selected,act) {
       const detail=actor.at===id?' · 현장에 있음':actor.target===id?' · 오는 중':!canMove?' · 작업 중':' 보내기';
       writeText(c,actor.name+detail);
     }else if(order==='workshop')c.hidden=!operating;
-    else if(order==='goal')c.hidden=id!=='plot'&&(id!=='market'||game.events.yangjuAppointment.startedAt===null||game.events.yangjuAppointment.closed);
+    else if(order==='goal')c.hidden=!scheduleActive(game)||(id!=='plot'&&(id!=='market'||game.events.yangjuAppointment.startedAt===null));
   }
 }

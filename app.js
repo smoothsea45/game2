@@ -4,6 +4,7 @@ import {places, fresh, tick, command, options, price, clock, loadGame, districtN
 
 import {renderWorkshopPanel} from './workshop-panel.js';
 import {renderSchedule} from './schedule-panel.js';
+import {scheduleActive} from './opportunity.mjs';
 import {renderPlacePanel,placeLabel} from './place-panel.js';
 
 const el = id => document.getElementById(id);
@@ -319,6 +320,10 @@ function updateActions(){
 let pauseState;
 function renderHUD(){
   syncRoster();
+  // 약속 사건이 끝나면 가주 일정 버튼을 거둔다. 체험 중에는 본편 복귀를 위해 남긴다.
+  const showSchedule=!!mainSession||scheduleActive(game);
+  for(const b of pocketButtons)if(b.dataset.pocket==='goal')b.hidden=!showSchedule;
+  if(!showSchedule&&openPocket==='goal'&&!dialog.open)openPocket=null;
   const t=clock(game),a=actor(selected),av=view(selected);
   const region=districtName(visual?.getFocusX?.()??0);
   const regionLabel=region==='한성'?['漢城府','운종가','한성부 · 운종가']:region==='양주'?['楊州','양주 장터','양주 · 장터']:['街路','고을길','한성 · 양주 사이'];
