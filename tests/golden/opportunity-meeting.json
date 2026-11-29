@@ -1,0 +1,5287 @@
+{
+ "script": "opportunity-meeting",
+ "snapshots": [
+  {
+   "label": "start",
+   "time": 0,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 18
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 0,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "home",
+     "x": 0,
+     "z": -5,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "home",
+     "x": 0,
+     "z": -3.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 10,
+     "mode": "work",
+     "action": "팔 종이를 꾸리는 중"
+    }
+   ]
+  },
+  {
+   "label": "master.startOpportunity",
+   "ok": true,
+   "message": "약속이 잡혔습니다. 양주 빈터 또는 종로 시전으로 가주를 보내세요.",
+   "time": 0,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 18
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 0,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "home",
+     "x": 0,
+     "z": -5,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "home",
+     "x": 0,
+     "z": -3.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "rival",
+     "task": "rivalPlotTravel",
+     "at": null,
+     "x": -16,
+     "z": 3.8,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "양주 빈터의 문서를 보러 가는 중"
+    }
+   ]
+  },
+  {
+   "label": "master.move:market",
+   "ok": true,
+   "message": "종로 시전 이동 지시",
+   "time": 0,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 18
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 0,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "move",
+     "at": null,
+     "x": 0,
+     "z": -5,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "종로 시전 방면으로 이동 중"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "home",
+     "x": 0,
+     "z": -3.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "rival",
+     "task": "rivalPlotTravel",
+     "at": null,
+     "x": -16,
+     "z": 3.8,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "양주 빈터의 문서를 보러 가는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 10,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 18
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 0,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "home",
+     "x": 0,
+     "z": -3.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "rival",
+     "task": "rivalPlotTravel",
+     "at": null,
+     "x": 5.7,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "양주 빈터의 문서를 보러 가는 중"
+    }
+   ]
+  },
+  {
+   "label": "master.meetClient",
+   "ok": true,
+   "message": "가주가 현장에서 기다립니다. 접수 시각 전에 떠나면 대기가 취소됩니다.",
+   "time": 10,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 18
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 0,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": "meeting"
+   },
+   "log": [
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "home",
+     "x": 0,
+     "z": -3.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "rival",
+     "task": "rivalPlotTravel",
+     "at": null,
+     "x": 5.7,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "양주 빈터의 문서를 보러 가는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 20,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 18
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 2
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 0,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": "meeting"
+   },
+   "log": [
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "home",
+     "x": 0,
+     "z": -3.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "rival",
+     "task": "rivalPlotTravel",
+     "at": null,
+     "x": 31.2,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "양주 빈터의 문서를 보러 가는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 30,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 18
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 1
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 0,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": "meeting"
+   },
+   "log": [
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "home",
+     "x": 0,
+     "z": -3.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "rival",
+     "task": "rivalPlotTravel",
+     "at": null,
+     "x": 56.7,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "양주 빈터의 문서를 보러 가는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 40,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 18
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 0,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": "meeting"
+   },
+   "log": [
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "home",
+     "x": 0,
+     "z": -3.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "rival",
+     "task": "rivalPlotTravel",
+     "at": null,
+     "x": 79,
+     "z": -3.2,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "양주 빈터의 문서를 보러 가는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 50,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 18
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 0,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": "meeting"
+   },
+   "log": [
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "home",
+     "x": 0,
+     "z": -3.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "rival",
+     "task": "rivalPlotWait",
+     "at": "plot",
+     "x": 79,
+     "z": -6.2,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "양주 빈터에서 매입 문서를 살피는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 60,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 6
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 0,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "home",
+     "x": 0,
+     "z": -3.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "rival",
+     "task": "rivalPlotBack",
+     "at": null,
+     "x": 79,
+     "z": -6.160156,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "지물전으로 돌아가 멈춘 일을 이으러 가는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 70,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 6
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 0,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "home",
+     "x": 0,
+     "z": -3.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "rival",
+     "task": "rivalPlotBack",
+     "at": null,
+     "x": 59.660156,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "지물전으로 돌아가 멈춘 일을 이으러 가는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 80,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 6
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 0,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "home",
+     "x": 0,
+     "z": -3.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "rival",
+     "task": "rivalPlotBack",
+     "at": null,
+     "x": 34.160156,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "지물전으로 돌아가 멈춘 일을 이으러 가는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 90,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 6
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 0,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "home",
+     "x": 0,
+     "z": -3.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "rival",
+     "task": "rivalPlotBack",
+     "at": null,
+     "x": 8.660156,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "지물전으로 돌아가 멈춘 일을 이으러 가는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 100,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 6
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 0,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "home",
+     "x": 0,
+     "z": -3.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "rival",
+     "task": "rivalPlotBack",
+     "at": null,
+     "x": -16,
+     "z": 0.839844,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "지물전으로 돌아가 멈춘 일을 이으러 가는 중"
+    }
+   ]
+  },
+  {
+   "label": "master.meetClient",
+   "ok": false,
+   "message": "접수할 수 있는 시각이 아닙니다.",
+   "time": 100,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 6
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 0,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "home",
+     "x": 0,
+     "z": -3.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "rival",
+     "task": "rivalPlotBack",
+     "at": null,
+     "x": -16,
+     "z": 0.839844,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "지물전으로 돌아가 멈춘 일을 이으러 가는 중"
+    }
+   ]
+  },
+  {
+   "label": "porter.haul",
+   "ok": true,
+   "message": "한지 운송 · 지시함",
+   "time": 100,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 6
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 0,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "porter",
+     "task": "toPickup",
+     "at": null,
+     "x": 0,
+     "z": -3.9,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "공방으로 한지를 받으러 가는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalPlotBack",
+     "at": null,
+     "x": -16,
+     "z": 0.839844,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "지물전으로 돌아가 멈춘 일을 이으러 가는 중"
+    }
+   ]
+  },
+  {
+   "label": "apprentice.produce",
+   "ok": true,
+   "message": "한 번 뜨기 · 지시함",
+   "time": 100,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 6
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "reserved",
+     "item": "bark",
+     "quantity": 1
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 0,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "toCraft",
+     "at": null,
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "공방으로 출근 중"
+    },
+    {
+     "id": "porter",
+     "task": "toPickup",
+     "at": null,
+     "x": 0,
+     "z": -3.9,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "공방으로 한지를 받으러 가는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalPlotBack",
+     "at": null,
+     "x": -16,
+     "z": 0.839844,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "지물전으로 돌아가 멈춘 일을 이으러 가는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 110,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 6
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "player",
+     "place": null,
+     "holder": "porter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 4,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 109,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 109,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "delivery",
+     "at": null,
+     "x": -16,
+     "z": -1.021094,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "시전으로 한지 운반 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 1.160846,
+     "mode": "work",
+     "action": "멈췄던 지물전 작업을 잇는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 120,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 6
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "player",
+     "place": null,
+     "holder": "porter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 4,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 109,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 109,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "delivery",
+     "at": null,
+     "x": 1.478906,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "시전으로 한지 운반 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": -3.447564,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 130,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 6
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "player",
+     "place": null,
+     "holder": "porter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 4,
+    "delivered": 0,
+    "rivalSales": 0,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 109,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 109,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "delivery",
+     "at": null,
+     "x": 16,
+     "z": 3.978906,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "시전으로 한지 운반 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": 15.052436,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 140,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 72
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 4,
+    "delivered": 4,
+    "rivalSales": 1,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 132.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 130.609375,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 109,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 109,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "시전에 짐을 내려놓음"
+    },
+    {
+     "id": "rival",
+     "task": "rivalReturn",
+     "at": null,
+     "x": -1.534438,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "가게로 돌아가는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 150,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 72
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 4,
+    "delivered": 4,
+    "rivalSales": 1,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 132.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 130.609375,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 109,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 109,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "시전에 짐을 내려놓음"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 18.162965,
+     "mode": "work",
+     "action": "다음 장에 낼 종이를 꾸리는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 160,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 72
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 4,
+    "delivered": 4,
+    "rivalSales": 1,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 132.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 130.609375,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 109,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 109,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "시전에 짐을 내려놓음"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 8.162965,
+     "mode": "work",
+     "action": "다음 장에 낼 종이를 꾸리는 중"
+    }
+   ]
+  },
+  {
+   "label": "porter.haul",
+   "ok": true,
+   "message": "한지 운송 · 지시함",
+   "time": 160,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 72
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 4,
+    "delivered": 4,
+    "rivalSales": 1,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 132.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 130.609375,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 109,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 109,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "toPickup",
+     "at": null,
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "공방으로 한지를 받으러 가는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 8.162965,
+     "mode": "work",
+     "action": "다음 장에 낼 종이를 꾸리는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 170,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 72
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 2
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 4,
+    "delivered": 4,
+    "rivalSales": 1,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 132.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 130.609375,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 109,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 109,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "toPickup",
+     "at": null,
+     "x": -4.4,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "공방으로 한지를 받으러 가는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": -16,
+     "z": 0.401486,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 180,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 72
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 4,
+    "delivered": 4,
+    "rivalSales": 1,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 132.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 130.609375,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 109,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 109,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "waitPaper",
+     "at": "workshop",
+     "x": -16,
+     "z": -2.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "공방에서 한지를 기다리는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": 2.098514,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 190,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 138
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 4,
+    "delivered": 4,
+    "rivalSales": 2,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 189.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 132.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 130.609375,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 109,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 109,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "waitPaper",
+     "at": "workshop",
+     "x": -16,
+     "z": -2.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "공방에서 한지를 기다리는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalReturn",
+     "at": null,
+     "x": 16,
+     "z": 0.320967,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "가게로 돌아가는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 200,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 138
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 4,
+    "delivered": 4,
+    "rivalSales": 2,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 189.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 132.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 130.609375,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 109,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 109,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "waitPaper",
+     "at": "workshop",
+     "x": -16,
+     "z": -2.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "공방에서 한지를 기다리는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalReturn",
+     "at": null,
+     "x": -9.179033,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "가게로 돌아가는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 210,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 138
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 4,
+    "delivered": 4,
+    "rivalSales": 2,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 189.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 132.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 130.609375,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 109,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 109,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "waitPaper",
+     "at": "workshop",
+     "x": -16,
+     "z": -2.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "공방에서 한지를 기다리는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 15.165085,
+     "mode": "work",
+     "action": "다음 장에 낼 종이를 꾸리는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 220,
+   "wallet": {
+    "player": 18,
+    "workshopBudget": 0,
+    "rival": 138
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "stall",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 4,
+    "delivered": 4,
+    "rivalSales": 2,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 189.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 132.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 130.609375,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 109,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 109,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "waitPaper",
+     "at": "workshop",
+     "x": -16,
+     "z": -2.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "공방에서 한지를 기다리는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 5.165085,
+     "mode": "work",
+     "action": "다음 장에 낼 종이를 꾸리는 중"
+    }
+   ]
+  },
+  {
+   "label": "master.sell",
+   "ok": true,
+   "message": "한지 판매 · 완료",
+   "time": 220,
+   "wallet": {
+    "player": 62,
+    "workshopBudget": 0,
+    "rival": 138
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 7
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 4,
+    "delivered": 4,
+    "rivalSales": 2,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 220,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 44말을 받았다."
+    },
+    {
+     "time": 189.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 132.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 130.609375,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 109,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 109,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "waitPaper",
+     "at": "workshop",
+     "x": -16,
+     "z": -2.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "공방에서 한지를 기다리는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 5.165085,
+     "mode": "work",
+     "action": "다음 장에 낼 종이를 꾸리는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 230,
+   "wallet": {
+    "player": 62,
+    "workshopBudget": 0,
+    "rival": 138
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 4,
+    "delivered": 4,
+    "rivalSales": 2,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 220,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 44말을 받았다."
+    },
+    {
+     "time": 189.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 132.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 130.609375,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 109,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 109,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "waitPaper",
+     "at": "workshop",
+     "x": -16,
+     "z": -2.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "공방에서 한지를 기다리는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": -10.855407,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 240,
+   "wallet": {
+    "player": 62,
+    "workshopBudget": 0,
+    "rival": 138
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 4,
+    "delivered": 4,
+    "rivalSales": 2,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 220,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 44말을 받았다."
+    },
+    {
+     "time": 189.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 132.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 130.609375,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 109,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 109,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "waitPaper",
+     "at": "workshop",
+     "x": -16,
+     "z": -2.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "공방에서 한지를 기다리는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": 7.644593,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 250,
+   "wallet": {
+    "player": 62,
+    "workshopBudget": 0,
+    "rival": 198
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 10
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 4,
+    "delivered": 4,
+    "rivalSales": 3,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 246.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 220,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 44말을 받았다."
+    },
+    {
+     "time": 189.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 132.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 130.609375,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 109,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 109,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "waitPaper",
+     "at": "workshop",
+     "x": -16,
+     "z": -2.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "공방에서 한지를 기다리는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalReturn",
+     "at": null,
+     "x": 8.676372,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "가게로 돌아가는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 260,
+   "wallet": {
+    "player": 62,
+    "workshopBudget": 0,
+    "rival": 198
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 9
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 4,
+    "delivered": 4,
+    "rivalSales": 3,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 246.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 220,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 44말을 받았다."
+    },
+    {
+     "time": 189.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 132.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 130.609375,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 109,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 109,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "waitPaper",
+     "at": "workshop",
+     "x": -16,
+     "z": -2.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "공방에서 한지를 기다리는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalReturn",
+     "at": null,
+     "x": -16,
+     "z": 0.823628,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "가게로 돌아가는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 270,
+   "wallet": {
+    "player": 62,
+    "workshopBudget": 0,
+    "rival": 198
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 7
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 4,
+    "delivered": 4,
+    "rivalSales": 3,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 246.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 220,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 44말을 받았다."
+    },
+    {
+     "time": 189.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 132.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 130.609375,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 109,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 109,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "waitPaper",
+     "at": "workshop",
+     "x": -16,
+     "z": -2.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "공방에서 한지를 기다리는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 12.167205,
+     "mode": "work",
+     "action": "다음 장에 낼 종이를 꾸리는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 280,
+   "wallet": {
+    "player": 62,
+    "workshopBudget": 0,
+    "rival": 198
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 4,
+    "delivered": 4,
+    "rivalSales": 3,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 246.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 220,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 44말을 받았다."
+    },
+    {
+     "time": 189.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 132.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 130.609375,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 109,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 109,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "waitPaper",
+     "at": "workshop",
+     "x": -16,
+     "z": -2.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "공방에서 한지를 기다리는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 2.167205,
+     "mode": "work",
+     "action": "다음 장에 낼 종이를 꾸리는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 290,
+   "wallet": {
+    "player": 62,
+    "workshopBudget": 0,
+    "rival": 198
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 4,
+    "delivered": 4,
+    "rivalSales": 3,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 246.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 220,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 44말을 받았다."
+    },
+    {
+     "time": 189.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 132.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 130.609375,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 109,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 109,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "waitPaper",
+     "at": "workshop",
+     "x": -16,
+     "z": -2.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "공방에서 한지를 기다리는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": -5.309329,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 300,
+   "wallet": {
+    "player": 62,
+    "workshopBudget": 0,
+    "rival": 198
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 4,
+    "delivered": 4,
+    "rivalSales": 3,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 246.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 220,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 44말을 받았다."
+    },
+    {
+     "time": 189.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 132.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 130.609375,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 109,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 109,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "waitPaper",
+     "at": "workshop",
+     "x": -16,
+     "z": -2.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "공방에서 한지를 기다리는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": 13.190671,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 310,
+   "wallet": {
+    "player": 62,
+    "workshopBudget": 0,
+    "rival": 258
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 9
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 4,
+    "delivered": 4,
+    "rivalSales": 4,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 303.046875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 246.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 220,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 44말을 받았다."
+    },
+    {
+     "time": 189.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 132.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 130.609375,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 109,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 109,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "waitPaper",
+     "at": "workshop",
+     "x": -16,
+     "z": -2.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "공방에서 한지를 기다리는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalReturn",
+     "at": null,
+     "x": 1.031778,
+     "z": 0,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "가게로 돌아가는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 320,
+   "wallet": {
+    "player": 62,
+    "workshopBudget": 0,
+    "rival": 258
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 8
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 4,
+    "delivered": 4,
+    "rivalSales": 4,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 303.046875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 246.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 220,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 44말을 받았다."
+    },
+    {
+     "time": 189.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 132.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 130.609375,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 109,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 109,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "waitPaper",
+     "at": "workshop",
+     "x": -16,
+     "z": -2.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "공방에서 한지를 기다리는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 19.169325,
+     "mode": "work",
+     "action": "다음 장에 낼 종이를 꾸리는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 330,
+   "wallet": {
+    "player": 62,
+    "workshopBudget": 0,
+    "rival": 258
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 7
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 4,
+    "delivered": 4,
+    "rivalSales": 4,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 303.046875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 246.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 220,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 44말을 받았다."
+    },
+    {
+     "time": 189.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 132.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 130.609375,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 109,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 109,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "waitPaper",
+     "at": "workshop",
+     "x": -16,
+     "z": -2.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "공방에서 한지를 기다리는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalWork",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 9.169325,
+     "mode": "work",
+     "action": "다음 장에 낼 종이를 꾸리는 중"
+    }
+   ]
+  },
+  {
+   "label": "t",
+   "time": 340,
+   "wallet": {
+    "player": 62,
+    "workshopBudget": 0,
+    "rival": 258
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 12
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rival",
+     "item": "paper",
+     "quantity": 6
+    }
+   ],
+   "totals": {
+    "sold": 4,
+    "crafted": 4,
+    "delivered": 4,
+    "rivalSales": 4,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": "rival",
+    "workshopEnabled": false,
+    "met": true,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 303.046875,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 246.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 10말 → 8말."
+    },
+    {
+     "time": 220,
+     "text": "종로 시전에서 한지 4장을 팔아 곡식 44말을 받았다."
+    },
+    {
+     "time": 189.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 132.03125,
+     "text": "경쟁 상인이 한지 6장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 130.609375,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 109,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 109,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 60,
+     "text": "박만길이 박 가문 명의로 양주 빈터 문서를 받았다. 매입 대금 12말."
+    },
+    {
+     "time": 54,
+     "text": "윤서진이 종로에서 단골 서책상과 납품 약속을 맺었다. 한지 한 장마다 곡식 1말을 더 받는다."
+    },
+    {
+     "time": 0,
+     "text": "양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "idle",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "한지 한 묶음 완성"
+    },
+    {
+     "id": "porter",
+     "task": "waitPaper",
+     "at": "workshop",
+     "x": -16,
+     "z": -2.9,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "공방에서 한지를 기다리는 중"
+    },
+    {
+     "id": "rival",
+     "task": "rivalDeliver",
+     "at": null,
+     "x": -16,
+     "z": 2.263251,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "이웃 점포의 한지를 싣고 장으로"
+    }
+   ]
+  }
+ ]
+}
