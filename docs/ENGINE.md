@@ -11,6 +11,7 @@
 | `workshop.mjs` `runMandate` | 분이·돌석 id 직접 참조 | 건물 `operation` 데이터를 읽는 범용 관리인 |
 | `opportunity.mjs` `rivalResume` | 경쟁 상인 우회 전용 저장 | 인물의 계획 스택(일시정지·재개) |
 | `s.grain`, `opportunity.rivalPurse` | 가문 돈이 두 군데 | `families[id].purse` |
+| `world.mjs` `offsets` | 문 앞 서는 자리를 인물 id로 지정 | 인물 데이터의 `doorOffset` |
 | `characters.js`, `app.js` `portrait` | 모델·초상을 id로 분기 | 인물 데이터의 `look`, `portrait` |
 | `loadGame` v1–v4 이전 | 이전 코드 | 버림. v5만 읽음 |
 
@@ -19,8 +20,9 @@
 data/items.mjs       물품
 data/buildings.mjs   건물 유형(보관 역할, 운영 방식, 모델)
 data/recipes.mjs     생산법
-data/markets.mjs     시장 시세 규칙
+data/markets.mjs     시장 시세 규칙, 관아 주문
 data/scenario-hanji.mjs  시작 상태: 가문, 장소 인스턴스, 인물, 초기 재고, 일정 사건
+data/scenario-stress.mjs 검사용: 한지 시나리오 + 공방·직원을 데이터로만 늘려 인물 60명
 engine/ledger.mjs    재고 장부 (inventory.mjs 대체)
 engine/steps.mjs     단계 종류 등록부와 실행기
 engine/actions.mjs   행동 등록부 (플레이어 명령 = 행동)
@@ -29,7 +31,7 @@ engine/ai.mjs        AI 가문 행동 선택 (경쟁 상인)
 simulation.mjs       tick, command, options, fresh, loadGame — 위 모듈 조립
 ```
 데이터는 `.mjs`가 객체를 export한다(빌드·fetch 없음, node와 브라우저 동일).
-`world.mjs`의 `places`는 시나리오의 장소 인스턴스 + 건물 유형에서 만든다. 도로·길찾기는 그대로.
+`fresh(scenario = hanji)`가 시나리오를 받는다. `world.mjs`의 `places`는 시나리오의 장소 인스턴스 + 건물 유형에서 만든다. 도로·길찾기는 그대로.
 
 ## 3. 데이터 형식
 
@@ -50,6 +52,7 @@ export const recipes = {
 ```
 
 ### 건물 유형
+유형에는 장소 id를 쓰지 않는다. 거래 상대 장소는 인스턴스의 `trade`에 적는다.
 ```js
 export const buildingTypes = {
   home:     {name:'본가', model:'home', storage:['shelf']},
@@ -57,8 +60,8 @@ export const buildingTypes = {
              operation:{
                recipe:'hanji',
                staff:{crafter:1, hauler:1},          // 역할별 인원
-               buy:{item:'bark', at:'market', lot:3, price:5, restockBelow:1},
-               sell:{item:'paper', at:'market', role:'stall', batch:4}
+               buy:{item:'bark', lot:3, price:5, restockBelow:1},
+               sell:{item:'paper', role:'stall', batch:4}
              }},
   rivalShop:{name:'지물전', model:'rival', storage:['shelf','reserved']},
   market:   {name:'시전', model:'market', storage:['seller','pickup','stall','office'], public:true},
@@ -70,7 +73,9 @@ export const buildingTypes = {
 ```js
 export const markets = {
   market: {paper:{base:11, perUnits:3, min:3, max:11, decayEvery:9},
-           bark:{restockDaily:3, cap:12}}
+           bark:{restockDaily:3, cap:12},
+           orders:{office:{item:'paper', qty:6, pay:48, fromDay:2, perDay:1}},   // 관아 주문 납품
+           labor:{seconds:6, pay:3}}                                          // 장터 품일
 };
 // 시세 = clamp(base - floor(시장 재고 / perUnits), min, max)  ← 현재 price()와 동일
 ```
@@ -80,88 +85,111 @@ export const markets = {
 export const scenario = {
   families:{player:{name:'윤 가문', purse:18}, rival:{name:'박 가문', purse:18, ai:'paperRival'}},
   places:{
-    workshop:{type:'paperShop', owner:'player', door:[-16,-4], model:[-20.8,-5,6.2,4.5,quarterTurn]},
+    workshop:{type:'paperShop', owner:'player', trade:'market', door:[-16,-4], model:[-20.8,-5,6.2,4.5,quarterTurn]},
     // home, market, rival, yangju, plot 동일 방식
   },
   people:[
-    {id:'master', name:'윤서진', role:'가주', family:'player', start:'home', look:'master', portrait:'head', head:true},
-    {id:'apprentice', name:'분이', role:'도제', family:'player', start:'workshop', look:'apprentice',
+    {id:'master', name:'윤서진', role:'가주', family:'player', start:'home', look:'master', portrait:'head', head:true, doorOffset:0},
+    {id:'apprentice', name:'분이', role:'도제', family:'player', start:'workshop', look:'apprentice', doorOffset:-.8,
      job:{place:'workshop', as:'crafter'}},
-    {id:'porter', name:'돌석', role:'짐꾼', family:'player', start:'home', look:'porter',
+    {id:'porter', name:'돌석', role:'짐꾼', family:'player', start:'home', look:'porter', doorOffset:1.1,
      job:{place:'workshop', as:'hauler'}, carry:{paper:4, bark:3}},
-    {id:'rival', name:'박만길', role:'경쟁 상인', family:'rival', start:'rival', look:'rival'}
+    {id:'rival', name:'박만길', role:'경쟁 상인', family:'rival', start:'rival', look:'rival', doorOffset:-1.2}
   ],
   stock:[['player:workshop:shelf:bark',4], ['market:market:seller:paper',4],
          ['rival:rival:shelf:paper',6], ['market:market:seller:bark',12]],
   events:['yangjuAppointment']   // 현재 opportunity.mjs
 };
 ```
-**공방·직원 추가 = `places`에 `{type:'paperShop', owner:'player', ...}` 한 줄 + `people`에 `job.place`가 그 공방인 인물 두 줄.** 코드 수정 없음. 이것이 0단계 완료 검사다.
+`doorOffset`을 생략하면 인물 순번에서 계산한다(같은 문 앞에 겹쳐 서지 않게).
+
+**공방·직원 추가 = `places`에 `{type:'paperShop', owner:'player', trade:'market', ...}` 한 줄 + `people`에 `job.place`가 그 공방인 인물 두 줄.** 코드 수정 없음. 이것이 0단계 완료 검사다.
 
 ## 4. 런타임 상태 (저장 v5)
 ```js
 {
   version:5, time, timeRemainder, speed,
-  families:{player:{purse}, rival:{purse}},
-  buildings:{workshop:{owner, mandate:{enabled, manualPause, budget, sales, spent, lastSale}}, ...},
-  properties:{plot:{owner, acquiredAt, rentDays}},   // estate.mjs 유지
-  stock:{'owner:place:role:item': qty},              // qty>0만 저장
-  people:[{id, x, z, heading, at, target, path, speed, plans:[plan, ...]}],
+  families:{player:{purse, premiums:{market:{paper:0}}}, rival:{purse}},
+  mandates:{workshop:{enabled, manualPause, budget, sales, spent, lastSale}},   // 운영 건물마다
+  properties:{plot:{owner, acquiredAt, rentDays}, workshop:{...}},              // 소유는 여기 한 곳(estate.mjs 유지)
+  stock:{'owner:place:role:item:tag': qty},                                     // qty>0만 저장
+  people:[{id, name, role, family, look, portrait, job, carry, doorOffset,      // 고정 정보(3단계 출생·사망 대비 상태에 둠)
+           x, z, heading, at, target, path, plans:[plan, ...]}],
   counters:{sold, crafted, delivered, rivalSales, contractDay},
   events:{yangjuAppointment:{...}},
   log:[{time,text}]
 }
 ```
-- 인물의 고정 정보(이름·가문·외형)는 상태에 복사해 둔다(3단계 출생·사망 대비). 저장에도 들어간다.
+- 건물 소유자는 `properties`에만 둔다. `mandates`는 운영 상태만 가진다.
+- 거래처 가산(현재 `clientBonus`)은 `families[id].premiums[시장][물품]`이다. 빈터 약속 사건이 면담 성사 때 1로 올린다. 판매 단계는 이 값만 읽는다.
 - 이동 중 짐은 `owner::person:item` 주소(장소 칸 비움)로 장부에 있다. `cargo`는 장부에서 계산.
-- 장부는 메모리에서 `Map`으로 둔다(현재 배열 선형 탐색 → 60명에서 병목). 저장 시 객체로 직렬화.
+- 장부는 메모리에서 `Map`으로 두고 저장 시 객체로 직렬화한다.
+
+### 주소의 `tag` (수탁 건물)
+시전 인수대(`pickup`)는 **어느 공방 몫인지** `tag`에 건물 id를 적는다(`player:market:pickup:bark:workshop`). 현재 구조는 인수대가 가문당 한 칸이라 공방이 둘이면 A 공방 운영비로 산 닥을 B 공방 짐꾼이 가져간다. 다른 칸은 `tag`가 빈 문자열이다.
+- 판매대(`stall`)는 가문 공용으로 둔다. 판매 대금은 가문 지갑으로 가므로 돈은 맞고, 건물별 `sales` 집계만 판 짐꾼의 공방으로 잡힌다(0단계 한계).
+- 가주의 수동 닥 매입은 그 가문에서 `buy.item`이 맞는 첫 공방 몫으로 맡긴다. 공방 선택 UI는 1단계.
 
 ## 5. 계획과 단계
 행동은 클로저가 아니라 **데이터인 단계 목록**으로 저장된다. 그래서 저장·불러오기가 그대로 된다.
 ```js
-plan = {action:'haul', label:'시전으로 한지 운반 중', steps:[...], i:0, remaining:0, duration:0, args:{}}
+plan = {action:'haul', steps:[...], i:0, remaining:0, duration:0, args:{}}
+step = {kind, tag, label, ...인자}
 ```
-인물의 `plans`는 스택이다. `plans[0]`만 진행하고, 끼어든 일(경쟁 상인의 빈터 우회)이 끝나면 아래 계획이 남은 시간 그대로 재개된다. `rivalResume` 전용 필드는 없앤다.
+- `tag`는 현재 작업 이름(`toCraft`, `craft`, `delivery`, `waitPaper` …)을 그대로 쓴다. 화면·관리인·테스트가 보는 "지금 하는 일"이다.
+- 인물의 `plans`는 스택이고 `plans[0]`만 진행한다.
+
+### 실행 규칙 (현재 동작과 맞추기 위한 것)
+1. **명령은 교체, 사건은 끼어들기.** 플레이어 명령과 관리인 배정은 인물이 `available`(계획 없음, 또는 맨 위 단계가 `interruptible`)일 때만 받고 현재 계획을 **교체**한다. 스택에 **쌓는 것**은 사건의 끼어들기뿐이다(경쟁 상인의 빈터 우회).
+2. **즉시 단계는 명령 시점에 실행.** `command()` 안에서 첫 대기 단계(`walk`·`work`·`waitFor`·`hold`)를 만날 때까지 바로 실행한다. 판매·매입·납품은 다음 tick이 아니라 명령 순간에 장부가 바뀐다(현재와 동일).
+3. **남은 시간 이월.** 한 tick 안에서 단계가 끝나면 남은 시간으로 다음 단계를 이어 진행한다(현재 `progressActor`의 `left`).
+4. **재개.** 끼어든 계획이 끝나 아래 계획이 다시 맨 위가 되면: 현재 단계가 `walk`면 지금 위치에서 경로를 다시 잡고, `at`이 있는 단계(`work`)인데 그 장소에 없으면 그곳까지 걷기를 앞에 끼운 뒤 남은 시간 그대로 잇는다.
+5. **취소.** 계획의 `undo` 목록(예: 예약한 닥 되돌리기)을 실행하고 비운다. 짐은 인물이 그대로 든다.
 
 ### 단계 종류 (`engine/steps.mjs` 등록부)
 | 종류 | 인자 | 끝나는 조건 / 효과 |
 | --- | --- | --- |
-| `walk` | `to` 장소 id 또는 길 지점 | 도착. 짐이 있으면 1.85, 없으면 2.55 m/s |
-| `work` | `seconds`, `label` | 시간 경과 |
+| `walk` | `to` 장소 id 또는 길 지점, `interruptible` | 도착. 짐이 있으면 1.85, 없으면 2.55 m/s |
+| `work` | `at`, `seconds` | 시간 경과 |
 | `move` | `from`, `to`, `item`, `qty` 또는 `max` | 즉시 장부 이동. `null` 끝점 = 생산·소비 |
-| `waitFor` | `stock`, `min` | 해당 칸 재고가 생기면 다음 단계 |
+| `waitFor` | `stock`, `min`, `interruptible` | 해당 칸 재고가 생기면 다음 단계 |
+| `hold` | `at` | 스스로 끝나지 않음. 사건 코드가 계획을 걷어낼 때까지 대기 |
 | `pay` | `from`, `to`, `amount` | 즉시 지갑 이동 |
-| `sell` | `market`, `item`, `from`, `max` | 즉시. 시세·거래처 가산을 계산해 지갑 증가, 기록 반환 |
+| `sell` | `market`, `item`, `from`, `max` | 즉시. 시세 + 가문 `premiums`로 지갑 증가, 기록 반환 |
+| `count` | `key`, `by` | `counters` 증가 |
 | `note` | `text` | 기록 |
-| `idle` | `label` | 계획 종료 표시 |
 
-각 단계 종류는 `{validate(args, s), run(s, person, args, dt)}`를 등록한다. `validate`가 불러오기 검사를 맡아 현재 `roleTasks`·`taskModes`·`taskPlaces`·`validOrders`를 대체한다.
+각 단계 종류는 `{validate(args, s), run(s, person, step, dt)}`를 등록한다.
 
 ### 행동 등록부 (`engine/actions.mjs`)
 ```js
-registerAction('craft', {
+registerAction('produce', {
   who: p => p.job?.as === 'crafter',
   option: (s, p) => ({label:'한 번 뜨기', detail:'닥 1묶음 → 한지 4장 · 작업 9초', enabled:...}),
-  plan: (s, p, {batches}) => [
-    {kind:'walk', to:p.job.place},
-    {kind:'move', from:shelf('bark'), to:reserved('bark'), qty:1},
-    {kind:'work', seconds:9, label:'발로 한지를 뜨는 중'},
-    {kind:'move', from:reserved('bark'), to:null, qty:1},
-    {kind:'move', from:null, to:shelf('paper'), qty:4},
-    {kind:'note', text:'{name}이 한지 4장을 공방 선반에 올렸다.'}
-    // batches>1이면 반복 블록
-  ],
-  cancel: (s, p) => {/* reserved → shelf 되돌림 */}
+  plan: (s, p, {batches}) => ({
+    steps:[
+      {kind:'move', from:shelf('bark'), to:reserved('bark'), qty:1},     // 예약은 명령 즉시 (걷기 전)
+      {kind:'walk', tag:'toCraft', to:p.job.place, label:'공방으로 출근 중'},
+      {kind:'work', tag:'craft', at:p.job.place, seconds:9, label:'발로 한지를 뜨는 중'},
+      {kind:'move', from:reserved('bark'), to:null, qty:1},
+      {kind:'move', from:null, to:shelf('paper'), qty:4},
+      {kind:'count', key:'crafted', by:4},
+      {kind:'note', text:'{name}이 한지 4장을 공방 선반에 올렸다.'}
+      // batches>1이면 [예약, work, 소비, 생산, count, note] 묶음을 반복 (걷기 없음)
+    ],
+    undo:[{kind:'move', from:reserved('bark'), to:shelf('bark'), max:1}]
+  })
 });
 ```
-`craft`의 수치는 `recipes`에서 읽는다. 현재 명령 전부를 행동으로 옮긴다:
+수치는 `recipes`·`markets`에서 읽는다. 현재 명령 전부를 행동으로 옮긴다:
 `move, cancel, produce, produceMax, haul, haulBark, buy, sell, labor, contract`, 경쟁 상인 `rivalCycle`.
-`options(s,id)` = 등록부에서 `who`가 맞는 행동의 `option` 목록. `command(s,id,cmd,target)` = `plan()`을 스택에 넣기.
+`options(s,id)` = 등록부에서 `who`가 맞는 행동의 `option` 목록.
 
-## 6. 위임 관리인과 AI
-- `manager.mjs`: `mandate.enabled`인 건물마다, 그 건물에 `job`이 묶인 쉬는 인물에게 `operation`을 보고 행동을 준다. 우선순위는 현재 `runMandate`와 같다(제작자: 재료 있으면 생산 / 운반자: 짐 → 판매 → 매입 → 인수 → 운송). 인물 id를 직접 쓰지 않는다.
-- 직원에게 직접 지시하면 그 건물 위임만 멈춘다(`manualControl` 동작 유지).
-- `ai.mjs`: `families[id].ai` 이름으로 등록된 선택 함수. 0단계는 경쟁 상인의 현재 순환(꾸리기 10초 → 6장 시전 판매 → 귀가 → 21초)만 행동으로 옮긴다. 2단계 경쟁 AI가 여기에 붙는다.
+## 6. 위임 관리인, AI, 사건
+- `manager.mjs`: `mandates[id].enabled`인 건물마다, 그 건물에 `job`이 묶인 `available` 인물에게 `operation`을 보고 행동을 준다. 우선순위는 현재 `runMandate`와 같다(제작자: 재료 있으면 생산 / 운반자: 짐 → 판매 → 매입 → 인수 → 운송). 인물 id를 직접 쓰지 않는다. `workshopStatus` 문구도 직원 이름을 데이터에서 읽는다.
+- 직원에게 직접 지시하면 그 직원의 건물 위임만 멈춘다(`manualControl` 동작 유지).
+- `ai.mjs`: `families[id].ai` 이름으로 등록된 선택 함수. 0단계는 경쟁 상인의 현재 순환(꾸리기 10초 → 6장 시전 판매 → 귀가 → 21초)만 옮긴다. 2단계 경쟁 AI가 여기에 붙는다.
+- 사건(`yangjuAppointment`): 코드 모듈로 남긴다(가주·경쟁 상인·빈터를 직접 참조하는 대본). 엔진에는 `{options, command, tick}` 세 갈고리로만 붙는다. 경쟁 상인 우회는 `[walk 빈터, hold]` 계획을 끼워 넣고, 매입이 끝나거나 접수가 닫히면 걷어낸다 → 실행 규칙 4로 원래 일이 재개된다. `rivalResume`, `opportunityArrive`, `rivalPlotBack` 작업은 없어진다.
 
 ## 7. tick 순서 (현재와 동일하게 유지)
 한 단계 1/64초마다:
@@ -171,29 +199,54 @@ registerAction('craft', {
 4. 인물 진행 — 시나리오 인물 순서 고정
 5. 위임 관리인, AI
 
-## 8. 성능 (인물 60명, 휴대폰)
-- 장부 `Map` 조회, 장소별 칸 색인.
-- 길찾기: 도로 그래프를 한 번 만들고, 출발·도착 두 점만 붙여 다익스트라(현재는 매번 그래프 전체 재구성).
-- 장면: 인물 모델을 외형별로 공유(지오메트리·재질 재사용), 화면 밖 인물 애니메이션 생략, 이름표는 선택·근처만.
-- 검사: node 벤치마크(인물 60명, 게임 1일 시뮬레이션 시간 상한) + 휴대폰 크기 Playwright에서 프레임 시간 측정.
+## 8. 전환 중 호환 (0-4 ~ 0-7 사이에 화면과 테스트가 살아 있게)
+UI와 테스트는 아래 읽기 전용 값을 본다. 새 상태 위에 계산 속성(저장에는 안 들어감)으로 유지하고, 0-7에서 UI를 옮긴 뒤 쓰지 않는 것을 지운다.
+- 상태: `agents`(=`people`), `grain`(=플레이어 지갑), `bark`·`paper`·`stock`·`supply`, `workshop`(=`mandates.workshop`), `opportunity`(=`events.yangjuAppointment`), `sold`·`crafted`·`delivered`
+- 인물: `task`(=현재 단계 `tag`, 없으면 `idle`), `mode`(단계 종류에서: walk/work/idle), `action`(=단계 `label`), `remaining`, `duration`, `cargo`, `cargoItem`, `batchesLeft`
+- `persistence.mjs`의 약속 직전 기록(checkpoint)은 `game.opportunity.startedAt`을 읽는다 → 위 별칭으로 그대로 동작.
 
-## 9. 재현 검증
-재작성 전에 **현재 코드로 골든 기록**을 만든다: 정해진 명령 순서(수동 생산·운송·판매, 위임, 빈터 약속 두 갈래)를 넣고 일정 시각마다 지갑·재고·인물 위치·기록 문장을 JSON으로 저장. 새 엔진이 같은 입력에서 같은 기록을 내야 한다. 시세·속도·시간 수치는 모두 현재 값 유지.
+### 테스트 처리
+| 파일 | 처리 |
+| --- | --- |
+| `legacy-stage-two.test.mjs` | 삭제 (v1–v3 이전 전용) |
+| 나머지 9개 파일 안의 이전 버전 불러오기 사례 | 삭제 |
+| 조작된 저장 거부 사례 중 교차 검사(작업 ↔ 예약 재고 등) | 삭제 (아래 불러오기 검사 범위 참고) |
+| 그 외 규칙 사례 | 유지. `inventoryAt`·`task` 등 위 호환 값으로 통과시킨다 |
 
-## 10. 작업 묶음
+### 불러오기 검사 범위 (v5)
+구조만 검사한다: 버전, 숫자 범위, 알려진 id(인물·장소·물품·가문), 주소 형식, 단계 종류별 `validate`, 길 위 좌표(`validTravel`).
+현재 `validOrders`의 교차 불변식(제작 중이면 예약 닥이 정확히 1 등)은 옮기지 않는다 — 싱글 로컬 저장이라 조작 방어의 값어치가 낮고, 단계가 데이터가 되면 건물 유형마다 불변식을 새로 써야 한다. 대신 테스트에서 총량 보존 검사로 엔진 자체의 오류를 잡는다.
+이전 저장(v4 이하)은 `loadGame`이 `null`을 돌려주고, `persistence.mjs`가 이미 "새 가문을 열고 원본 보존"으로 처리한다.
+
+## 9. 성능 (인물 60명, 휴대폰)
+병목은 시뮬레이션이 아니라 장면이다. 우선순위 순:
+1. **그리기 호출.** 인물 한 명이 메시 약 8개(`characters.js`의 `mesh()` 8곳), 전부 그림자를 드리운다 → 60명이면 본 화면 약 480회 + 그림자 패스 약 480회. 대책: 멀리 있는 인물은 메시 1개짜리 단순 모델, 인물 그림자는 가까운 인물만, 화면 밖은 애니메이션 생략.
+2. **렌더 설정.** `PCFSoftShadowMap` + 픽셀 비율 1.6. 휴대폰에서는 그림자 종류·해상도와 픽셀 비율을 낮추는 품질 단계를 둔다.
+3. **DOM.** 인물 목록(`roster`) 버튼은 플레이어 가문 사람만. 이름표는 선택한 인물만(현재도 그렇다).
+4. **시뮬레이션.** 초당 64단계 × 60명은 가볍다. 장부 `Map` 조회와 `clock()` 중복 계산 정리 정도. 길찾기 그래프 캐시는 `go` 때만 도는 코드라 급하지 않다 — 벤치마크에서 문제로 나올 때만 한다.
+
+검사: node 벤치마크(`scenario-stress`, 배속 4로 게임 1일) + 휴대폰 크기·CPU 4배 감속 Playwright에서 프레임 시간.
+
+## 10. 재현 검증 (골든 기록)
+재작성 전에 **현재 코드로** 기록을 만든다. 정해진 명령 순서를 넣고, 명령 직후와 일정 시각마다 상태를 JSON으로 저장한다.
+- 대본: ① 수동 한 바퀴(매입 → 생산 → 운송 → 판매 → 품일 → 2일째 관아 납품, 중간 취소 포함) ② 위임 운영 2일 ③ 빈터 약속 — 매입 갈래 ④ 빈터 약속 — 면담 갈래(경쟁 상인이 빈터를 삼) ⑤ 저장 → 불러오기 후 이어서 진행
+- 비교: 지갑·재고·집계·기록 문장·인물 `task`/`at`은 **완전 일치**, 좌표·`remaining`은 오차 1e-6.
+- 시세·속도·시간 수치는 모두 현재 값 유지.
+
+## 11. 작업 묶음
 | # | 내용 | 담당 | 완료 확인 |
 | --- | --- | --- | --- |
 | 0-1 | 골든 기록 스크립트와 기록 파일(`tests/golden/`) — 현재 코드 기준 | implementer | 기록 파일 생성, 재실행 시 동일 |
-| 0-2 | `data/*.mjs` 작성, `world.mjs`가 시나리오에서 `places` 생성 | implementer | 기존 테스트 통과 |
-| 0-3 | `engine/ledger.mjs` (문자열 주소 Map, 총량 보존 검사) | implementer | 장부 테스트 + 보존 검사 |
-| 0-4 | `engine/steps.mjs`, `engine/actions.mjs`, 현재 명령 전부 이식, 새 `simulation.mjs` | implementer | 골든 기록 일치 |
-| 0-5 | `manager.mjs`, `ai.mjs`, 빈터 약속을 계획 스택으로 이식, 지갑 통합 | implementer | 골든 기록 일치 |
-| 0-6 | 저장 v5, 이전 버전 이전 코드·테스트 삭제, 단계 `validate` 기반 불러오기 | implementer | 저장 왕복 테스트 |
-| 0-7 | UI가 등록부·인물 데이터 사용(`look`, `portrait`, 패널 문구) | implementer | 브라우저에서 한지 하루 플레이 |
-| 0-8 | 데이터 전용 확장 테스트: 시나리오 변형에 공방 1·직원 2 추가 → 위임으로 첫 판매 | implementer | 테스트 통과, 엔진 코드 diff 없음 |
-| 0-9 | 성능: 길찾기 그래프 캐시, 모델 공유, 60명 벤치마크·휴대폰 측정 | implementer, 결과 검토는 메인 | 기준 수치 통과 |
+| 0-2 | `data/*.mjs` 작성, `world.mjs`가 시나리오에서 `places`·`doorOffset` 사용 | implementer | 기존 테스트 50개 통과 |
+| 0-3 | `engine/ledger.mjs` (문자열 주소 Map, `tag`, 총량 보존 검사) | implementer | 장부 테스트 |
+| 0-4 | `engine/steps.mjs`, `engine/actions.mjs`, 현재 명령 전부 이식, 새 `simulation.mjs` + 8절 호환 값 | implementer | 골든 ①⑤ 일치, 남긴 테스트 통과 |
+| 0-5 | `manager.mjs`, `ai.mjs`, 빈터 약속을 계획 스택으로 이식, 지갑 통합 | implementer | 골든 ②③④ 일치 |
+| 0-6 | 저장 v5, 이전 버전 코드·테스트 삭제, 구조 검사 불러오기 | implementer | 저장 왕복 테스트 |
+| 0-7 | UI가 등록부·인물 데이터 사용(`look`, `portrait`, 가문별 roster), 호환 값 정리 | implementer | 브라우저에서 한지 하루 플레이 |
+| 0-8 | 데이터 전용 확장 테스트: 시나리오 변형에 공방 1·직원 2 추가 → 두 공방이 위임으로 각자 매입·생산·판매 | implementer | 테스트 통과, 엔진 코드 diff 없음 |
+| 0-9 | 성능: `scenario-stress`, 9절 대책, 벤치마크·휴대폰 측정 | implementer, 결과 검토는 메인 | 기준 수치 통과 |
 
-0-4부터 0-6은 한 번에 갈아끼워야 하므로 하나의 브랜치에서 연속 진행한다. 각 묶음 끝에 `node --test`가 통과해야 한다.
+0-4부터 0-6은 한 브랜치에서 연속 진행한다. 각 묶음 끝에 `node --test`가 통과해야 한다.
 
 ## 미정 (구현 중 결정)
 - 휴대폰 성능 기준 수치(프레임 시간·기기). 확실하지 않음 — 0-9 시작 시 메인 세션이 정한다.
