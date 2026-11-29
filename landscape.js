@@ -2,6 +2,7 @@ import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
 import {makeHanok} from './architecture.js';
 import {places,roads,yangjuPlot} from './world.mjs';
+import {buildingTypes} from './data/buildings.mjs';
 
 // A single static mesh lets even the distant village share one draw call.
 export function village() {
@@ -128,22 +129,23 @@ export function village() {
     }
   }
   // Main properties are entered from open forecourts. Roofs sit to the side of each door.
+  // 지붕집은 건물 층(scene.js)이 상태에서 그린다. 여기는 마당 바닥만.
   function drawProperty(place,yardWidth=place.footprint.w+.84,yardDepth=place.footprint.d+.4) {
-    const {x,z,width,depth,type,rotation}=place.model;
+    const {x,z}=place.model;
     yard(x,z,yardWidth,yardDepth);
-    roofed(x,z,width,depth,type,rotation);
   }
   for(const place of Object.values(places)) {
     if(place.model && place!==places.yangju)drawProperty(place);
   }
   const quarter=[
     [-9,-6.3,7,3.4,'cottage',0],[-6,5.25,6.5,3.3,'cottage',Math.PI],
-    [9.1,5,6.4,3.2,'cottage',Math.PI],[11.7,-6.3,4.25,3.2,'cottage',0]
+    [9.1,5,6.4,3.2,null,Math.PI],[11.7,-6.3,4.25,3.2,'cottage',0]
   ];
+  // 베 짜는 집 자리의 장식 초가는 없앴다(지붕은 건물 층이 그린다). 마당은 난수 순서를 지키려고 남긴다.
   for(const [x,z,w,d,type,yaw] of quarter) {
     const sideways=Math.abs(Math.sin(yaw))>.5;
     yard(x,z,(sideways?d:w)+1.6,(sideways?w:d)+1.1);
-    roofed(x,z,w,d,type,yaw);
+    if(type)roofed(x,z,w,d,type,yaw);
   }
   // Gate stairs and stepping stones tile the short approaches.
   for(const {x,z,model} of Object.values(places)) {
@@ -300,10 +302,13 @@ export function village() {
   }
   ridge(-68,235,[7,13,16,10,19,28,22,17,21,16,19,12,10,15,12],'#739288');
   ridge(-48,215,[5,9,12,16,12,17,10,9,14,11,15,10,7,12,8],'#84a189');
-  return bake(root);
+  const merged=new T.Mesh(bakeGeometry(root,true),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
+  merged.castShadow=true;merged.receiveShadow=true;
+  return merged;
 }
 
-function bake(root) {
+// 그룹을 정점색 기하 하나로 굽는다(월드 좌표). dispose=false면 원본 기하·재질(공유 캐시)을 남긴다.
+export function bakeGeometry(root,dispose=false) {
   root.updateMatrixWorld(true);
   const parts=[],geoSet=new Set(),matSet=new Set();
   root.traverse(node=>{
@@ -330,9 +335,72 @@ function bake(root) {
   });
   const geometry=mergeGeometries(parts);
   for(const part of parts)part.dispose();
-  for(const g of geoSet)g.dispose();
-  for(const m of matSet)m.dispose();
-  const merged=new T.Mesh(geometry,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
-  merged.castShadow=true;merged.receiveShadow=true;
-  return merged;
+  if(dispose){
+    for(const g of geoSet)g.dispose();
+    for(const m of matSet)m.dispose();
+  }
+  return geometry;
+}
+
+// ---- 건물 층: 장소의 건물 상태(s.buildings[id])에서 그 장소의 모델을 만든다 ----
+const wood={cube:new T.BoxGeometry(),mats:new Map()};
+function woodMat(color) {
+  if(!wood.mats.has(color))wood.mats.set(color,new T.MeshLambertMaterial({color}));
+  return wood.mats.get(color);
+}
+function part(group,x,y,z,w,h,d,color) {
+  const m=new T.Mesh(wood.cube,woodMat(color));
+  m.position.set(x,y,z);m.scale.set(w,h,d);group.add(m);return m;
+}
+// 터(낮은 돌 기단) + 비계: 모서리·긴 변 가운데 기둥, 가로대, 쌓아 둔 목재. 중심 (cx,cz) 로컬.
+function scaffold(group,cx,cz,w,d) {
+  const g=new T.Group();g.position.set(cx,0,cz);group.add(g);
+  part(g,0,.1,0,w+.5,.14,d+.5,'#a8a18b');
+  part(g,0,.19,0,w+.3,.04,d+.3,'#c4b99d');
+  const hx=w/2+.1,hz=d/2+.1,top=3.3;
+  const posts=[[-hx,-hz],[-hx,hz],[hx,-hz],[hx,hz],[0,-hz],[0,hz]];
+  for(const [px,pz] of posts)part(g,px,top/2+.15,pz,.14,top,.14,'#a98354');
+  for(const y of [1.1,2.2,top])for(const s of [-1,1]) {
+    part(g,0,y+.15,s*hz,w+.3,.09,.09,'#c9a977');
+    part(g,s*hx,y+.15,0,.09,.09,d+.3,'#c9a977');
+  }
+  // 앞쪽 발판 널.
+  part(g,0,1.18,hz,w*.6,.05,.45,'#b5915f');
+  for(let i=0;i<3;i++)part(g,-w*.28+i*.3,.32+i*.1,hz+.9,.22,.16,.9,'#b58d60');
+  return g;
+}
+// 규모 2 헛간: 본채 로컬 x 바깥 옆, 뒤쪽에 맞춰 붙인다.
+const SHED={w:2.4,d:1.9};
+function shedSpot(f) {
+  const cx=f.w/2+SHED.w/2+.75,cz=-(f.d-SHED.d)/2;
+  return {cx,cz,x:f.x+cx*Math.cos(f.r)+cz*Math.sin(f.r),z:f.z-cx*Math.sin(f.r)+cz*Math.cos(f.r)};
+}
+function frameOf(place) {
+  if(place.model){const m=place.model;return {x:m.x,z:m.z,w:m.width,d:m.depth,r:m.rotation};}
+  const [x,z,w,d,r]=place.site;return {x,z,w,d,r};
+}
+// 열쇠(type:level:공사중)가 같으면 모양도 같다. 없으면(빈터·공사 없음) null.
+export function buildingModel(id,b) {
+  const place=places[id];
+  if(!place||(!place.model&&!place.site))return null;
+  const f=frameOf(place),group=new T.Group();
+  if(b.type==='lot') {
+    if(!b.works)return null;
+    const s=new T.Group();s.position.set(f.x,.03,f.z);s.rotation.y=f.r;group.add(s);
+    scaffold(s,0,0,f.w,f.d);
+    return group;
+  }
+  const kind=buildingTypes[b.type].model;
+  const main=makeHanok({width:f.w,depth:f.d,type:kind,rotation:f.r});
+  main.position.set(f.x,.03,f.z);group.add(main);
+  const spot=shedSpot(f);
+  if(b.level>=2) {
+    const shed=makeHanok({width:SHED.w,depth:SHED.d,type:'cottage',rotation:f.r});
+    shed.position.set(spot.x,.03,spot.z);group.add(shed);
+  }
+  if(b.works) {
+    const s=new T.Group();s.position.set(f.x,.03,f.z);s.rotation.y=f.r;group.add(s);
+    scaffold(s,spot.cx,spot.cz,SHED.w,SHED.d);
+  }
+  return group;
 }

@@ -36,10 +36,16 @@ let {game, view:savedView, checkpoint} = familyStore.loaded;
 let saveBlocked = familyStore.frozen;
 // 성능 측정용(?scenario=stress): 저장하지 않는 새 판, 모든 공방 위임. ?speed=n 으로 배속.
 const query = new URLSearchParams(location.search);
-const trial = query.get('scenario')==='stress';
+const trial = ['stress','built'].includes(query.get('scenario'));
 if (trial) {
-  const {scenario, delegateAll} = await import('./data/scenario-stress.mjs');
-  game = delegateAll(fresh(scenario)); savedView = null; checkpoint = null; saveBlocked = false;
+  if (query.get('scenario')==='built') {
+    const {scenario, prepare} = await import('./data/scenario-built.mjs');
+    game = prepare(fresh(scenario));
+  } else {
+    const {scenario, delegateAll} = await import('./data/scenario-stress.mjs');
+    game = delegateAll(fresh(scenario));
+  }
+  savedView = null; checkpoint = null; saveBlocked = false;
   if (query.has('speed')) game.speed = Number(query.get('speed'));
 }
 let saveNotice = '', mainSession = null;
@@ -460,7 +466,7 @@ function frame(now){
   if(!document.hidden){
     const dt=previous?Math.min((now-previous)/1000,.25):0;
     if (!saveBlocked) tick(game,dt*game.speed);
-    visual.render({actors:game.people.map(p=>({...p,...view(p.id)})),selectedId:selected,followId:following,seconds:game.time,paused:!game.speed,meetingAvailable:opportunityEvent().startedAt!==null&&!opportunityEvent().closed&&!opportunityEvent().met,plotOwner:game.properties.plot.owner,hideActorLabel:landscape.matches&&card.classList.contains('open')});
+    visual.render({actors:game.people.map(p=>({...p,...view(p.id)})),selectedId:selected,followId:following,seconds:game.time,paused:!game.speed,meetingAvailable:opportunityEvent().startedAt!==null&&!opportunityEvent().closed&&!opportunityEvent().met,plotOwner:game.properties.plot.owner,buildings:game.buildings,hideActorLabel:landscape.matches&&card.classList.contains('open')});
     positionCard();
     if(now-lastHUD>200){renderHUD();lastHUD=now;}
     if(now-lastSave>3500){persist();lastSave=now;}
