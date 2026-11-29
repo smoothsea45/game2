@@ -269,6 +269,15 @@ UI와 테스트는 아래 읽기 전용 값을 본다. 새 상태 위에 계산 
 - 시나리오 주입: `world.mjs` `useScenario(scn)`가 `places`·문 앞 자리를 **같은 객체를 비우고 다시 채워** 바꾼다(import한 모듈이 그대로 봄). `fresh(scn = 한지)`, 저장에 `scenario` id, `loadGame`은 등록부(`registerScenario`)에서 찾고 모르면 null, id 없는 v5 저장은 한지. 한 프로세스에서 진행 중인 시나리오는 하나(마지막 `fresh`/`loadGame`).
 - 0-8 검사: `tests/two-workshops.test.mjs` — 테스트 안 시나리오 복제에 공방 1·직원 2를 데이터로만 더해 두 공방이 각자 매입·생산·판매, 짐꾼은 자기 공방 tag 인수대에서만 닥을 집는다. `estate.mjs`의 가문 이름은 `s.families`에서 읽는다.
 
+## 성능 기준 (0-9)
+측정: `node bench/sim.mjs` / 서버를 띄우고 `NODE_PATH=$(npm root -g) node bench/frames.mjs stress 8 4`(390×844, 배율 2, CPU 4배 감속). `?scenario=stress`(저장 안 함, 전 공방 위임, `?speed=n`), `?bench`는 측정 훅(`hanseongBench`)만 연다.
+| 항목 | 기준 | 대책 전 (stress / hanji) |
+| --- | --- | --- |
+| A. node: 배속 4, 1/15초 tick | 중앙값 ≤ 1ms, 95분위 ≤ 2ms | 0.41 / 0.80ms (통과) |
+| B. 브라우저 `visual.render` 시간, CPU 4배 | 중앙값 ≤ 6ms, 95분위 ≤ 10ms | 15.2 / 26.6ms (hanji 3.3 / 5.3) |
+| C. 그리기 호출(본 화면+그림자, 첫 화면) | ≤ 120 | 260 (hanji 41) |
+| D. rAF 간격(소프트웨어 GL, 비교용) | stress ≤ hanji × 1.25 | 650 / 367ms |
+- Chromium은 소프트웨어 GL이라 D는 픽셀·그림자 래스터가 지배한다(실기기 GPU와 다름). 절대값이 아니라 같은 조건 비교로만 본다.
+
 ## 미정 (구현 중 결정)
-- 휴대폰 성능 기준 수치(프레임 시간·기기). 확실하지 않음 — 0-9 시작 시 메인 세션이 정한다.
 - 철(계절) 표시: 하루 = 한 철 계산은 `clock()`에 넣되 게임 규칙 영향은 1단계 이후.
