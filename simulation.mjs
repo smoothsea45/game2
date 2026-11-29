@@ -267,7 +267,10 @@ export function command(s, id, cmd, target) {
     const response = eventHooks[name]?.command?.(s, p, cmd, target);
     if (response) return response;
   }
-  const option = options(s, id).find(o => o.id === cmd && canonical(o.target) === canonical(target));
+  const list = options(s, id).filter(o => o.id === cmd);
+  // target 없이 부르면 같은 행동의 선택지가 하나뿐일 때 그것을 쓴다(가주 거래 {shop} 등).
+  if (target === undefined && list.length === 1) target = list[0].target;
+  const option = list.find(o => canonical(o.target) === canonical(target));
   if (!option?.enabled) return result(false, option ? option.detail : '이 인물에게 맞는 명령을 선택하세요.');
   const action = actions[cmd];
   if (!action.management) manualControl(s, p);

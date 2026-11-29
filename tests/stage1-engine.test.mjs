@@ -5,6 +5,7 @@ import {scenario as hanji} from '../data/scenario-hanji.mjs';
 import {doorstep} from '../world.mjs';
 import {markets} from '../data/markets.mjs';
 import {buildingTypes} from '../data/buildings.mjs';
+import {recipes} from '../data/recipes.mjs';
 import {clock, command, fresh, held, loadGame, options, personView, tick, workshopCommand, workshopStatus} from '../simulation.mjs';
 import {registerAction, operationOf} from '../engine/actions.mjs';
 import {freshMandates} from '../engine/manager.mjs';
@@ -216,7 +217,8 @@ test('command picks the option with the same id and the same target (key order i
   });
   registerAction('testOnlyTargets', {
     who: p => p.head === true,
-    option: () => [{target: {shop: 'workshop'}, label: 'T', detail: 't', enabled: true}],
+    option: () => [{target: {shop: 'workshop'}, label: 'T', detail: 't', enabled: true},
+      {target: {shop: 'weaver'}, label: 'U', detail: 'u', enabled: true}],
     plan: (s, p, args) => { calls.push(args); return null; }
   });
   const s = fresh();
@@ -233,9 +235,10 @@ test('command picks the option with the same id and the same target (key order i
   assert.equal(command(s, 'master', 'testPick', {a: 3}).ok, false);
   assert.equal(command(s, 'master', 'testPick', {a: 1}).ok, false);
   assert.equal(calls.length, 0);
-  // 선택지에 target만 있으면 target 없는 호출은 맞는 선택지가 없다
+  // 선택지에 target만 여럿 있으면 target 없는 호출은 맞는 선택지가 없다(하나뿐이면 그것을 쓴다)
   assert.equal(command(s, 'master', 'testOnlyTargets').ok, false);
-  // target이 있는 호출이 target 없는 선택지와 맞지는 않는다
+  // 가주 판매는 건물마다 target {shop}. 본가에 서 있으면 꺼져 있다
+  assert.deepEqual(options(s, 'master').filter(o => o.id === 'sell').map(o => o.target), [{shop: 'workshop'}]);
   assert.equal(command(s, 'master', 'sell', {shop: 'workshop'}).ok, false);
 });
 
@@ -288,7 +291,11 @@ test('a hauler without its own carry takes the building type carry amount', () =
 });
 
 // ---- 생산 취소: 재료 수량만큼 되돌림 -----------------------------------------------
-test('cancelling a craft returns the whole material quantity, for a recipe needing two', () => {
+test('cancelling a craft returns the whole material quantity, for a recipe needing two', (t) => {
+  // 실제 무명 짜기는 목화 1근이다. 재료 2개짜리 되돌리기를 보려고 이 테스트 동안만 2근·16초로 둔다.
+  const weave = recipes.weave, saved = {inputs: weave.inputs, seconds: weave.seconds};
+  Object.assign(weave, {inputs: {cotton: 2}, seconds: 16});
+  t.after(() => Object.assign(weave, saved));
   const s = convert(ownedPlot(), 'plot', 'clothShop');
   person(s, 'apprentice').job = {place: 'plot', as: 'crafter'};
   s.ledger.produce('player:plot:shelf:cotton', 4);
@@ -372,8 +379,8 @@ test('options and the workshop status read the words of the building type', () =
   s.ledger.produce('player:plot:shelf:rice', 2);
   const labels = options(s, 'apprentice').filter(o => ['produce', 'produceMax'].includes(o.id));
   assert.deepEqual(labels.map(o => o.label), ['한 번 빚기', '최대 생산']);
-  assert.equal(labels[0].detail, '쌀 1되 → 탁주 3동이 · 작업 12초');
-  assert.equal(labels[1].detail, '지금 있는 쌀 2되로 탁주 6동이 · 한 독씩 생산');
+  assert.equal(labels[0].detail, '쌀 1되 → 탁주 2동이 · 작업 45초');
+  assert.equal(labels[1].detail, '지금 있는 쌀 2되로 탁주 4동이 · 한 독씩 생산');
   const haul = options(s, 'porter').find(o => o.id === 'haul');
   assert.equal(haul.label, '탁주 운송');
   assert.equal(haul.detail, '술도가에서 최대 6동이를 지고 장터로 · 재고가 없으면 대기');
