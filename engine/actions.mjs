@@ -13,6 +13,7 @@ import * as payroll from './payroll.mjs';
 import {assign, bindPlanner, josa, kinds, carried, cargoCount, clock, currentStep, fillText, interruptible, makePlan,
   note, premiumOf, runUndo} from './steps.mjs';
 import {quoteBuy, quoteSell, stockOf} from './market.mjs';
+import {craftSeconds} from './kin.mjs';
 
 export const actions = {};
 export function registerAction(name, def) {
@@ -101,7 +102,7 @@ function craftPlan(s, p, batches) {
   const reserve = () => inputs.map(([item, qty]) => move(shelf(s, shop, item), reserved(s, shop, item), {qty}));
   const steps = [...reserve(), {kind: 'walk', to: shop, tag: 'toCraft', label: words(s, shop, 'toCraft')}];
   for (let b = 0; b < batches; b++) {
-    steps.push({kind: 'work', tag: 'craft', at: shop, seconds: rec.seconds, label: rec.action});
+    steps.push({kind: 'work', tag: 'craft', at: shop, seconds: craftSeconds(p, rec.seconds), label: rec.action});
     for (const [item, qty] of inputs) steps.push(move(reserved(s, shop, item), null, {qty}));
     for (const [item, qty] of outputs) steps.push(move(null, shelf(s, shop, item), {qty}));
     steps.push(...noted(s, shop, {kind: 'count', key: 'crafted', by: mainQty},

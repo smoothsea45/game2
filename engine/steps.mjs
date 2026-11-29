@@ -12,6 +12,7 @@ import {vehicles} from '../data/vehicles.mjs';
 import {address} from './ledger.mjs';
 import {affordable, bid, stockOf} from './market.mjs';
 import {buildingOf, finishWorks, startWorks} from './buildings.mjs';
+import {tradeTotal, walkPace} from './kin.mjs';
 
 const EPS = 0.000001;
 export const isCount = n => Number.isSafeInteger(n) && n >= 0;
@@ -204,7 +205,7 @@ registerStep('walk', {
       if (!next) { p.at = p.target; p.target = null; return {left, done: true}; }
       const length = distance(p, next);
       const loaded = cargoCount(s, p) > 0;
-      const pace = p.job?.as === 'carter' ? vehicles.cart.pace[loaded ? 'loaded' : 'empty'] : loaded ? 1.85 : 2.55;
+      const pace = walkPace(p, p.job?.as === 'carter' ? vehicles.cart.pace[loaded ? 'loaded' : 'empty'] : loaded ? 1.85 : 2.55);
       if (length > 0.0001) p.heading = Math.atan2(next.x - p.x, next.z - p.z);
       const reach = pace * left;
       if (length <= reach) {
@@ -334,6 +335,7 @@ registerStep('sell', {
     const stock = stockOf(s, step.market, step.item);
     let total = 0;
     for (let i = 0; i < count; i++) total += bid(s, step.market, step.item, stock + i) + premium;
+    total = tradeTotal(p, total);   // 셈 능력 보정(3이면 그대로)
     const unitPrice = count ? Math.floor(total / count) : oldPrice + premium;
     s.ledger.move(step.from, address('market', step.market, 'seller', step.item), count);
     if (step.counter) s.counters[step.counter] += count;
