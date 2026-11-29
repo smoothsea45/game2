@@ -237,3 +237,14 @@ v5에 더해:
 - `world.mjs` `useScenario`가 `forSale`·`site`도 장소에 싣는다(`site`는 1-6에서 그린다).
 - `weaver` 3D: 새 모델 없이 `makeHanok`의 기본 갈래(알 수 없는 type `weaver`)로 그려져 터지지 않는다. `landscape.js` `quarter`의 장식 초가 `[9.1,5,6.4,3.2]`와 정확히 같은 자리에 겹쳐 그려지므로 1-6에서 장식 초가를 지우고 `weaver` 모델을 만든다.
 - 기존 테스트 기대값 변경: `weaver`가 운영 유형 매물이라 `mandates` 키가 `['workshop','weaver']`로 늘었다(`stage1-engine.test.mjs`, `two-workshops.test.mjs`). 골든 5개는 바이트 동일.
+
+## 구현 중 정한 것 (1-4)
+- `engine/payroll.mjs`: `hire`·`assignJob`·`dismiss`·`payDay`·`vacancies`·`isHired`. `payDay`는 `marketTurn`의 새 날 처리 맨 끝(입고 직후)에서 부른다.
+- 행동 정의에 `management: true`를 둔 `hire`·`assignJob`·`dismiss`는 `command`에서 `manualControl`(위임 멈춤)을 건너뛴다. 직원 관리가 위임을 멈추지 않는다.
+- 선택지: `hire`는 가주가 `labor.hireAt`에 있을 때만 보이고(라벨 `일꾼 고용`), 서 있고 지갑 ≥ 일급이면 enabled. `assignJob`은 자기 가문 소유 건물마다 (건물, 직무) 빈자리가 있으면 선택지 하나(target `{place, as}`, 라벨 `<장소> <직무 이름> 배정`, 상세에 빈자리 수). 본인이 이미 그 자리면 내지 않는다. `dismiss`는 고용 인물에게만 `해고`(밀린 품삯이 있으면 상세에 표시).
+- 빈자리: 운영 건물은 `levels[level-1].staff[as]` − 같은 `job` 인원, 공사 중(`works`)이면 `builder`는 `labor.builderSlots` − 배정된 목수. 증축 중인 운영 건물은 둘 다 선택지가 있다.
+- 품삯이 밀린(`owed > 0`) 인물: `options()`가 `cancel`·`dismiss`·`assignJob` 외 모든 선택지를 `enabled:false`, 상세 `품삯이 밀려 일하지 않습니다.`로 바꾼다(명령은 그 상세를 메시지로 돌려준다). 이동은 `command` 안의 `move`라 막지 않는다. 관리인은 제작자·운반자·목수 모두 건너뛴다(운반자는 밀리지 않은 첫 사람).
+- `mandates.wages`에는 **실제로 낸 금액**(`owed + wage`)을 더한다. 첫날 선불은 job이 없으므로 더하지 않는다.
+- 기록 문장: 고용 `<장소>에서 일꾼 <이름>을 들였다. 일급 곡식 N말.`, 밀림 `<이름>의 일급을 주지 못해 품삯이 곡식 N말 밀렸다.`(N은 누적), 밀린 것을 치름 `<이름>에게 밀린 품삯까지 곡식 N말을 치렀다.`, 배정 `<이름> · <장소>의 <직무 이름>로 배정되었다.`, 해고 `<이름>을 내보냈다.`(+ ` 밀린 품삯 곡식 N말을 치렀다.`).
+- 관리인 목수 배정: `runMandates` 끝에 `runBuilders` — 위임 여부와 무관하게, 자기 가문 소유 터에서 `works`가 있고 `job.as === 'builder'`인 놀고 있는 인물에게 `construct`. 목수가 한 번 끝낸 뒤 일이 남으면 다시 배정된다.
+- 테스트 도우미 주의: 빈터 소유를 `s.properties.plot.owner`만 바꿔 주면 약속 사건 검사에서 불러오기가 거절된다. 저장 왕복 테스트는 약속 사건으로 산 상태를 쓴다.

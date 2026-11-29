@@ -8,6 +8,8 @@ import {recipes} from '../data/recipes.mjs';
 import {address} from './ledger.mjs';
 import {buildingOf, typeOf} from './buildings.mjs';
 import {buildingTypes} from '../data/buildings.mjs';
+import {labor} from '../data/labor.mjs';
+import * as payroll from './payroll.mjs';
 import {assign, bindPlanner, josa, kinds, carried, cargoCount, clock, currentStep, fillText, interruptible, makePlan,
   marketPrice, note, premiumOf, runUndo} from './steps.mjs';
 
@@ -384,4 +386,51 @@ registerAction('helpBuild', {
 registerAction('construct', {
   who: p => p.job?.as === 'builder',
   plan: (s, p) => constructPlan(p.job.place, true)
+});
+
+// ---- 고용·배정·해고 ---------------------------------------------------------
+// 사람을 만들고 지우므로 exec로 한다. 직원 관리라 위임을 멈추지 않는다(management).
+registerAction('hire', {
+  who: isHead, management: true,
+  option(s, p) {
+    if (p.at !== labor.hireAt) return null;
+    return {label: '일꾼 고용', detail: places[labor.hireAt].name + '에서 일급 곡식 ' + labor.wage + '말 · 첫날 일급은 선불',
+      enabled: parked(p, labor.hireAt) && s.families[p.family].purse >= labor.wage};
+  },
+  exec(s, p) {
+    if (!parked(p, labor.hireAt)) return {ok: false, message: '가주가 ' + places[labor.hireAt].name + '에 서 있어야 합니다.'};
+    return payroll.hire(s, p);
+  }
+});
+const staffable = (s, p, target) => payroll.vacancies(s, target?.place).some(v => v.as === target.as) && ownerOf(s, target.place) === p.family;
+registerAction('assignJob', {
+  who: (p, s) => p.family === 'player' && !p.head,
+  management: true,
+  option(s, p) {
+    const out = [];
+    for (const place of Object.keys(s.buildings)) {
+      if (ownerOf(s, place) !== p.family) continue;
+      for (const {as, free} of payroll.vacancies(s, place)) {
+        if (p.job?.place === place && p.job.as === as) continue;
+        out.push({target: {place, as}, label: places[place].name + ' ' + labor.roles[as] + ' 배정',
+          detail: p.name + ' · 빈자리 ' + free + '곳 · 하던 일은 취소',
+          enabled: interruptible(p) && cargoCount(s, p) === 0});
+      }
+    }
+    return out;
+  },
+  exec(s, p, target) {
+    if (!staffable(s, p, target) || !interruptible(p) || cargoCount(s, p)) return {ok: false, message: '빈자리가 있고 짐 없이 멈출 수 있어야 합니다.'};
+    return payroll.assignJob(s, p, target);
+  }
+});
+registerAction('dismiss', {
+  who: p => payroll.isHired(p),
+  management: true,
+  option(s, p) {
+    const purse = s.families[p.family].purse;
+    return {label: '해고', detail: p.owed ? '밀린 품삯 곡식 ' + p.owed + '말을 치르고 내보냅니다.' : '일을 마친 뒤 내보냅니다.',
+      enabled: p.plans.length === 0 && cargoCount(s, p) === 0 && purse >= p.owed};
+  },
+  exec: (s, p) => payroll.dismiss(s, p)
 });
