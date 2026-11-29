@@ -32,7 +32,12 @@ export function hire(s, head) {
 }
 
 // 배정: 하던 계획을 취소하고 일자리를 바꾼다.
+// 수레꾼이었으면 그 노선의 운전자 자리를 비운다.
+export function releaseCarter(s, p) {
+  if (p.job?.route && s.routes[p.job.route]?.driver === p.id) s.routes[p.job.route].driver = null;
+}
 export function assignJob(s, p, {place, as}) {
+  releaseCarter(s, p);
   for (const plan of p.plans) runUndo(s, p, plan);
   p.plans = [];
   Object.assign(p, {path: [], target: null, status: '명령 대기', job: {place, as}, role: labor.roles[as]});
@@ -47,6 +52,7 @@ export function dismiss(s, p) {
     return {ok: false, message: '일을 마치고 짐이 없으며, 밀린 품삯을 치를 곡식이 있어야 합니다.'};
   }
   purse.purse -= p.owed;
+  releaseCarter(s, p);
   s.people.splice(s.people.indexOf(p), 1);
   note(s, p.name + josa(p.name, '을/를') + ' 내보냈다.' + (p.owed ? ' 밀린 품삯 곡식 ' + p.owed + '말을 치렀다.' : ''));
   return {ok: true, message: p.name + josa(p.name, '을/를') + ' 내보냈습니다.'};
@@ -63,6 +69,7 @@ export function payDay(s) {
       p.owed = 0;
       const mandate = p.job && s.mandates[p.job.place];
       if (mandate) mandate.wages += due;
+      if (p.job?.route) s.routes[p.job.route].wages += due;
     } else {
       p.owed += p.wage;
       note(s, p.name + '의 일급을 주지 못해 품삯이 곡식 ' + p.owed + '말 밀렸다.');

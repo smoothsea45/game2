@@ -12,6 +12,7 @@ import {clock, eventHooks, headOf, interruptible, isCount, note, personHolds, pe
 import {actions, startAction} from './engine/actions.mjs';
 import {changeMandate, freshMandates, runMandates, validMandates, workshopStatus as mandateStatus} from './engine/manager.mjs';
 import {payDay} from './engine/payroll.mjs';
+import {changeRoute, runRoutes, validRoutes} from './engine/trade.mjs';
 import {bid, marketTurn} from './engine/market.mjs';
 import {isAiPerson, runAi} from './engine/ai.mjs';
 import './opportunity.mjs';
@@ -118,6 +119,13 @@ function validFamilies(s) {
 }
 // 고용 인물 id: hire-N (N = 고용 순번). 시나리오 인물이 아니면 이 꼴이어야 한다.
 const hireIndex = id => { const m = typeof id === 'string' ? /^hire-(0|[1-9]\d*)$/.exec(id) : null; return m ? Number(m[1]) : null; };
+// 직무: 건물에 묶인 {place, as} 또는 수레꾼 {route, as:'carter'}(가주는 수레꾼이 될 수 없다)
+function validJob(p) {
+  const job = p.job;
+  if (!job || typeof job !== 'object') return false;
+  if (job.route === undefined) return knownPlace(job.place) && job.place !== null && str(job.as);
+  return Object.keys(job).length === 2 && str(job.route) && job.as === 'carter' && p.head !== true;
+}
 function validPerson(s, p) {
   const def = scenario.people.find(d => d.id === p?.id);
   if (def) {
@@ -131,7 +139,7 @@ function validPerson(s, p) {
   if (![p.name, p.role, p.look].every(str) || !Object.hasOwn(s.families, p.family)) return false;
   if (p.portrait !== undefined && !str(p.portrait)) return false;
   if (p.doorOffset !== undefined && !Number.isFinite(p.doorOffset)) return false;
-  if (p.job !== undefined && !(knownPlace(p.job?.place) && p.job.place !== null && str(p.job.as))) return false;
+  if (p.job !== undefined && !validJob(p)) return false;
   if (p.carry !== undefined && !(p.carry && typeof p.carry === 'object' && Object.entries(p.carry).every(([item, n]) => Object.hasOwn(items, item) && isCount(n)))) return false;
   return Number.isFinite(p.heading) && str(p.status) && knownPlace(p.at) && knownPlace(p.target) && Array.isArray(p.path) && Array.isArray(p.plans);
 }
@@ -161,7 +169,7 @@ export function loadGame(text) {
     s.ledger = makeLedger(s, s.ledger);
     const counterKeys = ['sold', 'crafted', 'delivered', 'contractDay', 'hired', 'routes'];
     if (!s.counters || Object.keys(s.counters).length !== counterKeys.length || !counterKeys.every(k => isCount(s.counters[k]))) return null;
-    if (!s.routes || typeof s.routes !== 'object' || Array.isArray(s.routes) || Object.keys(s.routes).length !== 0 || s.counters.routes !== 0) return null;
+    if (!validRoutes(s)) return null;
     if (!validMandates(s) || !validProperties(s)) return null;
     if (!s.people.every(p => p.plans.every(plan => validPlan(plan, s)))) return null;
     if (!s.events || Object.keys(s.events).length !== scenario.events.length || !scenario.events.every(name => Object.hasOwn(s.events, name))) return null;
@@ -172,7 +180,7 @@ export function loadGame(text) {
 }
 
 // ---- tick -------------------------------------------------------------------
-// 한 단계마다: 시장(수요·입고) -> 새 날이면 일급 -> 사건 -> 토지 사용료 -> 인물(시나리오 순서) -> 관리인 -> AI
+// 한 단계마다: 시장(수요·입고) -> 새 날이면 일급 -> 사건 -> 토지 사용료 -> 인물(시나리오 순서) -> 관리인 -> 수레 노선 -> AI
 export function tick(s, seconds) {
   if (!Number.isFinite(seconds) || seconds <= 0 || s.speed === 0) return;
   // Browser frames supply scaled seconds. Bank the partial step so a slower
@@ -193,6 +201,7 @@ export function tick(s, seconds) {
     settlePlotRent(s, note);
     for (const p of s.people) progress(s, p, SIMULATION_STEP);
     runMandates(s);
+    runRoutes(s);
     runAi(s);
   }
 }
@@ -220,6 +229,12 @@ export function options(s, id) {
 }
 export function workshopCommand(s, cmd, amount = 5, id = 'workshop') {
   const response = changeMandate(s, cmd, amount, id);
+  if (response.ok) note(s, response.message);
+  return response;
+}
+// 수레 노선 명령(플레이어 가문 노선만): driver·goods·fund·withdraw·start·stop·once. 성공하면 기록을 남긴다.
+export function routeCommand(s, id, action, args = {}) {
+  const response = changeRoute(s, id, action, args);
   if (response.ok) note(s, response.message);
   return response;
 }

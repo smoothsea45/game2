@@ -32,6 +32,18 @@ export function quoteBuy(s, market, item, n) {
   return total;
 }
 
+// 한 개씩 차례 ask를 치르며 qty개(재고 한도)를 사되 funds가 모자라면 살 수 있는 만큼만: {qty, total}
+export function affordable(s, market, item, qty, funds) {
+  const stock = stockOf(s, market, item);
+  let count = 0, total = 0;
+  for (let i = 0; i < Math.min(qty, stock); i++) {
+    const price = ask(s, market, item, stock - i);
+    if (total + price > funds) break;
+    total += price; count++;
+  }
+  return {qty: count, total};
+}
+
 // 시장이 속한 고을의 하루 수요(물품 하루 소비량)
 export function dailyDemand(market, item) {
   const rule = markets[market]?.[item];
