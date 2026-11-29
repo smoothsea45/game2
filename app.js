@@ -84,7 +84,7 @@ function buildRoster(){
     const id=person.id;
     const b=document.createElement('button');b.type='button';b.className='person';b.dataset.person=id;
     b.title=person.name+' · '+person.role;b.setAttribute('aria-label',b.title+' 선택');
-    if(landscape.matches)b.setAttribute('aria-expanded','false');
+    b.setAttribute('aria-expanded','false');
     const img=document.createElement('img');img.src='./portraits/'+portraitOf(person)+'.webp';img.alt='';img.draggable=false;
     const label=document.createElement('span');label.textContent=person.role;
     b.append(img,label);b.onclick=()=>selectPerson(id);b.setAttribute('aria-controls','command-card');
@@ -218,7 +218,7 @@ function scheduleAction(action){
 function dismissCard(){
   card.classList.remove('open');
   for(const button of Object.values(rosterNodes)){
-    if(landscape.matches)button.setAttribute('aria-expanded','false');else button.removeAttribute('aria-expanded');
+    button.setAttribute('aria-expanded','false');
   }
 }
 function setCameraMenu(open){
@@ -235,11 +235,9 @@ function selectPerson(id){
   selected=id;
   if(following)following=id;
   dismissBook();setCameraMenu(false);
-  if(landscape.matches){
-    if(visual?.projectActor&&!visual.projectActor(id))following=id;
-    card.classList.add('open');
-    for(const [key,b] of Object.entries(rosterNodes))b.setAttribute('aria-expanded',String(id===key));
-  }
+  if(landscape.matches&&visual?.projectActor&&!visual.projectActor(id))following=id;
+  card.classList.add('open');
+  for(const [key,b] of Object.entries(rosterNodes))b.setAttribute('aria-expanded',String(id===key));
   renderHUD();positionCard();
 }
 // Put the arrow beside the actor's projected head. The map and floating layers share viewport coordinates.
@@ -274,10 +272,12 @@ function pick(hit,button){
     else renderPocket();
     return;
   }
-  if(landscape.matches&&openPocket){
+  if(openPocket){
     dismissBook();
     if(hit.type==='ground'&&button!==2)return;
   }
+  // 세로: 명령 시트가 열려 있으면 빈 곳 누름은 시트만 닫는다.
+  if(!landscape.matches&&card.classList.contains('open')&&hit.type==='ground'&&button!==2){dismissCard();return;}
   if(hit.type==='actor'&&button!==2){selectPerson(hit.id);return;}
   if(hit.type==='place')issue('move',hit.id);
   else if(Number.isFinite(hit.x)&&Number.isFinite(hit.z))issue('move',{x:hit.x,z:hit.z});
@@ -285,7 +285,7 @@ function pick(hit,button){
 el('go').onclick=()=>issue('move',el('destination').value);
 el('follow').onclick=()=>{
   following=following===selected?null:selected;
-  if(landscape.matches){dismissCard();notify(following?actor(selected).name+' 따라가기':'인물 따라가기 해제');}
+  {dismissCard();notify(following?actor(selected).name+' 따라가기':'인물 따라가기 해제');}
   renderHUD();
 };
 // 승계를 기다리거나 가문이 끊긴 동안은 시간을 재개할 수 없다.
@@ -522,7 +522,7 @@ function openBook(which){
   dismissCard();setCameraMenu(false);openPocket=which;pocketSignature='';
   renderPocket();
   for(const b of pocketButtons)b.setAttribute('aria-expanded',String(b.dataset.pocket===which));
-  if(!dialog.open){if(landscape.matches)dialog.show();else dialog.showModal();}
+  if(!dialog.open)dialog.show();
 }
 pocketButtons.forEach(b=>b.onclick=()=>{if(b.dataset.pocket==='workshop')shopId='workshop';openBook(b.dataset.pocket);});
 el('ledger-open').onclick=()=>openBook('stock');
@@ -532,6 +532,10 @@ landscape.addEventListener('change',()=>{
   dismissBook();dismissCard();setCameraMenu(false);
   card.style.removeProperty('transform');
 });
+el('card-handle').onclick=()=>{dismissCard();};el('book-handle').onclick=dismissBook;
+const chip=el('goal-chip');
+chip.onclick=()=>{if(document.querySelector('.pocket-bar [data-pocket=goal]').hidden)return;openBook('goal');};
+chip.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chip.onclick();}};
 el('book-dialog').onclick=e=>{if(e.target===el('book-dialog')){
   const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();
 }};
@@ -558,7 +562,7 @@ try {
 }
 if(trial||query.has('bench'))globalThis.hanseongBench={visual,game:()=>game};
 if(savedView?.place==='yangju'&&!following)visual.focusPlace?.('yangju');
-if(landscape.matches&&game.counters.crafted===0&&game.time<8&&el('toast').hidden){
+if(game.counters.crafted===0&&game.time<8&&el('toast').hidden){
   notify('도제 분이의 초상화에서 한 번 뜨기 또는 최대 생산을 선택하세요.');
 }
 let previous=0,lastHUD=0,lastSave=0;
