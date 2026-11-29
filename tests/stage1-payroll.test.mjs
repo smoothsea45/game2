@@ -162,3 +162,20 @@ test('save round trip with hired staff mid-construction; ids keep counting after
   assert.equal(person(s, 'hire-0'), undefined);
   assert.deepEqual(conservationErrors(before, s.ledger), []);
 });
+
+test('dismiss detail tells how to free a busy hire (finish or cancel the work first)', () => {
+  const s = ownedPlot();
+  s.families.player.purse += 120;
+  ok(s, 'master', 'commission', {type: 'brewery'});
+  goTo(s, 'master', labor.hireAt);
+  ok(s, 'master', 'hire');
+  const dismiss = () => hiredOptions(s, 'hire-0', 'dismiss')[0];
+  assert.equal(dismiss().enabled, true);
+  ok(s, 'hire-0', 'assignJob', {place: 'plot', as: 'builder'});
+  run(s, 5);
+  assert.ok(person(s, 'hire-0').plans.length > 0);
+  assert.equal(dismiss().enabled, false);
+  assert.equal(dismiss().detail, '하던 일을 마치거나 취소한 뒤 내보낼 수 있습니다.');
+  ok(s, 'hire-0', 'cancel');
+  assert.equal(dismiss().enabled, true);
+});

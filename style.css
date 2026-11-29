@@ -291,3 +291,10 @@ dialog::backdrop {background:#16332ac2}
 }
 #save-notice[hidden] {display: none}
 #save-notice button {flex: none; min-height: 32px; padding: 4px 7px; border: 1px solid #bfa470; color: inherit; background: transparent}
+.place-trade {display:contents}
+.place-kind,.place-sale,.place-works-text {margin:0 0 5px;font-size:12px}
+.place-kind {font-weight:700}
+.place-sale {color:#8a4b22;font-weight:700}
+.place-bar {height:7px;margin:2px 0 4px;background:#e4dcc6;border-radius:3px;overflow:hidden}
+.place-bar i {display:block;height:100%;background:var(--pine)}
+.place-staff,.workshop-staff {margin:0;padding:0;list-style:none}

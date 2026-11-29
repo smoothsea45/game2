@@ -1,8 +1,10 @@
 import {propertyView} from './estate.mjs';
 import {clock, districtName, holdingsAtPlace, options, personView, places} from './simulation.mjs';
+import {items} from './data/items.mjs';
+import {typeOf} from './engine/buildings.mjs';
 
-const itemNames = {paper:'한지', bark:'닥'};
-const units = {paper:'장', bark:'묶음'};
+const itemNames = Object.fromEntries(Object.entries(items).map(([k,v])=>[k,v.name]));
+const units = Object.fromEntries(Object.entries(items).map(([k,v])=>[k,v.unit]));
 const keeperNames = {shelf:'선반', reserved:'작업용', seller:'시장 물량', pickup:'인수대', stall:'판매대', office:'납품분'};
 const owners = {player:'윤 가문', rival:'박 가문', office:'관아', market:'시장'};
 const panels = new WeakMap();
@@ -12,22 +14,32 @@ function newPanel(container) {
   root.className = 'place-panel';
   root.innerHTML = `
     <p class="place-owner"></p>
+    <p class="place-kind" hidden></p>
+    <div class="place-works" hidden><div class="place-bar"><i></i></div><p class="place-works-text"></p></div>
+    <p class="place-sale" hidden></p>
     <p class="place-revenue" hidden></p>
     <section class="place-section"><h3>이곳의 물품</h3><dl class="place-bins"></dl><p class="place-empty">보관 중인 물품이 없습니다.</p></section>
     <section class="place-section"><h3>현장과 이동</h3><ul class="place-people"></ul><p class="place-quiet">이곳에 있거나 오는 인물이 없습니다.</p></section>
     <div class="place-actions">
       <button type="button" data-place-order="move"></button>
-      <button type="button" data-place-order="workshop">공방 운영</button>
+      <button type="button" data-place-order="workshop">운영 장부</button>
       <button type="button" data-place-order="goal">가주 일정</button>
-      <button type="button" data-place-order="buy">닥 매입</button>
-      <button type="button" data-place-order="sell">한지 판매</button>
+      <span class="place-trade" role="group" aria-label="거래"></span>
     </div>`;
-  const nodes=Object.fromEntries(['owner','revenue','bins','empty','people','quiet'].map(key=>[key,root.querySelector('.place-'+key)]));
+  const nodes=Object.fromEntries(['owner','kind','works','sale','revenue','bins','empty','people','quiet','trade'].map(key=>[key,root.querySelector('.place-'+key)]));
   const controls = [...root.querySelectorAll('[data-place-order]')];
-  const panel = {root,nodes,controls,binsKey:null,peopleKey:null,act:null};
+  nodes.bar=root.querySelector('.place-bar i');nodes.worksText=root.querySelector('.place-works-text');
+  const panel = {root,nodes,controls,binsKey:null,peopleKey:null,tradeKey:null,act:null};
   for (const button of controls) button.onclick=()=>panel.act(button.dataset.placeOrder);
   panels.set(container,panel);
   return panel;
+}
+import {buildingTypes} from './data/buildings.mjs';
+const buildingTypeName=t=>buildingTypes[t].name;
+// 빈터에 건물이 서면 이름을 업종으로 보인다(양주 빈터 -> 양주 술도가). 공사 중이면 빈터 그대로.
+export function placeLabel(game,id){
+  const b=game.buildings[id],name=places[id].name;
+  return b&&b.type!=='lot'&&name.endsWith(' 빈터')?name.slice(0,-3)+' '+buildingTypes[b.type].name:name;
 }
 function writeText(node, value) {
   if (node.textContent!==value) node.textContent=value;
@@ -51,6 +63,21 @@ export function renderPlacePanel(container,game,id,selected,act) {
     const next=clock({time:title.nextRentAt});
     writeText(nodes.revenue,'다음 사용료 '+title.rentPerDay+'말 · '+next.day+'일 '+next.text);
   }
+  const b=game.buildings[id],type=typeOf(game,id);
+  const showKind=Boolean(type&&(type.operation||b.type==='lot'||b.works));
+  nodes.kind.hidden=!showKind;
+  if(showKind)writeText(nodes.kind,type.name+(type.operation?' · 규모 '+b.level+'/'+type.levels.length:'')+(b.invested?' · 투자 곡식 '+b.invested+'말':''));
+  nodes.works.hidden=!b.works;
+  if(b.works){
+    const {to,left,total}=b.works,done=Math.round(100*(total-left)/total);
+    const builders=game.people.filter(a=>a.job?.place===id&&a.job.as==='builder').length;
+    const target=buildingTypeName(to.type);
+    nodes.bar.style.width=done+'%';
+    writeText(nodes.worksText,'공사 중 · '+target+(to.type===b.type?' 증축':' 신축')+' · '+done+'% (남은 약 '+Math.ceil(left)+'초) · 목수 '+builders+'명');
+  }
+  const forSale=game.properties[id]?.owner===null?places[id].forSale:0;
+  nodes.sale.hidden=!forSale;
+  if(forSale)writeText(nodes.sale,'매물 · 곡식 '+forSale+'말');
   const rows=rowsAtPlace(game,id),binsKey=JSON.stringify(rows);
   if(panel.binsKey!==binsKey){
     panel.binsKey=binsKey;nodes.bins.replaceChildren();
@@ -72,20 +99,26 @@ export function renderPlacePanel(container,game,id,selected,act) {
   }
   const actor=game.people.find(a=>a.id===selected),own=actor.family==='player';
   const canMove=own&&['idle','waitPaper','move'].includes(personView(game,actor).task);
-  const saleOptions=actor.head&&id==='market'&&actor.at===id?options(game,selected):[];
-  for(const b of controls){
-    const order=b.dataset.placeOrder;
-    if(order==='move'){
-      b.hidden=!own;
-      b.disabled=!canMove||actor.at===id||actor.target===id;
-      const detail=actor.at===id?' · 현장에 있음':actor.target===id?' · 오는 중':!canMove?' · 작업 중':' 보내기';
-      writeText(b,actor.name+detail);
-    }else if(order==='workshop')b.hidden=id!=='workshop';
-    else if(order==='goal')b.hidden=id!=='plot'&&(id!=='market'||game.events.yangjuAppointment.startedAt===null||game.events.yangjuAppointment.closed);
-    else {
-      const choice=saleOptions.find(c=>c.id===order);
-      b.hidden=!choice;b.disabled=!choice?.enabled;
-      if(choice){writeText(b,choice.label);b.title=choice.detail;}
+  const trades=actor.head&&actor.at===id?options(game,selected).filter(c=>(c.id==='sell'||c.id==='buy')&&c.target?.shop&&places[c.target.shop].trade===id):[];
+  const tradeKey=JSON.stringify(trades.map(c=>[c.id,c.target,c.label,c.detail,c.enabled]));
+  if(panel.tradeKey!==tradeKey){
+    panel.tradeKey=tradeKey;nodes.trade.replaceChildren();
+    for(const c of trades){
+      const button=document.createElement('button');button.type='button';
+      button.dataset.placeOrder=c.id;button.disabled=!c.enabled;button.title=c.detail;
+      button.textContent=placeLabel(game,c.target.shop)+' · '+c.label;
+      button.onclick=()=>panel.act(c.id,c.target);nodes.trade.append(button);
     }
+  }
+  const operating=Boolean(type?.operation)&&title.owner==='player'&&b.type!=='lot';
+  for(const c of controls){
+    const order=c.dataset.placeOrder;
+    if(order==='move'){
+      c.hidden=!own;
+      c.disabled=!canMove||actor.at===id||actor.target===id;
+      const detail=actor.at===id?' · 현장에 있음':actor.target===id?' · 오는 중':!canMove?' · 작업 중':' 보내기';
+      writeText(c,actor.name+detail);
+    }else if(order==='workshop')c.hidden=!operating;
+    else if(order==='goal')c.hidden=id!=='plot'&&(id!=='market'||game.events.yangjuAppointment.startedAt===null||game.events.yangjuAppointment.closed);
   }
 }

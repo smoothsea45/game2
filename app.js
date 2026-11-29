@@ -4,7 +4,7 @@ import {places, fresh, tick, command, options, price, clock, loadGame, districtN
 
 import {renderWorkshopPanel} from './workshop-panel.js';
 import {renderSchedule} from './schedule-panel.js';
-import {renderPlacePanel} from './place-panel.js';
+import {renderPlacePanel,placeLabel} from './place-panel.js';
 
 const el = id => document.getElementById(id);
 const glyphs = {
@@ -51,11 +51,12 @@ if (trial) {
 let saveNotice = '', mainSession = null;
 const actor = id => game.people.find(a => a.id===id);
 const view = id => personView(game,id);
-const byJob = as => game.people.find(p => p.job?.as===as);
+const byJob = as => game.people.find(p => p.job?.as===as&&p.job.place==='workshop');
 const headOf = () => game.people.find(p => p.head);
 const portraitOf = p => p.portrait ?? p.look;
 const opportunityEvent = () => game.events.yangjuAppointment;
 let selected=actor(savedView?.selected)?savedView.selected:(byJob('crafter')??headOf()).id;
+let shopId='workshop';
 let following=actor(savedView?.following)?savedView.following:null;
 let lastSpeed=game.speed||1, visual, toastTimer;
 const landscape=matchMedia('(orientation: landscape)');
@@ -63,17 +64,31 @@ const card=el('command-card'),dialog=el('book-dialog');
 const pocketButtons=[...document.querySelectorAll('[data-pocket]')];
 let openPocket=null,pocketSignature='',portraitId=null, inspectedPlace=null;
 const rosterNodes = {}, resourceValues = {}, actionNodes = new Map();
-// 인물 목록은 플레이어 가문 사람만. 경쟁 상인은 장면에서 눌러 고른다.
-for(const person of game.people.filter(p=>p.family==='player')){
-  const id=person.id;
-  const b=document.createElement('button');b.type='button';b.className='person';b.dataset.person=id;
-  b.title=person.name+' · '+person.role;b.setAttribute('aria-label',b.title+' 선택');
-  if(landscape.matches)b.setAttribute('aria-expanded','false');
-  const img=document.createElement('img');img.src='./portraits/'+portraitOf(person)+'.webp';img.alt='';img.draggable=false;
-  const label=document.createElement('span');label.textContent=person.role;
-  b.append(img,label);b.onclick=()=>selectPerson(id);b.setAttribute('aria-controls','command-card');
-  el('roster').append(b);rosterNodes[id]=b;
+// 인물 목록은 플레이어 가문 사람만. 경쟁 상인은 장면에서 눌러 고른다. 고용·해고로 목록이 바뀌면 다시 만든다.
+let rosterKey='';
+function buildRoster(){
+  for(const k of Object.keys(rosterNodes))delete rosterNodes[k];
+  el('roster').replaceChildren();
+  for(const person of game.people.filter(p=>p.family==='player')){
+    const id=person.id;
+    const b=document.createElement('button');b.type='button';b.className='person';b.dataset.person=id;
+    b.title=person.name+' · '+person.role;b.setAttribute('aria-label',b.title+' 선택');
+    if(landscape.matches)b.setAttribute('aria-expanded','false');
+    const img=document.createElement('img');img.src='./portraits/'+portraitOf(person)+'.webp';img.alt='';img.draggable=false;
+    const label=document.createElement('span');label.textContent=person.role;
+    b.append(img,label);b.onclick=()=>selectPerson(id);b.setAttribute('aria-controls','command-card');
+    el('roster').append(b);rosterNodes[id]=b;
+  }
+  rosterKey=Object.keys(rosterNodes).join();
 }
+function syncRoster(){
+  const key=game.people.filter(p=>p.family==='player').map(p=>p.id).join();
+  if(key===rosterKey)return;
+  if(!actor(selected)){selected=headOf().id;portraitId=null;}
+  if(following&&!actor(following))following=null;
+  buildRoster();
+}
+buildRoster();
 const amountOf=key=>key==='grain'?game.families.player.purse:key==='bark'?held(game,spots.shopBark):key==='paper'?held(game,spots.shopPaper):key==='stock'?held(game,spots.stallPaper):price(game);
 const resources=[
   ['grain','가산','말','grain'],['bark','닥 재료','묶음','bark'],['paper','공방 한지','장','sheet'],
@@ -139,19 +154,20 @@ window.addEventListener('storage', event => {
 function issue(id,target,person=selected){
   if (hasSaveConflict()) return;
   const before=id==='startOpportunity'&&!mainSession?JSON.stringify(game):null;
+  const who=actor(person).name;
   const result=command(game,person,id,target);
-  notify(actor(person).name+' · '+result.message,!result.ok);
+  notify(who+' · '+result.message,!result.ok);
   if(result.ok){
     if(before)checkpoint=before;
-    if(id==='move'&&typeof target==='string'&&Math.abs(actor(person).x-places[target].x)>40) following=person;
+    if(id==='move'&&typeof target==='string'&&actor(person)&&Math.abs(actor(person).x-places[target].x)>40) following=person;
     persist();dismissCard();
     if(id==='startOpportunity'&&openPocket!=='goal')openBook('goal');
   }
   renderHUD();
 }
-function manageWorkshop(action,amount){
+function manageWorkshop(action,amount,id=shopId){
   if (hasSaveConflict()) return;
-  const r=workshopCommand(game,action,amount);
+  const r=workshopCommand(game,action,amount,id);
   if(r.ok)persist();
   notify(r.message,!r.ok);renderHUD();
 }
@@ -272,11 +288,12 @@ const cameras={
 };
 document.querySelectorAll('[data-camera]').forEach(b=>b.onclick=()=>cameras[b.dataset.camera]());
 const actionIcon={produce:'sheet',haul:'haul',sell:'coin',buy:'bark',labor:'hand',contract:'book',cancel:'close',produceMax:'sheet',haulBark:'bark',startOpportunity:'book',claimPlot:'flag',meetClient:'hand'};
+const actionKey=c=>c.id+(c.target===undefined?'':JSON.stringify(c.target));
 function updateActions(){
   const choices=options(game,selected);
-  const wanted=new Set(choices.map(c=>c.id));
-  for(const [id,parts] of actionNodes){
-    if(!wanted.has(id)){parts.button.remove();actionNodes.delete(id);}
+  const wanted=new Set(choices.map(actionKey));
+  for(const [key,parts] of actionNodes){
+    if(!wanted.has(key)){parts.button.remove();actionNodes.delete(key);}
   }
   let note=el('rival-note');
   if(!choices.length){
@@ -285,12 +302,14 @@ function updateActions(){
   } else {note?.remove();}
   let primary=true;
   for(const c of choices){
-    let parts=actionNodes.get(c.id);
+    const key=actionKey(c);
+    let parts=actionNodes.get(key);
     if(!parts){
       const button=document.createElement('button');button.type='button';button.className='action';button.dataset.action=c.id;
+      if(c.target!==undefined)button.dataset.target=JSON.stringify(c.target);
       const copy=document.createElement('span'),title=document.createElement('strong'),desc=document.createElement('small');
       copy.className='action-copy';copy.append(title,desc);button.append(icon(actionIcon[c.id]||'flag'),copy,icon('arrowRight'));
-      button.onclick=()=>issue(c.id);el('actions').append(button);parts={button,title,desc};actionNodes.set(c.id,parts);
+      button.onclick=()=>issue(c.id,c.target);el('actions').append(button);parts={button,title,desc};actionNodes.set(key,parts);
     }
     parts.button.disabled=!c.enabled;parts.button.classList.toggle('primary',c.enabled&&primary);
     if(c.enabled)primary=false;
@@ -299,6 +318,7 @@ function updateActions(){
 }
 let pauseState;
 function renderHUD(){
+  syncRoster();
   const t=clock(game),a=actor(selected),av=view(selected);
   const region=districtName(visual?.getFocusX?.()??0);
   const regionLabel=region==='한성'?['漢城府','운종가','한성부 · 운종가']:region==='양주'?['楊州','양주 장터','양주 · 장터']:['街路','고을길','한성 · 양주 사이'];
@@ -314,7 +334,7 @@ function renderHUD(){
   el('pause-badge').hidden=!paused;
   document.querySelectorAll('[data-speed]').forEach(b=>b.setAttribute('aria-pressed',String(game.speed===Number(b.dataset.speed))));
   const {crafted,delivered,sold}=game.counters;
-  const crafter=byJob('crafter'),hauler=byJob('hauler'),head=headOf();
+  const head=headOf(),crafter=byJob('crafter')??head,hauler=byJob('hauler')??head;
   const completed=[crafted>0,delivered>0,sold>0].filter(Boolean).length;
   el('goal-count').textContent=completed+' / 3';
   let goal='도제 '+crafter.name+'를 선택해 한 번 뜨기 또는 최대 생산을 지시하세요.';
@@ -322,7 +342,7 @@ function renderHUD(){
   if(completed===1)goal=view(hauler.id).task==='delivery'?'짐꾼이 시전으로 향합니다. 가주를 시전에 보내세요.':'짐꾼 '+hauler.name+'에게 한지 운송을 지시하세요.';
   if(completed===2)goal=head.at==='market'?'시전에 도착한 가주를 선택해 한지를 판매하세요.':'가주 '+head.name+'을 종로 시전으로 보내 한지를 판매하세요.';
   if(completed===3)goal='첫 거래를 성사시켰습니다. 공방을 계속 운영해 보세요.';
-  if(game.mandates.workshop.enabled&&completed<3)goal='공방을 위임했습니다. 운영 장부에서 다음 운송과 판매를 확인하세요.';
+  if(game.mandates.workshop?.enabled&&completed<3)goal='공방을 위임했습니다. 운영 장부에서 다음 운송과 판매를 확인하세요.';
   el('goal-text').textContent=goal;
   [...el('goal-track').children].forEach((v,i)=>v.classList.toggle('done',i<completed));
   for(const [key] of resources)resourceValues[key].nodeValue=String(amountOf(key));
@@ -336,7 +356,7 @@ function renderHUD(){
   }
   if(portraitId!==selected){el('active-portrait').src='./portraits/'+portraitOf(a)+'.webp';portraitId=selected;}
   el('actor-role').textContent=a.role;el('actor-name').textContent=a.name;
-  el('actor-status').textContent=(a.at?places[a.at].name:districtName(a.x))+' · '+av.action+(av.cargo?' · '+(av.cargoItem==='bark'?'닥 '+av.cargo+'묶음':'한지 '+av.cargo+'장'):'')+(av.batchesLeft>1?' · 남은 작업 '+av.batchesLeft+'회':'')+(av.mode==='work'?' · '+Math.ceil(av.remaining)+'초':'');
+  el('actor-status').textContent=(a.at?places[a.at].name:districtName(a.x))+' · '+av.action+(av.cargo?' · '+(av.cargoItem==='bark'?'닥 '+av.cargo+'묶음':'한지 '+av.cargo+'장'):'')+(av.batchesLeft>1?' · 남은 작업 '+av.batchesLeft+'회':'')+(av.mode==='work'?' · '+Math.ceil(av.remaining)+'초':'')+(a.wage!==undefined?' · 일급 '+a.wage+'말'+(a.owed>0?' · 밀린 품삯 '+a.owed+'말':''):'');
   el('work-meter').hidden=av.mode!=='work'||!av.duration;
   if(!el('work-meter').hidden)el('work-meter').firstElementChild.style.width=(100*(1-av.remaining/av.duration))+'%';
   el('follow').setAttribute('aria-pressed',String(following===selected));
@@ -352,23 +372,24 @@ function renderHUD(){
 function renderPocket(){
   const which=openPocket,content=el('dialog-content');
   if(which==='place'){
-    el('dialog-title').textContent=places[inspectedPlace].name;
-    renderPlacePanel(content,game,inspectedPlace,selected,order=>{
-      if(order==='workshop'||order==='goal'){openBook(order);return;}
+    el('dialog-title').textContent=placeLabel(game,inspectedPlace);
+    renderPlacePanel(content,game,inspectedPlace,selected,(order,target)=>{
+      if(order==='workshop'){shopId=inspectedPlace;openBook(order);return;}
+      if(order==='goal'){openBook(order);return;}
       if(order==='move'){dismissBook();issue('move',inspectedPlace);return;}
-      issue(order);
+      issue(order,target);
     });return;
   }
   if(which==='workshop'){
-    el('dialog-title').textContent='공방 운영';
-    renderWorkshopPanel(content,game,manageWorkshop);return;
+    el('dialog-title').textContent=placeLabel(game,shopId)+' 운영';
+    renderWorkshopPanel(content,game,shopId,manageWorkshop);return;
   }
   if(which==='goal'){
     el('dialog-title').textContent=mainSession?'가주 일정 · 다른 선택 체험':'가주 일정';
     renderSchedule(content,game,scheduleAction,{rehearsal:!!mainSession,canReplay:!!checkpoint});return;
   }
   const amounts=resources.map(([key])=>amountOf(key));
-  const hauler=byJob('hauler');
+  const hauler=byJob('hauler')??headOf();
   const carried=held(game,carrying('player',hauler.id,'paper'));
   const marketBark=held(game,spots.marketBark), pickupBark=held(game,spots.pickupBark);
   const packedBark=held(game,carrying('player',hauler.id,'bark'));
@@ -424,7 +445,7 @@ function openBook(which){
   for(const b of pocketButtons)b.setAttribute('aria-expanded',String(b.dataset.pocket===which));
   if(!dialog.open){if(landscape.matches)dialog.show();else dialog.showModal();}
 }
-pocketButtons.forEach(b=>b.onclick=()=>openBook(b.dataset.pocket));
+pocketButtons.forEach(b=>b.onclick=()=>{if(b.dataset.pocket==='workshop')shopId='workshop';openBook(b.dataset.pocket);});
 el('ledger-open').onclick=()=>openBook('stock');
 el('help').onclick=()=>openBook('help');el('journal-open').onclick=()=>openBook('log');el('close').onclick=dismissBook;
 dialog.addEventListener('close',()=>{if(!dialog.open)dismissBook();});
