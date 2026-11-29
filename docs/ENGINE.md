@@ -234,17 +234,17 @@ UI와 테스트는 아래 읽기 전용 값을 본다. 새 상태 위에 계산 
 - 시세·속도·시간 수치는 모두 현재 값 유지.
 
 ## 11. 작업 묶음
-| # | 내용 | 담당 | 완료 확인 |
-| --- | --- | --- | --- |
-| 0-1 | 골든 기록 스크립트와 기록 파일(`tests/golden/`) — 현재 코드 기준 | implementer | 기록 파일 생성, 재실행 시 동일 |
-| 0-2 | `data/*.mjs` 작성, `world.mjs`가 시나리오에서 `places`·`doorOffset` 사용 | implementer | 기존 테스트 50개 통과 |
-| 0-3 | `engine/ledger.mjs` (문자열 주소 Map, `tag`, 총량 보존 검사) | implementer | 장부 테스트 |
-| 0-4 | `engine/steps.mjs`, `engine/actions.mjs`, 현재 명령 전부 이식, 새 `simulation.mjs` + 8절 호환 값 | implementer | 골든 ①⑤ 일치, 남긴 테스트 통과 |
-| 0-5 | `manager.mjs`, `ai.mjs`, 빈터 약속을 계획 스택으로 이식, 지갑 통합 | implementer | 골든 ②③④ 일치 |
-| 0-6 | 저장 v5, 이전 버전 코드·테스트 삭제, 구조 검사 불러오기 | implementer | 저장 왕복 테스트 |
-| 0-7 | UI가 등록부·인물 데이터 사용(`look`, `portrait`, 가문별 roster), 호환 값 정리 | implementer | 브라우저에서 한지 하루 플레이 |
-| 0-8 | 데이터 전용 확장 테스트: 시나리오 변형에 공방 1·직원 2 추가 → 두 공방이 위임으로 각자 매입·생산·판매 | implementer | 테스트 통과, 엔진 코드 diff 없음 |
-| 0-9 | 성능: `scenario-stress`, 9절 대책, 벤치마크·휴대폰 측정 | implementer, 결과 검토는 메인 | 기준 수치 통과 |
+| # | 내용 | 담당 | 메인 권장 | 완료 확인 |
+| --- | --- | --- | --- | --- |
+| 0-1 | 골든 기록 스크립트와 기록 파일(`tests/golden/`) — 현재 코드 기준 | implementer | Opus · medium | 기록 파일 생성, 재실행 시 동일 |
+| 0-2 | `data/*.mjs` 작성, `world.mjs`가 시나리오에서 `places`·`doorOffset` 사용 | implementer | Opus · medium | 기존 테스트 50개 통과 |
+| 0-3 | `engine/ledger.mjs` (문자열 주소 Map, `tag`, 총량 보존 검사) | implementer | Opus · medium | 장부 테스트 |
+| 0-4 | `engine/steps.mjs`, `engine/actions.mjs`, 현재 명령 전부 이식, 새 `simulation.mjs` + 8절 호환 값 | implementer | Opus · high | 골든 ①⑤ 일치, 남긴 테스트 통과 |
+| 0-5 | `manager.mjs`, `ai.mjs`, 빈터 약속을 계획 스택으로 이식, 지갑 통합 | implementer | Opus · high | 골든 ②③④ 일치 |
+| 0-6 | 저장 v5, 이전 버전 코드·테스트 삭제, 구조 검사 불러오기 | implementer | Opus · high | 저장 왕복 테스트 |
+| 0-7 | UI가 등록부·인물 데이터 사용(`look`, `portrait`, 가문별 roster), 호환 값 정리 | implementer | Opus · medium | 브라우저에서 한지 하루 플레이 |
+| 0-8 | 데이터 전용 확장 테스트: 시나리오 변형에 공방 1·직원 2 추가 → 두 공방이 위임으로 각자 매입·생산·판매 | implementer | Opus · medium | 테스트 통과, 엔진 코드 diff 없음 |
+| 0-9 | 성능: `scenario-stress`, 9절 대책, 벤치마크·휴대폰 측정 | implementer, 결과 검토는 메인 | Opus · high | 기준 수치 통과 |
 
 0-4부터 0-6은 한 브랜치에서 연속 진행한다. 각 묶음 끝에 `node --test`가 통과해야 한다.
 
