@@ -3,6 +3,7 @@ import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
 import {village,bakeGeometry,buildingModel} from './landscape.js';
 import {plotAppearance} from './road-map.js';
 import {places,yangjuPlot} from './world.mjs';
+import {buildingTypes} from './data/buildings.mjs';
 import {makePerson,simpleGeometry,sharedMaterial} from './characters.js';
 
 const labelStyles = {
@@ -326,13 +327,17 @@ export function createScene(container,{onPick,onPan}={}) {
       node.style.color=meetingAvailable?'#fff8e7':labelStyles.color;
       lastMeeting=meetingAvailable;
     }
-    if(plotOwner!==lastDeed && signs.plot){
-      const deed=plotAppearance(plotOwner),node=signs.plot.node;
+    const plotBuilding=buildings?.plot,plotKey=plotOwner+'|'+(plotBuilding?plotBuilding.type+(plotBuilding.works?'>'+plotBuilding.works.to.type:''):'');
+    if(plotKey!==lastDeed && signs.plot){
+      const deed=plotAppearance(plotOwner),node=signs.plot.node,district=places.plot.name.split(' ')[0];
       flag.material.color.set(deed.cloth);
-      node.textContent=places.plot.name+' · '+deed.state;
+      // 빈터면 매각 상태, 건물이 서면 업종 이름(공사 중이면 짓는 업종 + 공사 중)
+      const kind=!plotBuilding||(plotBuilding.type==='lot'&&!plotBuilding.works)?places.plot.name+' · '+deed.state
+        :district+' · '+buildingTypes[plotBuilding.works?plotBuilding.works.to.type:plotBuilding.type].name+(plotBuilding.works?' · 공사 중':'');
+      node.textContent=kind;
       node.setAttribute('aria-label',node.textContent+' 살펴보기');
       node.style.borderColor=deed.ink;node.style.color=deed.ink;
-      lastDeed=plotOwner;
+      lastDeed=plotKey;
     }
     currentActors=actors;selected=selectedId;hideActorLabel=hideLabel;
     const active=actors.find(a=>a.id===selectedId),follow=actors.find(a=>a.id===followId);

@@ -435,7 +435,8 @@ registerAction('dismiss', {
   management: true,
   option(s, p) {
     const purse = s.families[p.family].purse;
-    return {label: '해고', detail: p.owed ? '밀린 품삯 곡식 ' + p.owed + '말을 치르고 내보냅니다.' : '일을 마친 뒤 내보냅니다.',
+    return {label: '해고', detail: p.plans.length || cargoCount(s, p) ? '하던 일을 마치거나 취소한 뒤 내보낼 수 있습니다.'
+        : p.owed ? '밀린 품삯 곡식 ' + p.owed + '말을 치르고 내보냅니다.' : '내보냅니다.',
       enabled: p.plans.length === 0 && cargoCount(s, p) === 0 && purse >= p.owed};
   },
   exec: (s, p) => payroll.dismiss(s, p)
