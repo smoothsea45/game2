@@ -20,7 +20,9 @@ const resumeWording = {
 };
 const eventOf = s => s.events[EVENT];
 const headName = s => headOf(s,'player')?.name ?? '윤서진';
-const person = (s, id) => s.people.find(p => p.id === id);
+// 경쟁 상인은 지금 박 가문의 가주다(승계 뒤에는 다른 사람).
+const rivalOf = s => headOf(s,'rival');
+const rivalName = s => rivalOf(s)?.name ?? '박만길';
 
 export function freshOpportunity() {
   return {startedAt:null, closed:false, met:false, queued:null, readyAt:null, detour:false};
@@ -55,8 +57,8 @@ export function validOpportunity(s, o) {
     || typeof o.met!=='boolean'||typeof o.closed!=='boolean'||typeof o.detour!=='boolean'
     || ![null,'plot','meeting'].includes(o.queued)
     || !(o.readyAt===null||isTime(o.readyAt)))return false;
-  const rival=person(s,'rival');
-  if (!rival||o.detour!==rival.plans.some(plan=>plan.action==='rivalPlotDetour'))return false;
+  const rival=rivalOf(s);
+  if (o.detour!==Boolean(rival?.plans.some(plan=>plan.action==='rivalPlotDetour')))return false;
   if (o.startedAt===null)return !o.closed&&deed.owner===null&&!o.met&&o.queued===null&&o.readyAt===null&&!o.detour;
   if (!isTime(o.startedAt)||o.startedAt>s.time)return false;
   // 접수 종료 뒤 재매물(properties.plot.asking)로 사들일 수 있어 취득 시각 상한은 두지 않는다.
@@ -90,7 +92,7 @@ function buyLot(s,buyer){
   plot.owner=buyer;
   plot.acquiredAt=s.time;
   plot.asking=null;
-  note(s,(buyer==='player'?headName(s)+josa(headName(s),'이/가')+' 윤 가문':'박만길이 박 가문')+' 명의로 양주 빈터 문서를 받았다. 매입 대금 '+LOT_PRICE+'말.');
+  note(s,(buyer==='player'?headName(s)+josa(headName(s),'이/가')+' 윤 가문':rivalName(s)+josa(rivalName(s),'이/가')+' 박 가문')+' 명의로 양주 빈터 문서를 받았다. 매입 대금 '+LOT_PRICE+'말.');
   return true;
 }
 function confirm(s,kind){
@@ -111,7 +113,8 @@ function detourPlan(){
 function endDetour(s){
   const o=eventOf(s);
   o.readyAt=null;o.detour=false;
-  dropPlan(s,person(s,'rival'),'rivalPlotDetour',resumeWording);
+  const rival=rivalOf(s);
+  if(rival)dropPlan(s,rival,'rivalPlotDetour',resumeWording);
 }
 function command(s,a,id){
   if(!['startOpportunity','claimPlot','meetClient'].includes(id))return null;
@@ -120,9 +123,10 @@ function command(s,a,id){
   if(id==='startOpportunity'){
     if(p!=='ready')return {ok:false,message:'이번 약속은 이미 정해졌습니다.'};
     o.startedAt=s.time;
-    o.detour=true;
-    pushPlan(s,person(s,'rival'),detourPlan());
-    note(s,'양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. 박만길이 양주로 출발했다.');
+    const rival=rivalOf(s);
+    o.detour=Boolean(rival);
+    if(rival)pushPlan(s,rival,detourPlan());
+    note(s,'양주 빈터 문서를 쓰는 시각에 한성 서책상도 만나자고 한다. '+rivalName(s)+josa(rivalName(s),'이/가')+' 양주로 출발했다.');
     return {ok:true,message:'약속이 잡혔습니다. 양주 빈터 또는 종로 시전으로 가주를 보내세요.'};
   }
   if(p!=='waiting'&&p!=='open')return {ok:false,message:'접수할 수 있는 시각이 아닙니다.'};
@@ -137,7 +141,7 @@ function command(s,a,id){
 }
 // 경쟁 상인이 빈터에 닿은 순간: 서명 준비 시각을 정한다.
 function signal(s,a,name){
-  if(name==='arrive'&&a.id==='rival'){
+  if(name==='arrive'&&a===rivalOf(s)){
     const o=eventOf(s);
     o.readyAt=Math.max(s.time,opens(o))+RIVAL_SIGNING;
   }
@@ -151,15 +155,17 @@ function tick(s){
   const o=eventOf(s);
   if(o.startedAt===null)return;
   relist(s,o);
+  // 우회하던 박 가문 가주가 죽어 계획이 사라졌으면 우회도 끝난 것으로 맞춘다.
+  if(o.detour&&!rivalOf(s)?.plans.some(plan=>plan.action==='rivalPlotDetour')){o.detour=false;o.readyAt=null;}
   if(!o.closed){
-    const a=headOf(s,'player'),r=person(s,'rival');
+    const a=headOf(s,'player'),r=rivalOf(s);
     if(o.queued&&!(a&&canRegister(s,a,o.queued))){
       o.queued=null;note(s,'가주가 현장 접수 조건을 벗어나 대기를 취소했다.');
     }
     const p=phase(s);
     if(p==='open'){
       if(o.queued){confirm(s,o.queued);o.queued=null;}
-      if(!s.properties.plot.owner&&currentStep(r)?.tag==='rivalPlotWait'&&r.at==='plot'&&s.time>=o.readyAt)
+      if(!s.properties.plot.owner&&r&&currentStep(r)?.tag==='rivalPlotWait'&&r.at==='plot'&&s.time>=o.readyAt)
         buyLot(s,'rival');
     }
     if((s.properties.plot.owner||p==='closed')&&o.detour)endDetour(s);

@@ -6,19 +6,21 @@
 | 0 엔진 전환 | 완료 (0-1~0-9, 테스트 74개) |
 | 1 건물과 생업 | 완료 (1-1~1-7, 테스트 125개) |
 | 2 시장과 주민 | 완료 (2-1~2-5, 테스트 194개) |
-| 3 인물과 세대 | 진행 중 (3-1~3-2 완료, 테스트 249개), 3-3 대기 |
+| 3 인물과 세대 | 진행 중 (3-1~3-3 완료, 테스트 284개), 3-4 대기 |
 | 4–7 | 대기 |
 
 ## 다음 작업
-권장 설정: 대화 모델 Opus 5.5 · 수준 high (판단 규칙·균형 수치는 메인이 정함)
+권장 설정: 대화 모델 Opus 5.5 · 수준 medium (설계가 정해진 화면 작업, 판단은 적음)
 
-3-3 사망과 상속(`docs/STAGE3.md` 10절 3-3 행, 규칙은 5절 "시간과 나이"의 사망·"후계와 승계"·"AI 생애 규칙"·"균형 기준", 6절 등록부, 9절 `succession`·`generation` 시험). `implementer`에 맡기고 메인이 검토.
-- `lifeDay` 사망 자리 채우기: 예고 기록(나이 ≥ lifespan − yearsPerDay), 사망 처리(계획 undo → `releaseCarter` → 짐 선반 → 제거 → 배우자 spouse=null → `lineage`(최근 16) → 기록), 죽은 구혼자의 후보 `court = null`.
-- `designateHeir`(가주 exec), 기본 후계 순서(성인 자녀 나이순 → 배우자), 승계 대기 `succession`·`speed = 0`·명령 막힘·`chooseSuccessor(s,id)`, 단절(`extinct`, 플레이어 options 빈 목록), AI 자동 승계·먼 친척(30세, 능력 3).
-- AI 생애 규칙 1~4(`engine/ai.mjs`, t ≥ 615): 구혼 goal(court/gift → wedding), seekChild, 빈자리에 성인 가족 무급 우선 배정, 교육(도제 craft).
-- 3-1·3-2에서 넘긴 것(STAGE3.md "구현 중 정한 것 (3-1)"·"(3-2)" 끝): 시나리오 가주 사망 시 `loadGame` "시나리오 인물이 모두 있어야" 검사 완화, `opportunity.mjs`의 `person(s,'rival')`·`validOpportunity`를 AI 가주 승계 뒤에도 동작하게, 혼례·출생 뒤 `heir` 처리.
-- `bench/unattended.mjs`에 가문별 세대 수·살아 있는 가족 수 열, 5절 균형 기준 1~3 맞게 `data/kin.mjs` 수치 조정(메인 판단).
-- 완료 확인: `node --test` 통과, **골든 5개 바이트 동일**, 새 시험 `tests/stage3-succession.test.mjs`·`tests/stage3-generation.test.mjs`(완료 기준 대본), `node bench/unattended.mjs 100` 단절 0·세대 ≥ 3·가문당 가족 ≤ 8·60초 이내. 구현 중 정한 것은 STAGE3.md 끝 "구현 중 정한 것 (3-3)".
+3-4 화면(`docs/STAGE3.md` 7절 전체, 8절 성능 I·L·K, 10절 3-4 행). `implementer`에 맡기고 메인이 검토.
+- 상단 시계 옆 `1604년 · 여름`(철 = (날−1) mod 4), 설정 패널 `settings-panel.js`(턴당 연수 1·2·4, `setYearsPerDay`).
+- 가문 패널 `family-panel.js`(하단·상단 도구 `가문`): `familyView`(members·nextHeir·lineage), 후계 지명(`designateHeir`), 아이 교육(`educate`), 족보.
+- 혼처: 종로 시전·양주 장터 장소 패널에 `residentsAt` 목록(진행 막대·구혼 중), 선택한 성인 가족의 court/gift/wedding 선택지. 성인 가족·혼처 후보 클릭·선택.
+- 승계 창(`succession.candidates` 카드 → `chooseSuccessor`, 대기 중 속도 버튼 막기), 단절 화면(`extinct` → 가문 기록 요약 + 새 게임), 가주 사망으로 선택 인물이 사라지면 새 가주 선택. `app.js`에서 `'master'` id 직접 참조 점검(가주는 `headOf(s,'player')`).
+- 장면: 아이 0.65배, 여성 look 하나(치마 실루엣, `characters.js`), 혼례·출생 인물 look(3-2 임시 porter/apprentice) 교체, 걷기 위아래 흔들림(8절 기준 넘으면 뺌).
+- STAGE3 "구현 중 정한 것 (3-3)" 끝의 넘김 2개: 이름 겹침(목록 늘리거나 가문 내 중복 피하기, rng 한 번), 판매 예상액 `quoteSell` 셈 보정(3-1 넘김).
+- 완료 확인: `node --test` 통과, 골든 5개 바이트 동일, Playwright 휴대폰 크기 스크린샷으로 구혼 → 혼례 → 출생 → 승계(빨리 감기 허용), 8절 I·L·K 측정값을 STAGE3 끝 "구현 중 정한 것 (3-4)"에 기록.
+- 3-4가 끝나면 3단계 완료 → 다음은 4단계 설계(새 단계라 자동 이어 달리기 멈춤).
 - 사용자 확인 대기 항목(진행은 막지 않음): STAGE3 "참고한 구조"의 **확실하지 않음** 행(단절·배우자 승계·구혼 방식).
 
 ## 확정된 결정

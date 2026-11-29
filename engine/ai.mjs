@@ -6,6 +6,8 @@
 //     켜진 시장 출발 노선의 운영비도 같은 방식으로 채운다.
 //   날마다 판단(t >= 615, 새 날 첫 tick, 가문마다 하루 하나): 규칙 1~5 중 실행할 수 있는 첫 규칙 하나.
 //     장소가 필요한 일은 families[id].goal = {action, target, at}에 적고, 가주가 at으로 걸어가 도착하면 act로 실행한 뒤 goal = null.
+//   생애 규칙(t >= 615, goal이 비었을 때, 정수 초를 넘는 step에서만): 4 교육 → 1 구혼 → 2 자녀. 구혼·자녀는 goal에 {…, person}을 적고 그 가족이 걸어가 행동한다.
+//     3 빈 직무 자리는 고용 전에 놀고 있는 미혼 성인 가족을 무급 배정한다(ruleHire).
 //   시나리오 가문의 aiFrom(초) 전에는 위 모두를 하지 않는다.
 import {places, activeScenario} from '../world.mjs';
 import {items} from '../data/items.mjs';
@@ -18,6 +20,8 @@ import {address} from './ledger.mjs';
 import {changeRoute} from './trade.mjs';
 import {bid, quoteBuy, quoteSell, stockOf} from './market.mjs';
 import {isHired, vacancies} from './payroll.mjs';
+import {ageOf, courtPoints, fertileAge, isSuitor, marketOf, nextHeir, residentOf, spouseOf} from './kin.mjs';
+import {kin as kinRules} from '../data/kin.mjs';
 import {typeOf} from './buildings.mjs';
 import {cargoCount, clock, headOf} from './steps.mjs';
 
@@ -84,8 +88,20 @@ function ruleDismiss(s, family, act) {
   }
   return null;
 }
-// 2. 빈 장인·짐꾼 자리나 운전자 없는 노선이 있고 지갑이 일급 x 4 + 예비 이상이면 고용 goal
-function ruleHire(s, family) {
+// 놀고 있는 가족: 미혼 성인·가주 아님·후계감 아님·직무·계획·짐 없음
+const spareKin = (s, family) => {
+  const heir = nextHeir(s, family);
+  return s.people.filter(p => p.family === family && p.kin && isSuitor(s, p) && !p.head && p.id !== heir && !p.job && !p.plans.length && !cargoCount(s, p));
+};
+// 2. 빈 장인·짐꾼 자리가 있으면 먼저 놀고 있는 가족을 무급 배정(규칙 3). 그다음 지갑이 일급 x 4 + 예비 이상이면 고용 goal.
+function ruleHire(s, family, act) {
+  const spare = spareKin(s, family);
+  if (spare.length) {
+    for (const id of shopsOf(s, family)) {
+      const v = vacancies(s, id).find(x => x.as !== 'builder');
+      if (v && act(s, spare[0], 'assignJob', {place: id, as: v.as}).ok) return '가족 배정: ' + spare[0].name + ' ' + places[id].name + ' ' + labor.roles[v.as];
+    }
+  }
   if (s.families[family].purse < labor.wage * 4 + PURSE_RESERVE) return null;
   for (const id of shopsOf(s, family)) {
     const v = vacancies(s, id).find(x => x.as !== 'builder');
@@ -194,6 +210,7 @@ function assignNew(s, family, target, act) {
 }
 function pursue(s, family, act) {
   const fam = s.families[family], goal = fam.goal, head = headOf(s, family);
+  if (goal && LIFE_GOALS.includes(goal.action)) { pursueLife(s, family, act); return; }
   if (!goal || !head || head.plans.length) return;
   if (head.at !== goal.at) { act(s, head, 'move', goal.at); return; }
   const result = act(s, head, goal.action);
@@ -202,12 +219,100 @@ function pursue(s, family, act) {
   say(s, family, 0, 'goal ' + goal.action + (result.ok ? ' 성공' : ' 실패: ' + result.message));
 }
 
+// ---- 생애 규칙 ---------------------------------------------------------------------
+// goal {action, target, at, person}: person(가족)이 at으로 걸어가 행동한다. 정수 초를 넘는 step에서만 새로 건다(성능).
+const LIFE_GOALS = ['court', 'gift', 'wedding', 'seekChild'];
+const crossesSecond = s => Math.floor(s.time) !== Math.floor(s.time - 1 / 64);
+const kinOf = (s, family) => s.people.filter(p => p.family === family && p.kin);
+const setLifeGoal = (s, family, action, target, at, person) => { s.families[family].goal = {action, target, at, person}; };
+
+// 규칙 4. 서당·도제 나이 아이를 가르친다(즉시, goal 없음).
+function lifeEducate(s, family, act) {
+  const head = headOf(s, family), purse = s.families[family].purse;
+  if (!head || head.plans.length) return null;
+  for (const c of kinOf(s, family)) {
+    if (c.head) continue;
+    const age = ageOf(s, c);
+    if (age >= kinRules.school && age < kinRules.apprentice && !c.kin.school && purse >= kinRules.educate.school.cost + PURSE_RESERVE) {
+      if (act(s, head, 'educate', {child: c.id, kind: 'school'}).ok) return '교육: ' + c.name + ' 서당';
+    } else if (age >= kinRules.apprentice && age < kinRules.adult && c.kin.trade === null) {
+      if (act(s, head, 'educate', {child: c.id, kind: 'apprentice', choice: 'craft'}).ok) return '교육: ' + c.name + ' 도제';
+    }
+  }
+  return null;
+}
+// 규칙 1. 구혼자(미혼 가주, 아니면 직무 없는 미혼 후계감)가 후보의 고을 시장으로 가서 마음을 얻고 혼례를 올린다.
+function lifeCourt(s, family) {
+  const fam = s.families[family], head = headOf(s, family);
+  if (!head || fam.purse < kinRules.wedding.cost + 2 * kinRules.court.gift.cost + PURSE_RESERVE || kinOf(s, family).length > kinRules.ai.familyCap - 1) return null;
+  let suitor = isSuitor(s, head) ? head : null;
+  if (!suitor) {
+    const heir = s.people.find(p => p.id === nextHeir(s, family));
+    if (heir && isSuitor(s, heir) && !heir.job) suitor = heir;
+  }
+  if (!suitor) return null;
+  const mate = r => r.sex !== suitor.kin.sex;
+  const r = s.residents.find(x => mate(x) && x.court?.by === suitor.id) ?? s.residents.find(x => mate(x) && x.court === null);
+  if (!r) return null;
+  setLifeGoal(s, family, 'court', {resident: r.id}, marketOf(r), suitor.id);
+  return '구혼 goal: ' + suitor.name + ' → ' + r.name;
+}
+// 규칙 2. 가임 아내가 있는 가문 안 부부가 집에서 자녀를 시도한다.
+function lifeChild(s, family) {
+  const fam = s.families[family], members = kinOf(s, family);
+  if (members.length + members.filter(p => p.kin.expecting).length >= kinRules.ai.familyCap) return null;
+  for (const wife of members) {
+    if (wife.kin.sex !== 'f' || wife.kin.spouse === null || wife.kin.expecting || !fertileAge(ageOf(s, wife)) || wife.kin.triedDay === clock(s).day) continue;
+    const husband = spouseOf(s, wife);
+    const kids = members.filter(c => c.kin.parents[1] === wife.name && c.kin.born > wife.kin.born).length;
+    if (!husband || kids >= kinRules.ai.children) continue;
+    setLifeGoal(s, family, 'seekChild', null, fam.home, husband.id);
+    return '자녀 goal: ' + husband.name + ' · ' + wife.name;
+  }
+  return null;
+}
+function life(s, family, act) {
+  const text = lifeEducate(s, family, act) ?? lifeCourt(s, family) ?? lifeChild(s, family);
+  if (text) say(s, family, 'life', text);
+}
+function pursueLife(s, family, act) {
+  const fam = s.families[family], goal = fam.goal, person = s.people.find(p => p.id === goal.person && p.family === family && p.kin);
+  if (!person) { fam.goal = null; return; }
+  if (goal.action === 'seekChild') {
+    const mate = spouseOf(s, person);
+    if (!mate) { fam.goal = null; return; }
+    if (person.plans.length || mate.plans.length) return;
+    let moved = false;
+    for (const q of [person, mate]) if (q.at !== goal.at) { act(s, q, 'move', goal.at); moved = true; }
+    if (moved) return;
+    const result = act(s, person, 'seekChild');
+    fam.goal = null;
+    say(s, family, 0, 'goal seekChild ' + (result.ok ? '성공' : '실패: ' + result.message));
+    return;
+  }
+  const r = residentOf(s, goal.target.resident);
+  if (!r || !isSuitor(s, person) || r.sex === person.kin.sex || (r.court && r.court.by !== person.id)) { fam.goal = null; return; }
+  if (person.plans.length) return;
+  if (person.at !== goal.at) { act(s, person, 'move', goal.at); return; }
+  if ((r.court?.progress ?? 0) >= kinRules.court.need) {
+    const result = act(s, person, 'wedding', {resident: r.id});
+    fam.goal = null;
+    say(s, family, 0, 'goal wedding ' + (result.ok ? '성공' : '실패: ' + result.message));
+    return;
+  }
+  const talk = courtPoints(person, r, 'talk'), gift = courtPoints(person, r, 'gift');
+  const giftOk = fam.purse >= kinRules.court.gift.cost + kinRules.wedding.cost + PURSE_RESERVE;
+  const result = act(s, person, gift > talk && giftOk ? 'gift' : 'court', {resident: r.id});
+  if (!result.ok) fam.goal = null;
+}
+
 export const ai = {
   merchant(s, family, act, newDay) {
     if (!awake(s, family)) return;
     standing(s, family);
     if (newDay && s.time >= JUDGE_FROM) judge(s, family, act);
     pursue(s, family, act);
+    if (s.time >= JUDGE_FROM && s.families[family].goal === null && crossesSecond(s)) life(s, family, act);
   }
 };
 

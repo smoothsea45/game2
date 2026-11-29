@@ -15,7 +15,7 @@ import {payDay} from './engine/payroll.mjs';
 import {changeRoute, runRoutes, validRoutes} from './engine/trade.mjs';
 import {bid, marketTurn} from './engine/market.mjs';
 import {isAiPerson, runAi} from './engine/ai.mjs';
-import {fillResidents, lifeDay, ageOf} from './engine/kin.mjs';
+import {chooseHeir, fillResidents, lifeDay, ageOf} from './engine/kin.mjs';
 import {seedOf} from './engine/random.mjs';
 import {abilityKeys, defaultAbilities, kin as kinRules} from './data/kin.mjs';
 import {towns} from './data/towns.mjs';
@@ -118,16 +118,20 @@ export function fresh(scn = hanji) {
 const knownPlace = id => id === null || (typeof id === 'string' && Object.hasOwn(places, id));
 const str = v => typeof v === 'string' && v.length > 0;
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const LIFE_GOALS = ['court', 'gift', 'wedding', 'seekChild'];
 function validGoal(g) {
   if (g === null) return true;
-  if (!isObj(g) || Object.keys(g).length !== 3 || !['action', 'target', 'at'].every(k => Object.hasOwn(g, k))) return false;
+  if (!isObj(g) || !['action', 'target', 'at'].every(k => Object.hasOwn(g, k))) return false;
+  const keys = Object.keys(g).length, life = LIFE_GOALS.includes(g.action);
+  if (keys !== 3 && !(keys === 4 && life && str(g.person))) return false;
   if (typeof g.action !== 'string' || !Object.hasOwn(actions, g.action) || !knownPlace(g.at) || g.at === null) return false;
+  if (['court', 'gift', 'wedding'].includes(g.action)) return isObj(g.target) && Object.keys(g.target).length === 1 && str(g.target.resident);
   if (g.action !== 'hire') return g.target === null;
   const t = g.target;
   if (t === null) return true;
   if (!isObj(t)) return false;
-  const keys = Object.keys(t);
-  return (keys.length === 1 && keys[0] === 'route' && str(t.route)) || (keys.length === 2 && str(t.place) && str(t.as) && Object.hasOwn(places, t.place));
+  const tk = Object.keys(t);
+  return (tk.length === 1 && tk[0] === 'route' && str(t.route)) || (tk.length === 2 && str(t.place) && str(t.as) && Object.hasOwn(places, t.place));
 }
 function validFamilies(s) {
   const ids = Object.keys(scenario.families), f = s.families;
@@ -214,7 +218,10 @@ function validKin(s) {
   }
   for (const [id, fam] of Object.entries(s.families)) {
     const heads = s.people.filter(p => p.family === id && p.head === true).length;
-    if (fam.extinct !== null ? heads !== 0 : heads !== 1) return false;
+    // 단절은 가주 0명, 후계 대기는 0명(3-1 때의 시험이 대기 중 가주가 있는 문서도 받으므로 1명까지 허용), 그 밖은 정확히 1명
+    if (fam.extinct !== null ? heads !== 0 : fam.succession !== null ? heads > 1 : heads !== 1) return false;
+    if (fam.extinct !== null && fam.succession !== null) return false;
+    if (fam.goal?.person !== undefined && alive(fam.goal.person)?.family !== id) return false;
     if (fam.heir !== null && !(alive(fam.heir)?.family === id)) return false;
     if (fam.succession !== null && !fam.succession.candidates.every(c => alive(c)?.family === id && age(alive(c)) >= kinRules.adult)) return false;
   }
@@ -252,7 +259,7 @@ export function loadGame(text) {
     if (!validBuildings(s)) return null;
     if (!Array.isArray(s.people) || !s.people.every(p => validPerson(s, p))
       || new Set(s.people.map(p => p.id)).size !== s.people.length
-      || !scenario.people.every(d => s.people.some(p => p.id === d.id))) return null;
+      || !scenario.people.every(d => d.kin !== undefined || s.people.some(p => p.id === d.id))) return null;
     s.people.sort((a, b) => personRank(a.id) - personRank(b.id));
     s.ledger = makeLedger(s, s.ledger);
     const counterKeys = ['sold', 'crafted', 'delivered', 'contractDay', 'hired', 'routes', 'kin', 'residents'];
@@ -292,6 +299,7 @@ export function tick(s, seconds) {
     runMandates(s);
     runRoutes(s);
     runAi(s, act, newDay);
+    if (s.speed === 0) { s.timeRemainder = 0; break; }   // 가주를 잃어 후계를 기다린다: 이 단계까지만 돈다
   }
 }
 
@@ -305,10 +313,12 @@ export function setYearsPerDay(s, n) {
 // ---- 명령·선택지 --------------------------------------------------------------
 const result = (ok, message) => ({ok, message});
 const personOf = (s, id) => s.people.find(p => p.id === id);
+// 가문이 새 가주를 기다리거나 대가 끊긴 동안은 그 가문 인물에게 공개 명령이 없다.
+const headless = (s, p) => Boolean(s.families[p.family]?.succession) || Number.isFinite(s.families[p.family]?.extinct);
 const minor = (s, p) => Boolean(p.kin) && ageOf(s, p) < kinRules.adult;
 export function options(s, id) {
   const p = personOf(s, id);
-  if (!p || isAiPerson(s, p) || minor(s, p)) return [];
+  if (!p || isAiPerson(s, p) || minor(s, p) || headless(s, p)) return [];
   return optionsFor(s, p);
 }
 // 규칙 본문. AI 가주도 같은 선택지를 본다(공정성) — 공개 options만 AI 인물을 막는다.
@@ -354,6 +364,7 @@ const canonical = v => v === undefined ? undefined : JSON.stringify(sortKeys(v))
 export function command(s, id, cmd, target) {
   const p = personOf(s, id);
   if (!p || isAiPerson(s, p)) return result(false, '경쟁 상인은 자기 가문의 지시를 따릅니다.');
+  if (headless(s, p)) return result(false, s.families[p.family].succession ? '새 가주를 정해야 합니다.' : '가문의 대가 끊겼습니다.');
   if (minor(s, p)) return result(false, '아직 어려서 지시를 내릴 수 없습니다.');
   return act(s, p, cmd, target);
 }
@@ -382,4 +393,9 @@ function act(s, p, cmd, target) {
   if (action.exec) return action.exec(s, p, target ?? {});
   startAction(s, p, cmd, target ?? {});
   return result(true, option.label + ' · ' + (viewOf(s, p).mode === 'idle' ? '완료' : '지시함'));
+}
+
+// 가주를 잃고 후계를 기다리는 플레이어 가문이 후보 중에서 새 가주를 정한다. 시간이 다시 흐른다(speed 1).
+export function chooseSuccessor(s, id) {
+  return chooseHeir(s, id);
 }
