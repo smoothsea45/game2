@@ -1,0 +1,218 @@
+# 1단계 설계: 건물과 생업
+
+목표(PLAN 1단계): 매입·신축·증축, 고용·임금, 상품 3계열.
+완료 기준: **빈터에 새 업종 건물을 짓고 첫 이익.** — 양주 빈터를 산 뒤 술도가를 짓고, 일꾼을 고용·배정해 위임 운영하면 그 건물의 운영 이익(판매 수입 − 재료비 − 임금)이 0보다 커진다.
+
+## 1. 현재 구조에서 막히는 곳
+| 위치 | 지금 | 바뀔 형태 |
+| --- | --- | --- |
+| `world.mjs` `places[id].type`, `storageRoles` | 장소의 업종이 시나리오에서 고정 | 장소는 땅·좌표만. 업종·규모는 상태 `s.buildings[id]` |
+| `actions.mjs` `operationOf(id)` | 장소 유형에서 운영 데이터 | `operationOf(s, id)` = `buildingTypes[s.buildings[id].type].operation` |
+| `simulation.mjs` `ledgerRule` | 보관 칸을 `places`에서 확인 | `buildingTypes[s.buildings[place].type].storage`에서 확인 |
+| `loadGame` `personOrder` | 인물 = 시나리오 인물과 정확히 같음 | 시나리오 인물 + 고용 인물(`hire-N`) |
+| `buildingTypes.*.operation.staff` | 역할별 1명 고정 | 규모(`levels`)마다 정원 |
+| `manager.mjs` `staffOf` | 역할별 첫 인물 1명 | 역할별 목록. 제작자는 여럿, 운반자는 첫 1명 |
+| `actions.mjs`·`manager.mjs` 문구 | 한지·닥·시전 문구가 코드에 | 건물 유형 데이터 `words` |
+| `options`/`command` | 명령 id 하나 = 선택지 하나 | 선택지에 `target`(예: `{shop}`), 같은 id 여러 개 |
+| `estate.mjs` `validDeed` | 사용료 없는 터는 `rentDays` 0이어야 함 | 업종이 바뀌어도 지난 사용료 일수를 인정 |
+
+## 2. 파일 배치 (추가·변경)
+```
+data/items.mjs        + cotton 목화, cloth 무명, rice 쌀, liquor 탁주
+data/recipes.mjs      + weave, brew
+data/markets.mjs      market에 목화·무명, + yangju(쌀·탁주)
+data/buildings.mjs    levels·build·words, + clothShop, brewery
+data/labor.mjs        새 파일: 고용 장소, 일급, 이름·모습 목록, 역할 이름, 공사 정원
+data/scenario-hanji.mjs  + weaver(매물 베 짜는 집), plot에 trade·site
+data/scenario-built.mjs  새 파일(성능 측정용): 한지 + 빈터에 술도가 완공·베 짜는 집 보유 상태로 시작
+engine/buildings.mjs  새 파일: freshBuildings, typeOf, buildingOf, validBuildings, startWorks, finishWorks
+engine/payroll.mjs    새 파일: 고용 인물 만들기, 일급 지급, 밀린 품삯
+```
+
+## 3. 데이터 형식
+
+### 물품·생산법
+```js
+items: cotton:{name:'목화', unit:'근'}, cloth:{name:'무명', unit:'필'},
+       rice:{name:'쌀', unit:'되'}, liquor:{name:'탁주', unit:'동이'}
+recipes: weave:{name:'무명 짜기', inputs:{cotton:2}, outputs:{cloth:1}, seconds:16, action:'베틀에서 무명을 짜는 중'},
+         brew: {name:'탁주 빚기', inputs:{rice:1},   outputs:{liquor:3}, seconds:12, action:'술독에 탁주를 빚는 중'}
+```
+1단계 생산법은 재료 1종만 쓴다(`operation.buy`가 한 물품). 재료 2종은 미정.
+
+### 시장
+```js
+market: { ...현재,
+  cotton:{restockDaily:4, cap:12},
+  cloth:{base:16, perUnits:2, min:5, max:16, decayEvery:14} },
+yangju: { rice:{restockDaily:6, cap:12},
+  liquor:{base:6, perUnits:4, min:2, max:6, decayEvery:6} }
+```
+- `labor`·`orders`는 지금처럼 `market`에만 있다(`MARKET` = 첫 키 유지).
+- 시세 규칙(`base`)이 있는 물품마다 가문 `premiums[시장][물품]` = 0이 생긴다(`freshFamilies` 그대로).
+- 시나리오 `stock`에 `market:market:seller:cotton` 8, `market:yangju:seller:rice` 6 추가.
+- 수치는 처음 값이다. 1-5에서 4절 "균형 기준"으로 맞춘다.
+
+### 건물 유형
+```js
+paperShop:{name:'한지 공방', model:'workshop', storage:['shelf','reserved'],
+  levels:[{staff:{crafter:1, hauler:1}},
+          {staff:{crafter:2, hauler:1}, cost:40, labor:90}],      // 증축: 곡식·공사 노동초
+  build:{cost:60, labor:120},                                    // 빈터 신축 (없으면 신축 불가)
+  operation:{recipe:'hanji', buy:{...현재}, sell:{...현재}, carry:{paper:4, bark:3}},
+  words:{toCraft:'공방으로 출근 중', delivery:'시전으로 한지 운반 중', ...}},
+clothShop:{name:'베 짜는 집', model:'weaver', ..., operation:{recipe:'weave',
+  buy:{item:'cotton', lot:4, price:6, restockBelow:1}, sell:{item:'cloth', role:'stall', batch:2}, carry:{cloth:3, cotton:4}},
+  levels:[{staff:{crafter:1,hauler:1}}, {staff:{crafter:2,hauler:1}, cost:45, labor:90}], words:{...}},
+brewery:{name:'술도가', model:'brewery', ..., operation:{recipe:'brew',
+  buy:{item:'rice', lot:3, price:4, restockBelow:1}, sell:{item:'liquor', role:'stall', batch:6}, carry:{liquor:6, rice:3}},
+  levels:[{staff:{crafter:1,hauler:1}}, {staff:{crafter:2,hauler:1}, cost:35, labor:90}],
+  build:{cost:50, labor:120}, words:{...}},
+lot:{name:'빈터', storage:[], rentPerDay:4}
+```
+- `operation.staff`는 없애고 `levels[규모-1].staff`로 옮긴다. `levels[0]`에는 `cost`·`labor`가 없다.
+- `operation.carry`: 운반 한 번에 지는 양. 인물의 `carry`가 있으면 그것이 먼저다(시나리오 돌석 유지).
+- `words`: 지금 `actions.mjs`·`manager.mjs`에 박힌 한지 전용 문구(걷기·작업 `label`, `note` 문장, 선택지 `label`·`detail`, `done`, `workshopStatus` 문장)를 **글자 하나 바꾸지 않고** `paperShop.words`로 옮긴다. 키는 단계 `tag`(`toCraft`, `toPickup`, `waitPaper`, `delivery`, `toBarkPickup`, `barkDelivery`, `toBarkShop` …)와 `status*`, `option*`. 문구 틀 변수: `{name}` `{role}` `{moved}` `{qty}` `{total}` 등 기존 것 + `{in}`(재료 이름) `{out}`(생산물 이름) `{trade}`(거래 장소 이름). 새 유형은 같은 키를 채운다. 빠진 키는 데이터 검사 테스트가 잡는다.
+- 신축 가능한 유형 = `build`가 있는 유형. 1단계 데이터는 셋 다 `build`를 둔다(베 짜는 집은 `build:{cost:70, labor:140}`).
+- 1단계는 운반자 정원이 늘 1명이다. 관리인은 운반자 목록의 첫 사람만 쓴다.
+
+### 고용 (`data/labor.mjs`)
+```js
+export const labor = {
+  hireAt:'market', wage:3,                  // 종로 시전에서 고용, 하루 일급 3말
+  names:['갑돌','막쇠','순덕','끝녀','억쇠','점례','칠복','복순'],
+  looks:['porter','apprentice'],             // 고용 순번으로 돌아가며
+  roles:{crafter:'장인', hauler:'짐꾼', builder:'목수'},
+  builderSlots:3                             // 공사 현장 하나에 목수 정원
+};
+```
+
+### 시나리오 변경 (`scenario-hanji.mjs`)
+```js
+weaver:{name:'베 짜는 집', type:'clothShop', owner:null, forSale:70, trade:'market',
+        door:[9.1,0], model:[9.1,5,6.4,3.2,Math.PI]},       // landscape.js quarter의 장식 초가 자리를 대체
+plot:{..., trade:'yangju', site:[75.3,-6.4,5.2,4.0,quarterTurn]}   // 지었을 때의 건물 좌표(footprint 안)
+```
+- `owner:null` + `forSale` = 매물. `owner:null`만 있고 `forSale`이 없으면(빈터) 일반 매입 불가 — 빈터는 지금처럼 약속 사건으로만 산다.
+- 좌표는 처음 값이다. `landscape.js`의 장식 초가·`fabricStall`과 겹치지 않게 구현 때 화면으로 확인해 고친다(문은 도로 위).
+- 시나리오 `type`은 **시작 업종**이다. 진행 중 업종은 상태에 있다.
+
+## 4. 런타임 상태 (저장 v6)
+v5에 더해:
+```js
+{
+  version:6,
+  buildings:{[장소 id]:{type, level, invested, works}},   // 모든 장소. works = null | {to:{type, level}, left, total}
+  mandates:{[id]:{...v5, income, wages}},                  // 운영 유형인 건물마다
+  people:[{...v5, wage?, owed?}],                          // 고용 인물만 wage(일급)·owed(밀린 품삯)
+  counters:{...v5, hired}                                  // 고용 순번(인물 id hire-N)
+}
+```
+- **업종의 자리는 `s.buildings` 하나.** `places`는 이름·문·좌표·`site`·`trade`·`forSale`·시작 유형(`initialType`)만 가진다. `places[id].type`·`storageRoles`는 없앤다.
+- `invested`: 매입가·신축비·증축비 합계(화면 표시용). 운영 이익 계산에는 넣지 않는다.
+- `mandates`는 "운영 유형인 건물마다 하나". 공사가 끝나 운영 유형이 되면 그때 만든다(`finishWorks`). 주인이 없는 매물도 가진다(위임 명령은 주인이 플레이어일 때만 받는다).
+- `income`: 그 건물 몫 판매 대금(위임 판매 + 가주 직접 판매 모두). `spent`(재료비, 기존)·`wages`(그 건물에 배정된 인물에게 준 일급). **운영 이익 = income − spent − wages.** 가주 지갑으로 직접 산 재료는 `spent`에 넣지 않는다(지금과 같음) — 이 경우 이익이 부풀므로 완료 검사는 위임 운영으로 한다.
+- 저장 v5는 읽지 않는다(`loadGame` null → `persistence.mjs`가 새 가문, 원본 보존). 확정된 결정 "이전 저장 호환 버림"과 같은 처리.
+- 불러오기 검사(구조만): `buildings` 키 = 모든 장소, `type` 알려진 유형, `level` 1..`levels.length`, `works`는 null 또는 `0 < left ≤ total`이고 `to`가 신축(현재 `lot` → `build` 있는 유형, level 1) 또는 증축(같은 유형, level+1). `mandates` 키 = 운영 유형인 건물. 인물: 시나리오 id이거나 `hire-N`(N < `counters.hired`, 가문 player, `wage` > 0). 장부 칸은 현재 업종의 `storage`로 검사.
+
+## 5. 규칙
+
+### 매입
+- 가주가 매물 장소에 서 있고(`parked`) 지갑 ≥ `forSale`이면 선택지 `buyBuilding`.
+- 효과(즉시): 지갑 → 없앰 `forSale`, 문서 주인 = 가문, `acquiredAt` = 지금, `invested += forSale`, 기록.
+
+### 신축·증축 (공사)
+- 주문 `commission` (가주, 자기 가문 터에 서 있음, `works` 없음):
+  - 빈터(`lot`)면 `build`가 있는 유형마다 선택지 하나: target `{type}`. 비용 `build.cost`, 노동 `build.labor`.
+  - 운영 건물이고 다음 규모가 있으면 증축 선택지 하나: target `{expand:true}`. 비용·노동 = `levels[level].cost/labor`.
+  - 효과(즉시): 지갑에서 비용, `works = {to, left:labor, total:labor}`, `invested += cost`, 기록.
+- 공사는 사람이 현장에서 일한 시간으로 끝난다. `construct` 단계가 현장에 있는 동안 `works.left`를 깎는다. 여럿이면 같이 깎인다(인물 순서대로, 결정적).
+- 일하는 사람: 그 터에 `job:{place, as:'builder'}`로 배정된 인물(관리인이 자동 배정, 정원 `builderSlots`), 또는 가주(선택지 `helpBuild`, 직접 지시).
+- `left`가 0이 되면 `finishWorks`: 업종·규모 교체, `works = null`, 운영 유형이면 `mandates` 생성(꺼진 상태), 기록. 신축이면 빈터 사용료는 그날부터 멈춘다(사용료는 현재 업종의 `rentPerDay`).
+- 증축 중에도 건물은 기존 규모로 운영한다. 정원은 끝난 뒤 늘어난다.
+- 공사 중 취소·철거는 1단계에 없다.
+
+### 고용·임금·배정
+- 고용 `hire` (가주, `labor.hireAt`에 서 있음, 지갑 ≥ `wage`): 인물 `hire-N` 생성(N = `counters.hired`++), 이름 `names[N % 길이]`, 모습 `looks[N % 길이]`, 역할 '일꾼', `job` 없음, 시작 위치 = 고용 장소 문 앞, `wage = labor.wage`, `owed = 0`. **첫날 일급은 고용 때 선불.**
+- 일급: 날이 바뀔 때(`marketTurn`의 새 날과 같은 순간) 고용 인물마다 지갑에서 `owed + wage`를 낸다. 모자라면 `owed += wage`(그날 지급 없음). 낸 일급은 그 인물 `job.place` 건물의 `mandates.wages`에 더한다(건물이 없으면 안 더함).
+- `owed > 0`인 인물은 새 일을 받지 않는다: 관리인이 건너뛰고, 플레이어 명령은 "품삯이 밀려 일하지 않습니다"로 거절. 하던 계획은 마친다.
+- 배정 `assignJob` (플레이어 가문, 가주 아님, `interruptible`, 짐 없음): target `{place, as}`. 선택지는 빈자리마다 하나 — 운영 건물은 현재 규모 정원 − 배정 인원, 공사 중인 터는 `builder` 정원. 효과: 계획 취소(undo 실행), `job` 교체, `role = labor.roles[as]`. 시나리오 직원(분이·돌석)도 같은 행동으로 옮길 수 있다.
+- 해고 `dismiss` (고용 인물, 계획 없음, 짐 없음, 지갑 ≥ `owed`): 밀린 품삯을 치르고 `s.people`에서 뺀다. 시나리오 인물은 해고하지 않는다.
+
+### 상품 3계열과 운영
+- 관리인 규칙은 지금 `runMandate`와 같다. 바뀌는 것: 유형의 `operation`·`words`를 읽음, 제작자 여럿(놀고 있는 제작자마다 재료가 한 번 분량 이상이면 `produce`), 운반량 `capacity(p, op, item)`, 목수 배정(공사 중이면 놀고 있는 목수에게 `construct`).
+- 가주의 시전 거래(`sell`, `buy`)는 가주가 서 있는 시장과 거래하는 자기 가문 운영 건물마다 선택지를 낸다(target `{shop}`). 관아 주문(`contract`)은 가문 `paper` 판매대를 직접 읽는다(첫 공방에 묶지 않음).
+- 생산법 `undo`는 재료 `max: qty`로 되돌린다(지금은 `max:1` 고정 — 재료 2개짜리에서 틀림).
+
+### 균형 기준 (1-5에서 수치 조정)
+1. 한지 하루는 그대로: 골든 기록 5개가 **바이트 단위로 같다**(9절).
+2. 술도가·베 짜는 집 각각, 규모 1 + 고용 2명 + 운영비 충분 + 위임으로 게임 2일 안에 운영 이익 > 0.
+3. 신축(또는 매입)비 + 임금을 운영 이익으로 되찾는 데 게임 2–4일(1–4철 = 1년 안).
+4. 증축 후 하루 운영 이익이 증축 전보다 크다(재료 입고가 병목이면 그 사실을 기록하고 수치를 고친다).
+5. 시장 하나가 무너지지 않음: 위임 4일 동안 각 시세가 `min`에 붙어 있는 시간이 절반 미만.
+
+## 6. 엔진 등록부 확장
+
+### 단계 종류 (`engine/steps.mjs`에 등록, 데이터만 저장)
+| 종류 | 인자 | 효과 |
+| --- | --- | --- |
+| `construct` | `at`, `tag`, `label` | 대기. 현장에 있는 동안 `works.left` 감소, 0이면 `finishWorks` 후 끝. 시작 때 공사가 없으면 바로 통과 |
+| `startWorks` | `place`, `to`, `labor` | 즉시. `works` 설정 |
+| `transfer` | `place`, `family` | 즉시. 문서 주인·`acquiredAt` 설정 |
+| `invest` | `place`, `amount` | 즉시. `buildings[place].invested` 증가 |
+`pay`는 그대로 쓴다. `sell` 단계에 `shop`을 더해 그 건물 `income`을 올린다(`mandate`와 별개 — `mandate`는 지금처럼 `sales`·`lastSale`만).
+
+### 행동 (`engine/actions.mjs`)
+새 행동: `buyBuilding`, `commission`, `helpBuild`, `construct`(관리인용), `hire`, `assignJob`, `dismiss`. `hire`·`assignJob`·`dismiss`는 사람을 만들고 지우므로 `exec`로 한다(`engine/payroll.mjs` 호출).
+
+### 선택지 `target`
+- `option(s, p)`는 객체 하나 또는 **배열**을 돌려줄 수 있다. 각 선택지 `{id, target?, label, detail, enabled}`.
+- `command(s, id, cmd, target)`: `id`와 `target`(키 순서 무시한 JSON 비교)이 같은 선택지를 찾는다. `plan(s, p, target ?? {})`, `exec(s, p, target ?? {})`.
+- target이 없는 지금 선택지는 그대로다(골든 영향 없음).
+
+### tick 순서
+1. 시장 소모·입고 → **새 날이면 일급**  2. 사건  3. 토지 사용료  4. 인물(`s.people` 순서: 시나리오 순 + 고용 순)  5. 관리인  6. AI
+
+## 7. 화면
+- 장소 패널: 업종·규모·투자액, 공사 진행(`total − left` / `total`, 목수 수), 매물 가격. 운영 건물이면 "운영" 버튼 → 운영 장부(지금 `workshop-panel.js`를 건물 id를 받게, 운영 이익 = income − spent − wages 표시).
+- 인물 패널: 선택지 목록이 target 선택지를 그대로 보여 준다(같은 id 여러 개). 고용 인물은 일급·밀린 품삯 표시.
+- roster: 고용·해고 때 다시 만든다.
+- 장면(`scene.js`): 건물 모델을 상태에서 그린다. 장소마다 열쇠 `type:level:공사중` 이 바뀌면 그 장소 모델만 다시 만든다. 빈터 공사 중 = 터 + 비계(기둥·가로대 몇 개), 완공 = `site` 좌표에 유형 모델, 규모 2 = 옆에 헛간 하나. 선택 상자(`rayBoxes`)도 그 장소만 갱신. 새 모델 `weaver`·`brewery`는 `architecture.js`에 기존 `workshop`을 바탕으로 소품(베틀 / 독)만 다르게.
+- 사라진 인물(해고)의 모델은 숨기고 버린다.
+
+## 8. 성능
+0-9 측정에서 건물 28채 추가가 인물을 빼고도 render 5.2ms(hanji 4.0ms)였다 — 건물 수 비용. 1단계는 한성 지도에 건물이 2채(매물·술도가) 늘고, 모델이 실행 중 바뀐다.
+- 측정(1-6): `node bench/frames.mjs <scenario> 20 4 low on|off` — `hanji`(시작), `built`(`scenario-built`: 술도가 완공·규모 2, 베 짜는 집 보유), `stress`. 각각 on/off.
+- 기준:
+  | 항목 | 기준 |
+  | --- | --- |
+  | E. `built` off − `hanji` off (건물만의 추가 비용) render 중앙값 | ≤ 0.6ms |
+  | F. `built` 그리기 호출(첫 화면) | ≤ 120 |
+  | G. `stress` on render 중앙값 | 0-9 값(6.4ms) 대비 +5% 이내 |
+  | H. 공사 완료 순간 모델 교체 프레임 | ≤ 50ms(1회) |
+- E·F를 넘으면 같은 묶음에서 건물 정적 메시를 재질별로 합친다(`BufferGeometryUtils.mergeGeometries`, 장소 단위). 다시 잰 값을 `docs/STAGE1.md` 끝에 적는다.
+
+## 9. 테스트·골든 정책
+- 골든 5개(`tests/golden/*.json`)는 1단계 내내 **바이트 단위로 그대로**다. 스냅샷(`scripts.mjs` `snapshot`)의 장부 행은 한지 계열 물품(`bark`, `paper`)만 담도록 1-1에서 거른다 — 지금 기록에는 이 두 물품만 있으므로 파일은 바뀌지 않는다. 기록 문장·지갑·집계·좌표가 달라지면 버그로 본다.
+- 묶음마다 `node --test` 통과. 새 테스트 파일은 `tests/stage1-*.test.mjs`.
+- 총량 보존: 생산·소비 외 장부 이동은 총량 불변(`conservationErrors`) — 공사·고용·해고 사례에도 넣는다.
+
+## 10. 작업 묶음
+| # | 내용 | 담당 | 메인 권장 | 완료 확인 |
+| --- | --- | --- | --- | --- |
+| 1-1 | 데이터: 물품·생산법·시장(3절), `buildingTypes`에 `levels`·`build`·`carry`·새 2유형(`words`는 1-2), `data/labor.mjs`. 골든 스냅샷 물품 거르기. 데이터 검사 테스트(생산법 재료·생산물이 거래 시장에 시세·입고 규칙을 가짐, `levels[0]`에 비용 없음 등) | implementer | Opus · medium | `node --test` 통과, 골든 파일 diff 없음 |
+| 1-2 | 엔진 구조: `s.buildings`·`engine/buildings.mjs`, `operationOf(s,id)`, 장부 칸 검사를 상태 업종으로, `places`에서 `type`·`storageRoles` 제거, `words` 이전(한지 문구 그대로), 선택지 `target`, 제작자 여럿·`capacity`·`undo max:qty`, `mandates.income/wages`, `sell.shop`, `validDeed` 수정, 저장 v6(불러오기 검사 4절), 인물 목록을 상태 기준으로 | implementer | Opus · high | 골든 바이트 동일, v6 왕복·총량 보존 테스트 |
+| 1-3 | 매입·신축·증축: 단계 `construct`·`startWorks`·`transfer`·`invest`, 행동 `buyBuilding`·`commission`·`helpBuild`, `finishWorks`, 시나리오에 `weaver`·`plot.trade/site` | implementer | Opus · medium | 매입 → 신축(가주가 직접 공사) → 완공 → 증축 테스트, 공사 중 저장 왕복 |
+| 1-4 | 고용·임금: `engine/payroll.mjs`, `hire`·`assignJob`·`dismiss`, 새 날 일급·밀린 품삯, 관리인 목수 배정 | implementer | Opus · medium | 고용 → 목수 배정 → 공사 완료, 지갑 부족 시 밀림·거절·다음 날 지급, 해고, 저장 왕복 |
+| 1-5 | 3계열 운영·균형: 관리인이 세 유형을 돌림, 가주 거래 선택지 target `{shop}`, 5절 균형 기준 테스트(`tests/stage1-balance.test.mjs`)와 수치 조정, **완료 기준 대본**(빈터 매입 → 술도가 신축 → 고용 2 → 위임 → 운영 이익 > 0) | implementer, 수치 판단은 메인 | Opus · high | 균형 테스트 통과 |
+| 1-6 | 신축 장면·성능: 상태에서 건물 그리기, 장소별 모델 교체(비계·완공·헛간), `weaver`·`brewery` 모델, `scenario-built`, 8절 측정(on/off)과 필요하면 메시 합치기 | implementer, 결과 검토는 메인 | Opus · high | 8절 기준 E–H 통과, 수치 기록 |
+| 1-7 | 패널 UI: 장소 패널(업종·공사·매물), 건물별 운영 장부, target 선택지, 고용 인물 표시, roster 갱신. 브라우저에서 완료 기준 대본을 직접 플레이 | implementer | Opus · medium | 휴대폰 크기 화면에서 빈터 신축 → 첫 이익까지 플레이 |
+
+1-2는 1-1 직후 같은 브랜치에서 이어 해도 된다. 1-3·1-4는 순서대로(1-4가 목수 배정에 1-3 공사를 쓴다).
+
+## 11. 미정 (구현 중 결정)
+- 재료 2종 생산법, 건축 자재(목재)를 물품으로 둘지 — 2단계 수레 무역과 함께.
+- 빈터 약속이 매각 없이 끝났을 때 빈터를 다시 매물로 낼지.
+- 경쟁 가문의 신축·고용 — 2단계 경쟁 AI.
+- 운반자 2명 이상 정원과 관리인의 운반 분담.
+- 해고하지 않은 인물이 품삯을 오래 못 받을 때 떠나는 규칙.
