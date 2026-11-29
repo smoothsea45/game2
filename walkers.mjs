@@ -1,0 +1,35 @@
+// 장식 주민: 고을마다 집 ↔ 장터 왕복. 위치는 게임 시각만으로 정해지고 상태에는 없다(저장 안 함, 클릭 안 됨).
+import {walkers} from './data/walkers.mjs';
+
+const SPEED = 1.1;   // m/s
+const REST = 8;      // 양 끝에서 쉬는 초
+const lengthOf = path => path.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - path[i][0], p[1] - path[i][1]), 0);
+
+// 길(점 목록)을 오가는 한 사람의 시각 seconds의 자리. i는 위상 어긋남용.
+export function walkerAt(path, seconds, i = 0) {
+  const len = lengthOf(path), leg = len / SPEED, cycle = 2 * (leg + REST);
+  const t = (seconds + i * 23.7) % cycle;
+  let d, forward;
+  if (t < REST) { d = 0; forward = true; }
+  else if (t < REST + leg) { d = (t - REST) * SPEED; forward = true; }
+  else if (t < 2 * REST + leg) { d = len; forward = false; }
+  else { d = len - (t - 2 * REST - leg) * SPEED; forward = false; }
+  let at = d;
+  for (let k = 1; k < path.length; k++) {
+    const [ax, az] = path[k - 1], [bx, bz] = path[k], seg = Math.hypot(bx - ax, bz - az);
+    if (at <= seg || k === path.length - 1) {
+      const u = seg ? Math.min(1, at / seg) : 0, dx = bx - ax, dz = bz - az;
+      const sign = forward ? 1 : -1;
+      return {x: ax + dx * u, z: az + dz * u, heading: Math.atan2(sign * dx, sign * dz),
+        walking: d > 0 && d < len};
+    }
+    at -= seg;
+  }
+}
+
+// 모든 고을의 주민 길 목록(고을 순서, 고을마다 data/walkers.mjs). count가 작으면 고을마다 앞에서부터 균등하게 자른다.
+export function walkerPaths(count = Infinity) {
+  const perTown = Object.values(walkers);
+  const per = Number.isFinite(count) ? Math.floor(count / perTown.length) : Infinity;
+  return perTown.flatMap(list => list.slice(0, per));
+}
