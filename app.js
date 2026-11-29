@@ -322,6 +322,9 @@ function renderHUD(){
   for(const [key] of resources)resourceValues[key].nodeValue=String(amountOf(key));
   for(const [key,b] of Object.entries(rosterNodes)){
     const person=actor(key),pv=view(key);
+    // 바뀐 값만 DOM에 쓴다(roster 58개 기준).
+    const sig=(key===selected)+'|'+pv.mode+'|'+pv.action;
+    if(b._sig===sig)continue;b._sig=sig;
     b.setAttribute('aria-pressed',String(key===selected));
     b.dataset.mode=pv.mode;b.title=person.name+' · '+person.role+' · '+pv.action;
   }
