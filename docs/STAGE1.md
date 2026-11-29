@@ -226,3 +226,14 @@ v5에 더해:
 - `validDeed`: 사용료 일수 상한은 업종과 무관하게 `floor((time − acquiredAt)/하루)`.
 - 지금 `plot`에는 `trade`가 없다(1-3에서 추가). plot을 운영 유형으로 바꾸는 테스트는 `trade:'yangju'`를 넣은 시나리오 복사본을 쓴다.
 - `places[id].model.type`(3D 모델 이름)은 시작 유형에서 온다. 상태로 그리는 것은 1-6.
+
+## 구현 중 정한 것 (1-3)
+- 공사 시간 단위: `works.left`·`total`·`labor`는 **초**(기존 `work` 단계와 같은 시뮬레이션 초). `construct`는 한 인물이 1초 일하면 1초 깎는다. 여럿이면 tick 안에서 `s.people` 순서대로 각자 깎고, 먼저 끝낸 사람이 있으면 뒤 사람은 남은 시간 없이 바로 통과한다. 공사가 도중에 사라져도(`works` null) 단계는 통과한다. `holds`는 `p.at === at`이고, `resume`은 `construct`도 현장에 없으면 걷기를 앞에 끼운다.
+- 즉시 효과(`buyBuilding`·`commission`)는 `exec`로 두되 `pay`·`transfer`·`startWorks`·`invest` 단계를 계획 없이 바로 실행해 규칙을 한 곳에 둔다. 매입 문서의 `rentDays`는 0부터.
+- 신축·증축 선택지: target `{type}` 라벨 `<유형 이름> 신축`, `{expand:true}` 라벨 `<유형 이름> 증축`. 선택지는 가주가 그 터에 서 있을 때만 보이고(`p.at`), `parked`이고 지갑 ≥ 비용이면 enabled. 신축 순서는 `buildingTypes` 정의 순(paperShop, clothShop, brewery). 한지 공방 자리에서도 가주에게 `증축` 선택지가 새로 생긴다(골든은 선택지를 비교하지 않음).
+- `helpBuild`는 현장에 선 가주만(걷기 없음), `construct`(관리인용)는 `job.place`로 걸어간 뒤 공사. 취소해도 한 만큼은 `works.left`에 남는다.
+- 기록 문구: 완공 `양주 빈터에 술도가가 지어졌다.`, 증축 완료 `<장소>의 <유형> 증축을 마쳤다(규모 N).`, 매입 `윤 가문이 베 짜는 집 문서를 곡식 70말에 받았다.`
+- `newMandate()`를 `engine/buildings.mjs`에 두고 `freshMandates`와 `finishWorks`가 같이 쓴다. `buildings.mjs` ↔ `steps.mjs`는 서로 import한다(최상위에서 쓰지 않아 순환 문제 없음).
+- `world.mjs` `useScenario`가 `forSale`·`site`도 장소에 싣는다(`site`는 1-6에서 그린다).
+- `weaver` 3D: 새 모델 없이 `makeHanok`의 기본 갈래(알 수 없는 type `weaver`)로 그려져 터지지 않는다. `landscape.js` `quarter`의 장식 초가 `[9.1,5,6.4,3.2]`와 정확히 같은 자리에 겹쳐 그려지므로 1-6에서 장식 초가를 지우고 `weaver` 모델을 만든다.
+- 기존 테스트 기대값 변경: `weaver`가 운영 유형 매물이라 `mandates` 키가 `['workshop','weaver']`로 늘었다(`stage1-engine.test.mjs`, `two-workshops.test.mjs`). 골든 5개는 바이트 동일.

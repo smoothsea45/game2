@@ -78,7 +78,7 @@ test('fresh: every place has a building in its starting type; version 6; hire co
   for (const [id, inst] of Object.entries(hanji.places)) {
     assert.deepEqual(s.buildings[id], {type: inst.type, level: 1, invested: 0, works: null}, id);
   }
-  assert.deepEqual(Object.keys(s.mandates), ['workshop']);
+  assert.deepEqual(Object.keys(s.mandates), ['workshop', 'weaver']);
   assert.deepEqual(s.mandates.workshop, {enabled: false, manualPause: false, budget: 0, sales: 0, spent: 0, income: 0, wages: 0, lastSale: null});
   assert.equal(operationOf(s, 'workshop').recipe, 'hanji');
   assert.equal(operationOf(s, 'market'), null);

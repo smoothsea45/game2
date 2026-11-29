@@ -3,7 +3,7 @@
 import {places} from '../world.mjs';
 import {recipes} from '../data/recipes.mjs';
 import {address} from './ledger.mjs';
-import {typeOf} from './buildings.mjs';
+import {newMandate, typeOf} from './buildings.mjs';
 import {isCount, josa, currentStep, fillText} from './steps.mjs';
 import {operationOf, ownerOf, startAction} from './actions.mjs';
 
@@ -11,7 +11,7 @@ import {operationOf, ownerOf, startAction} from './actions.mjs';
 export function freshMandates(s) {
   const out = {};
   for (const id of Object.keys(s.buildings)) {
-    if (operationOf(s, id)) out[id] = {enabled: false, manualPause: false, budget: 0, sales: 0, spent: 0, income: 0, wages: 0, lastSale: null};
+    if (operationOf(s, id)) out[id] = newMandate();
   }
   return out;
 }

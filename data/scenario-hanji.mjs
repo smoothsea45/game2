@@ -12,8 +12,9 @@ export const scenario = {
     market:{name:'종로 시전', type:'market', door:[16,4], model:[21.3,4.5,7.4,4.4,-quarterTurn]},
     rival:{name:'경쟁 지물전', type:'rivalShop', owner:'rival', door:[-16,5], model:[-21,5,5.7,4.5,quarterTurn]},
     yangju:{name:'양주 장터', type:'countryMarket', door:[79,4], model:[85,5.7,6.4,4.4,-quarterTurn]},
-    plot:{name:'양주 빈터', type:'lot', owner:null, door:[79,-5],
-          footprint:{x:75.1,z:-6.7,w:5.1,d:6.7,h:.86,signX:77.5,signZ:-6.3}}
+    plot:{name:'양주 빈터', type:'lot', owner:null, trade:'yangju', door:[79,-5], site:[75.3,-6.4,5.2,4.0,quarterTurn],
+          footprint:{x:75.1,z:-6.7,w:5.1,d:6.7,h:.86,signX:77.5,signZ:-6.3}},
+    weaver:{name:'베 짜는 집', type:'clothShop', owner:null, forSale:70, trade:'market', door:[9.1,0], model:[9.1,5,6.4,3.2,Math.PI]}
   },
   people:[
     {id:'master', name:'윤서진', role:'가주', family:'player', start:'home', look:'master', portrait:'head', head:true, doorOffset:0},

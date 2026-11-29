@@ -9,6 +9,7 @@ import {places, distance, doorstep, doorAtGround, streetPoint, route, finitePoin
 import {markets} from '../data/markets.mjs';
 import {items} from '../data/items.mjs';
 import {address} from './ledger.mjs';
+import {buildingOf, finishWorks, startWorks} from './buildings.mjs';
 
 const EPS = 0.000001;
 export const isCount = n => Number.isSafeInteger(n) && n >= 0;
@@ -152,6 +153,9 @@ export function resume(s, p, options = {}) {
   if (!plan) return;
   const step = plan.steps[plan.i];
   if (step?.kind === 'walk' && options.relabel?.[step.tag] !== undefined) step.label = options.relabel[step.tag];
+  if (step?.kind === 'construct' && step.at && p.at !== step.at) {
+    plan.steps.splice(plan.i, 0, {kind: 'walk', to: step.at, tag: options.back?.tag ?? 'back', label: options.back?.label ?? '일터로 돌아가는 중'});
+  }
   if (step?.kind === 'work') {
     step.resumed = true;
     if (options.workLabel !== undefined) step.label = options.workLabel;
@@ -233,6 +237,23 @@ registerStep('work', {
     return {left, done: false};
   },
   holds: (step, p) => step.at === undefined || p.at === step.at
+});
+
+// 공사 현장에서 일한다. 현장에 있는 동안 works.left(초)가 줄고, 0이 되면 finishWorks 후 끝난다.
+// 같은 tick에 여럿이면 인물 순서대로 깎는다. 공사가 없으면(시작 때든 도중이든) 바로 끝난다.
+registerStep('construct', {
+  wait: true,
+  validate: step => text(step.tag) && text(step.label) && knownPlace(step.at),
+  enter: (s, p, step) => !buildingOf(s, step.at)?.works,
+  run(s, p, step, plan, left) {
+    const b = buildingOf(s, step.at);
+    if (!b?.works) return {left, done: true};
+    const used = Math.min(left, b.works.left);
+    b.works.left -= used;
+    if (b.works.left <= EPS) finishWorks(s, step.at);
+    return {left: left - used, done: !b.works};
+  },
+  holds: (step, p) => p.at === step.at
 });
 
 registerStep('waitFor', {
@@ -321,6 +342,26 @@ registerStep('sell', {
       mandate.lastSale = {time: s.time, quantity: count, unitPrice, total};
     }
   }
+});
+
+// 즉시: 공사 시작(works 설정). to = {type, level}, labor = 노동초.
+registerStep('startWorks', {
+  wait: false,
+  validate: step => knownPlace(step.place) && step.to && typeof step.to.type === 'string' && Number.isSafeInteger(step.to.level)
+    && step.to.level >= 1 && Number.isFinite(step.labor) && step.labor > 0,
+  run: (s, p, step) => startWorks(s, step.place, step.to, step.labor)
+});
+// 즉시: 문서 주인·취득 시각 설정. 사용료 일수는 0부터 센다.
+registerStep('transfer', {
+  wait: false,
+  validate: (step, s) => knownPlace(step.place) && Object.hasOwn(s.families, step.family),
+  run(s, p, step) { Object.assign(s.properties[step.place], {owner: step.family, acquiredAt: s.time, rentDays: 0}); }
+});
+// 즉시: 건물 투자액 증가.
+registerStep('invest', {
+  wait: false,
+  validate: step => knownPlace(step.place) && isCount(step.amount),
+  run: (s, p, step) => { s.buildings[step.place].invested += step.amount; }
 });
 
 // 집계 증가. by는 수 또는 'moved'(직전 move가 옮긴 수량).
