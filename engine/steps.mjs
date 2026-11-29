@@ -9,12 +9,12 @@ import {places, distance, doorstep, doorAtGround, streetPoint, route, finitePoin
 import {markets} from '../data/markets.mjs';
 import {items} from '../data/items.mjs';
 import {address} from './ledger.mjs';
+import {ask, bid, stockOf} from './market.mjs';
 import {buildingOf, finishWorks, startWorks} from './buildings.mjs';
 
 const EPS = 0.000001;
 export const isCount = n => Number.isSafeInteger(n) && n >= 0;
 const text = v => typeof v === 'string' && v.length > 0;
-const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 
 // ---- 시계·시세·기록 ------------------------------------------------------
 export function clock(s) {
@@ -22,12 +22,8 @@ export function clock(s) {
   const day = Math.floor(minutes / 1440) + 1, hour = Math.floor(minutes / 60) % 24, minute = minutes % 60;
   return {day, hour, minute, text: String(hour).padStart(2, '0') + ':' + String(minute).padStart(2, '0')};
 }
-// 시세 = clamp(base - floor(시장 재고 / perUnits), min, max)
-export function marketPrice(s, market, item) {
-  const rule = markets[market][item];
-  const supply = s.ledger.get(address('market', market, 'seller', item));
-  return clamp(rule.base - Math.floor(supply / rule.perUnits), rule.min, rule.max);
-}
+// 가문의 가주: 그 가문 인물 중 head가 true인 사람
+export const headOf = (s, family) => s.people.find(p => p.family === family && p.head === true);
 export function premiumOf(s, family, market, item) {
   return s.families[family]?.premiums?.[market]?.[item] ?? 0;
 }
@@ -313,9 +309,11 @@ registerStep('pay', {
   }
 });
 
-// 시장에 판다. 수량 = min(max, 가진 수량), 단가 = 시세 + 가문 premiums(premium:false면 시세만).
-// 대금은 family 지갑으로, 팔린 한지는 시장 상인(seller)에게로 간다. counter가 있으면 집계에 더하고,
-// shop이 있으면 그 건물 mandates[shop].income에 대금을 더하고, mandate가 있으면 그 위임의 sales·lastSale을 갱신한다. text 변수: qty unit total oldPrice price.
+// 시장에 판다. 수량 = min(max, 가진 수량). 한 개씩 차례로 값을 매긴다(팔수록 시세가 내려간다):
+// i번째 값 = 재고가 (현재 + i)일 때 bid + 가문 premiums(premium:false면 bid만). total = 실제 합.
+// 대금은 family 지갑으로, 팔린 물품은 시장 상인(seller)에게로 간다. counter가 있으면 집계에 더하고,
+// shop이 있으면 그 건물 mandates[shop].income에 대금을 더하고, mandate가 있으면 그 위임의 sales·lastSale을 갱신한다.
+// text 변수: qty unit(평균 내림, 0개면 판매 전 값) total oldPrice price.
 registerStep('sell', {
   wait: false,
   validate: (step, s) => Object.hasOwn(markets, step.market) && Object.hasOwn(items, step.item) && step.from !== null
@@ -327,13 +325,16 @@ registerStep('sell', {
   run(s, p, step, plan) {
     const have = s.ledger.get(step.from);
     const count = step.all ? have : Math.min(step.max, have);
-    const oldPrice = marketPrice(s, step.market, step.item);
-    const unitPrice = oldPrice + (step.premium === false ? 0 : premiumOf(s, step.family, step.market, step.item));
-    const total = count * unitPrice;
+    const oldPrice = bid(s, step.market, step.item);
+    const premium = step.premium === false ? 0 : premiumOf(s, step.family, step.market, step.item);
+    const stock = stockOf(s, step.market, step.item);
+    let total = 0;
+    for (let i = 0; i < count; i++) total += bid(s, step.market, step.item, stock + i) + premium;
+    const unitPrice = count ? Math.floor(total / count) : oldPrice + premium;
     s.ledger.move(step.from, address('market', step.market, 'seller', step.item), count);
     if (step.counter) s.counters[step.counter] += count;
     s.families[step.family].purse += total;
-    Object.assign(plan.vars, {qty: count, unit: unitPrice, total, oldPrice, price: marketPrice(s, step.market, step.item)});
+    Object.assign(plan.vars, {qty: count, unit: unitPrice, total, oldPrice, price: bid(s, step.market, step.item)});
     note(s, fillText(step.text, textVars(s, p, plan)));
     if (step.shop) s.mandates[step.shop].income += total;
     if (step.mandate) {
@@ -341,6 +342,30 @@ registerStep('sell', {
       mandate.sales++;
       mandate.lastSale = {time: s.time, quantity: count, unitPrice, total};
     }
+  }
+});
+
+// 시장에서 산다. 실행 순간 한 개씩 차례로 ask를 치르며 qty개(재고 한도)를 사되, wallet이 모자라면 살 수 있는 만큼만(0이면 0).
+// 물품은 시장 상인(seller)에게서 to로 온다. shop이 있으면 mandates[shop].spent에 지불액을 직접 더한다(pay 단계의 spent 규칙을 쓰지 않는다).
+// plan.vars에 qty·total. text가 있으면 기록한다.
+registerStep('buy', {
+  wait: false,
+  validate: (step, s) => Object.hasOwn(markets, step.market) && Object.hasOwn(items, step.item) && isCount(step.qty)
+    && step.to !== null && validAddress(s, step.to) && typeof step.wallet === 'string' && Boolean(walletOf(s, step.wallet))
+    && (step.shop === undefined || Object.hasOwn(s.mandates, step.shop)) && (step.text === undefined || text(step.text)),
+  run(s, p, step, plan) {
+    const wallet = walletOf(s, step.wallet), stock = stockOf(s, step.market, step.item);
+    let qty = 0, total = 0;
+    for (let i = 0; i < Math.min(step.qty, stock); i++) {
+      const price = ask(s, step.market, step.item, stock - i);
+      if (total + price > wallet.get()) break;
+      total += price; qty++;
+    }
+    s.ledger.move(address('market', step.market, 'seller', step.item), step.to, qty);
+    wallet.set(wallet.get() - total);
+    if (step.shop) s.mandates[step.shop].spent += total;
+    Object.assign(plan.vars, {qty, total});
+    if (step.text) note(s, fillText(step.text, textVars(s, p, plan)));
   }
 });
 
