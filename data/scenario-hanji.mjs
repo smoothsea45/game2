@@ -3,7 +3,9 @@ export const scenario = {
   id:'hanji',
   families:{
     player:{name:'윤 가문', purse:18},
-    rival:{name:'박 가문', purse:40, ai:'merchant'}
+    rival:{name:'박 가문', purse:40, ai:'merchant'},
+    // aiFrom: 이 시각(초) 전에는 AI가 아무것도 하지 않는다(3일째 아침 = 615). 골든 대본 시간 밖이라 기록 줄이 밀리지 않는다.
+    choe:{name:'최 가문', purse:30, ai:'merchant', aiFrom:615}
   },
   // owner 키가 있으면 소유권 이전이 가능한 터(null = 매각 전). 없으면 공용.
   places:{
@@ -15,6 +17,8 @@ export const scenario = {
     yangju:{name:'양주 장터', type:'countryMarket', door:[79,4], model:[85,5.7,6.4,4.4,-quarterTurn]},
     plot:{name:'양주 빈터', type:'lot', owner:null, trade:'yangju', door:[79,-5], site:[75.3,-6.4,5.2,4.0,quarterTurn],
           footprint:{x:75.1,z:-6.7,w:5.1,d:6.7,h:.86,signX:77.5,signZ:-6.3}},
+    // 양주 길(x=79) 옆 서쪽. 빈터 문 [79,-5]·장터 문 [79,4]와 겹치지 않는다.
+    tavern:{name:'최가 술도가', type:'brewery', owner:'choe', trade:'yangju', door:[79,7.5], model:[74.2,6.8,6.2,4.5,quarterTurn]},
     weaver:{name:'베 짜는 집', type:'clothShop', owner:null, forSale:70, trade:'market', door:[9.1,0], model:[9.1,5,6.4,3.2,Math.PI]}
   },
   people:[
@@ -27,12 +31,18 @@ export const scenario = {
     {id:'rivalCrafter', name:'두칠', role:'장인', family:'rival', start:'rival', look:'apprentice', doorOffset:.1,
      job:{place:'rival', as:'crafter'}},
     {id:'rivalHauler', name:'말순', role:'짐꾼', family:'rival', start:'rival', look:'porter', doorOffset:1.3,
-     job:{place:'rival', as:'hauler'}}
+     job:{place:'rival', as:'hauler'}},
+    {id:'choe', name:'최덕보', role:'경쟁 상인', family:'choe', start:'tavern', look:'rival', head:true, doorOffset:-1.2},
+    {id:'choeCrafter', name:'삼식', role:'장인', family:'choe', start:'tavern', look:'apprentice', doorOffset:.1,
+     job:{place:'tavern', as:'crafter'}},
+    {id:'choeHauler', name:'언년', role:'짐꾼', family:'choe', start:'tavern', look:'porter', doorOffset:1.3,
+     job:{place:'tavern', as:'hauler'}}
   ],
   stock:[
     ['player:workshop:shelf:bark',4], ['market:market:seller:paper',4],
     ['rival:rival:shelf:bark',4], ['market:market:seller:bark',12],
-    ['market:market:seller:cotton',8], ['market:yangju:seller:rice',6]
+    ['market:market:seller:cotton',8], ['market:yangju:seller:rice',6],
+    ['choe:tavern:shelf:rice',3]
   ],
   events:['yangjuAppointment']
 };

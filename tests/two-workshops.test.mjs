@@ -23,7 +23,7 @@ const shelf = (s, shop, item) => s.ledger.get('player:' + shop + ':shelf:' + ite
 
 test('two delegated workshops each buy, craft and sell from their own pickup tag', () => {
   const s = fresh(two);
-  assert.deepEqual(Object.keys(s.mandates).sort(), ['rival', 'weaver', 'workshop', 'workshop2']);
+  assert.deepEqual(Object.keys(s.mandates).sort(), ['rival', 'tavern', 'weaver', 'workshop', 'workshop2']);
   for (const shop of Object.keys(shops)) {
     assert.equal(workshopCommand(s, 'fund', 9, shop).ok, true);
     assert.equal(workshopCommand(s, 'start', 0, shop).ok, true);

@@ -1,29 +1,219 @@
 // AI 가문. families[id].ai 이름으로 등록한 함수가 가문 단위로 매 tick 불린다(싸게 끝나야 한다).
-// 'merchant' 상시 규칙: 그 가문 운영 건물의 위임을 켜고, 운영비가 재료 2회분보다 모자라면 지갑에서 채운다(예비 10말은 남김).
-// 날마다 경영 판단(고용·수레·매입)은 2-3에서 붙는다.
-import {places} from '../world.mjs';
-import {operationOf, ownerOf} from './actions.mjs';
+// AI 가주는 플레이어와 같은 규칙의 명령 경로 act(s, p, cmd, target)로만 행동한다(simulation.mjs가 넘겨 준다).
+//
+// 'merchant'
+//   상시(매 tick): 그 가문 운영 건물의 위임을 켜고 운영비가 재료 2회분보다 모자라면 지갑에서 채운다(예비 10말은 남김).
+//     켜진 시장 출발 노선의 운영비도 같은 방식으로 채운다.
+//   날마다 판단(t >= 615, 새 날 첫 tick, 가문마다 하루 하나): 규칙 1~5 중 실행할 수 있는 첫 규칙 하나.
+//     장소가 필요한 일은 families[id].goal = {action, target, at}에 적고, 가주가 at으로 걸어가 도착하면 act로 실행한 뒤 goal = null.
+//   시나리오 가문의 aiFrom(초) 전에는 위 모두를 하지 않는다.
+import {places, activeScenario} from '../world.mjs';
+import {items} from '../data/items.mjs';
+import {markets} from '../data/markets.mjs';
+import {labor} from '../data/labor.mjs';
+import {vehicles} from '../data/vehicles.mjs';
+import {operationOf, ownerOf, askingOf} from './actions.mjs';
 import {changeMandate} from './manager.mjs';
-import {quoteBuy} from './market.mjs';
+import {address} from './ledger.mjs';
+import {changeRoute} from './trade.mjs';
+import {bid, quoteBuy, quoteSell, stockOf} from './market.mjs';
+import {isHired, vacancies} from './payroll.mjs';
+import {typeOf} from './buildings.mjs';
+import {cargoCount, clock, headOf} from './steps.mjs';
 
 const PURSE_RESERVE = 10;
+const JUDGE_FROM = 615;          // 3일째 아침(골든 대본 시간 밖)
+const cart = vehicles.cart;
+const isMarket = id => typeof id === 'string' && Object.hasOwn(markets, id);
+
+// 판단 기록(보고·시험용). 상태에는 넣지 않는다. setAiTrace(fn)로 받는다: fn({day, family, rule, text}).
+let trace = null;
+export const setAiTrace = fn => { trace = fn; };
+const say = (s, family, rule, text) => trace?.({time: s.time, day: clock(s).day, family, rule, text});
+
+const awake = (s, family) => s.time >= (activeScenario.families[family]?.aiFrom ?? 0);
+const shopsOf = (s, family) => Object.keys(s.buildings).filter(id => ownerOf(s, id) === family && operationOf(s, id));
+const routesOf = (s, family) => Object.entries(s.routes).filter(([, r]) => r.family === family);
+
+// ---- 순자산 (AI 판정용, 저장 안 함) -------------------------------------------------
+// 지갑 + 위임 운영비 + 노선 운영비 + 그 가문 장부 칸(인물 짐 포함) 물품 x 종로 bid(없으면 다른 시장, 그것도 없으면 0). 건물 투자액은 뺀다.
+export function netWorth(s, family) {
+  let total = s.families[family].purse;
+  for (const id of Object.keys(s.mandates)) if (ownerOf(s, id) === family) total += s.mandates[id].budget;
+  for (const [, r] of routesOf(s, family)) total += r.budget;
+  const worth = {};
+  for (const e of s.ledger.entries({owner: family})) {
+    if (!Object.hasOwn(worth, e.item)) {
+      const market = Object.keys(markets).find(m => markets[m][e.item]?.base !== undefined);
+      worth[e.item] = market ? bid(s, market, e.item) : 0;
+    }
+    total += e.quantity * worth[e.item];
+  }
+  return total;
+}
+
+// ---- 상시 규칙 ---------------------------------------------------------------------
+function standing(s, family) {
+  const purse = () => s.families[family].purse;
+  for (const id of Object.keys(s.mandates)) {
+    if (ownerOf(s, id) !== family) continue;
+    const op = operationOf(s, id), mandate = s.mandates[id];
+    if (!op) continue;
+    if (!mandate.enabled) changeMandate(s, 'start', undefined, id, family);
+    const want = quoteBuy(s, places[id].trade, op.buy.item, 2 * op.buy.lot);
+    const amount = Math.min(want - mandate.budget, purse() - PURSE_RESERVE);
+    if (amount > 0) changeMandate(s, 'fund', amount, id, family);
+  }
+  // 켜진 시장 출발 노선: 운영비 < 한 번 싣는 값의 2배면 채운다.
+  for (const [id, r] of routesOf(s, family)) {
+    if (!r.enabled || !isMarket(r.from)) continue;
+    const amount = Math.min(2 * quoteBuy(s, r.from, r.item, r.qty) - r.budget, purse() - PURSE_RESERVE);
+    if (amount > 0) changeRoute(s, id, 'fund', {amount}, family);
+  }
+}
+
+// ---- 날마다 판단 -------------------------------------------------------------------
+const setGoal = (s, family, action, target, at) => { s.families[family].goal = {action, target, at}; };
+
+// 1. 품삯 밀린 고용 인물 중 계획·짐이 없고 지갑이 밀린 품삯 이상이면 해고
+function ruleDismiss(s, family, act) {
+  for (const p of s.people) {
+    if (p.family !== family || !isHired(p) || !(p.owed > 0) || p.plans.length || cargoCount(s, p) || s.families[family].purse < p.owed) continue;
+    const owed = p.owed;
+    if (act(s, p, 'dismiss').ok) return p.name + ' 해고(밀린 품삯 ' + owed + '말)';
+  }
+  return null;
+}
+// 2. 빈 장인·짐꾼 자리나 운전자 없는 노선이 있고 지갑이 일급 x 4 + 예비 이상이면 고용 goal
+function ruleHire(s, family) {
+  if (s.families[family].purse < labor.wage * 4 + PURSE_RESERVE) return null;
+  for (const id of shopsOf(s, family)) {
+    const v = vacancies(s, id).find(x => x.as !== 'builder');
+    if (v) { setGoal(s, family, 'hire', {place: id, as: v.as}, labor.hireAt); return '고용 goal: ' + places[id].name + ' ' + labor.roles[v.as]; }
+  }
+  const [route] = routesOf(s, family).find(([, r]) => r.driver === null) ?? [];
+  if (route) { setGoal(s, family, 'hire', {route}, labor.hireAt); return '고용 goal: ' + route + ' 수레꾼'; }
+  return null;
+}
+// 3. 노선이 없고 지갑이 수레 값 + 20 이상이면 수레 마련 goal
+function ruleCart(s, family) {
+  if (routesOf(s, family).length || s.families[family].purse < cart.price + 20) return null;
+  setGoal(s, family, 'buyCart', null, cart.buyAt);
+  return '수레 마련 goal';
+}
+// 4. 노선 물품 고르기
+// 기대 차익 = to에서 팔 값 - (시장 출발이면 from에서 살 값, 건물 출발이면 현지 시장에 바로 팔 값) - 일급
+function appraise(s, from, to, item, qty) {
+  if (!isMarket(to)) return -Infinity;
+  const cost = isMarket(from) ? quoteBuy(s, from, item, qty) : quoteSell(s, places[from].trade, item, qty);
+  return quoteSell(s, to, item, qty) - cost - labor.wage;
+}
+// 지금 실을 수 있는 양: 시장이면 재고, 건물이면 그 가문 선반. 용량의 절반 미만이면 runRoutes가 보내지 않는다.
+const HALF = Math.ceil(cart.capacity / 2);
+const ready = (s, family, from, item) => Math.min(cart.capacity,
+  isMarket(from) ? stockOf(s, from, item) : s.ledger.get(address(family, from, 'shelf', item)));
+function candidates(s, family) {
+  const list = [], half = HALF;
+  const sold = (m, item) => markets[m][item]?.base !== undefined;
+  for (const id of shopsOf(s, family)) {
+    const item = operationOf(s, id).sell.item, here = places[id].trade;
+    if (!typeOf(s, id).storage.includes('shelf') || !isMarket(here)) continue;
+    for (const to of Object.keys(markets)) {
+      if (to === here || !sold(to, item)) continue;
+      const qty = ready(s, family, id, item);
+      if (qty < half) continue;
+      list.push({from: id, to, item, qty, profit: appraise(s, id, to, item, qty)});
+    }
+  }
+  for (const from of Object.keys(markets)) {
+    for (const to of Object.keys(markets)) {
+      if (from === to) continue;
+      for (const item of Object.keys(items)) {
+        if (!sold(from, item) || !sold(to, item)) continue;
+        const qty = ready(s, family, from, item);
+        if (qty < half) continue;
+        list.push({from, to, item, qty, profit: appraise(s, from, to, item, qty)});
+      }
+    }
+  }
+  return list;
+}
+function ruleGoods(s, family) {
+  const list = candidates(s, family);
+  if (!list.length) return null;
+  const best = list.reduce((a, b) => (b.profit > a.profit ? b : a));
+  for (const [id, r] of routesOf(s, family)) {
+    if (r.driver === null) continue;
+    const set = r.from !== null;
+    // 지금 노선이 실을 짐이 없어 못 달리면 미정과 같이 본다(마진 없이 교체).
+    const now = set && ready(s, family, r.from, r.item) >= HALF ? appraise(s, r.from, r.to, r.item, r.qty) : null;
+    const same = set && best.from === r.from && best.to === r.to && best.item === r.item;
+    const better = best.profit > 0 && !same && (now === null || now <= 0 || best.profit >= now + best.qty);
+    if (better) {
+      const goods = changeRoute(s, id, 'goods', {from: best.from, to: best.to, item: best.item, qty: best.qty, back: null}, family);
+      if (!goods.ok) continue;
+      if (!r.enabled) changeRoute(s, id, 'start', {}, family);
+      return id + ' 물품 변경: ' + items[best.item].name + ' ' + places[best.from].name + ' → ' + places[best.to].name + ' ' + best.qty + '개, 기대 차익 ' + best.profit
+        + (now === null ? '' : ' (전 ' + now + ')');
+    }
+    // 꺼진 노선이 지금도 가장 좋은 선택이면 다시 켠다(예전에 모두 0 이하여서 멈췄던 노선).
+    if (same && best.profit > 0 && !r.enabled && changeRoute(s, id, 'start', {}, family).ok) return id + ' 운행 재개: 기대 차익 ' + best.profit;
+    if (best.profit <= 0 && r.enabled) {
+      changeRoute(s, id, 'stop', {}, family);
+      return id + ' 운행 중지: 기대 차익 모두 0 이하';
+    }
+  }
+  return null;
+}
+// 5. 매물 중 운영 유형이 있는 건물(빈터는 제외)을 지갑 >= 값 + 30이면 매입 goal
+function ruleBuy(s, family) {
+  for (const id of Object.keys(s.properties)) {
+    const price = askingOf(s, id);
+    if (price > 0 && typeOf(s, id)?.operation && s.families[family].purse >= price + 30) {
+      setGoal(s, family, 'buyBuilding', null, id);
+      return '매입 goal: ' + places[id].name + ' ' + price + '말';
+    }
+  }
+  return null;
+}
+const rules = [ruleDismiss, ruleHire, ruleCart, ruleGoods, ruleBuy];
+function judge(s, family, act) {
+  s.families[family].goal = null;      // 남은 goal은 조용히 버린다
+  for (const [i, rule] of rules.entries()) {
+    const text = rule(s, family, act);
+    if (text) { say(s, family, i + 1, text); return; }
+  }
+}
+
+// ---- goal 이동·실행 ----------------------------------------------------------------
+function assignNew(s, family, target, act) {
+  const hired = s.people.find(p => p.id === 'hire-' + (s.counters.hired - 1));
+  if (!hired || !target) return;
+  const done = target.route ? changeRoute(s, target.route, 'driver', {person: hired.id}, family) : act(s, hired, 'assignJob', target);
+  if (!done.ok) act(s, hired, 'dismiss');
+}
+function pursue(s, family, act) {
+  const fam = s.families[family], goal = fam.goal, head = headOf(s, family);
+  if (!goal || !head || head.plans.length) return;
+  if (head.at !== goal.at) { act(s, head, 'move', goal.at); return; }
+  const result = act(s, head, goal.action);
+  fam.goal = null;
+  if (result.ok && goal.action === 'hire') assignNew(s, family, goal.target, act);
+  say(s, family, 0, 'goal ' + goal.action + (result.ok ? ' 성공' : ' 실패: ' + result.message));
+}
 
 export const ai = {
-  merchant(s, family) {
-    for (const id of Object.keys(s.mandates)) {
-      if (ownerOf(s, id) !== family) continue;
-      const op = operationOf(s, id), mandate = s.mandates[id];
-      if (!op) continue;
-      if (!mandate.enabled) changeMandate(s, 'start', undefined, id, family);
-      const want = quoteBuy(s, places[id].trade, op.buy.item, 2 * op.buy.lot);
-      const amount = Math.min(want - mandate.budget, s.families[family].purse - PURSE_RESERVE);
-      if (amount > 0) changeMandate(s, 'fund', amount, id, family);
-    }
+  merchant(s, family, act, newDay) {
+    if (!awake(s, family)) return;
+    standing(s, family);
+    if (newDay && s.time >= JUDGE_FROM) judge(s, family, act);
+    pursue(s, family, act);
   }
 };
 
 export const isAiPerson = (s, p) => Boolean(ai[s.families[p.family]?.ai]);
 
-export function runAi(s) {
-  for (const [id, family] of Object.entries(s.families)) ai[family.ai]?.(s, id);
+// act: 공정한 명령 경로(simulation.mjs의 내부 명령). newDay: 이번 tick이 새 날 첫 tick인가.
+export function runAi(s, act, newDay = false) {
+  for (const [id, family] of Object.entries(s.families)) ai[family.ai]?.(s, id, act, newDay);
 }

@@ -302,18 +302,20 @@ registerAction('contract', {
 // ---- 매입·신축·증축 ---------------------------------------------------------
 // 즉시 단계(pay·transfer·invest 등)를 계획 없이 바로 실행한다.
 const applyNow = (s, p, steps) => { const plan = makePlan('now', steps); for (const step of steps) kinds[step.kind].run(s, p, step, plan); };
-const forSaleAt = (s, id) => id && places[id]?.forSale > 0 && s.properties[id]?.owner === null;
+// 매물 값: 다시 내놓은 값(asking)이 먼저, 없으면 시나리오 forSale. 주인이 없는 터만.
+export const askingOf = (s, id) => (id && s.properties[id]?.owner === null ? s.properties[id].asking ?? places[id]?.forSale ?? 0 : 0);
+const forSaleAt = (s, id) => askingOf(s, id) > 0;
 registerAction('buyBuilding', {
   who: isHead,
   option(s, p) {
     const id = p.at;
     if (!forSaleAt(s, id)) return null;
-    const price = places[id].forSale;
+    const price = askingOf(s, id);
     return {label: places[id].name + ' 매입', detail: places[id].name + ' 현장 · 곡식 ' + price + '말',
       enabled: parked(p, id) && s.families[p.family].purse >= price};
   },
   exec(s, p) {
-    const id = p.at, price = forSaleAt(s, id) ? places[id].forSale : 0;
+    const id = p.at, price = askingOf(s, id);
     if (!price || !parked(p, id) || s.families[p.family].purse < price) return {ok: false, message: '가주가 매물 터에 서 있고 곡식이 모자라지 않아야 합니다.'};
     applyNow(s, p, [{kind: 'pay', from: 'purse:' + p.family, to: null, amount: price},
       {kind: 'transfer', place: id, family: p.family}, {kind: 'invest', place: id, amount: price}]);
@@ -396,7 +398,7 @@ registerAction('hire', {
 });
 const staffable = (s, p, target) => payroll.vacancies(s, target?.place).some(v => v.as === target.as) && ownerOf(s, target.place) === p.family;
 registerAction('assignJob', {
-  who: (p, s) => p.family === 'player' && !p.head,
+  who: p => !p.head,
   management: true,
   option(s, p) {
     const out = [];

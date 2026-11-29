@@ -13,13 +13,15 @@ const knownFamily = (s, id) => typeof id === 'string' && Object.hasOwn(s.familie
 export function freshProperties() {
   const titles = {};
   for (const [id,place] of Object.entries(places)) {
-    if (hasTitle(place)) titles[id] = {owner:place.initialOwner, acquiredAt:null, rentDays:0};
+    if (hasTitle(place)) titles[id] = {owner:place.initialOwner, acquiredAt:null, rentDays:0, asking:null};
   }
   return titles;
 }
 
 function validDeed(s, deed, place, time) {
   if (!deed || !Number.isSafeInteger(deed.rentDays) || deed.rentDays < 0) return false;
+  // asking: null 또는 다시 내놓은 매물 값(양의 정수). 값이 있으면 주인이 없는 터다.
+  if (deed.asking !== null && !(Number.isSafeInteger(deed.asking) && deed.asking > 0 && deed.owner === null)) return false;
   if (deed.owner !== null && !knownFamily(s, deed.owner)) return false;
   if (deed.acquiredAt === null) return deed.owner === place.initialOwner && deed.rentDays === 0;
   return deed.owner !== null && Number.isFinite(deed.acquiredAt)

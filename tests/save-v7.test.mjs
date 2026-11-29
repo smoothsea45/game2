@@ -147,8 +147,79 @@ test('event state must match its shape', () => {
   assert.equal(edit(base, r => { r.events.yangjuAppointment.startedAt = 5; }), null);
 });
 
+// ---- AI 가문 goal · 재매물 asking · AI 고용 인물 (2-3) -------------------------------------
+const untilGoal = family => {
+  const s = fresh();
+  while (s.time < 700 && !s.families[family].goal) tick(s, 0.5);
+  assert.ok(s.families[family].goal, family + ' has a goal');
+  return s;
+};
+test('families.goal: AI families only, null or a registered action at a known place', () => {
+  const base = fresh();
+  assert.equal(base.families.rival.goal, null);
+  assert.equal(base.families.choe.goal, null);
+  assert.equal(Object.hasOwn(base.families.player, 'goal'), false);
+  assert.ok(loadGame(JSON.stringify(base)));
+  assert.equal(edit(base, r => { delete r.families.rival.goal; }), null);
+  assert.equal(edit(base, r => { r.families.player.goal = null; }), null);       // 플레이어 가문엔 키가 없다
+  const g = untilGoal('rival');
+  assert.deepEqual(g.families.rival.goal, {action: 'buyCart', target: null, at: 'market'});
+  assert.ok(loadGame(JSON.stringify(g)));
+  assert.equal(JSON.stringify(loadGame(JSON.stringify(g))), JSON.stringify(g));
+  const bad = fn => assert.equal(edit(g, r => fn(r.families.rival)), null);
+  bad(f => { f.goal.action = 'nope'; });
+  bad(f => { f.goal.at = 'nowhere'; });
+  bad(f => { f.goal.at = null; });
+  bad(f => { f.goal.extra = 1; });
+  bad(f => { delete f.goal.at; });
+  bad(f => { f.goal = 'buyCart'; });
+  bad(f => { f.goal.target = {place: 'rival', as: 'crafter'}; });                // 고용 아닌 행동은 target null
+  assert.ok(edit(g, r => { r.families.rival.goal = {action: 'hire', target: {place: 'rival', as: 'crafter'}, at: 'market'}; }));
+  assert.ok(edit(g, r => { r.families.rival.goal = {action: 'hire', target: {route: 'route-0'}, at: 'market'}; }));
+  assert.ok(edit(g, r => { r.families.rival.goal = {action: 'hire', target: null, at: 'market'}; }));
+  assert.ok(edit(g, r => { r.families.rival.goal = {action: 'buyBuilding', target: null, at: 'weaver'}; }));
+  assert.equal(edit(g, r => { r.families.rival.goal = {action: 'hire', target: {route: ''}, at: 'market'}; }), null);
+  assert.equal(edit(g, r => { r.families.rival.goal = {action: 'hire', target: {place: 'nowhere', as: 'crafter'}, at: 'market'}; }), null);
+  assert.equal(edit(g, r => { r.families.rival.goal = {action: 'hire', target: {place: 'rival'}, at: 'market'}; }), null);
+});
+
+test('properties.asking: null or a positive whole number on an unowned deed only', () => {
+  const base = fresh();
+  assert.equal(base.properties.plot.asking, null);
+  assert.ok(loadGame(JSON.stringify(base)));
+  assert.ok(edit(base, r => { r.properties.plot.asking = 12; }));
+  assert.ok(edit(base, r => { r.properties.weaver.asking = 80; }));
+  for (const v of [0, -1, 1.5, '12', undefined]) assert.equal(edit(base, r => { r.properties.plot.asking = v; }), null, String(v));
+  assert.equal(edit(base, r => { delete r.properties.plot.asking; }), null);
+  assert.equal(edit(base, r => { r.properties.home.asking = 5; }), null);         // 주인이 있으면 값이 없어야 한다
+});
+
+test('a family other than the player may hold hired people; the family must exist', () => {
+  const s = fresh();
+  while (s.time < 1000) tick(s, 1);
+  const hire = s.people.find(p => p.id === 'hire-0');
+  assert.equal(hire.family, 'rival');
+  assert.ok(loadGame(JSON.stringify(s)));
+  assert.equal(edit(s, r => { r.people.find(p => p.id === 'hire-0').family = 'nobody'; }), null);
+  assert.equal(edit(s, r => { r.people.find(p => p.id === 'hire-0').family = 'player'; }), null);   // 노선 driver와 가문이 어긋남
+  assert.ok(edit(s, r => {                                                                           // 같은 가문이면 짝이 맞는다
+    const p = r.people.find(q => q.id === 'hire-0');
+    p.family = 'choe'; r.routes['route-0'].family = 'choe';
+    for (const k of Object.keys(r.ledger)) if (k.startsWith('rival::hire-0:')) { r.ledger[k.replace('rival::', 'choe::')] = r.ledger[k]; delete r.ledger[k]; }
+  }));
+});
+
 // ---- 저장 왕복 --------------------------------------------------------------------
 const states = {
+  aiGoal() { return untilGoal('rival'); },
+  aiWorking() { const s = fresh(); while (s.time < 1100) tick(s, 1); return s; },
+  relisted() {
+    const s = fresh();
+    ok(s, 'master', 'startOpportunity');
+    while (s.time < 256) { s.families.rival.purse = 0; tick(s, 0.5); }
+    assert.equal(s.properties.plot.asking, 12);
+    return s;
+  },
   walking() { const s = fresh(); ok(s, 'master', 'move', 'yangju'); tick(s, 3); return s; },
   crafting,
   waitPaper() {

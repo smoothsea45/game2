@@ -25,7 +25,8 @@ export function snapshot(s, label, extra = {}) {
       plotOwner: s.properties.plot.owner, workshopEnabled: s.mandates.workshop.enabled,
       met: s.events.yangjuAppointment.met, queued: s.events.yangjuAppointment.queued},
     log: s.log.map(l => ({time: round(l.time), text: l.text})),
-    people: s.people.map(a => {const v = personView(s, a); return {id: a.id, task: v.task, at: a.at, x: clean(a.x), y: clean(a.y), z: clean(a.z),
+    // 2-3: 최 가문(choe) 인물은 기록하지 않는다(대본은 플레이어·박 가문만 본다).
+    people: s.people.filter(a => a.family === 'player' || a.family === 'rival').map(a => {const v = personView(s, a); return {id: a.id, task: v.task, at: a.at, x: clean(a.x), y: clean(a.y), z: clean(a.z),
       remaining: clean(v.remaining), mode: v.mode, action: v.action};})
   };
 }

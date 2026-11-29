@@ -1,5 +1,5 @@
 import {plotRentPerDay, propertyView} from './estate.mjs';
-import {registerEvent, makePlan, note, pushPlan, dropPlan, currentStep} from './engine/steps.mjs';
+import {registerEvent, makePlan, note, pushPlan, dropPlan, currentStep, clock} from './engine/steps.mjs';
 import {parked} from './engine/actions.mjs';
 
 // One deed and one buyer appointment share registration hours on the simulation clock.
@@ -58,8 +58,10 @@ export function validOpportunity(s, o) {
   if (!rival||o.detour!==rival.plans.some(plan=>plan.action==='rivalPlotDetour'))return false;
   if (o.startedAt===null)return !o.closed&&deed.owner===null&&!o.met&&o.queued===null&&o.readyAt===null&&!o.detour;
   if (!isTime(o.startedAt)||o.startedAt>s.time)return false;
-  if (deed.owner && (deed.acquiredAt<opens(o)||deed.acquiredAt>=closes(o)))return false;
-  if (o.met&&(deed.owner==='player'||s.time<opens(o)))return false;
+  // 접수 종료 뒤 재매물(properties.plot.asking)로 사들일 수 있어 취득 시각 상한은 두지 않는다.
+  if (deed.owner && deed.acquiredAt<opens(o))return false;
+  if (deed.owner && deed.acquiredAt>=closes(o) && !o.closed)return false;
+  if (o.met&&((deed.owner==='player'&&deed.acquiredAt<closes(o))||s.time<opens(o)))return false;
   if (o.closed&&(s.time<closes(o)||o.queued!==null))return false;
   return true;
 }
@@ -85,6 +87,7 @@ function buyLot(s,buyer){
   wallet.purse-=LOT_PRICE;
   plot.owner=buyer;
   plot.acquiredAt=s.time;
+  plot.asking=null;
   note(s,(buyer==='player'?'윤서진이 윤 가문':'박만길이 박 가문')+' 명의로 양주 빈터 문서를 받았다. 매입 대금 '+LOT_PRICE+'말.');
   return true;
 }
@@ -137,9 +140,15 @@ function signal(s,a,name){
     o.readyAt=Math.max(s.time,opens(o))+RIVAL_SIGNING;
   }
 }
+// 매각 없이 끝난 빈터는 접수가 끝난 다음 날 아침 다시 매물(asking)로 나온다.
+function relist(s,o){
+  const plot=s.properties.plot;
+  if(o.closed&&plot.owner===null&&plot.asking===null&&clock(s).day>clock({time:closes(o)}).day)plot.asking=LOT_PRICE;
+}
 function tick(s){
   const o=eventOf(s);
   if(o.startedAt===null)return;
+  relist(s,o);
   if(!o.closed){
     const a=person(s,'master'),r=person(s,'rival');
     if(o.queued&&!canRegister(s,a,o.queued)){
