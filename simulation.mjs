@@ -6,7 +6,7 @@ import {markets} from './data/markets.mjs';
 import {places, finitePoint, doorstep, validTravel} from './world.mjs';
 import {freshProperties, settlePlotRent, validProperties} from './estate.mjs';
 import {Ledger, address} from './engine/ledger.mjs';
-import {clock, currentStep, eventHooks, interruptible, isCount, marketPrice, note, personHolds, progress, validPlan, cargoCount, carried}
+import {clock, eventHooks, interruptible, isCount, marketPrice, note, personHolds, personView as viewOf, progress, validPlan}
   from './engine/steps.mjs';
 import {actions, startAction} from './engine/actions.mjs';
 import {changeMandate, freshMandates, runMandates, validMandates, workshopStatus as mandateStatus} from './engine/manager.mjs';
@@ -15,7 +15,6 @@ import './opportunity.mjs';
 export {places, roads, districtName} from './world.mjs';
 export {clock};
 
-export const people = Object.fromEntries(scenario.people.map(p => [p.id, {name: p.name, role: p.role}]));
 export const price = (s, market = 'market') => marketPrice(s, market, 'paper');
 const SIMULATION_STEP = 1 / 64;
 const personOrder = scenario.people.map(p => p.id);
@@ -38,46 +37,25 @@ function makeLedger(s, rows = {}) {
   return ledger;
 }
 
-// ---- 호환 값(8절) ---------------------------------------------------------
-// 화면과 테스트가 읽는 값. 열거되지 않는 계산 속성이라 저장에는 들어가지 않는다.
-const holderNames = {
-  workshop:['workshop', 'shelf'], 'workshop:reserved':['workshop', 'reserved'], market:['market', 'seller'],
-  marketPickup:['market', 'pickup'], porter:['', 'porter'], stall:['market', 'stall'],
-  rivalShop:['rival', 'shelf'], rival:['', 'rival'], office:['market', 'office']
+// ---- 읽기 함수 -------------------------------------------------------------
+// 화면과 테스트가 읽는 계산 값. 상태 객체에는 아무것도 붙이지 않는다.
+export function personView(s, who) {
+  const p = typeof who === 'string' ? s.people.find(q => q.id === who) : who;
+  return p ? viewOf(s, p) : null;
+}
+// 화면이 쓰는 재고 묶음(장부 주소 조건). 합계는 held로 읽는다.
+export const spots = {
+  shopBark: {owner: 'player', place: 'workshop', role: 'shelf', item: 'bark'},
+  shopPaper: {owner: 'player', place: 'workshop', role: 'shelf', item: 'paper'},
+  reservedBark: {owner: 'player', place: 'workshop', role: 'reserved', item: 'bark'},
+  stallPaper: {owner: 'player', place: 'market', role: 'stall', item: 'paper'},
+  pickupBark: {owner: 'player', place: 'market', role: 'pickup', item: 'bark'},
+  marketBark: {owner: 'market', place: 'market', role: 'seller', item: 'bark'},
+  marketPaper: {owner: 'market', place: 'market', role: 'seller', item: 'paper'}
 };
-function decorate(s) {
-  const define = (target, key, get, set) => Object.defineProperty(target, key, {get, set, configurable: true, enumerable: false});
-  const stock = (place, role, item, owner = 'player') => () => s.ledger.get(address(owner, place, role, item));
-  define(s, 'agents', () => s.people);
-  define(s, 'grain', () => s.families.player.purse, v => { s.families.player.purse = v; });
-  define(s, 'bark', stock('workshop', 'shelf', 'bark'));
-  define(s, 'paper', stock('workshop', 'shelf', 'paper'));
-  define(s, 'stock', stock('market', 'stall', 'paper'));
-  define(s, 'supply', stock('market', 'seller', 'paper', 'market'));
-  define(s, 'workshop', () => s.mandates.workshop);
-  define(s, 'opportunity', () => s.events.yangjuAppointment);
-  for (const key of Object.keys(s.counters)) define(s, key, () => s.counters[key], v => { s.counters[key] = v; });
-  const event = s.events.yangjuAppointment;
-  if (event) define(event, 'rivalPurse', () => s.families.rival.purse, v => { s.families.rival.purse = v; });
-  for (const p of s.people) {
-    const plan = () => p.plans[0], step = () => currentStep(p);
-    define(p, 'task', () => step()?.tag ?? 'idle');
-    define(p, 'mode', () => step()?.kind === 'walk' ? 'walk' : step()?.kind === 'work' ? 'work' : 'idle');
-    define(p, 'action', () => step() ? (step().label ?? p.status) : p.status);
-    define(p, 'remaining', () => step()?.kind === 'work' ? plan().remaining : 0);
-    define(p, 'duration', () => step()?.kind === 'work' ? plan().duration : 0);
-    define(p, 'cargo', () => cargoCount(s, p));
-    define(p, 'cargoItem', () => Object.keys(carried(s, p))[0] ?? null);
-    // 남은 제작 횟수: 진행 중 1회 포함. 제작자가 아니면 0.
-    define(p, 'batchesLeft', () => plan() ? plan().steps.slice(plan().i).filter(x => x.kind === 'work' && x.tag === 'craft').length : 0);
-  }
-  return s;
-}
-export function inventoryAt(s, owner, holder, item) {
-  const names = holderNames[holder];
-  if (!names) return 0;
-  return s.ledger.entries({owner, place: names[0], role: names[1], item}).reduce((sum, row) => sum + row.quantity, 0);
-}
+// 인물이 든 짐: 장부 주소 `owner::<인물id>:item`
+export const carrying = (owner, personId, item) => ({owner, place: '', role: personId, item});
+export const held = (s, spot) => s.ledger.entries(spot).reduce((sum, row) => sum + row.quantity, 0);
 const rowOf = e => ({owner: e.owner, placeId: e.place || null, holder: e.role, item: e.item, quantity: e.quantity});
 export function holdingsAtPlace(s, placeId) {
   return Object.hasOwn(places, placeId) ? s.ledger.entries({place: placeId}).map(rowOf) : [];
@@ -109,7 +87,6 @@ export function fresh() {
   s.ledger = makeLedger(s);
   for (const [addr, qty] of scenario.stock) s.ledger.produce(addr, qty);
   for (const name of scenario.events) s.events[name] = eventHooks[name].fresh(s);
-  decorate(s);
   runAi(s);
   return s;
 }
@@ -153,8 +130,7 @@ export function loadGame(text) {
     if (!validMandates(s) || !validProperties(s)) return null;
     if (!s.people.every(p => p.plans.every(plan => validPlan(plan, s)))) return null;
     if (!s.events || Object.keys(s.events).length !== scenario.events.length || !scenario.events.every(name => Object.hasOwn(s.events, name))) return null;
-    decorate(s);
-    if (!s.people.every(p => validTravel(p) && personHolds(p))) return null;
+    if (!s.people.every(p => validTravel(p, viewOf(s, p).mode === 'walk') && personHolds(p))) return null;
     if (!scenario.events.every(name => eventHooks[name].validate(s, s.events[name]))) return null;
     return s;
   } catch { return null; }
@@ -256,5 +232,5 @@ export function command(s, id, cmd, target) {
   const action = actions[cmd];
   if (action.exec) return action.exec(s, p);
   startAction(s, p, cmd);
-  return result(true, option.label + ' · ' + (p.mode === 'idle' ? '완료' : '지시함'));
+  return result(true, option.label + ' · ' + (viewOf(s, p).mode === 'idle' ? '완료' : '지시함'));
 }

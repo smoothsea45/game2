@@ -2,7 +2,7 @@
 // Each script drives the public simulation API and returns snapshots taken
 // right after every command and at regular simulation times. Shared by
 // record.mjs (writes the files) and golden.test.mjs (compares against them).
-import {command, fresh, loadGame, tick, workshopCommand} from '../../simulation.mjs';
+import {command, fresh, held, loadGame, personView, spots, tick, workshopCommand} from '../../simulation.mjs';
 
 const STEP = 0.5;          // seconds per tick call (exact in binary)
 const EVERY = 10;          // periodic snapshot interval in simulation seconds
@@ -24,15 +24,15 @@ export function snapshot(s, label, extra = {}) {
       plotOwner: s.properties.plot.owner, workshopEnabled: s.mandates.workshop.enabled,
       met: s.events.yangjuAppointment.met, queued: s.events.yangjuAppointment.queued},
     log: s.log.map(l => ({time: round(l.time), text: l.text})),
-    people: s.people.map(a => ({id: a.id, task: a.task, at: a.at, x: clean(a.x), y: clean(a.y), z: clean(a.z),
-      remaining: clean(a.remaining), mode: a.mode, action: a.action}))
+    people: s.people.map(a => {const v = personView(s, a); return {id: a.id, task: v.task, at: a.at, x: clean(a.x), y: clean(a.y), z: clean(a.z),
+      remaining: clean(v.remaining), mode: v.mode, action: v.action};})
   };
 }
 
 class Run {
   constructor(state) {this.s = state; this.snaps = []; this.nextSnap = EVERY;}
   snap(label, extra) {this.snaps.push(snapshot(this.s, label, extra));}
-  person(id) {return this.s.agents.find(a => a.id === id);}
+  person(id) {return this.s.people.find(a => a.id === id);}
   cmd(id, action, target) {
     const r = command(this.s, id, action, target);
     this.snap(`${id}.${action}${typeof target === 'string' ? ':' + target : ''}`, {ok: r.ok, message: r.message});
@@ -58,7 +58,9 @@ class Run {
   at(id, place) {return () => this.person(id).at === place;}
 }
 
-function stall(r, n) {return r.s.stock >= n;}
+const stallPaper = s => held(s, spots.stallPaper);
+const taskOf = (r, id) => personView(r.s, id).task;
+function stall(r, n) {return stallPaper(r.s) >= n;}
 
 const scripts = {
   // 1. manual lap: purchase, production, carriage, sale, labour, cancel, day-2 contract
@@ -72,19 +74,19 @@ const scripts = {
     r.advance(4);
     r.cmd('apprentice', 'cancel');          // cancel mid-craft
     r.cmd('apprentice', 'produceMax');
-    r.until(() => r.s.crafted >= 4, 'first batch');
-    r.until(() => r.person('porter').task === 'idle', 'bark delivered');
+    r.until(() => r.s.counters.crafted >= 4, 'first batch');
+    r.until(() => taskOf(r, 'porter') === 'idle', 'bark delivered');
     r.cmd('porter', 'haul');
     r.until(() => stall(r, 4), 'paper at stall');
     r.cmd('master', 'sell');
     r.cmd('master', 'labor');
-    r.until(() => r.person('master').task === 'idle', 'labor done');
-    r.until(() => r.s.crafted >= 12, 'more crafting');
-    r.until(() => r.person('porter').task === 'idle', 'porter back', 200);
+    r.until(() => taskOf(r, 'master') === 'idle', 'labor done');
+    r.until(() => r.s.counters.crafted >= 12, 'more crafting');
+    r.until(() => taskOf(r, 'porter') === 'idle', 'porter back', 200);
     r.cmd('porter', 'haul');
-    r.until(() => r.person('porter').task === 'idle', 'porter back again', 200);
+    r.until(() => taskOf(r, 'porter') === 'idle', 'porter back again', 200);
     r.cmd('porter', 'haul');
-    r.until(() => r.person('porter').task === 'idle', 'third trip', 200);
+    r.until(() => taskOf(r, 'porter') === 'idle', 'third trip', 200);
     r.advance(20);
     r.until(() => r.s.time >= 270, 'day two', 400);   // day 2 begins at 255s
     r.cmd('master', 'contract');
@@ -152,9 +154,9 @@ const scripts = {
     const next = new Run(loaded);
     next.nextSnap = r.nextSnap;
     next.snap('loaded');
-    next.until(() => next.person('porter').task === 'idle', 'bark delivered');
+    next.until(() => personView(next.s, 'porter').task === 'idle', 'bark delivered');
     next.cmd('porter', 'haul');
-    next.until(() => next.s.stock > 0, 'paper at stall');
+    next.until(() => stallPaper(next.s) > 0, 'paper at stall');
     next.cmd('master', 'sell');
     next.advance(100);
     next.cmd('master', 'labor');

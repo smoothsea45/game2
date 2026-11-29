@@ -9,9 +9,9 @@ function parse(text) {
 }
 
 function restoreCheckpoint(raw, game) {
-  if (!raw || game.opportunity.startedAt === null) return null;
+  if (!raw || game.events.yangjuAppointment.startedAt === null) return null;
   const before = loadGame(raw);
-  return before && before.opportunity.startedAt === null && before.time === game.opportunity.startedAt
+  return before && before.events.yangjuAppointment.startedAt === null && before.time === game.events.yangjuAppointment.startedAt
     ? raw : null;
 }
 

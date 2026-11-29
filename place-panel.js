@@ -1,5 +1,5 @@
 import {propertyView} from './estate.mjs';
-import {clock, districtName, holdingsAtPlace, options, people, places} from './simulation.mjs';
+import {clock, districtName, holdingsAtPlace, options, personView, places} from './simulation.mjs';
 
 const itemNames = {paper:'한지', bark:'닥'};
 const units = {paper:'장', bark:'묶음'};
@@ -60,9 +60,9 @@ export function renderPlacePanel(container,game,id,selected,act) {
     }
     nodes.empty.hidden=rows.length>0;
   }
-  const visible=game.agents.filter(a=>a.at===id||a.target===id).map(a=>{
-    const cargo=a.cargo?' · '+itemNames[a.cargoItem]+' '+a.cargo+units[a.cargoItem]:'';
-    return people[a.id].name+' · '+(a.at===id?a.action:'오는 중')+cargo;
+  const visible=game.people.filter(a=>a.at===id||a.target===id).map(a=>{
+    const v=personView(game,a),cargo=v.cargo?' · '+itemNames[v.cargoItem]+' '+v.cargo+units[v.cargoItem]:'';
+    return a.name+' · '+(a.at===id?v.action:'오는 중')+cargo;
   });
   const peopleKey=JSON.stringify(visible);
   if(panel.peopleKey!==peopleKey){
@@ -70,18 +70,18 @@ export function renderPlacePanel(container,game,id,selected,act) {
     for(const text of visible){const li=document.createElement('li');li.textContent=text;nodes.people.append(li);}
     nodes.quiet.hidden=visible.length>0;
   }
-  const actor=game.agents.find(a=>a.id===selected);
-  const canMove=selected!=='rival'&&['idle','waitPaper','move'].includes(actor.task);
-  const saleOptions=selected==='master'&&id==='market'&&actor.at===id?options(game,selected):[];
+  const actor=game.people.find(a=>a.id===selected),own=actor.family==='player';
+  const canMove=own&&['idle','waitPaper','move'].includes(personView(game,actor).task);
+  const saleOptions=actor.head&&id==='market'&&actor.at===id?options(game,selected):[];
   for(const b of controls){
     const order=b.dataset.placeOrder;
     if(order==='move'){
-      b.hidden=selected==='rival';
+      b.hidden=!own;
       b.disabled=!canMove||actor.at===id||actor.target===id;
       const detail=actor.at===id?' · 현장에 있음':actor.target===id?' · 오는 중':!canMove?' · 작업 중':' 보내기';
-      writeText(b,people[selected].name+detail);
+      writeText(b,actor.name+detail);
     }else if(order==='workshop')b.hidden=id!=='workshop';
-    else if(order==='goal')b.hidden=id!=='plot'&&(id!=='market'||game.opportunity.startedAt===null||game.opportunity.closed);
+    else if(order==='goal')b.hidden=id!=='plot'&&(id!=='market'||game.events.yangjuAppointment.startedAt===null||game.events.yangjuAppointment.closed);
     else {
       const choice=saleOptions.find(c=>c.id===order);
       b.hidden=!choice;b.disabled=!choice?.enabled;

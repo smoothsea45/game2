@@ -1,5 +1,5 @@
 import {clientBonus} from './opportunity.mjs';
-import {clock, price, workshopStatus} from './simulation.mjs';
+import {clock, personView, price, workshopStatus} from './simulation.mjs';
 
 const panels = new WeakMap();
 
@@ -23,8 +23,8 @@ function buildPanel(container) {
     </div>
     <p class="workshop-note">닥 매입에는 공방 예산을 쓰고, 판매 대금은 가문 곡식에 더합니다.</p>
     <dl class="workshop-rows">
-      <div><dt>도제 분이</dt><dd data-readout="apprentice"></dd></div>
-      <div><dt>짐꾼 돌석</dt><dd data-readout="porter"></dd></div>
+      <div><dt data-readout="crafterName">도제</dt><dd data-readout="crafter"></dd></div>
+      <div><dt data-readout="haulerName">짐꾼</dt><dd data-readout="hauler"></dd></div>
       <div><dt>한지 시세</dt><dd data-readout="price"></dd></div>
       <div><dt>위임 판매</dt><dd data-readout="sales"></dd></div>
       <div><dt>최근 거래</dt><dd data-readout="last"></dd></div>
@@ -63,7 +63,7 @@ function saleSummary(sale) {
 }
 
 export function renderWorkshopPanel(container, game, act) {
-  const {workshop} = game;
+  const workshop = game.mandates.workshop;
   const panel = panels.get(container) || buildPanel(container);
   const {root, values, buttons} = panel;
   panel.act = act;
@@ -73,12 +73,14 @@ export function renderWorkshopPanel(container, game, act) {
   updateText(buttons.start, workshop.enabled ? '위임 중지' : '위임 시작');
   updateText(values.mode, workshop.enabled ? '위임 운영 중' : '직접 운영 중');
   updateText(values.reason, workshopStatus(game));
-  updateText(values.grain, game.grain + '말');
+  updateText(values.grain, game.families.player.purse + '말');
   updateText(values.budget, workshop.budget + '말');
-  transferButton(buttons.fund, game.grain, '맡기기');
+  transferButton(buttons.fund, game.families.player.purse, '맡기기');
   transferButton(buttons.withdraw, workshop.budget, '회수하기');
-  for (const worker of game.agents) {
-    if (worker.id === 'apprentice' || worker.id === 'porter') updateText(values[worker.id], worker.action);
+  for (const worker of game.people) {
+    if (worker.job?.place !== 'workshop' || !values[worker.job.as]) continue;
+    updateText(values[worker.job.as + 'Name'], worker.role + ' ' + worker.name);
+    updateText(values[worker.job.as], personView(game, worker).action);
   }
   const bonus = clientBonus(game);
   updateText(values.price, '한 장에 ' + price(game) + '말' + (bonus ? ' · 단골 판매가 ' + (price(game) + bonus) + '말' : ''));

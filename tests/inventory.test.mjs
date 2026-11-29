@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {fresh, holdingsAtPlace, inventoryAt, loadGame} from '../simulation.mjs';
+import {carrying, fresh, held, holdingsAtPlace, loadGame, personView, spots} from '../simulation.mjs';
 
 const bark = 'player:workshop:shelf:bark';
 const marketBark = 'market:market:seller:bark';
@@ -18,7 +18,7 @@ test('stock belongs to a specific market or workshop across a save, independentl
 
   const restored=loadGame(JSON.stringify(s));
   assert.ok(restored);
-  assert.equal(inventoryAt(restored,'market','market','bark'),8);
+  assert.equal(held(restored, spots.marketBark),8);
   assert.equal(restored.ledger.get(yangju),4);
   assert.equal(restored.ledger.get(bark),2);
   assert.equal(restored.ledger.get(familiesBark),1);
@@ -35,15 +35,15 @@ test('carried stock follows a person and does not appear at the nearby building'
   s.ledger.move(pickup,porterBark,3);
   const restored=loadGame(JSON.stringify(s));
   assert.ok(restored);
-  assert.equal(inventoryAt(restored,'player','porter','bark'),3);
-  assert.equal(restored.agents.find(a=>a.id==='porter').cargoItem,'bark');
+  assert.equal(held(restored, carrying('player', 'porter', 'bark')),3);
+  assert.equal(personView(restored,'porter').cargoItem,'bark');
   assert.deepEqual(holdingsAtPlace(restored,'home'),[]);
   assert.ok(holdingsAtPlace(restored,'market').every(row=>row.owner==='market'));
 });
 
 test('a transfer to the same balance conserves its full stock; invalid transfers debit nothing', () => {
   const s=fresh(), old=JSON.stringify(s.ledger);
-  s.ledger.move(bark,bark,s.bark);
+  s.ledger.move(bark,bark,held(s, spots.shopBark));
   assert.equal(JSON.stringify(s.ledger),old);
   for (const to of [
     'unknown:market:seller:bark','player:unknown:shelf:bark','player:plot:shelf:bark',
@@ -53,7 +53,7 @@ test('a transfer to the same balance conserves its full stock; invalid transfers
     assert.throws(()=>s.ledger.move(to,bark,1));
     assert.equal(JSON.stringify(s.ledger),old);
   }
-  assert.throws(()=>s.ledger.move(bark,pickup,s.bark+1));
+  assert.throws(()=>s.ledger.move(bark,pickup,held(s, spots.shopBark)+1));
   assert.equal(JSON.stringify(s.ledger),old);
   assert.ok(loadGame(JSON.stringify(s)));
 });

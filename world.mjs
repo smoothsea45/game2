@@ -122,10 +122,10 @@ export function route(from,to) {
   for(let i=1;i!==0;i=previous[i])path.unshift(points[i]);
   return path;
 }
-export function validTravel(a) {
+export function validTravel(a, walking) {
   if(!finitePoint(a)||!roads.some(road=>onSegment(a,road))||!Array.isArray(a.path))return false;
   for(const id of [a.at,a.target])if(id!==null&&!Object.hasOwn(places,id))return false;
-  if(a.mode!=='walk'){
+  if(!walking){
     return a.path.length===0 && a.target===null && (a.at===null || distance(a,doorstep(a.id,a.at))<epsilon);
   }
   if(a.at!==null)return false;

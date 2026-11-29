@@ -77,7 +77,7 @@ export function workshopStatus(s, id = 'workshop') {
   if (pickupAt(s, id)) return '종로 시전에서 사 둔 닥을 받을 차례입니다.';
   if (bark <= op.buy.restockBelow && w.budget < op.buy.price) return '닥 매입 대기 · 운영비 ' + op.buy.price + '말이 필요합니다. 남은 한지는 판매합니다.';
   if (bark <= op.buy.restockBelow && supplyAt(s, id) < op.buy.lot) return '종로 닥이 부족합니다. 다음 날 시장 입고를 기다립니다.';
-  const task = hauler.task;
+  const task = currentStep(hauler)?.tag ?? 'idle';
   if (task === 'toBarkShop') return name + ' 닥을 사러 종로 시전으로 가고 있습니다.';
   if (task === 'delivery' || task === 'toPickup') return name + ' 판매할 한지를 시전으로 운송 중입니다.';
   if (stallAt(s, id)) return '종로 판매대에 한지가 있습니다. ' + name + ' 도착하면 판매합니다.';

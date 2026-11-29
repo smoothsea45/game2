@@ -1,5 +1,5 @@
 import {plotRentPerDay, propertyView} from './estate.mjs';
-import {registerEvent, makePlan, note, pushPlan, dropPlan} from './engine/steps.mjs';
+import {registerEvent, makePlan, note, pushPlan, dropPlan, currentStep} from './engine/steps.mjs';
 import {parked} from './engine/actions.mjs';
 
 // One deed and one buyer appointment share registration hours on the simulation clock.
@@ -146,7 +146,7 @@ function tick(s){
     const p=phase(s);
     if(p==='open'){
       if(o.queued){confirm(s,o.queued);o.queued=null;}
-      if(!s.properties.plot.owner&&r.task==='rivalPlotWait'&&r.at==='plot'&&s.time>=o.readyAt)
+      if(!s.properties.plot.owner&&currentStep(r)?.tag==='rivalPlotWait'&&r.at==='plot'&&s.time>=o.readyAt)
         buyLot(s,'rival');
     }
     if((s.properties.plot.owner||p==='closed')&&o.detour)endDetour(s);

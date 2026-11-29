@@ -22,7 +22,7 @@ function ownDeed(family){
   assert.ok(command(s,'master','startOpportunity').ok);
   if(family==='player'){
     assert.ok(command(s,'master','move','plot').ok);
-    for(let t=0;t<90&&s.agents[0].at!=='plot';t+=.25)tick(s,.25);
+    for(let t=0;t<90&&s.people[0].at!=='plot';t+=.25)tick(s,.25);
     assert.ok(command(s,'master','claimPlot').ok);
   }
   const opens=opportunityView(s).opensAt;

@@ -32,7 +32,7 @@ test('a stale tab cannot replace main progress on pagehide or on another retry',
   assert.equal(await stale.save(stale.loaded.game, null, null), 'blocked');
   const resumed = open().loaded;
   assert.equal(resumed.game.time, 9);
-  assert.equal(resumed.game.opportunity.startedAt, 0);
+  assert.equal(resumed.game.events.yangjuAppointment.startedAt, 0);
   assert.equal(resumed.checkpoint, before);
   assert.deepEqual(resumed.view, camera);
   assert.equal(JSON.parse(records.get(backupSlot)).checkpoint, null);
@@ -83,7 +83,7 @@ test('quota failure during archive and invalid in-memory work both preserve the 
   storage.setItem = original;
   assert.equal(await store.save(fresh(), null, null), 'saved');
   const primary = records.get(familySlot), invalid = fresh();
-  invalid.grain = -1;
+  invalid.families.player.purse = -1;
   assert.equal(await store.save(invalid, null, null), 'invalid');
   assert.equal(records.get(familySlot), primary);
 });
