@@ -29,7 +29,7 @@ export const scenario = stress;
 
 // 측정 시작 상태: 모든 공방에 운영비를 맡기고 위임을 켠다.
 export function delegateAll(s, budget = 9) {
-  for (const id of Object.keys(s.mandates)) {
+  for (const id of Object.keys(s.mandates).filter(id => s.properties[id]?.owner === 'player')) {
     workshopCommand(s, 'fund', budget, id);
     workshopCommand(s, 'start', 0, id);
   }

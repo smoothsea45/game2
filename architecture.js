@@ -188,6 +188,41 @@ function workshop(g,w,d,front){
   jar(g,w*.405,front+.15,.77);
 }
 
+// 베 짜는 집: 정면에 베틀(나무 틀 + 날실 판 + 무명 한 폭), 곁에 실 꾸러미.
+function weaver(g,w,d,front){
+  const reach=d/2+.34;
+  const rx=-w*.14, rw=Math.min(2.0,w*.40);
+  for(const s of [-1,1]) {
+    box(g,rx+s*rw*.5,.78,reach,.09,1.56,.09,colors.paleWood);
+    strut(g,[rx+s*rw*.5,.15,reach+.5],[rx+s*rw*.5,1.0,reach+.02],.055,colors.aged);
+  }
+  box(g,rx,1.54,reach,rw+.12,.09,.10,colors.wood);
+  box(g,rx,.72,reach,rw+.12,.07,.09,colors.wood);
+  // 날실 판: 세로 실이 촘촘히 선 얇은 널.
+  box(g,rx,1.13,reach+.02,rw*.88,.78,.02,colors.paper);
+  for(let i=1;i<9;i++)box(g,rx-rw*.44+i*rw*.88/9,1.13,reach+.04,.012,.76,.012,colors.stone);
+  // 짜 내려오는 무명 한 폭과 의자.
+  box(g,rx,.45,reach+.1,rw*.72,.5,.03,colors.plaster).rotation.x=-.18;
+  box(g,rx,.30,reach+.62,.50,.07,.32,colors.paleWood);
+  for(const s of [-1,1])box(g,rx+s*.18,.14,reach+.62,.06,.28,.06,colors.aged);
+  const sx=w*.31;
+  for(let i=0;i<3;i++)turn(g,sx+i*.22,.17,front+.35,.13,.17,.30,[colors.madder,colors.ochre,colors.sage][i],8);
+  box(g,sx+.1,.36,front+.35,.74,.06,.30,colors.wood);
+}
+// 술도가: 정면에 독을 줄지어 놓고 짚 덮개를 얹은 독 하나.
+function brewery(g,w,d,front){
+  const reach=d/2+.12;
+  const row=Math.min(4,Math.max(3,Math.round(w/1.6)));
+  for(let i=0;i<row;i++){
+    const x=(i-(row-1)/2)*Math.min(1.35,w*.24);
+    jar(g,x,reach+(i%2?.45:.15),i%2?.98:1.18);
+  }
+  turn(g,w*.38,.5,reach+.28,.46,.62,.56,colors.straw,8);
+  turn(g,w*.38,.82,reach+.28,.10,.50,.34,colors.strawLight,8);
+  box(g,-w*.38,.22,reach+.2,.9,.44,.7,colors.aged);
+  box(g,-w*.38,.46,reach+.2,.8,.04,.6,colors.sack);
+}
+
 export function makeHanok({width=6,depth=4,type='home',rotation=0}={}) {
   const w=width,d=depth;
   const g=new THREE.Group();
@@ -228,6 +263,10 @@ export function makeHanok({width=6,depth=4,type='home',rotation=0}={}) {
     market(g,w,d,h+plinth,front,type==='market'?colors.madder:colors.sage);
   }else if(type==='workshop'){
     workshop(g,w,d,front);
+  }else if(type==='weaver'){
+    weaver(g,w,d,front);
+  }else if(type==='brewery'){
+    brewery(g,w,d,front);
   }else{
     const step=Math.min(w*.35,1.8);
     box(g,0,.08,d/2+.24,step,.15,.37,colors.lightStone);

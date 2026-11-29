@@ -41,6 +41,8 @@ export function staffOf(s, id) {
 
 export function changeMandate(s, cmd, amount, id = 'workshop') {
   const shop = s.mandates[id];
+  // 위임 명령은 주인이 플레이어인 건물만 받는다(매물은 mandates를 가져도 명령 불가).
+  if (!shop || ownerOf(s, id) !== 'player') return {ok: false, message: '우리 가문 건물이 아닙니다.'};
   if (cmd === 'start' || cmd === 'stop') {
     const enable = cmd === 'start';
     if (shop.enabled === enable) return {ok: false, message: enable ? '이미 위임 중입니다.' : '이미 수동 운영 중입니다.'};

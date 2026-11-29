@@ -1,5 +1,6 @@
 import * as T from './vendor/three.module.js';
-import {village} from './landscape.js';
+import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
+import {village,bakeGeometry,buildingModel} from './landscape.js';
 import {plotAppearance} from './road-map.js';
 import {places,yangjuPlot} from './world.mjs';
 import {makePerson,simpleGeometry,sharedMaterial} from './characters.js';
@@ -39,6 +40,39 @@ export function createScene(container,{onPick,onPan}={}) {
   sun.shadow.camera.updateProjectionMatrix();
   const shadowSize=low?1024:1536;sun.shadow.mapSize.set(shadowSize,shadowSize);sun.shadow.bias=-.00045;sun.shadow.normalBias=.032;
   scene.add(fill,sun,sun.target,village());
+  // 건물 층: 장소마다 구운 기하를 캐시하고, 열쇠가 바뀐 장소만 다시 굽는다. 그리기는 메시 하나.
+  const buildingMesh=new T.Mesh(new T.BufferGeometry(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
+  buildingMesh.castShadow=true;buildingMesh.receiveShadow=true;scene.add(buildingMesh);
+  const baked=new Map(),placeKeys=new Map(),placeTypes=new Map(),placeBoxes=new Map();
+  const footBox=({x,z,w,d,h})=>new T.Box3(new T.Vector3(x-w/2,0,z-d/2),new T.Vector3(x+w/2,h,z+d/2));
+  function refreshBuildings(buildings){
+    let changed=false;
+    for(const id of Object.keys(places)){
+      const b=buildings?.[id]??{type:places[id].initialType,level:1,works:null};
+      const seen=placeKeys.get(id);
+      if(seen&&seen.type===b.type&&seen.level===b.level&&seen.to===(b.works?b.works.to.type+b.works.to.level:''))continue;
+      placeKeys.set(id,{type:b.type,level:b.level,to:b.works?b.works.to.type+b.works.to.level:''});placeTypes.set(id,b.type);changed=true;
+      const group=buildingModel(id,b);
+      const old=baked.get(id);if(old){old.dispose();baked.delete(id);}
+      const boxes=[footBox(places[id].footprint)];
+      if(group){
+        baked.set(id,bakeGeometry(group));
+        group.updateMatrixWorld(true);
+        const whole=new T.Box3().setFromObject(group);
+        if(b.type!=='lot')boxes[0].union(whole);else boxes.push(whole);
+      }
+      if(id==='plot')boxes.push(new T.Box3(
+        new T.Vector3(yangjuPlot.signX-1.15,1.18,yangjuPlot.signZ-.15),
+        new T.Vector3(yangjuPlot.signX+.10,2.32,yangjuPlot.signZ+.16)));
+      placeBoxes.set(id,boxes);
+    }
+    if(!changed)return;
+    const merged=mergeGeometries([...baked.values()]);
+    buildingMesh.geometry.dispose();
+    buildingMesh.geometry=merged??new T.BufferGeometry();
+    buildingMesh.visible=Boolean(merged);
+  }
+  refreshBuildings(null);
   const flagShape=new T.Shape();
   flagShape.moveTo(0,0);flagShape.lineTo(-1.02,0);flagShape.lineTo(-1.02,-.94);
   flagShape.lineTo(-.52,-.74);flagShape.lineTo(0,-.94);flagShape.closePath();
@@ -76,6 +110,7 @@ export function createScene(container,{onPick,onPan}={}) {
     return c;
   }
   let markCap=0,markers=null;
+  const live=new Set();
   const mat=new T.Matrix4(),probe=new T.Vector3();
   function updatePeople(actors,selectedId,seconds){
     if(actors.length>markCap){
@@ -106,6 +141,9 @@ export function createScene(container,{onPick,onPan}={}) {
       mat.makeRotationY(a.heading||0).setPosition(a.x,0,a.z);
       c.mesh.setMatrixAt(c.n++,mat);
     }
+    // 더는 없는 인물(해고 등)의 모델은 장면에서 뺀다. 기하·재질은 공유라 버리지 않는다.
+    live.clear();for(const a of actors)live.add(a.id);
+    for(const [id,model] of peopleModels)if(!live.has(id)){scene.remove(model.group);peopleModels.delete(id);}
     markers.count=m;markers.instanceMatrix.needsUpdate=true;
     for(const c of crowds.values()){c.mesh.count=c.n;c.mesh.instanceMatrix.needsUpdate=true;}
   }
@@ -134,11 +172,6 @@ export function createScene(container,{onPick,onPan}={}) {
 
   const target=new T.Vector3(0,0,-.5),screen=new T.Vector3(),hitPoint=new T.Vector3(),pointer=new T.Vector2();
   const cast=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,1,0),0);
-  const rayBoxes=Object.entries(places).map(([id,{footprint:{x,z,w,d,h}}])=>[id,new T.Box3(
-    new T.Vector3(x-w/2,0,z-d/2),new T.Vector3(x+w/2,h,z+d/2))]);
-  rayBoxes.push(['plot',new T.Box3(
-    new T.Vector3(yangjuPlot.signX-1.15,1.18,yangjuPlot.signZ-.15),
-    new T.Vector3(yangjuPlot.signX+.10,2.32,yangjuPlot.signZ+.16))]);
   let width=1,height=1,zoomLevel=1,angle=.30,frustum=35,currentActors=[],selected=null;
   let hideActorLabel=false,lastDeed,lastMeeting=false;
   let inertialFrame=false,previousFollow=null;
@@ -207,7 +240,7 @@ export function createScene(container,{onPick,onPan}={}) {
       // At phone overview scale, leave the rival roof pickable without its extra placard.
       if(places[id].initialType==='rivalShop'&&height<520&&zoomLevel<1.18){node.style.visibility='hidden';continue;}
       const {x,z}=places[id].footprint;
-      positionLabel(node,projected(x,id==='plot'?2.60:4.25,z),node.textContent.length*11+14,occupied,false);
+      positionLabel(node,projected(x,id==='plot'&&placeTypes.get(id)==='lot'?2.60:4.25,z),node.textContent.length*11+14,occupied,false);
     }
   }
   function pick(clientX,clientY,button){
@@ -224,7 +257,7 @@ export function createScene(container,{onPick,onPan}={}) {
     if(closest){onPick?.({type:'actor',id:closest.id,x:closest.x,z:closest.z},button);return;}
     pointer.set(px/width*2-1,1-py/height*2);cast.setFromCamera(pointer,camera);
     let placeId=null,nearest=Infinity;
-    for(const [id,box] of rayBoxes){
+    for(const [id,boxes] of placeBoxes)for(const box of boxes){
       if(cast.ray.intersectBox(box,hitPoint)){
         const distance=cast.ray.origin.distanceToSquared(hitPoint);
         if(distance<nearest){nearest=distance;placeId=id;}
@@ -283,7 +316,8 @@ export function createScene(container,{onPick,onPan}={}) {
   canvas.addEventListener('pointercancel',e=>release(e,false));
   canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-Math.sign(e.deltaY)*.13));},{passive:false});
   let lastLight=-20,lastUpdate=0;
-  function render({actors,selectedId,followId,seconds=0,hideActorLabel:hideLabel=false,plotOwner=null,meetingAvailable=false}){
+  function render({actors,selectedId,followId,seconds=0,hideActorLabel:hideLabel=false,plotOwner=null,meetingAvailable=false,buildings=null}){
+    refreshBuildings(buildings);
     if(meetingAvailable!==lastMeeting){
       const node=signs.market.node;
       node.textContent=places.market.name+(meetingAvailable?' · 서책상 면담':'');
