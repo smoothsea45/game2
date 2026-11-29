@@ -210,7 +210,8 @@ export function createScene(container,{onPick,onPan}={}) {
   function updateCamera(){
     const aspect=width/height;
     // Fit all four properties, while keeping narrower phone screens useful for close-ups.
-    frustum=Math.max(23,52/aspect)/zoomLevel;
+    // 세로 화면은 높이를 다 채우면 위가 빈 하늘이 되므로 상한을 두고 좌우는 끌어서 본다.
+    frustum=Math.max(23,Math.min(52/aspect,82))/zoomLevel;
     camera.left=-frustum*aspect/2;camera.right=-camera.left;
     // Show the rooftops beyond the main street while keeping characters in the central play area.
     camera.top=frustum*.53;camera.bottom=-frustum*.47;
