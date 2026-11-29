@@ -1,7 +1,7 @@
 // 2-3 경쟁 AI 1차: 플레이어 무행동 8일 동안 박·최 두 가문이 스스로 경영 판단을 하고 순자산이 는다.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {clock, command, fresh, loadGame, options, tick} from '../simulation.mjs';
+import {clock, command, headOf, fresh, loadGame, options, tick} from '../simulation.mjs';
 import {netWorth, setAiTrace} from '../engine/ai.mjs';
 import {vehicles} from '../data/vehicles.mjs';
 import {conservedTick} from './support/conserved.mjs';
@@ -31,7 +31,7 @@ function run() {
         early.choeBudget ??= []; early.choeBudget.push(s.mandates.tavern.budget);
       }
       for (const f of families) {
-        const goal = s.families[f].goal, head = person(s, f === 'rival' ? 'rival' : 'choe');
+        const goal = s.families[f].goal, head = headOf(s, f);
         if (goal && !pending[f]) pending[f] = {goal: structuredClone(goal), from: head.at, since: s.time, walked: false, wallet: s.families[f].purse};
         if (goal && pending[f] && head.plans[0]?.action === 'move') pending[f].walked = true;
         if (!goal && pending[f]) {

@@ -69,15 +69,19 @@ function shelfPlaceNear(s, p) {
   const all = Object.keys(places);
   return nearest(all.filter(id => s.properties[id]?.owner === p.family)) ?? nearest(all);
 }
+// 떠나는 인물(체불 이탈·사망)이 든 짐을 가까운 선반으로 옮긴다.
+export function shelveCargo(s, p) {
+  const place = shelfPlaceNear(s, p);
+  for (const item of Object.keys(carried(s, p))) {
+    s.ledger.move(carryAddress(p, item), address(p.family, place, 'shelf', item), s.ledger.get(carryAddress(p, item)));
+  }
+}
 // 장기 체불 이탈: 밀린 품삯이 일급 3일치 이상이면 하던 계획을 취소하고 떠난다(밀린 품삯은 없어진다). 짐은 가까운 선반으로.
 function leaveUnpaid(s, p) {
   for (const plan of p.plans) runUndo(s, p, plan);
   p.plans = [];
   releaseCarter(s, p);
-  const place = shelfPlaceNear(s, p);
-  for (const item of Object.keys(carried(s, p))) {
-    s.ledger.move(carryAddress(p, item), address(p.family, place, 'shelf', item), s.ledger.get(carryAddress(p, item)));
-  }
+  shelveCargo(s, p);
   s.people.splice(s.people.indexOf(p), 1);
   note(s, p.name + josa(p.name, '이/가') + ' 품삯을 받지 못해 곡식 ' + p.owed + '말을 포기하고 떠났다.');
 }

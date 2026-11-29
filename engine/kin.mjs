@@ -1,9 +1,10 @@
-// 인물·세대: 나이, 능력 효과, 혼처 후보·혼례, 자녀·출생, 새 날의 생애(lifeDay). 사망·승계는 3-3.
+// 인물·세대: 나이, 능력 효과, 혼처 후보·혼례, 자녀·출생, 사망·후계·승계, 새 날의 생애(lifeDay).
 // 능력 값 3은 기준이라 곱셈·덧셈을 하지 않는다(부동소수 결과까지 기존과 같게).
-import {abilityKeys, kin as rules} from '../data/kin.mjs';
+import {abilityKeys, defaultAbilities, kin as rules} from '../data/kin.mjs';
 import {towns} from '../data/towns.mjs';
-import {doorstep} from '../world.mjs';
-import {assign, clock, josa, makePlan, note} from './steps.mjs';
+import {activeScenario, doorstep} from '../world.mjs';
+import {assign, clock, josa, makePlan, note, runUndo} from './steps.mjs';
+import {releaseCarter, shelveCargo} from './payroll.mjs';
 import {int, next, pick} from './random.mjs';
 
 export const ageOf = (s, p) => s.year - p.kin.born;
@@ -141,7 +142,7 @@ export function familyView(s, family) {
     abilities: {...p.abilities}, spouse: spouseOf(s, p)?.name ?? null, role: p.role, job: p.job ? {...p.job} : null,
     heir: fam.heir === p.id, expecting: p.kin.expecting, school: p.kin.school, trade: p.kin.trade
   }));
-  return {members, heir: fam.heir, lineage: structuredClone(fam.lineage), succession: fam.succession ? structuredClone(fam.succession) : null,
+  return {members, heir: fam.heir, nextHeir: nextHeir(s, family), lineage: structuredClone(fam.lineage), succession: fam.succession ? structuredClone(fam.succession) : null,
     extinct: fam.extinct};
 }
 // 장소의 혼처 후보(취향은 감춘다). suitor: 구혼 중인 사람 이름.
@@ -150,11 +151,108 @@ export function residentsView(s, place) {
     courted: r.court !== null, suitor: r.court ? s.people.find(q => q.id === r.court.by)?.name ?? null : null, need: rules.court.need}));
 }
 
-// 새 날 첫 tick(일급 다음). 순서: 연도 → [사망] → [출생] → [혼처 후보] → 성장 기록.
+// ---- 후계·승계 -------------------------------------------------------------------
+const adultsOf = (s, family) => s.people.filter(p => p.family === family && p.kin && !p.head && ageOf(s, p) >= rules.adult);
+// 기본 후계 순서: ① 집안에서 난 성인(나이 많은 순) ② 죽은 가주의 배우자 ③ 나머지 성인 가족(나이 많은 순). 같은 나이는 s.people 순서.
+// dead는 가주였던 인물(제거되었어도 kin.spouse는 남아 있다). 가주 제외, 살아 있는 성인 가족만 돌려준다(id 목록).
+export function defaultHeirOrder(s, family, dead) {
+  const adults = adultsOf(s, family), byAge = list => [...list].sort((a, b) => a.kin.born - b.kin.born);
+  const born = byAge(adults.filter(p => p.kin.parents.length === 2));
+  const spouse = adults.find(p => p.id === dead?.kin?.spouse && !born.includes(p));
+  const rest = byAge(adults.filter(p => !born.includes(p) && p !== spouse));
+  return [...born, ...(spouse ? [spouse] : []), ...rest].map(p => p.id);
+}
+// 읽기: 지금 가주가 죽으면 이을 사람의 id(지명 후계가 살아 있는 성인이면 그 사람, 아니면 기본 순서 첫째, 없으면 null).
+export function nextHeir(s, family) {
+  const fam = s.families[family], named = fam.heir && adultsOf(s, family).find(p => p.id === fam.heir);
+  if (named) return named.id;
+  return defaultHeirOrder(s, family, s.people.find(p => p.family === family && p.head === true))[0] ?? null;
+}
+// 새 가주. dead = {role, portrait}(죽은 가주에게서 이어받는 것)
+export function promote(s, p, dead) {
+  const fam = s.families[p.family];
+  p.head = true;
+  p.role = dead.role;
+  if (p.job) {
+    for (const plan of p.plans) runUndo(s, p, plan);
+    p.plans = [];
+    releaseCarter(s, p);
+    Object.assign(p, {path: [], target: null, status: '명령 대기'});
+    delete p.job;
+  }
+  if (dead.portrait !== undefined) p.portrait = dead.portrait;
+  fam.heir = null;
+  fam.succession = null;
+  note(s, p.name + josa(p.name, '이/가') + ' ' + fam.name + '의 새 가주가 되었다.');
+}
+// 죽음: 계획 undo → 수레꾼 자리 → 짐 선반 → 제거 → 배우자·구혼·후계 정리 → 족보 → 기록
+function die(s, p) {
+  for (const plan of p.plans) runUndo(s, p, plan);
+  p.plans = [];
+  releaseCarter(s, p);
+  shelveCargo(s, p);
+  s.people.splice(s.people.indexOf(p), 1);
+  const fam = s.families[p.family], mate = p.kin.spouse && s.people.find(q => q.id === p.kin.spouse);
+  if (mate) mate.kin.spouse = null;
+  for (const r of s.residents) if (r.court?.by === p.id) r.court = null;
+  if (fam.heir === p.id) fam.heir = null;
+  fam.lineage.push({name: p.name, born: p.kin.born, died: s.year, head: p.head === true});
+  if (fam.lineage.length > 16) fam.lineage.splice(0, fam.lineage.length - 16);
+  note(s, p.name + josa(p.name, '이/가') + ' ' + (s.year - p.kin.born) + '세로 세상을 떠났다.');
+}
+// 후계 없는 AI 가문: 먼 친척 남자(30세, 능력 3)가 가문 집에 나타난다. 뽑는 순서: 이름, 수명.
+function distantRelative(s, family) {
+  const fam = s.families[family], id = 'kin-' + s.counters.kin++;
+  const name = pick(s, rules.names.m), lifespan = lifespanFor(rules.lifespan.min + int(s, 0, rules.lifespan.span), 3);
+  const p = {id, name, role: '가족', family, look: 'porter', abilities: defaultAbilities(),
+    kin: {born: s.year - 30, sex: 'm', lifespan, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, trade: null},
+    ...doorstep(id, fam.home), at: fam.home, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: []};
+  s.people.push(p);
+  note(s, '먼 친척 ' + name + josa(name, '이/가') + ' ' + fam.name + josa(fam.name, '을/를') + ' 이었다.');
+  return p;
+}
+// 가주를 잃은 가문의 승계. dead = 죽은 가주(제거된 객체).
+function succeed(s, family, dead) {
+  const fam = s.families[family];
+  const named = fam.heir && adultsOf(s, family).find(p => p.id === fam.heir);
+  if (named) return promote(s, named, dead);
+  const candidates = defaultHeirOrder(s, family, dead);
+  if (candidates.length) {
+    if (fam.ai) return promote(s, s.people.find(p => p.id === candidates[0]), dead);
+    fam.succession = {candidates};
+    s.speed = 0;
+    note(s, fam.name + josa(fam.name, '이/가') + ' 새 가주를 기다린다.');
+    return undefined;
+  }
+  if (!fam.ai) {
+    fam.extinct = s.time;
+    note(s, fam.name + '의 대가 끊겼다.');
+    return undefined;
+  }
+  return promote(s, distantRelative(s, family), dead);
+}
+// 가주를 대기 중인 플레이어 가문이 후계를 정한다(simulation.chooseSuccessor가 부른다).
+export function chooseHeir(s, id) {
+  const [family] = Object.entries(s.families).find(([, f]) => f.succession?.candidates.includes(id)) ?? [];
+  const p = family && s.people.find(q => q.id === id);
+  if (!p || p.family !== family) return {ok: false, message: '후계 후보를 고르세요.'};
+  promote(s, p, {role: '가주', portrait: activeScenario.people.find(d => d.family === family && d.head)?.portrait});
+  s.speed = 1;
+  return {ok: true, message: p.name + josa(p.name, '이/가') + ' 새 가주가 되었습니다.'};
+}
+
+// 새 날 첫 tick(일급 다음). 순서: 연도 → 예고 → 사망 → (승계) → 출생 → 혼처 후보 → 성장 기록.
 export function lifeDay(s) {
-  const before = s.year;
-  s.year += s.settings.yearsPerDay;
-  // 3-3: 사망
+  const before = s.year, ypd = s.settings.yearsPerDay;
+  s.year += ypd;
+  for (const p of s.people) {
+    if (!p.kin) continue;
+    const was = before - p.kin.born, now = s.year - p.kin.born, left = p.kin.lifespan - ypd;
+    if (was < left && left <= now && now < p.kin.lifespan) note(s, p.name + josa(p.name, '이/가') + ' 기력이 쇠했다.');
+  }
+  const dying = s.people.filter(p => p.kin && s.year - p.kin.born >= p.kin.lifespan);
+  for (const p of dying) die(s, p);
+  for (const p of dying) if (p.head === true) succeed(s, p.family, p);
   for (const mother of s.people.filter(p => p.kin?.expecting)) bear(s, mother);
   refreshResidents(s);
   for (const p of s.people) {

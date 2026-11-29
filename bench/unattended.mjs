@@ -1,7 +1,7 @@
 // node bench/unattended.mjs [일수=100]
 // 플레이어 무행동으로 AI 가문이 일수만큼 돌린다. 가문별 순자산(1일·5일·마지막 날 끝), 지갑 + 운영비 최솟값,
 // 시장 x 물품 bid가 min에 붙은 시간 비율, 실행 시간, 예외·총량 오류를 출력한다(STAGE2 8절 K: 100일 60초 이내).
-import {fresh, tick, clock} from '../simulation.mjs';
+import {fresh, tick, clock, headOf, chooseSuccessor} from '../simulation.mjs';
 import {netWorth} from '../engine/ai.mjs';
 import {bid} from '../engine/market.mjs';
 import {markets} from '../data/markets.mjs';
@@ -11,7 +11,8 @@ import {conservationErrors} from '../engine/ledger.mjs';
 
 import {fileURLToPath} from 'node:url';
 
-// 계산: 일수만큼 돌려 {worth:{'0','1','5','last'}, low, atMin(시장:물품 → 비율), errors, ms, people, routes, aiFamilies, names, samples}를 돌려준다.
+// 계산: 일수만큼 돌려 {worth:{'0','1','5','last'}, low, atMin(시장:물품 → 비율), lives(가문별 세대·가족·먼 친척·단절), errors, ms, people, routes, aiFamilies, names, samples}를 돌려준다.
+// 세대 수 = 실행 중 가주가 바뀐 횟수 + 처음 가주 1(1초 표본마다 가주 id 변화를 센다). 가족 수 상한 8(data/kin.mjs ai.familyCap).
 export function runUnattended(days = 100) {
   const CHUNK = 1;                       // 표본 간격(초). tick 안쪽 단계는 1/64초 그대로다.
   const s = fresh();
@@ -33,12 +34,31 @@ export function runUnattended(days = 100) {
   const liquid = f => s.families[f].purse + Object.entries(s.mandates).filter(([id]) => s.properties[id]?.owner === f).reduce((a, [, m]) => a + m.budget, 0)
     + Object.values(s.routes).filter(r => r.family === f).reduce((a, r) => a + r.budget, 0);
   const mark = day => { worth[day] = Object.fromEntries(aiFamilies.map(f => [f, netWorth(s, f)])); };
+  // 세대·가족 수 추적(모든 가문). 먼 친척 승계는 기록 줄("먼 친척 …이 {가문 이름}을 이었다.")을 한 번씩 센다.
+  const lives = Object.fromEntries(Object.keys(s.families).map(f => [f, {name: s.families[f].name, generations: 1, alive: 0, maxAlive: 0, relatives: 0, extinct: false, lastHead: headOf(s, f)?.id ?? null}]));
+  const seenLog = new WeakSet();
+  const watch = () => {
+    for (const [f, life] of Object.entries(lives)) {
+      const head = headOf(s, f)?.id ?? null;
+      if (head !== null && head !== life.lastHead) { life.generations++; life.lastHead = head; }
+      life.alive = s.people.filter(p => p.family === f && p.kin).length;
+      life.maxAlive = Math.max(life.maxAlive, life.alive);
+      life.extinct = s.families[f].extinct !== null;
+    }
+    for (const e of s.log) {
+      if (seenLog.has(e)) continue;
+      seenLog.add(e);
+      if (e.text.startsWith('먼 친척 ')) for (const life of Object.values(lives)) if (/[을를] 이었다\.$/.test(e.text) && e.text.includes(' ' + life.name + e.text.slice(-6, -5) + ' 이었다.')) life.relatives++;
+    }
+  };
   const start = performance.now();
   let samples = 0, marked = new Set();
   mark('0');
   while (clock(s).day <= days) {
+    if (s.speed === 0) for (const fam of Object.values(s.families)) if (fam.succession) chooseSuccessor(s, fam.succession.candidates[0]);   // 플레이어 가문이 후계를 기다리면 첫째로
     tick(s, CHUNK);
     samples++;
+    watch();
     for (const [m, i] of priced) if (bid(s, m, i) === markets[m][i].min) atMin[m + ':' + i]++;
     for (const f of aiFamilies) low[f] = Math.min(low[f], liquid(f));
     const d = clock(s).day - 1;               // 끝난 날 수
@@ -58,8 +78,12 @@ export function runUnattended(days = 100) {
   for (const item of Object.keys(items)) expected[item] = (made.market[item] ?? 0) + (made.craft[item] ?? 0) - (eaten.market[item] ?? 0) - (eaten.craft[item] ?? 0);
   errors.push(...conservationErrors(initial, s.ledger, expected));
   for (const [key, n] of s.ledger.rows) if (!Number.isSafeInteger(n) || n <= 0) errors.push({key, n});
+  for (const [f, life] of Object.entries(lives)) {
+    if (life.maxAlive > 8) errors.push({family: f, maxAlive: life.maxAlive});
+    if (life.extinct && s.families[f].ai) errors.push({family: f, extinct: true});
+  }
   for (const f of Object.keys(s.families)) if (!Number.isSafeInteger(s.families[f].purse) || s.families[f].purse < 0) errors.push({family: f, purse: s.families[f].purse});
-  return {worth, low, atMin: Object.fromEntries(Object.entries(atMin).map(([k, n]) => [k, n / samples])), errors, ms,
+  return {lives, worth, low, atMin: Object.fromEntries(Object.entries(atMin).map(([k, n]) => [k, n / samples])), errors, ms,
     people: s.people.length, routes: Object.keys(s.routes).length, aiFamilies, names: Object.fromEntries(Object.keys(s.families).map(f => [f, s.families[f].name]))};
 }
 
@@ -72,6 +96,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const f of r.aiFamilies) {
     const w = k => String(worth[k]?.[f] ?? '-').padStart(7);
     console.log(r.names[f].padEnd(14) + w('0') + w('1') + w('5') + w('last') + String(low[f]).padStart(12));
+  }
+  console.log('가문별 세대·가족(살아 있는 가족은 끝 시점, 최댓값은 실행 중)');
+  console.log('가문'.padEnd(12) + '세대 수  가족(끝)  가족 최댓값  먼 친척 승계  단절');
+  for (const [f, l] of Object.entries(r.lives)) {
+    console.log((l.name + (r.aiFamilies.includes(f) ? '' : ' (플레이어)')).padEnd(14) + String(l.generations).padStart(4) + String(l.alive).padStart(9) + String(l.maxAlive).padStart(11)
+      + String(l.relatives).padStart(12) + '      ' + (l.extinct ? '예' : '아니오'));
   }
   console.log('시장 x 물품: bid가 min에 붙은 시간 비율(%)');
   for (const [m, rules] of Object.entries(markets)) {

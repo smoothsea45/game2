@@ -11,6 +11,7 @@ export const kin = {
   residents: {perTown: 4, age: [16, 28], leaveAt: 32},
   court: {need: 100, talk: {seconds: 20, gain: 10}, gift: {seconds: 10, gain: 18, cost: 3}, taste: 2, repeat: 0.5},
   wedding: {cost: 12},
+  ai: {children: 3, familyCap: 8},                       // AI 생애 규칙: 부부당 자녀 수, 가문 살아 있는 가족 상한
   educate: {school: {cost: 6, ability: 'charm'}, apprentice: {cost: 0, choices: ['craft', 'trade']}}
 };
 export const abilityKeys = ['craft', 'trade', 'vigor', 'charm'];

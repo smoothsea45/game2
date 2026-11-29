@@ -520,3 +520,18 @@ registerAction('educate', {
     return {ok: true, message: e.label};
   }
 });
+
+// ---- 후계 지명(가주, 언제든) ---------------------------------------------------------
+// 같은 가문 살아 있는 가족(가주 제외) 누구든 지명할 수 있다. 미성년이면 사망 때 성인이 아니면 기본 순서로 넘어간다.
+registerAction('designateHeir', {
+  who: isHead, management: true,
+  option: (s, p) => s.people.filter(c => c.family === p.family && c.kin && !c.head).map(c => ({
+    target: {person: c.id}, label: c.name + ' 후계 지명', detail: s.families[p.family].heir === c.id ? '이미 후계로 지명했습니다.' : c.name + ' · ' + ageOf(s, c) + '세',
+    enabled: s.families[p.family].heir !== c.id})),
+  exec(s, p, {person}) {
+    const c = s.people.find(q => q.id === person && q.family === p.family && q.kin && !q.head);
+    if (!c || s.families[p.family].heir === c.id) return {ok: false, message: '같은 가문의 가족을 고르세요.'};
+    s.families[p.family].heir = c.id;
+    return {ok: true, message: c.name + josa(c.name, '을/를') + ' 후계로 지명했습니다.'};
+  }
+});
