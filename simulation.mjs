@@ -15,13 +15,14 @@ import {payDay} from './engine/payroll.mjs';
 import {changeRoute, runRoutes, validRoutes} from './engine/trade.mjs';
 import {bid, marketTurn} from './engine/market.mjs';
 import {isAiPerson, runAi} from './engine/ai.mjs';
-import {lifeDay} from './engine/kin.mjs';
+import {fillResidents, lifeDay, ageOf} from './engine/kin.mjs';
 import {seedOf} from './engine/random.mjs';
 import {abilityKeys, defaultAbilities, kin as kinRules} from './data/kin.mjs';
 import {towns} from './data/towns.mjs';
 import './opportunity.mjs';
 export {places, roads, districtName} from './world.mjs';
 export {clock, headOf};
+export {familyView, residentsView as residentsAt} from './engine/kin.mjs';
 
 export const price = (s, market = 'market') => bid(s, market, 'paper');
 const SIMULATION_STEP = 1 / 64;
@@ -104,6 +105,7 @@ export function fresh(scn = hanji) {
     properties: freshProperties(), ledger: null, people: scenario.people.map(freshPerson),
     routes: {}, counters: {sold: 0, crafted: 0, delivered: 0, contractDay: 0, hired: 0, routes: 0, kin: 0, residents: 0}, events: {},
     log: [{time: 0, text: '한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자.'}]};
+  fillResidents(s);
   s.mandates = freshMandates(s);
   s.ledger = makeLedger(s);
   for (const [addr, qty] of scenario.stock) s.ledger.produce(addr, qty);
@@ -303,9 +305,10 @@ export function setYearsPerDay(s, n) {
 // ---- 명령·선택지 --------------------------------------------------------------
 const result = (ok, message) => ({ok, message});
 const personOf = (s, id) => s.people.find(p => p.id === id);
+const minor = (s, p) => Boolean(p.kin) && ageOf(s, p) < kinRules.adult;
 export function options(s, id) {
   const p = personOf(s, id);
-  if (!p || isAiPerson(s, p)) return [];
+  if (!p || isAiPerson(s, p) || minor(s, p)) return [];
   return optionsFor(s, p);
 }
 // 규칙 본문. AI 가주도 같은 선택지를 본다(공정성) — 공개 options만 AI 인물을 막는다.
@@ -351,6 +354,7 @@ const canonical = v => v === undefined ? undefined : JSON.stringify(sortKeys(v))
 export function command(s, id, cmd, target) {
   const p = personOf(s, id);
   if (!p || isAiPerson(s, p)) return result(false, '경쟁 상인은 자기 가문의 지시를 따릅니다.');
+  if (minor(s, p)) return result(false, '아직 어려서 지시를 내릴 수 없습니다.');
   return act(s, p, cmd, target);
 }
 // 내부 명령 경로: 플레이어 command와 같은 규칙(선택지 찾기 -> enabled 확인 -> exec/startAction)이고 AI 차단만 없다.
