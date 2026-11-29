@@ -6,8 +6,9 @@ import {items} from '../data/items.mjs';
 import {markets} from '../data/markets.mjs';
 import {recipes} from '../data/recipes.mjs';
 import {address} from './ledger.mjs';
-import {typeOf} from './buildings.mjs';
-import {assign, bindPlanner, carried, cargoCount, clock, currentStep, fillText, interruptible, makePlan,
+import {buildingOf, typeOf} from './buildings.mjs';
+import {buildingTypes} from '../data/buildings.mjs';
+import {assign, bindPlanner, josa, kinds, carried, cargoCount, clock, currentStep, fillText, interruptible, makePlan,
   marketPrice, note, premiumOf, runUndo} from './steps.mjs';
 
 export const actions = {};
@@ -302,4 +303,85 @@ registerAction('rivalCycle', {
       {kind: 'chain', action: 'rivalCycle', args: {seconds: 21, label: '다음 장에 낼 종이를 꾸리는 중'}}
     ], {args: {seconds, label}});
   }
+});
+
+// ---- 매입·신축·증축 ---------------------------------------------------------
+// 즉시 단계(pay·transfer·invest 등)를 계획 없이 바로 실행한다.
+const applyNow = (s, p, steps) => { const plan = makePlan('now', steps); for (const step of steps) kinds[step.kind].run(s, p, step, plan); };
+const forSaleAt = (s, id) => id && places[id]?.forSale > 0 && s.properties[id]?.owner === null;
+registerAction('buyBuilding', {
+  who: isHead,
+  option(s, p) {
+    const id = p.at;
+    if (!forSaleAt(s, id)) return null;
+    const price = places[id].forSale;
+    return {label: places[id].name + ' 매입', detail: places[id].name + ' 현장 · 곡식 ' + price + '말',
+      enabled: parked(p, id) && s.families[p.family].purse >= price};
+  },
+  exec(s, p) {
+    const id = p.at, price = forSaleAt(s, id) ? places[id].forSale : 0;
+    if (!price || !parked(p, id) || s.families[p.family].purse < price) return {ok: false, message: '가주가 매물 터에 서 있고 곡식이 모자라지 않아야 합니다.'};
+    applyNow(s, p, [{kind: 'pay', from: 'purse:' + p.family, to: null, amount: price},
+      {kind: 'transfer', place: id, family: p.family}, {kind: 'invest', place: id, amount: price}]);
+    note(s, s.families[p.family].name + josa(s.families[p.family].name, '이/가') + ' ' + places[id].name + ' 문서를 곡식 ' + price + '말에 받았다.');
+    return {ok: true, message: places[id].name + ' 문서를 받았습니다.'};
+  }
+});
+
+// 가주가 자기 가문 터에 서 있을 때 낼 수 있는 공사 목록: [{target, to, cost, labor, label, detail}]
+function commissions(s, p) {
+  const id = p.at, b = id && buildingOf(s, id);
+  if (!b || b.works || ownerOf(s, id) !== p.family) return [];
+  const list = [];
+  if (b.type === 'lot') {
+    for (const [type, def] of Object.entries(buildingTypes)) {
+      if (!def.build) continue;
+      list.push({target: {type}, to: {type, level: 1}, cost: def.build.cost, labor: def.build.labor, label: def.name + ' 신축',
+        detail: places[id].name + '에 새로 짓기 · 곡식 ' + def.build.cost + '말 · 공사 ' + def.build.labor + '초'});
+    }
+  } else if (typeOf(s, id).levels?.[b.level]) {
+    const {cost, labor} = typeOf(s, id).levels[b.level];
+    list.push({target: {expand: true}, to: {type: b.type, level: b.level + 1}, cost, labor, label: typeOf(s, id).name + ' 증축',
+      detail: '규모 ' + b.level + ' → ' + (b.level + 1) + ' · 곡식 ' + cost + '말 · 공사 ' + labor + '초'});
+  }
+  return list;
+}
+const sameTarget = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+registerAction('commission', {
+  who: isHead,
+  option(s, p) {
+    const list = commissions(s, p);
+    if (!list.length) return null;
+    return list.map(c => ({target: c.target, label: c.label, detail: c.detail, enabled: parked(p, p.at) && s.families[p.family].purse >= c.cost}));
+  },
+  exec(s, p, target) {
+    const c = commissions(s, p).find(x => sameTarget(x.target, target));
+    if (!c || !parked(p, p.at) || s.families[p.family].purse < c.cost) return {ok: false, message: '자기 터에 서 있고 곡식이 모자라지 않아야 합니다.'};
+    const id = p.at;
+    applyNow(s, p, [{kind: 'pay', from: 'purse:' + p.family, to: null, amount: c.cost},
+      {kind: 'startWorks', place: id, to: c.to, labor: c.labor}, {kind: 'invest', place: id, amount: c.cost}]);
+    const name = buildingTypes[c.to.type].name;
+    note(s, places[id].name + '에서 ' + (c.to.level === 1 ? name + josa(name, '을/를') + ' 짓는' : name + ' 증축') + ' 공사를 시작했다. 곡식 ' + c.cost + '말.');
+    return {ok: true, message: c.label + ' 공사를 시작했습니다.'};
+  }
+});
+
+const constructPlan = (place, walk) => makePlan('construct', [
+  ...(walk ? [{kind: 'walk', to: place, tag: 'toSite', label: '공사 현장으로 가는 중'}] : []),
+  {kind: 'construct', at: place, tag: 'construct', label: walk ? '공사 현장에서 일하는 중' : '직접 공사하는 중'}
+], {done: '공사 일을 마침', cancel: {detail: '공사를 중단하고 이 자리에서 기다립니다. 한 만큼의 공사는 남습니다.'}});
+registerAction('helpBuild', {
+  who: isHead,
+  option(s, p) {
+    const b = p.at && buildingOf(s, p.at);
+    if (!b?.works || ownerOf(s, p.at) !== p.family) return null;
+    const name = buildingTypes[b.works.to.type].name;
+    return {label: '직접 공사', detail: name + ' 공사 · 남은 일 ' + Math.ceil(b.works.left) + '초 / ' + b.works.total + '초', enabled: parked(p, p.at)};
+  },
+  plan: (s, p) => constructPlan(p.at, false)
+});
+// 관리인용: 목수(job.as === 'builder')가 배정된 터로 가서 공사한다.
+registerAction('construct', {
+  who: p => p.job?.as === 'builder',
+  plan: (s, p) => constructPlan(p.job.place, true)
 });

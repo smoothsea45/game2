@@ -38,7 +38,8 @@ export function useScenario(scn) {
   if (activeScenario === scn) return;
   for (const id of Object.keys(places)) delete places[id];
   for (const [id,inst] of Object.entries(scn.places))
-    places[id] = {...buildPlace(inst),initialType:inst.type,...(inst.trade?{trade:inst.trade}:{})};
+    places[id] = {...buildPlace(inst),initialType:inst.type,...(inst.trade?{trade:inst.trade}:{}),
+      ...(inst.forSale?{forSale:inst.forSale}:{}),...(inst.site?{site:inst.site}:{})};
   offsets = Object.fromEntries(scn.people.map((p,i)=>[p.id,p.doorOffset??(i%2?1:-1)*(Math.floor(i/2)+1)*.5]));
   activeScenario = scn;
 }
