@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {command, fresh, held, loadGame, personView, spots, tick, workshopCommand} from '../simulation.mjs';
 import {conservationErrors} from '../engine/ledger.mjs';
+import {markets} from '../data/markets.mjs';
 
 const person = (s, id) => s.people.find(p => p.id === id);
 const ok = (s, id, cmd, target) => { const r = command(s, id, cmd, target); assert.ok(r.ok, r.message); };
@@ -193,7 +194,8 @@ test('every tick changes stock only through production, consumption, decay and r
     if (Math.floor((7 * 60 + Math.floor(s.time * 4)) / 1440) !== day) {
       const arriving = Math.min(3, 12 - barkOnMarket);
       expected.bark += Math.max(0, arriving); restocked += Math.max(0, arriving);
-      expected.cotton = Math.max(0, Math.min(4, 12 - cottonOnMarket)); expected.rice = Math.max(0, Math.min(6, 12 - riceOnMarket));
+      const {cotton, rice} = {cotton: markets.market.cotton, rice: markets.yangju.rice};
+      expected.cotton = Math.max(0, Math.min(cotton.restockDaily, cotton.cap - cottonOnMarket)); expected.rice = Math.max(0, Math.min(rice.restockDaily, rice.cap - riceOnMarket));
     }
     if (tagBefore === 'rivalReturn' && personView(s, rival).task === 'rivalWork') { expected.paper += 6; refilled++; }
     produced += made;

@@ -211,16 +211,22 @@ registerAction('marketErrand', {
 
 // ---- 시전 거래(가주·관리인) ---------------------------------------------------
 const isHead = p => p.head === true;
+// 가주가 서 있는 시장과 거래하는 자기 가문 운영 건물들. 시장 밖이면 가문의 첫 공방(선택지는 꺼짐).
+function tradeShops(s, p) {
+  const shops = familyShops(s, p.family);
+  const here = shops.filter(id => places[id].trade === p.at);
+  return here.length ? here : shops.slice(0, 1);
+}
 registerAction('sell', {
   who: isHead,
-  option(s, p) {
-    const shop = shopOf(s, p), op = operationOf(s, shop), stock = s.ledger.get(stall(s, shop));
+  option: (s, p) => tradeShops(s, p).map(shop => {
+    const op = operationOf(s, shop), stock = s.ledger.get(stall(s, shop));
     const count = Math.min(op.sell.batch, stock);
     const unit = marketPrice(s, places[shop].trade, op.sell.item) + premiumOf(s, p.family, places[shop].trade, op.sell.item);
-    return {label: words(s, shop, 'optionSell'),
+    return {target: {shop}, label: words(s, shop, 'optionSell'),
       detail: count ? words(s, shop, 'optionSellDetail', {count, unit}) : words(s, shop, 'optionSellNone'),
       enabled: parked(p, places[shop].trade) && count > 0};
-  },
+  }),
   plan(s, p, args) {
     const shop = shopOf(s, p, args), op = operationOf(s, shop);
     return makePlan('sell', [{kind: 'sell', market: places[shop].trade, item: op.sell.item, from: stall(s, shop), max: op.sell.batch,
@@ -231,13 +237,13 @@ registerAction('sell', {
 // args: {shop, funding:'purse'|'budget'}. 위임 매입은 운영비로, 가주는 지갑으로 산다.
 registerAction('buy', {
   who: isHead,
-  option(s, p) {
-    const shop = shopOf(s, p), buy = operationOf(s, shop).buy, market = places[shop].trade;
+  option: (s, p) => tradeShops(s, p).map(shop => {
+    const buy = operationOf(s, shop).buy, market = places[shop].trade;
     const left = s.ledger.get(seller(market, buy.item));
-    return {label: words(s, shop, 'optionBuy'),
+    return {target: {shop}, label: words(s, shop, 'optionBuy'),
       detail: words(s, shop, 'optionBuyDetail', {left, price: buy.price, lot: buy.lot}),
       enabled: parked(p, market) && s.families[p.family].purse >= buy.price && left >= buy.lot};
-  },
+  }),
   plan(s, p, args) {
     const shop = shopOf(s, p, args), buy = operationOf(s, shop).buy, market = places[shop].trade;
     const budget = args.funding === 'budget';

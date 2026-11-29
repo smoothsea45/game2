@@ -72,7 +72,7 @@ export const buildingTypes = {
               build:{cost:70, labor:140},
               operation:{
                 recipe:'weave',
-                buy:{item:'cotton', lot:4, price:6, restockBelow:1},
+                buy:{item:'cotton', lot:4, price:8, restockBelow:1},
                 sell:{item:'cloth', role:'stall', batch:2},
                 carry:{cloth:3, cotton:4}
               },
@@ -136,7 +136,7 @@ export const buildingTypes = {
               build:{cost:50, labor:120},
               operation:{
                 recipe:'brew',
-                buy:{item:'rice', lot:3, price:4, restockBelow:1},
+                buy:{item:'rice', lot:3, price:6, restockBelow:1},
                 sell:{item:'liquor', role:'stall', batch:6},
                 carry:{liquor:6, rice:3}
               },
