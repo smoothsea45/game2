@@ -178,6 +178,7 @@ test('every tick changes stock only through production, consumption, decay and r
   let produced = 0, restocked = 0, refilled = 0, decayed = 0;
   while (s.time < 760) {
     const before = s.ledger.totals(), crafted = s.counters.crafted, oldTime = s.time, day = Math.floor((7 * 60 + Math.floor(oldTime * 4)) / 1440);
+    const cottonOnMarket = s.ledger.get('market:market:seller:cotton'), riceOnMarket = s.ledger.get('market:yangju:seller:rice');
     const barkOnMarket = s.ledger.get(marketBark), supplyBefore = s.ledger.get(supply);
     const rival = person(s, 'rival'), tagBefore = personView(s, rival).task;
     tick(s, STEP);
@@ -187,6 +188,7 @@ test('every tick changes stock only through production, consumption, decay and r
     if (Math.floor((7 * 60 + Math.floor(s.time * 4)) / 1440) !== day) {
       const arriving = Math.min(3, 12 - barkOnMarket);
       expected.bark += Math.max(0, arriving); restocked += Math.max(0, arriving);
+      expected.cotton = Math.max(0, Math.min(4, 12 - cottonOnMarket)); expected.rice = Math.max(0, Math.min(6, 12 - riceOnMarket));
     }
     if (tagBefore === 'rivalReturn' && personView(s, rival).task === 'rivalWork') { expected.paper += 6; refilled++; }
     produced += made;
