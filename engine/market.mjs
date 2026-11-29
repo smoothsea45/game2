@@ -1,4 +1,5 @@
 // 시장: 값(bid·ask), 여러 개 거래의 차례 값(quote), 하루 수요 소모, 날마다 입고.
+// 수요는 값 따라 늘어난다: 단계 시작 때 bid가 base의 1/k 이하면 그 단계 소모가 k배(k = max(1, floor(base / bid))).
 // 시장 재고 = 장부 주소 market:<시장>:seller:<물품>. 규칙은 data/markets.mjs, 인구는 data/towns.mjs.
 import {markets} from '../data/markets.mjs';
 import {towns} from '../data/towns.mjs';
@@ -51,18 +52,23 @@ export function dailyDemand(market, item) {
   return rule?.need && town ? town.population * rule.need / 100 : 0;
 }
 
+// 한 단계의 수요 소모량. stock = 그 단계 시작 때(소모 전) 시장 재고. 값이 base의 절반 이하면 두 배, 1/3 이하면 세 배 사 간다.
+export function demandDue(market, item, stock, oldTime, newTime) {
+  const demand = dailyDemand(market, item);
+  if (!demand) return 0;
+  const rule = markets[market][item];
+  const k = Math.max(1, Math.floor(rule.base / clamp(rule.base - Math.floor(stock / rule.perUnits), rule.min, rule.max)));
+  return Math.min(stock, k * (Math.floor(newTime * demand / DAY) - Math.floor(oldTime * demand / DAY)));
+}
+
 // 한 단계의 시장 처리: 수요 소모, 새 날이면 입고. 일급 등 새 날 처리는 부르는 쪽 몫.
 export function marketTurn(s, oldTime, newDay) {
   for (const [market, rules] of Object.entries(markets)) {
     for (const [item, rule] of Object.entries(rules)) {
       if (rule?.base === undefined) continue;
-      const demand = dailyDemand(market, item);
-      if (!demand) continue;
-      const due = Math.floor(s.time * demand / DAY) - Math.floor(oldTime * demand / DAY);
-      if (due > 0) {
-        const seller = address('market', market, 'seller', item);
-        s.ledger.consume(seller, Math.min(due, s.ledger.get(seller)));
-      }
+      const seller = address('market', market, 'seller', item);
+      const due = demandDue(market, item, s.ledger.get(seller), oldTime, s.time);
+      if (due > 0) s.ledger.consume(seller, due);
     }
   }
   if (!newDay) return;

@@ -9,63 +9,75 @@ import {items} from '../data/items.mjs';
 import {recipes} from '../data/recipes.mjs';
 import {conservationErrors} from '../engine/ledger.mjs';
 
-const days = Number(process.argv[2] ?? 100);
-const CHUNK = 1;                       // 표본 간격(초). tick 안쪽 단계는 1/64초 그대로다.
-const s = fresh();
-const aiFamilies = Object.keys(s.families).filter(id => s.families[id].ai);
-const initial = s.ledger.totals();
+import {fileURLToPath} from 'node:url';
 
-// 총량 추적: 장부 이동은 총량을 바꾸지 않는다. 생산·소비(from/to가 null)만 모아 수요 소모·입고·제작으로 가른다.
-const made = {market: {}, craft: {}}, eaten = {market: {}, craft: {}};
-const move = s.ledger.move.bind(s.ledger);
-s.ledger.move = (from, to, count) => {
-  if (from === null && to !== null) { const a = s.ledger.check(to).split(':'); const kind = a[0] === 'market' ? 'market' : 'craft'; made[kind][a[3]] = (made[kind][a[3]] ?? 0) + count; }
-  if (to === null && from !== null) { const a = s.ledger.check(from).split(':'); const kind = a[0] === 'market' ? 'market' : 'craft'; eaten[kind][a[3]] = (eaten[kind][a[3]] ?? 0) + count; }
-  return move(from, to, count);
-};
+// 계산: 일수만큼 돌려 {worth:{'0','1','5','last'}, low, atMin(시장:물품 → 비율), errors, ms, people, routes, aiFamilies, names, samples}를 돌려준다.
+export function runUnattended(days = 100) {
+  const CHUNK = 1;                       // 표본 간격(초). tick 안쪽 단계는 1/64초 그대로다.
+  const s = fresh();
+  const aiFamilies = Object.keys(s.families).filter(id => s.families[id].ai);
+  const initial = s.ledger.totals();
 
-const priced = Object.entries(markets).flatMap(([m, rules]) => Object.keys(items).filter(i => rules[i]?.base !== undefined).map(i => [m, i]));
-const atMin = Object.fromEntries(priced.map(([m, i]) => [m + ':' + i, 0]));
-const worth = {}, low = Object.fromEntries(aiFamilies.map(f => [f, Infinity]));
-const liquid = f => s.families[f].purse + Object.entries(s.mandates).filter(([id]) => s.properties[id]?.owner === f).reduce((a, [, m]) => a + m.budget, 0)
-  + Object.values(s.routes).filter(r => r.family === f).reduce((a, r) => a + r.budget, 0);
-const mark = day => { worth[day] = Object.fromEntries(aiFamilies.map(f => [f, netWorth(s, f)])); };
-const start = performance.now();
-let samples = 0, marked = new Set();
-mark('0');
-while (clock(s).day <= days) {
-  tick(s, CHUNK);
-  samples++;
-  for (const [m, i] of priced) if (bid(s, m, i) === markets[m][i].min) atMin[m + ':' + i]++;
-  for (const f of aiFamilies) low[f] = Math.min(low[f], liquid(f));
-  const d = clock(s).day - 1;               // 끝난 날 수
-  if ((d === 1 || d === 5) && !marked.has(d)) { marked.add(d); mark(String(d)); }
-}
-mark('last');
-const ms = Math.round(performance.now() - start);
+  // 총량 추적: 장부 이동은 총량을 바꾸지 않는다. 생산·소비(from/to가 null)만 모아 수요 소모·입고·제작으로 가른다.
+  const made = {market: {}, craft: {}}, eaten = {market: {}, craft: {}};
+  const move = s.ledger.move.bind(s.ledger);
+  s.ledger.move = (from, to, count) => {
+    if (from === null && to !== null) { const a = s.ledger.check(to).split(':'); const kind = a[0] === 'market' ? 'market' : 'craft'; made[kind][a[3]] = (made[kind][a[3]] ?? 0) + count; }
+    if (to === null && from !== null) { const a = s.ledger.check(from).split(':'); const kind = a[0] === 'market' ? 'market' : 'craft'; eaten[kind][a[3]] = (eaten[kind][a[3]] ?? 0) + count; }
+    return move(from, to, count);
+  };
 
-console.log(`무인 ${days}일, 인물 ${s.people.length}명, 노선 ${Object.keys(s.routes).length}개`);
-console.log('가문별 순자산(말)            시작   1일 끝   5일 끝   ' + days + '일 끝   지갑+운영비 최솟값');
-for (const f of aiFamilies) {
-  const w = k => String(worth[k]?.[f] ?? '-').padStart(7);
-  console.log(s.families[f].name.padEnd(14) + w('0') + w('1') + w('5') + w('last') + String(low[f]).padStart(12));
+  const priced = Object.entries(markets).flatMap(([m, rules]) => Object.keys(items).filter(i => rules[i]?.base !== undefined).map(i => [m, i]));
+  const atMin = Object.fromEntries(priced.map(([m, i]) => [m + ':' + i, 0]));
+  const worth = {}, low = Object.fromEntries(aiFamilies.map(f => [f, Infinity]));
+  const liquid = f => s.families[f].purse + Object.entries(s.mandates).filter(([id]) => s.properties[id]?.owner === f).reduce((a, [, m]) => a + m.budget, 0)
+    + Object.values(s.routes).filter(r => r.family === f).reduce((a, r) => a + r.budget, 0);
+  const mark = day => { worth[day] = Object.fromEntries(aiFamilies.map(f => [f, netWorth(s, f)])); };
+  const start = performance.now();
+  let samples = 0, marked = new Set();
+  mark('0');
+  while (clock(s).day <= days) {
+    tick(s, CHUNK);
+    samples++;
+    for (const [m, i] of priced) if (bid(s, m, i) === markets[m][i].min) atMin[m + ':' + i]++;
+    for (const f of aiFamilies) low[f] = Math.min(low[f], liquid(f));
+    const d = clock(s).day - 1;               // 끝난 날 수
+    if ((d === 1 || d === 5) && !marked.has(d)) { marked.add(d); mark(String(d)); }
+  }
+  mark('last');
+  const ms = Math.round(performance.now() - start);
+
+  // 총량: 제작 입출력이 생산법 비율에 맞는지(진행 중인 제작은 한 번 분량씩 어긋날 수 있다) + 장부 행이 모두 양의 정수인지
+  const errors = [];
+  for (const r of Object.values(recipes)) {
+    const [[inItem, inQty]] = Object.entries(r.inputs), [[outItem, outQty]] = Object.entries(r.outputs);
+    const slack = (eaten.craft[inItem] ?? 0) * outQty / inQty - (made.craft[outItem] ?? 0);
+    if (slack < 0 || slack > 12 * outQty) errors.push({recipe: r.name, slack});
+  }
+  const expected = {};
+  for (const item of Object.keys(items)) expected[item] = (made.market[item] ?? 0) + (made.craft[item] ?? 0) - (eaten.market[item] ?? 0) - (eaten.craft[item] ?? 0);
+  errors.push(...conservationErrors(initial, s.ledger, expected));
+  for (const [key, n] of s.ledger.rows) if (!Number.isSafeInteger(n) || n <= 0) errors.push({key, n});
+  for (const f of Object.keys(s.families)) if (!Number.isSafeInteger(s.families[f].purse) || s.families[f].purse < 0) errors.push({family: f, purse: s.families[f].purse});
+  return {worth, low, atMin: Object.fromEntries(Object.entries(atMin).map(([k, n]) => [k, n / samples])), errors, ms,
+    people: s.people.length, routes: Object.keys(s.routes).length, aiFamilies, names: Object.fromEntries(Object.keys(s.families).map(f => [f, s.families[f].name]))};
 }
-console.log('시장 x 물품: bid가 min에 붙은 시간 비율(%)');
-for (const [m, rules] of Object.entries(markets)) {
-  console.log('  ' + m.padEnd(7) + Object.keys(items).filter(i => rules[i]?.base !== undefined).map(i => i + ' ' + String(Math.round(100 * atMin[m + ':' + i] / samples)).padStart(3)).join('  '));
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const days = Number(process.argv[2] ?? 100);
+  const r = runUnattended(days);
+  const {worth, low, errors, ms} = r;
+  console.log(`무인 ${days}일, 인물 ${r.people}명, 노선 ${r.routes}개`);
+  console.log('가문별 순자산(말)            시작   1일 끝   5일 끝   ' + days + '일 끝   지갑+운영비 최솟값');
+  for (const f of r.aiFamilies) {
+    const w = k => String(worth[k]?.[f] ?? '-').padStart(7);
+    console.log(r.names[f].padEnd(14) + w('0') + w('1') + w('5') + w('last') + String(low[f]).padStart(12));
+  }
+  console.log('시장 x 물품: bid가 min에 붙은 시간 비율(%)');
+  for (const [m, rules] of Object.entries(markets)) {
+    console.log('  ' + m.padEnd(7) + Object.keys(items).filter(i => rules[i]?.base !== undefined).map(i => i + ' ' + String(Math.round(100 * r.atMin[m + ':' + i])).padStart(3)).join('  '));
+  }
+  console.log('총량·장부 오류: ' + (errors.length ? JSON.stringify(errors) : '없음'));
+  console.log(`실행 시간 ${(ms / 1000).toFixed(1)}초 (기준 60초)`);
+  if (errors.length) process.exitCode = 1;
 }
-// 총량: 제작 입출력이 생산법 비율에 맞는지(진행 중인 제작은 한 번 분량씩 어긋날 수 있다) + 장부 행이 모두 양의 정수인지
-const errors = [];
-for (const r of Object.values(recipes)) {
-  const [[inItem, inQty]] = Object.entries(r.inputs), [[outItem, outQty]] = Object.entries(r.outputs);
-  const slack = (eaten.craft[inItem] ?? 0) * outQty / inQty - (made.craft[outItem] ?? 0);
-  if (slack < 0 || slack > 12 * outQty) errors.push({recipe: r.name, slack});
-}
-const expected = {};
-for (const item of Object.keys(items)) expected[item] = (made.market[item] ?? 0) + (made.craft[item] ?? 0) - (eaten.market[item] ?? 0) - (eaten.craft[item] ?? 0);
-errors.push(...conservationErrors(initial, s.ledger, expected));
-for (const [key, n] of s.ledger.rows) if (!Number.isSafeInteger(n) || n <= 0) errors.push({key, n});
-for (const f of Object.keys(s.families)) if (!Number.isSafeInteger(s.families[f].purse) || s.families[f].purse < 0) errors.push({family: f, purse: s.families[f].purse});
-console.log('총량·장부 오류: ' + (errors.length ? JSON.stringify(errors) : '없음'));
-console.log(`실행 시간 ${(ms / 1000).toFixed(1)}초 (기준 60초)`);
-if (errors.length) process.exitCode = 1;

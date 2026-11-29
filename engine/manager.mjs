@@ -121,7 +121,9 @@ function runMandate(s, id) {
     if (!waiting && canBuy) startAction(s, hauler, 'buy', {funding: 'budget', shop: id});
     if (pickupAt(s, id)) { startAction(s, hauler, 'haulBark'); return; }
   }
-  if (shelfAt(s, id, op.sell.item)) startAction(s, hauler, 'haul');
+  // 같은 가문의 켜진 수레 노선이 이 건물 선반에서 생산물을 싣는 동안은 짐꾼이 선반을 시장으로 나르지 않는다(수레 몫).
+  const cartTakes = Object.values(s.routes ?? {}).some(r => r.family === ownerOf(s, id) && r.enabled && r.driver !== null && r.from === id && r.item === op.sell.item);
+  if (shelfAt(s, id, op.sell.item) && !cartTakes) startAction(s, hauler, 'haul');
   else if (stallAt(s, id) || waiting || canBuy) startAction(s, hauler, 'marketErrand');
 }
 // 공사 중인 자기 터에 목수로 배정된 놀고 있는 인물에게 공사를 시킨다(위임 여부와 무관). 품삯이 밀린 인물은 건너뛴다.

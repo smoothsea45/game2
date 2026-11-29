@@ -6,7 +6,7 @@ import {towns} from '../data/towns.mjs';
 import {items} from '../data/items.mjs';
 import {buildingTypes} from '../data/buildings.mjs';
 import {scenario as hanji} from '../data/scenario-hanji.mjs';
-import {ask, bid, buyable, dailyDemand, marketTurn, quoteBuy, quoteSell, stockOf} from '../engine/market.mjs';
+import {ask, bid, buyable, dailyDemand, demandDue, marketTurn, quoteBuy, quoteSell, stockOf} from '../engine/market.mjs';
 import {kinds, makePlan} from '../engine/steps.mjs';
 import {isAiPerson} from '../engine/ai.mjs';
 import {command, fresh, headOf, loadGame, options, tick} from '../simulation.mjs';
@@ -100,23 +100,47 @@ test('ask minus bid is the spread at every stock level, and buying then selling 
 function runMarket(s, seconds) {
   for (let i = 0; i < seconds * 64; i++) { const old = s.time; s.time += 1 / 64; marketTurn(s, old, false); }
 }
-test('demand: a day eats population × need / 100 of each good, and never more than the stock', () => {
+// 값 배수 k = 1이 되도록 값을 base에 고정(perUnits를 크게)하고 하루 소모가 dailyDemand와 같은지 본다.
+function withFlatPrices(fn) {
+  const saved = [];
+  for (const rules of Object.values(markets)) for (const rule of Object.values(rules)) if (rule?.perUnits) { saved.push([rule, rule.perUnits]); rule.perUnits = 1e9; }
+  try { fn(); } finally { for (const [rule, n] of saved) rule.perUnits = n; }
+}
+test('demand: a day eats population × need / 100 of each good, and never more than the stock', () => withFlatPrices(() => {
   const s = fresh();
-  const expected = [['market', 'paper', 36], ['market', 'cloth', 12], ['market', 'liquor', 12], ['market', 'rice', 24],
-    ['yangju', 'paper', 6], ['yangju', 'liquor', 36], ['yangju', 'rice', 6], ['market', 'bark', 0]];
-  for (const [market, item, d] of expected) { setStock(s, market, item, 100); assert.equal(dailyDemand(market, item), d, `${market}.${item}`); }
+  const expected = [['market', 'paper'], ['market', 'cloth'], ['market', 'liquor'], ['market', 'rice'], ['market', 'cotton'],
+    ['yangju', 'paper'], ['yangju', 'liquor'], ['yangju', 'rice'], ['yangju', 'cotton'], ['market', 'bark']];
+  for (const [market, item] of expected) {
+    const town = Object.values(towns).find(x => x.markets.includes(market));
+    const d = town.population * markets[market][item].need / 100;
+    setStock(s, market, item, 100);
+    assert.equal(dailyDemand(market, item), d, `${market}.${item}`);
+  }
   runMarket(s, 360);
-  for (const [market, item, d] of expected) assert.equal(100 - stockOf(s, market, item), d, `${market}.${item} 하루 소모`);
+  for (const [market, item] of expected) assert.equal(100 - stockOf(s, market, item), dailyDemand(market, item), `${market}.${item} 하루 소모`);
   // 재고가 모자라면 0에서 멈춘다
   setStock(s, 'market', 'paper', 5);
   runMarket(s, 360);
   assert.equal(stockOf(s, 'market', 'paper'), 0);
-});
-test('demand: consumption is spread over the day, one unit at a time (paper 36/day = one per 10 s)', () => {
+}));
+test('demand: consumption is spread over the day, one unit at a time (paper = one unit per 360 / daily demand seconds)', () => withFlatPrices(() => {
   const s = fresh();
+  const gap = 360 / dailyDemand('market', 'paper');
   setStock(s, 'market', 'paper', 100);
-  runMarket(s, 9.9); assert.equal(stockOf(s, 'market', 'paper'), 100);
+  runMarket(s, gap - 0.1); assert.equal(stockOf(s, 'market', 'paper'), 100);
   runMarket(s, 0.2); assert.equal(stockOf(s, 'market', 'paper'), 99);
+}));
+test('demand: a cheap price draws more — bid at or below base / k buys k times as much in a step', () => {
+  const s = fresh();
+  setStock(s, 'market', 'paper', 100);                     // bid가 min(3)까지 내림: base 11 → k = 3
+  const k = Math.floor(markets.market.paper.base / bid(s, 'market', 'paper'));
+  assert.ok(k >= 2, 'k ' + k);
+  assert.equal(demandDue('market', 'paper', 100, 0, 360 / dailyDemand('market', 'paper')), k);
+  runMarket(s, 360 / dailyDemand('market', 'paper') + 0.1);
+  assert.equal(100 - stockOf(s, 'market', 'paper'), k);
+  // 값이 base에 가까우면 배수 1, 재고보다 많이는 못 산다
+  assert.equal(demandDue('market', 'paper', 0, 0, 360), 0);
+  assert.equal(demandDue('market', 'paper', 2, 0, 360), 2);
 });
 test('restock: a new day brings restockDaily up to the cap; other ticks bring nothing', () => {
   const s = fresh();
