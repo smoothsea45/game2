@@ -152,6 +152,8 @@ test('a carter who leaves mid-run on the road: the plan is undone and the load g
   assert.equal(routeCommand(s, 'route-0', 'fund', {amount: 40}).ok, true);
   s.families.player.purse = 0;
   while (s.time < 240) tick(s, 0.25);
+  // 종로 목화는 수요로 줄어 재고가 비므로, 싣기 직전에 날마다 입고 상한까지 채운다(운행 의도는 그대로)
+  s.ledger.produce('market:market:seller:cotton', 16 - s.ledger.get('market:market:seller:cotton'));
   assert.equal(routeCommand(s, 'route-0', 'once', {}).ok, true);
   const carter = person(s, 'hire-0');
   carter.owed = 6;                                 // 이미 이틀 밀린 상태로 시작한 운행(밀리면 새 운행은 받지 않는다)

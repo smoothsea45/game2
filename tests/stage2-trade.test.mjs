@@ -5,7 +5,7 @@ import {vehicles} from '../data/vehicles.mjs';
 import {assignJob} from '../engine/payroll.mjs';
 import {quoteSell} from '../engine/market.mjs';
 import {carryAddress, cargoCount} from '../engine/steps.mjs';
-import {command, fresh, loadGame, options, personView, routeCommand, tick} from '../simulation.mjs';
+import {command, fresh, loadGame, options, personView, routeCommand, tick, workshopCommand} from '../simulation.mjs';
 import {conservedTick} from './support/conserved.mjs';
 
 const person = (s, id) => s.people.find(p => p.id === id);
@@ -334,4 +334,22 @@ test('a carter leaves the route when reassigned or dismissed; a full load is the
   route(t, 'once');
   until(t, () => cargoCount(t, person(t, 'hire-1')) > 0);
   assert.equal(cargoCount(t, person(t, 'hire-1')), vehicles.cart.capacity);
+});
+
+// 2-4: 건물 노선이 켜져 있으면 위임 짐꾼은 선반 생산물을 시장으로 나르지 않는다(수레 몫). 노선을 끄면 다시 나른다.
+test('a running route from a mandated shop: the hauler leaves the shelf to the cart; with the route off it hauls again', () => {
+  const carried = s => s.ledger.get('player::porter:paper');
+  const setup = enabled => {
+    const s = withCart();
+    s.ledger.consume('player::porter:paper', carried(s)); s.ledger.consume('player::porter:bark', s.ledger.get('player::porter:bark'));
+    route(s, 'goods', goods({from: 'workshop', to: 'market', item: 'paper', qty: 8}));
+    if (enabled) route(s, 'start');
+    s.ledger.produce('player:workshop:shelf:paper', 6);
+    s.families.player.purse = 100;
+    assert.ok(workshopCommand(s, 'fund', 20, 'workshop').ok && workshopCommand(s, 'start', 0, 'workshop').ok);
+    return s;
+  };
+  const porterTakes = s => { let took = false; for (let t = 0; t < 40; t += 0.25) { tick(s, 0.25); if (carried(s) > 0) took = true; } return took; };
+  assert.equal(porterTakes(setup(true)), false, 'cart route on: the shelf is the cart\'s');
+  assert.equal(porterTakes(setup(false)), true, 'route off: the porter carries paper to the market');
 });

@@ -2,7 +2,7 @@
 // 제작 횟수는 재료 감소에서 거꾸로 구한다(AI 가문 제작은 집계에 없다). 재료·생산물이 생산법 비율을 벗어나면 실패한다.
 import assert from 'node:assert/strict';
 import {markets} from '../../data/markets.mjs';
-import {dailyDemand} from '../../engine/market.mjs';
+import {demandDue} from '../../engine/market.mjs';
 import {conservationErrors} from '../../engine/ledger.mjs';
 import {clock, tick} from '../../simulation.mjs';
 
@@ -22,11 +22,8 @@ export function conservedTick(s, seconds = 1 / 64, {inItem, outItem, inQty, outQ
     for (const [item, rule] of Object.entries(rules)) {
       if (rule?.base === undefined) continue;
       let stock = stocks[market + ':' + item];
-      const demand = dailyDemand(market, item);
-      if (demand) {
-        const eaten = Math.min(stock, Math.floor(s.time * demand / 360) - Math.floor(oldTime * demand / 360));
-        add(item, -eaten); demanded += eaten; stock -= eaten;
-      }
+      const eaten = demandDue(market, item, stock, oldTime, s.time);
+      if (eaten) { add(item, -eaten); demanded += eaten; stock -= eaten; }
       if (newDay && rule.restockDaily) {
         const arriving = Math.max(0, Math.min(rule.restockDaily, rule.cap - stock));
         add(item, arriving); restocked += arriving;

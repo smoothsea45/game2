@@ -1,23 +1,24 @@
 // 시장 규칙: markets[시장][물품] = {base, perUnits, min, max, spread, need, restockDaily?, cap?}
 //   bid(파는 값) = clamp(base - floor(시장 재고 / perUnits), min, max), ask(사는 값) = bid + spread
 //   need = 인구 100명당 하루 소비량(하루 수요 = 고을 인구 × need / 100, data/towns.mjs), restockDaily·cap = 날 바뀔 때 입고
+//   수요 배수: 단계 시작 때 bid가 base의 1/k 이하면 그 단계 소모가 k배(k = max(1, floor(base / bid))) — 값이 싸면 더 사 간다
 export const markets = {
   market: {
     bark:   {base:2,  perUnits:6, min:1, max:2,  spread:1, need:0,   restockDaily:15, cap:24},
     paper:  {base:11, perUnits:3, min:3, max:11, spread:1, need:6},
-    cotton: {base:2,  perUnits:8, min:1, max:2,  spread:1, need:0,   restockDaily:12, cap:16},
+    cotton: {base:2,  perUnits:12, min:1, max:2,  spread:1, need:2,   restockDaily:12, cap:16},
     cloth:  {base:8,  perUnits:2, min:4, max:8,  spread:1, need:2},
-    rice:   {base:3,  perUnits:8, min:2, max:4,  spread:1, need:4,   restockDaily:24, cap:40},
+    rice:   {base:4,  perUnits:8, min:2, max:4,  spread:1, need:4,   restockDaily:24, cap:40},
     liquor: {base:6,  perUnits:3, min:2, max:6,  spread:1, need:2},
     orders:{office:{item:'paper', qty:6, pay:48, fromDay:2, perDay:1}},
     labor:{seconds:6, pay:3}
   },
   yangju: {
-    bark:   {base:1,  perUnits:6, min:1, max:2,  spread:1, need:0,   restockDaily:12, cap:24},
-    paper:  {base:13, perUnits:2, min:5, max:13, spread:1, need:2},
-    cotton: {base:1,  perUnits:8, min:1, max:2,  spread:1, need:0,   restockDaily:8,  cap:16},
+    bark:   {base:2,  perUnits:25, min:1, max:2,  spread:1, need:0,   restockDaily:12, cap:24},
+    paper:  {base:13, perUnits:3, min:3, max:13, spread:1, need:4},
+    cotton: {base:2,  perUnits:10, min:1, max:2,  spread:1, need:2,   restockDaily:6,  cap:12},
     cloth:  {base:10, perUnits:2, min:5, max:10, spread:1, need:1},
-    rice:   {base:2,  perUnits:6, min:1, max:3,  spread:1, need:2,   restockDaily:24, cap:30},
-    liquor: {base:3,  perUnits:4, min:1, max:3,  spread:1, need:12}
+    rice:   {base:3,  perUnits:14, min:1, max:3,  spread:1, need:4,   restockDaily:24, cap:30},
+    liquor: {base:4,  perUnits:4, min:1, max:4,  spread:1, need:16}
   }
 };
