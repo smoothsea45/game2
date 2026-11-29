@@ -4,7 +4,8 @@ import {village,bakeGeometry,buildingModel} from './landscape.js';
 import {plotAppearance} from './road-map.js';
 import {places,yangjuPlot} from './world.mjs';
 import {buildingTypes} from './data/buildings.mjs';
-import {makePerson,simpleGeometry,sharedMaterial} from './characters.js';
+import {makePerson,simpleGeometry,sharedMaterial,cartGeometry} from './characters.js';
+import {walkerAt,walkerPaths} from './walkers.mjs';
 
 const labelStyles = {
   position:'absolute',whiteSpace:'nowrap',display:'block',margin:'0',padding:'3px 6px',
@@ -149,6 +150,28 @@ export function createScene(container,{onPick,onPan}={}) {
     for(const c of crowds.values()){c.mesh.count=c.n;c.mesh.instanceMatrix.needsUpdate=true;}
   }
 
+  // 장식 주민: 한 InstancedMesh(그리기 1). 위치는 게임 시각으로만 정해지고 선택·저장 대상이 아니다. 낮은 화질은 고을마다 2명.
+  const walkPaths=walkerPaths(low?4:8);
+  const walkMesh=new T.InstancedMesh(simpleGeometry('resident'),sharedMaterial,walkPaths.length);
+  walkMesh.frustumCulled=false;walkMesh.receiveShadow=true;walkMesh.count=walkPaths.length;scene.add(walkMesh);
+  // 수레: 수레꾼(job.as==='carter') 뒤에 한 InstancedMesh. 수레가 없으면 그리지 않는다.
+  const CART_CAP=8,cartMesh=new T.InstancedMesh(cartGeometry(),sharedMaterial,CART_CAP);
+  cartMesh.frustumCulled=false;cartMesh.castShadow=true;cartMesh.receiveShadow=true;cartMesh.count=0;scene.add(cartMesh);
+  const cartMat=new T.Matrix4();
+  function updateExtras(actors,seconds){
+    walkPaths.forEach((path,i)=>{
+      const w=walkerAt(path,seconds,i);
+      walkMesh.setMatrixAt(i,mat.makeRotationY(w.heading).setPosition(w.x,0,w.z));
+    });
+    walkMesh.instanceMatrix.needsUpdate=true;
+    let n=0;
+    for(const a of actors){
+      if(a.job?.as!=='carter'||n>=CART_CAP)continue;
+      const h=a.heading||0;
+      cartMesh.setMatrixAt(n++,cartMat.makeRotationY(h).setPosition(a.x-Math.sin(h)*1.45,0,a.z-Math.cos(h)*1.45));
+    }
+    cartMesh.count=n;cartMesh.instanceMatrix.needsUpdate=true;
+  }
   const extras=[makePerson('vendor'),makePerson('resident'),makePerson('resident'),makePerson('vendor')];
   for(const person of extras)scene.add(person.group);
   const circle=new T.Mesh(new T.RingGeometry(.59,.76,36),
@@ -347,6 +370,7 @@ export function createScene(container,{onPick,onPan}={}) {
     }
     previousFollow=inertialFrame?null:(follow?.id??null);inertialFrame=false;
     updatePeople(actors,selectedId,seconds);
+    updateExtras(actors,seconds);
     if(active){circle.visible=true;circle.position.set(active.x,.068,active.z);}else circle.visible=false;
     extras[0].animate({x:18.3,z:-3.2,mode:'work',heading:-.9,cargo:0},seconds,false);
     extras[3].animate({x:68.5,z:-6.1,mode:'work',heading:1.18,cargo:0},seconds,false);

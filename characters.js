@@ -265,3 +265,22 @@ export function simpleGeometry(look) {
   simples.set(look, merged);
   return merged;
 }
+
+// 수레: 짐칸과 바퀴 2개, 끌채. 원점 = 바닥 중심, 앞(끌채) = +z. 수레꾼 뒤에 둔다(scene.js가 한 형상으로 인스턴스).
+let cartShape = null;
+export function cartGeometry() {
+  if (cartShape) return cartShape;
+  const p = part();
+  p.box(0, 0.52, 0, 0.92, 0.07, 1.35, dye.bamboo);                  // 바닥판
+  for (const side of [-1, 1]) {
+    p.box(side * 0.45, 0.67, 0, 0.05, 0.24, 1.35, dye.brown);        // 옆판
+    p.taper(1, 10, side * 0.6, 0.38, 0, 0.38, 0.07, 0.38, dye.brown, 0, 0, Math.PI / 2); // 바퀴
+    p.taper(0.2, 6, side * 0.66, 0.38, 0, 0.07, 0.09, 0.07, dye.sole, 0, 0, Math.PI / 2); // 바퀴통
+    p.box(side * 0.3, 0.55, 1.05, 0.05, 0.05, 0.9, dye.bamboo, 0.08); // 끌채
+  }
+  p.box(0, 0.67, -0.66, 0.9, 0.24, 0.05, dye.brown);                // 뒤판
+  p.box(0, 0.67, 0.66, 0.9, 0.24, 0.05, dye.brown);                 // 앞판
+  p.box(0, 0.72, 0, 0.7, 0.18, 0.9, dye.straw);                     // 짐 가마니
+  cartShape = p.geometry();
+  return cartShape;
+}

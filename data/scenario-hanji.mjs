@@ -18,7 +18,7 @@ export const scenario = {
     plot:{name:'양주 빈터', type:'lot', owner:null, trade:'yangju', door:[79,-5], site:[75.3,-6.4,5.2,4.0,quarterTurn],
           footprint:{x:75.1,z:-6.7,w:5.1,d:6.7,h:.86,signX:77.5,signZ:-6.3}},
     // 양주 길(x=79) 옆 서쪽. 빈터 문 [79,-5]·장터 문 [79,4]와 겹치지 않는다.
-    tavern:{name:'최가 술도가', type:'brewery', owner:'choe', trade:'yangju', door:[79,7.5], model:[74.2,6.8,6.2,4.5,quarterTurn]},
+    tavern:{name:'최가 술도가', type:'brewery', owner:'choe', look:'tavern', trade:'yangju', door:[79,7.5], model:[74.2,6.8,6.2,4.5,quarterTurn]},
     weaver:{name:'베 짜는 집', type:'clothShop', owner:null, forSale:70, trade:'market', door:[9.1,0], model:[9.1,5,6.4,3.2,Math.PI]}
   },
   people:[

@@ -223,6 +223,19 @@ function brewery(g,w,d,front){
   box(g,-w*.38,.46,reach+.2,.8,.04,.6,colors.sack);
 }
 
+// 최 가문 술도가: 술도가의 독 줄에 더해 술 깃발(청색 천)과 장작 더미, 옆 굴뚝을 둔다.
+function tavern(g,w,d,front){
+  brewery(g,w,d,front);
+  const reach=d/2+.12;
+  box(g,-w*.46,1.2,reach+.7,.07,2.4,.07,colors.aged);
+  box(g,-w*.46+.34,2.12,reach+.7,.62,.78,.03,colors.blueRoof);
+  box(g,-w*.46+.34,2.12,reach+.72,.46,.08,.03,colors.paper);
+  for(let i=0;i<3;i++)turn(g,w*.12+i*.3,.14,reach+.95,.12,.14,.58,colors.wood,6).rotation.z=Math.PI/2;
+  box(g,w*.12+.3,.3,reach+.95,.9,.1,.34,colors.aged);
+  box(g,w*.5-.2,1.9,-d*.18,.46,1.7,.46,colors.stone);
+  box(g,w*.5-.2,2.82,-d*.18,.58,.14,.58,colors.shade);
+}
+
 export function makeHanok({width=6,depth=4,type='home',rotation=0}={}) {
   const w=width,d=depth;
   const g=new THREE.Group();
@@ -267,6 +280,8 @@ export function makeHanok({width=6,depth=4,type='home',rotation=0}={}) {
     weaver(g,w,d,front);
   }else if(type==='brewery'){
     brewery(g,w,d,front);
+  }else if(type==='tavern'){
+    tavern(g,w,d,front);
   }else{
     const step=Math.min(w*.35,1.8);
     box(g,0,.08,d/2+.24,step,.15,.37,colors.lightStone);
