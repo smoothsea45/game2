@@ -27,7 +27,7 @@ function buildPlace(inst) {
     return {name:inst.name,...door,footprint:inst.footprint,initialOwner:owner};
   }
   const [x,z,width,depth,rotation] = inst.model;
-  return property(inst.name,door,[x,z,width,depth,kind.model,rotation],owner);
+  return property(inst.name,door,[x,z,width,depth,inst.look??kind.model,rotation],owner);
 }
 // 건물 유형(type)과 거래 상대 장소(trade)는 위임 관리인이 operation 데이터를 읽을 때 쓴다.
 // 장소 표와 문 앞 자리는 진행 중인 시나리오에서 만든다. import한 곳이 같은 객체를 보도록 자리에서 다시 채운다.

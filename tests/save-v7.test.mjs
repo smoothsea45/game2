@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {command, fresh, held, loadGame, personView, spots, tick, workshopCommand} from '../simulation.mjs';
-import {conservationErrors} from '../engine/ledger.mjs';
-import {markets} from '../data/markets.mjs';
+import {conservedTick} from './support/conserved.mjs';
 
 const person = (s, id) => s.people.find(p => p.id === id);
 const ok = (s, id, cmd, target) => { const r = command(s, id, cmd, target); assert.ok(r.ok, r.message); };
@@ -25,7 +24,8 @@ test('a fresh game and a mid-craft game load; version and clock ranges are check
   assert.ok(loadGame(JSON.stringify(base)));
   assert.equal(edit(base, r => { r.version = 4; }), null);
   assert.equal(edit(base, r => { r.version = 5; }), null);
-  assert.equal(edit(base, r => { r.version = 7; }), null);
+  assert.equal(edit(base, r => { r.version = 6; }), null);
+  assert.equal(edit(base, r => { r.version = 8; }), null);
   assert.equal(edit(base, r => { delete r.version; }), null);
   assert.equal(edit(base, r => { r.time = -1; }), null);
   assert.equal(edit(base, r => { r.time = 'x'; }), null);
@@ -34,6 +34,29 @@ test('a fresh game and a mid-craft game load; version and clock ranges are check
   for (const speed of [0, 1, 2, 4]) assert.ok(edit(base, r => { r.speed = speed; }));
   assert.equal(loadGame('{'), null);
   assert.equal(loadGame('null'), null);
+});
+
+test('v7 frame: empty routes and counter keys sold crafted delivered contractDay hired routes', () => {
+  const base = fresh();
+  assert.equal(base.version, 7);
+  assert.deepEqual(base.routes, {});
+  assert.deepEqual(Object.keys(base.counters).sort(), ['contractDay', 'crafted', 'delivered', 'hired', 'routes', 'sold']);
+  assert.ok(loadGame(JSON.stringify(base)));
+  assert.equal(edit(base, r => { delete r.routes; }), null);
+  assert.equal(edit(base, r => { r.routes = {'route-0': {}}; }), null);       // 2-1은 빈 객체만
+  assert.equal(edit(base, r => { r.routes = []; }), null);
+  assert.equal(edit(base, r => { r.counters.routes = 1; }), null);
+  assert.equal(edit(base, r => { delete r.counters.routes; }), null);
+  assert.equal(edit(base, r => { r.counters.rivalSales = 0; }), null);
+});
+
+test('a version 6 save is not read', () => {
+  const old = clone(fresh());
+  old.version = 6;
+  delete old.routes;
+  delete old.counters.routes;
+  old.counters.rivalSales = 0;
+  assert.equal(loadGame(JSON.stringify(old)), null);
 });
 
 test('wallets, mandates and counters must be non-negative integers', () => {
@@ -145,7 +168,7 @@ const states = {
   rivalDetour() {
     const s = fresh(); tick(s, 3);
     ok(s, 'master', 'startOpportunity'); tick(s, 5);
-    assert.equal(person(s, 'rival').plans.length, 2);
+    assert.deepEqual(person(s, 'rival').plans.map(plan => plan.action), ['rivalPlotDetour']);
     return s;
   },
   queued() {
@@ -176,33 +199,16 @@ for (const [name, build] of Object.entries(states)) {
 }
 
 // ---- 총량 보존 --------------------------------------------------------------------
-test('every tick changes stock only through production, consumption, decay and restock', () => {
+test('every tick changes stock only through production, demand consumption and restock', () => {
   const s = fresh();
   ok(s, 'master', 'move', 'yangju');
   workshopCommand(s, 'fund', 15); workshopCommand(s, 'start');
-  const STEP = 1 / 64, marketBark = 'market:market:seller:bark', supply = 'market:market:seller:paper';
-  let produced = 0, restocked = 0, refilled = 0, decayed = 0;
+  let produced = 0, demanded = 0, restocked = 0;
   while (s.time < 760) {
-    const before = s.ledger.totals(), crafted = s.counters.crafted, oldTime = s.time, day = Math.floor((7 * 60 + Math.floor(oldTime * 4)) / 1440);
-    const cottonOnMarket = s.ledger.get('market:market:seller:cotton'), riceOnMarket = s.ledger.get('market:yangju:seller:rice');
-    const barkOnMarket = s.ledger.get(marketBark), supplyBefore = s.ledger.get(supply);
-    const rival = person(s, 'rival'), tagBefore = personView(s, rival).task;
-    tick(s, STEP);
-    const made = s.counters.crafted - crafted;
-    const expected = {paper: made, bark: -made / 4};
-    if (Math.floor(oldTime / 9) < Math.floor(s.time / 9) && supplyBefore > 0) { expected.paper -= 1; decayed++; }
-    if (Math.floor((7 * 60 + Math.floor(s.time * 4)) / 1440) !== day) {
-      const arriving = Math.min(3, 12 - barkOnMarket);
-      expected.bark += Math.max(0, arriving); restocked += Math.max(0, arriving);
-      const {cotton, rice} = {cotton: markets.market.cotton, rice: markets.yangju.rice};
-      expected.cotton = Math.max(0, Math.min(cotton.restockDaily, cotton.cap - cottonOnMarket)); expected.rice = Math.max(0, Math.min(rice.restockDaily, rice.cap - riceOnMarket));
-    }
-    if (tagBefore === 'rivalReturn' && personView(s, rival).task === 'rivalWork') { expected.paper += 6; refilled++; }
-    produced += made;
-    const errors = conservationErrors(before, s.ledger, expected);
-    assert.deepEqual(errors, [], 'tick at t=' + s.time);
+    const r = conservedTick(s);
+    produced += r.made; demanded += r.demanded; restocked += r.restocked;
   }
-  // 긴 실행이 네 가지 변화를 모두 겪었는지 확인한다.
-  assert.ok(produced >= 8 && decayed > 0 && restocked > 0 && refilled > 0, JSON.stringify({produced, decayed, restocked, refilled}));
-  assert.ok(s.mandates.workshop.sales > 0);
+  // 긴 실행이 세 가지 변화를 모두 겪었는지 확인한다(박 가문 제작도 포함해 센다).
+  assert.ok(produced >= 8 && demanded > 0 && restocked > 0, JSON.stringify({produced, demanded, restocked}));
+  assert.ok(s.mandates.workshop.sales > 0 && s.mandates.rival.sales > 0);
 });

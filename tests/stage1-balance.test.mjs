@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import {command, fresh, loadGame, options, tick, workshopCommand} from '../simulation.mjs';
 import {finishWorks, startWorks} from '../engine/buildings.mjs';
 import {conservationErrors} from '../engine/ledger.mjs';
-import {marketPrice} from '../engine/steps.mjs';
+import {bid, quoteBuy} from '../engine/market.mjs';
 import {buildingTypes} from '../data/buildings.mjs';
 import {markets} from '../data/markets.mjs';
 import {labor} from '../data/labor.mjs';
@@ -52,9 +52,12 @@ function operate(s, ids, days) {
       tick(s, 0.5); steps++;
       for (const k of priced) {
         const [market, item] = k.split(':');
-        if (marketPrice(s, market, item) === markets[market][item].min) atMin[k]++;
+        if (bid(s, market, item) === markets[market][item].min) atMin[k]++;
       }
-      for (const id of ids) if (s.mandates[id].budget < buildingTypes[s.buildings[id].type].operation.buy.price) workshopCommand(s, 'fund', 20, id);
+      for (const id of ids) {
+        const buy = buildingTypes[s.buildings[id].type].operation.buy;
+        if (s.mandates[id].budget < quoteBuy(s, places[id].trade, buy.item, buy.lot)) workshopCommand(s, 'fund', 20, id);
+      }
     }
     for (const id of ids) { const now = profitOf(s.mandates[id]); daily[id].push(now - last[id]); last[id] = now; }
   }

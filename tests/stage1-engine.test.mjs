@@ -1,4 +1,4 @@
-// 1-2 엔진 구조: 상태 안의 건물, 업종을 따르는 운영·장부, 선택지 target, 제작자 여럿, 운반량, 저장 v6.
+// 1-2 엔진 구조: 상태 안의 건물, 업종을 따르는 운영·장부, 선택지 target, 제작자 여럿, 운반량, 저장 v7.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {scenario as hanji} from '../data/scenario-hanji.mjs';
@@ -11,6 +11,7 @@ import {registerAction, operationOf} from '../engine/actions.mjs';
 import {freshMandates} from '../engine/manager.mjs';
 import {conservationErrors} from '../engine/ledger.mjs';
 import {opportunityView} from '../opportunity.mjs';
+import {conservedTick} from './support/conserved.mjs';
 
 const person = (s, id) => s.people.find(p => p.id === id);
 const ok = (s, id, cmd, target) => { const r = command(s, id, cmd, target); assert.ok(r.ok, r.message); return r; };
@@ -49,43 +50,29 @@ const hire = (r, n, over = {}) => {
   return Object.assign(h, doorstep('hire-' + n, h.at), {id: 'hire-' + n, name: '갑돌', role: '일꾼', wage: 3, owed: 0}, over);
 };
 
-// 한 틱마다 장부 총량이 생산·소비·시장 입고·소모로만 바뀌는지 본다(한지 생산법 기준).
-function runConserved(s, seconds, {inItem = 'bark', outItem = 'paper', inQty = 1, outQty = 4} = {}) {
+// 한 틱마다 장부 총량이 생산·소비·시장 입고·수요 소모로만 바뀌는지 본다(한지 생산법 기준).
+function runConserved(s, seconds) {
   const end = s.time + seconds;
-  while (s.time < end) {
-    const before = s.ledger.totals(), crafted = s.counters.crafted, oldTime = s.time, day = clock(s).day;
-    const supply = Object.fromEntries(Object.entries(markets).map(([m, rules]) => [m, Object.fromEntries(Object.keys(rules)
-      .map(i => [i, s.ledger.get(`market:${m}:seller:${i}`)]))]));
-    const rival = person(s, 'rival'), tagBefore = personView(s, rival).task;
-    tick(s, STEP);
-    const made = (s.counters.crafted - crafted) / outQty;
-    const expected = {[outItem]: made * outQty, [inItem]: -made * inQty};
-    const add = (item, n) => { expected[item] = (expected[item] ?? 0) + n; };
-    for (const [m, rules] of Object.entries(markets)) for (const [item, rule] of Object.entries(rules)) {
-      if (rule?.decayEvery && Math.floor(oldTime / rule.decayEvery) < Math.floor(s.time / rule.decayEvery) && supply[m][item] > 0) add(item, -1);
-      if (rule?.restockDaily && clock(s).day !== day) add(item, Math.max(0, Math.min(rule.restockDaily, rule.cap - supply[m][item])));
-    }
-    if (tagBefore === 'rivalReturn' && personView(s, rival).task === 'rivalWork') add('paper', 6);
-    assert.deepEqual(conservationErrors(before, s.ledger, expected), [], 'tick at t=' + s.time);
-  }
+  while (s.time < end) conservedTick(s, STEP);
 }
 
 // ---- 새 게임 ---------------------------------------------------------------------
-test('fresh: every place has a building in its starting type; version 6; hire counter; mandate ledgers', () => {
+test('fresh: every place has a building in its starting type; version 7; hire counter; mandate ledgers', () => {
   const s = fresh();
-  assert.equal(s.version, 6);
+  assert.equal(s.version, 7);
+  assert.deepEqual(s.routes, {});
   assert.equal(s.counters.hired, 0);
   assert.deepEqual(Object.keys(s.buildings), Object.keys(hanji.places));
   for (const [id, inst] of Object.entries(hanji.places)) {
     assert.deepEqual(s.buildings[id], {type: inst.type, level: 1, invested: 0, works: null}, id);
   }
-  assert.deepEqual(Object.keys(s.mandates), ['workshop', 'weaver']);
+  assert.deepEqual(Object.keys(s.mandates), ['workshop', 'rival', 'weaver']);
   assert.deepEqual(s.mandates.workshop, {enabled: false, manualPause: false, budget: 0, sales: 0, spent: 0, income: 0, wages: 0, lastSale: null});
   assert.equal(operationOf(s, 'workshop').recipe, 'hanji');
   assert.equal(operationOf(s, 'market'), null);
 });
 
-// ---- 저장 v6 왕복 ----------------------------------------------------------------
+// ---- 저장 v7 왕복 ----------------------------------------------------------------
 const roundTrips = {
   fresh,
   delegated,
@@ -94,7 +81,7 @@ const roundTrips = {
   'works under way': () => { const s = ownedPlot(); s.buildings.plot.works = {to: {type: 'brewery', level: 1}, left: 5, total: 120}; return s; }
 };
 for (const [name, build] of Object.entries(roundTrips)) {
-  test('v6 round trip from the ' + name + ' state keeps running identically', () => {
+  test('v7 round trip from the ' + name + ' state keeps running identically', () => {
     const original = build();
     const text = JSON.stringify(original);
     const loaded = loadGame(text);
@@ -105,9 +92,10 @@ for (const [name, build] of Object.entries(roundTrips)) {
     assert.deepEqual(conservationErrors(original.ledger.totals(), loaded.ledger), []);
   });
 }
-test('a version 5 save is not read', () => {
+test('a version 5 or 6 save is not read', () => {
   assert.equal(edit(fresh(), r => { r.version = 5; }), null);
-  assert.equal(edit(fresh(), r => { r.version = 7; }), null);
+  assert.equal(edit(fresh(), r => { r.version = 6; }), null);
+  assert.equal(edit(fresh(), r => { r.version = 8; }), null);
 });
 
 // ---- 불러오기 거부·통과 ----------------------------------------------------------
@@ -181,10 +169,10 @@ test('people: hired people must be hire-N with N below the hire counter, wages a
   assert.ok(edit(base, withHire({job: {place: 'workshop', as: 'crafter'}})));
   // 순서 뒤섞임 -> 시나리오 순서 + 고용 순번
   const loaded = edit(base, r => { r.counters.hired = 2; r.people.push(hire(r, 1), hire(r, 0)); r.people.reverse(); });
-  assert.deepEqual(loaded.people.map(p => p.id), ['master', 'apprentice', 'porter', 'rival', 'hire-0', 'hire-1']);
+  assert.deepEqual(loaded.people.map(p => p.id), ['master', 'apprentice', 'porter', 'rival', 'rivalCrafter', 'rivalHauler', 'hire-0', 'hire-1']);
   // 고용 순번이 10 이상이어도 숫자 순서
   const many = edit(base, r => { r.counters.hired = 11; r.people.push(hire(r, 10), hire(r, 2)); });
-  assert.deepEqual(many.people.slice(4).map(p => p.id), ['hire-2', 'hire-10']);
+  assert.deepEqual(many.people.slice(6).map(p => p.id), ['hire-2', 'hire-10']);
 });
 
 // ---- 상태 업종 ------------------------------------------------------------------
@@ -266,7 +254,7 @@ test('two crafters of one workshop produce at the same time under delegation, an
   assert.ok(s.counters.crafted >= 8);
   const restored = loadGame(JSON.stringify(s));
   assert.ok(restored);
-  assert.deepEqual(restored.people.map(p => p.id), ['master', 'apprentice', 'porter', 'rival', 'apprentice2']);
+  assert.deepEqual(restored.people.map(p => p.id), ['master', 'apprentice', 'porter', 'rival', 'rivalCrafter', 'rivalHauler', 'apprentice2']);
   fresh();
 });
 

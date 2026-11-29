@@ -34,8 +34,8 @@ test('market settlements and worker schedules agree across frame rates, speed an
   }
   const expected = simulate(4, 1);
   assert.equal(expected.time, 605);
-  assert.equal(expected.counters.sold, 52);
-  assert.ok(expected.counters.rivalSales > 0);
+  assert.equal(expected.counters.sold, 40);
+  assert.ok(expected.mandates.rival.sales > 0, '박 가문 지물전 직원이 판다');
   for (const fps of [30, 60, 144]) {
     for (const speed of [1, 4]) {
       assert.deepEqual(simulate(fps, speed), expected, `${fps} FPS, ${speed}×`);

@@ -3,7 +3,7 @@ import {clock, personView, places, workshopStatus} from './simulation.mjs';
 import {items} from './data/items.mjs';
 import {placeLabel} from './place-panel.js';
 import {typeOf} from './engine/buildings.mjs';
-import {marketPrice} from './engine/steps.mjs';
+import {bid} from './engine/market.mjs';
 
 const panels = new WeakMap();
 
@@ -101,7 +101,7 @@ export function renderWorkshopPanel(container, game, id, act) {
     }
   }
   const item = op.sell.item, unit = items[item].unit;
-  const bonus = item === 'paper' ? clientBonus(game) : 0, unitPrice = marketPrice(game, market, item);
+  const bonus = item === 'paper' ? clientBonus(game) : 0, unitPrice = bid(game, market, item);
   updateText(values.priceName, items[item].name + ' 시세');
   updateText(values.price, '한 ' + unit + '에 ' + unitPrice + '말' + (bonus ? ' · 단골 판매가 ' + (unitPrice + bonus) + '말' : ''));
   updateText(values.sales, workshop.sales + '건');

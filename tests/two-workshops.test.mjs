@@ -23,7 +23,7 @@ const shelf = (s, shop, item) => s.ledger.get('player:' + shop + ':shelf:' + ite
 
 test('two delegated workshops each buy, craft and sell from their own pickup tag', () => {
   const s = fresh(two);
-  assert.deepEqual(Object.keys(s.mandates).sort(), ['weaver', 'workshop', 'workshop2']);
+  assert.deepEqual(Object.keys(s.mandates).sort(), ['rival', 'weaver', 'workshop', 'workshop2']);
   for (const shop of Object.keys(shops)) {
     assert.equal(workshopCommand(s, 'fund', 9, shop).ok, true);
     assert.equal(workshopCommand(s, 'start', 0, shop).ok, true);
@@ -39,8 +39,8 @@ test('two delegated workshops each buy, craft and sell from their own pickup tag
     for (const [shop, porter] of Object.entries(shops)) {
       // 짐꾼이 닥을 집어 들면 그 수량은 자기 공방 몫 인수대에서만 나온다.
       const took = carriedBark(s, porter) - before[shop].carried;
-      // 같은 tick 안에 자기 운영비로 산 닥(3묶음/5말)은 인수대를 거쳐 바로 집힐 수 있다.
-      const bought = (s.mandates[shop].spent - before[shop].spent) / 5 * 3;
+      // 같은 tick 안에 자기 운영비로 산 닥(한 번에 3묶음)은 인수대를 거쳐 바로 집힐 수 있다.
+      const bought = s.mandates[shop].spent > before[shop].spent ? 3 : 0;
       if (took > 0) assert.equal(before[shop].pickup + bought - pickup(s, shop), took, shop + ' hauler took bark from another tag');
       if (shelf(s, shop, 'paper') > before[shop].paper) crafted[shop]++;
     }

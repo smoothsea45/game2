@@ -6,6 +6,7 @@ import {address} from './ledger.mjs';
 import {newMandate, typeOf} from './buildings.mjs';
 import {isCount, josa, currentStep, fillText} from './steps.mjs';
 import {operationOf, ownerOf, startAction} from './actions.mjs';
+import {quoteBuy} from './market.mjs';
 
 // 운영 유형인 건물마다 위임 장부 하나.
 export function freshMandates(s) {
@@ -24,7 +25,7 @@ export function validMandate(shop) {
   return shop.sales > 0 && Number.isFinite(sale.time) && sale.time >= 0
     && Number.isSafeInteger(sale.quantity) && sale.quantity > 0
     && Number.isSafeInteger(sale.unitPrice) && sale.unitPrice > 0
-    && sale.total === sale.unitPrice * sale.quantity;
+    && Number.isSafeInteger(sale.total) && sale.unitPrice === Math.floor(sale.total / sale.quantity);
 }
 export function validMandates(s) {
   const expected = Object.keys(s.buildings ?? {}).filter(id => operationOf(s, id));
@@ -39,10 +40,10 @@ export function staffOf(s, id) {
   return staff;
 }
 
-export function changeMandate(s, cmd, amount, id = 'workshop') {
+// family: 이 명령을 내리는 가문(기본 플레이어). 그 가문 소유 건물만 받는다(매물은 mandates를 가져도 명령 불가).
+export function changeMandate(s, cmd, amount, id = 'workshop', family = 'player') {
   const shop = s.mandates[id];
-  // 위임 명령은 주인이 플레이어인 건물만 받는다(매물은 mandates를 가져도 명령 불가).
-  if (!shop || ownerOf(s, id) !== 'player') return {ok: false, message: '우리 가문 건물이 아닙니다.'};
+  if (!shop || ownerOf(s, id) !== family) return {ok: false, message: '우리 가문 건물이 아닙니다.'};
   if (cmd === 'start' || cmd === 'stop') {
     const enable = cmd === 'start';
     if (shop.enabled === enable) return {ok: false, message: enable ? '이미 위임 중입니다.' : '이미 수동 운영 중입니다.'};
@@ -55,7 +56,7 @@ export function changeMandate(s, cmd, amount, id = 'workshop') {
   if (!['fund', 'withdraw'].includes(cmd) || !isCount(amount) || amount === 0) {
     return {ok: false, message: '옮길 운영비를 확인하세요.'};
   }
-  const purse = s.families[ownerOf(s, id)];
+  const purse = s.families[family];
   const deposit = cmd === 'fund';
   if ((deposit ? purse.purse : shop.budget) < amount) return {ok: false, message: deposit ? '가산이 부족합니다.' : words(s, id, 'mandateShort')};
   shop.budget += deposit ? amount : -amount;
@@ -79,10 +80,10 @@ export function workshopStatus(s, id = 'workshop') {
   const op = operationOf(s, id), [crafter] = staffOf(s, id).crafter, [hauler] = staffOf(s, id).hauler;
   if (!crafter || !hauler) return words(s, id, 'statusNoStaff');
   const bark = shelfAt(s, id, op.buy.item);
-  const vars = {hauler: hauler.name, crafter: crafter.name, price: op.buy.price};
+  const vars = {hauler: hauler.name, crafter: crafter.name, price: quoteBuy(s, places[id].trade, op.buy.item, op.buy.lot)};
   if (carryOf(s, hauler, op.buy.item)) return words(s, id, 'statusBarkHauling', vars);
   if (pickupAt(s, id)) return words(s, id, 'statusBarkPickup', vars);
-  if (bark <= op.buy.restockBelow && w.budget < op.buy.price) return words(s, id, 'statusNoBudget', vars);
+  if (bark <= op.buy.restockBelow && w.budget < vars.price) return words(s, id, 'statusNoBudget', vars);
   if (bark <= op.buy.restockBelow && supplyAt(s, id) < op.buy.lot) return words(s, id, 'statusNoSupply', vars);
   const task = currentStep(hauler)?.tag ?? 'idle';
   if (task === 'toBarkShop') return words(s, id, 'statusToBuy', vars);
@@ -104,7 +105,8 @@ function runMandate(s, id) {
   const hauler = haulers.find(h => !(h.owed > 0));
   if (!hauler) return;
   const waiting = pickupAt(s, id);
-  const canBuy = shelfAt(s, id, op.buy.item) <= op.buy.restockBelow && w.budget >= op.buy.price && supplyAt(s, id) >= op.buy.lot;
+  const canBuy = shelfAt(s, id, op.buy.item) <= op.buy.restockBelow && supplyAt(s, id) >= op.buy.lot
+    && w.budget >= quoteBuy(s, places[id].trade, op.buy.item, op.buy.lot);
   // 없는 한지를 기다리는 일은 끊을 수 있다. 판매대에 이전 운송분이 있으면 판매가 먼저다.
   const waitingForPaper = currentStep(hauler)?.tag === 'waitPaper' && !shelfAt(s, id, op.sell.item);
   if (hauler.plans.length && !waitingForPaper) return;

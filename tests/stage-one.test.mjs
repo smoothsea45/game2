@@ -132,7 +132,7 @@ test('a journey to Yangju and back keeps other actors running and survives pause
   }
   assert.deepEqual(restored, state);
   assert.equal(actor(restored, 'master').at, 'yangju');
-  until(restored, () => restored.counters.delivered === 4 && restored.counters.rivalSales > 0,
+  until(restored, () => restored.counters.delivered === 4 && restored.mandates.rival.sales > 0,
     'Hanseong deliveries and rival trading continue while the master is away');
   assert.equal(command(restored, 'master', 'sell').ok, false);
   order(restored, 'master', 'move', 'home');

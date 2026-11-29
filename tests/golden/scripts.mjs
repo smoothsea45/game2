@@ -20,7 +20,7 @@ export function snapshot(s, label, extra = {}) {
     time: round(s.time),
     wallet: {player: s.families.player.purse, workshopBudget: s.mandates.workshop.budget, rival: s.families.rival.purse},
     stock: sorted.map(r => ({owner: r.owner, place: r.placeId, holder: r.holder, item: r.item, quantity: r.quantity})),
-    totals: {sold: s.counters.sold, crafted: s.counters.crafted, delivered: s.counters.delivered, rivalSales: s.counters.rivalSales,
+    totals: {sold: s.counters.sold, crafted: s.counters.crafted, delivered: s.counters.delivered, rivalBudget: s.mandates.rival.budget,
       contractDay: s.counters.contractDay, workshopSales: s.mandates.workshop.sales, workshopSpent: s.mandates.workshop.spent,
       plotOwner: s.properties.plot.owner, workshopEnabled: s.mandates.workshop.enabled,
       met: s.events.yangjuAppointment.met, queued: s.events.yangjuAppointment.queued},

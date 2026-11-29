@@ -6,7 +6,7 @@ export const markets = {
     bark:   {base:2,  perUnits:6, min:1, max:2,  spread:1, need:0,   restockDaily:15, cap:24},
     paper:  {base:11, perUnits:3, min:3, max:11, spread:1, need:6},
     cotton: {base:2,  perUnits:8, min:1, max:2,  spread:1, need:0,   restockDaily:12, cap:16},
-    cloth:  {base:8,  perUnits:2, min:4, max:8,  spread:1, need:1.5},
+    cloth:  {base:8,  perUnits:2, min:4, max:8,  spread:1, need:2},
     rice:   {base:3,  perUnits:8, min:2, max:4,  spread:1, need:4,   restockDaily:24, cap:40},
     liquor: {base:6,  perUnits:3, min:2, max:6,  spread:1, need:2},
     orders:{office:{item:'paper', qty:6, pay:48, fromDay:2, perDay:1}},
@@ -18,6 +18,6 @@ export const markets = {
     cotton: {base:1,  perUnits:8, min:1, max:2,  spread:1, need:0,   restockDaily:8,  cap:16},
     cloth:  {base:10, perUnits:2, min:5, max:10, spread:1, need:1},
     rice:   {base:2,  perUnits:6, min:1, max:3,  spread:1, need:2,   restockDaily:24, cap:30},
-    liquor: {base:3,  perUnits:4, min:1, max:3,  spread:1, need:4}
+    liquor: {base:3,  perUnits:4, min:1, max:3,  spread:1, need:12}
   }
 };
