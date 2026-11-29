@@ -13,7 +13,8 @@ import * as payroll from './payroll.mjs';
 import {assign, bindPlanner, josa, kinds, carried, cargoCount, clock, currentStep, fillText, interruptible, makePlan,
   note, premiumOf, runUndo} from './steps.mjs';
 import {quoteBuy, quoteSell, stockOf} from './market.mjs';
-import {craftSeconds} from './kin.mjs';
+import {ageOf, craftSeconds, fertileAge, isSuitor, marry, residentsAt, spouseOf} from './kin.mjs';
+import {kin as kinRules} from '../data/kin.mjs';
 
 export const actions = {};
 export function registerAction(name, def) {
@@ -214,6 +215,7 @@ registerAction('marketErrand', {
 
 // ---- 시전 거래(가주·관리인) ---------------------------------------------------
 const isHead = p => p.head === true;
+const SEEK_SECONDS = 30;
 // 가주가 서 있는 시장과 거래하는 자기 가문 운영 건물들. 시장 밖이면 가문의 첫 공방(선택지는 꺼짐).
 function tradeShops(s, p) {
   const shops = familyShops(s, p.family);
@@ -429,4 +431,92 @@ registerAction('dismiss', {
       enabled: p.plans.length === 0 && cargoCount(s, p) === 0 && purse >= p.owed};
   },
   exec: (s, p) => payroll.dismiss(s, p)
+});
+
+// ---- 구혼·혼례(미혼 성인 가족이 후보 고을 시장에 서 있을 때) ---------------------------
+const suitor = (p, s) => isSuitor(s, p);
+const courtHow = {talk: {name: 'court', verb: '덕담', label: '{resident} 덕담'}, gift: {name: 'gift', verb: '선물', label: ''}};
+function courtOption(how) {
+  return (s, p) => residentsAt(s, p.at).filter(r => r.sex !== p.kin.sex).map(r => {
+    const rule = kinRules.court[how], busy = r.court && r.court.by !== p.id, full = (r.court?.progress ?? 0) >= kinRules.court.need;
+    const poor = how === 'gift' && s.families[p.family].purse < rule.cost;
+    const detail = busy ? '다른 집안과 혼담 중' : full ? '마음을 얻었습니다. 혼례를 올릴 수 있습니다.' : poor ? '곡식이 모자랍니다.'
+      : r.name + ' · ' + (how === 'talk' ? '덕담 ' : '선물 ') + rule.seconds + '초' + (how === 'gift' ? ' · 곡식 ' + rule.cost + '말' : '');
+    return {target: {resident: r.id}, label: r.name + (how === 'talk' ? ' 덕담 건네기' : ' 선물하기'), detail, enabled: !busy && !full && !poor && parked(p, p.at)};
+  });
+}
+function courtPlan(how) {
+  return (s, p, {resident}) => {
+    const rule = kinRules.court[how], gift = how === 'gift', purse = 'purse:' + p.family;
+    return makePlan(courtHow[how].name, [
+      ...(gift ? [{kind: 'pay', from: purse, to: null, amount: rule.cost}] : []),
+      {kind: 'work', tag: 'court', at: p.at, seconds: rule.seconds, label: gift ? '선물을 건네는 중' : '덕담을 건네는 중'},
+      {kind: 'courtGain', resident, how}
+    ], {args: {resident}, undo: gift ? [{kind: 'pay', from: null, to: purse, amount: rule.cost}] : [], done: '구혼을 마침',
+      cancel: {detail: gift ? '구혼을 멈춥니다. 선물은 되돌려 받습니다.' : '구혼을 멈춥니다.'}});
+  };
+}
+registerAction('court', {who: suitor, option: courtOption('talk'), plan: courtPlan('talk')});
+registerAction('gift', {who: suitor, option: courtOption('gift'), plan: courtPlan('gift')});
+registerAction('wedding', {
+  who: suitor,
+  option: (s, p) => residentsAt(s, p.at).filter(r => r.court?.by === p.id && r.court.progress >= kinRules.court.need).map(r => ({
+    target: {resident: r.id}, label: r.name + ' 혼례', detail: r.name + ' · 곡식 ' + kinRules.wedding.cost + '말',
+    enabled: parked(p, p.at) && s.families[p.family].purse >= kinRules.wedding.cost})),
+  exec: (s, p, {resident}) => marry(s, p, resident)
+});
+
+// ---- 자녀 갖기(부부가 집에서) ------------------------------------------------------
+registerAction('seekChild', {
+  who: (p, s) => Boolean(p.kin) && p.kin.spouse !== null && ageOf(s, p) >= kinRules.adult,
+  option(s, p) {
+    const mate = spouseOf(s, p), home = s.families[p.family].home;
+    if (!mate) return null;
+    const wife = p.kin.sex === 'f' ? p : mate, age = ageOf(s, wife);
+    const why = !parked(p, home) || !parked(mate, home) ? '부부가 집에서 쉬고 있어야 합니다.'
+      : !fertileAge(age) ? '아내가 아이를 갖기 어려운 나이입니다.' : wife.kin.expecting ? '이미 아이를 가졌습니다.'
+      : wife.kin.triedDay === clock(s).day ? '오늘은 이미 시도했습니다.' : null;
+    return {label: '아이 갖기', detail: why ?? mate.name + '와 함께 ' + SEEK_SECONDS + '초', enabled: why === null};
+  },
+  plan: () => makePlan('seekChild', [
+    {kind: 'work', tag: 'seekChild', seconds: SEEK_SECONDS, label: '부부가 아이를 기다리며 시간을 보내는 중'},
+    {kind: 'conceive'}
+  ], {done: '집에서 쉬는 중'})
+});
+
+// ---- 교육(가주) -------------------------------------------------------------------
+const abilityName = {craft: '손재주', trade: '셈', charm: '말솜씨'};
+function educations(s, p) {
+  const list = [], purse = s.families[p.family].purse;
+  for (const c of s.people) {
+    if (c.family !== p.family || !c.kin || c.head) continue;
+    const age = ageOf(s, c);
+    if (age >= kinRules.school && age < kinRules.apprentice) {
+      const cost = kinRules.educate.school.cost;
+      list.push({target: {child: c.id, kind: 'school'}, label: c.name + ' 서당', child: c, cost, done: c.kin.school,
+        detail: c.kin.school ? '이미 서당을 다녔습니다.' : '곡식 ' + cost + '말 · 말솜씨 +1', enabled: !c.kin.school && purse >= cost});
+    } else if (age >= kinRules.apprentice && age < kinRules.adult) {
+      const shops = Object.keys(s.buildings).filter(id => operationOf(s, id) && ownerOf(s, id) === p.family).length;
+      for (const choice of kinRules.educate.apprentice.choices) {
+        list.push({target: {child: c.id, kind: 'apprentice', choice}, label: c.name + ' 도제 · ' + abilityName[choice], child: c, cost: 0, done: c.kin.trade !== null,
+          detail: c.kin.trade !== null ? '이미 도제를 배웠습니다.' : !shops ? '운영하는 건물이 있어야 합니다.' : abilityName[choice] + ' +1',
+          enabled: c.kin.trade === null && shops > 0});
+      }
+    }
+  }
+  return list;
+}
+registerAction('educate', {
+  who: isHead, management: true,
+  option: (s, p) => educations(s, p).map(({target, label, detail, enabled}) => ({target, label, detail, enabled})),
+  exec(s, p, target) {
+    const e = educations(s, p).find(x => sameTarget(x.target, target));
+    if (!e || !e.enabled) return {ok: false, message: e ? e.detail : '8~15세 아이를 고르세요.'};
+    const c = e.child, key = target.kind === 'school' ? kinRules.educate.school.ability : target.choice;
+    applyNow(s, p, [{kind: 'pay', from: 'purse:' + p.family, to: null, amount: e.cost}]);
+    c.abilities[key] = Math.min(kinRules.abilityRange.max, c.abilities[key] + 1);
+    if (target.kind === 'school') c.kin.school = true; else c.kin.trade = target.choice;
+    note(s, c.name + josa(c.name, '이/가') + (target.kind === 'school' ? ' 서당에 들어 ' : ' 도제로 들어 ') + abilityName[key] + josa(abilityName[key], '이/가') + ' 늘었다.');
+    return {ok: true, message: e.label};
+  }
 });

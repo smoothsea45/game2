@@ -12,7 +12,7 @@ import {vehicles} from '../data/vehicles.mjs';
 import {address} from './ledger.mjs';
 import {affordable, bid, stockOf} from './market.mjs';
 import {buildingOf, finishWorks, startWorks} from './buildings.mjs';
-import {tradeTotal, walkPace} from './kin.mjs';
+import {applyCourt, tryConceive, tradeTotal, walkPace} from './kin.mjs';
 
 const EPS = 0.000001;
 export const isCount = n => Number.isSafeInteger(n) && n >= 0;
@@ -433,6 +433,19 @@ registerStep('signal', {
   wait: false,
   validate: step => text(step.event) && text(step.name),
   run(s, p, step) { eventHooks[step.event]?.signal?.(s, p, step.name); }
+});
+
+// 즉시: 구혼 한 번의 마음 얻기(how: 'talk' | 'gift'). rng 없음.
+registerStep('courtGain', {
+  wait: false,
+  validate: step => text(step.resident) && ['talk', 'gift'].includes(step.how),
+  run(s, p, step) { applyCourt(s, p, step); }
+});
+// 즉시: 아이 갖기 시도. rng 한 번(engine/kin.mjs).
+registerStep('conceive', {
+  wait: false,
+  validate: () => true,
+  run(s, p) { tryConceive(s, p); }
 });
 
 // ---- 불러오기 검사용 -----------------------------------------------------

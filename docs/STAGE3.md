@@ -225,3 +225,15 @@ tick 순서: 1. 시장(수요·입고·일급·이탈) **1-b. 새 날이면 `lif
 - 불러오기 검사에서 정한 것: 시나리오 인물은 시나리오 정의에 `kin`이 있을 때만 `kin`을 가진다. `succession.candidates`는 배열이면 되고 비어 있어도 받는다(같은 가문의 성인 가족만). `parents`는 [] 또는 이름 둘. `lifespan`은 양의 정수. 가주 수는 가문마다 검사(단절 0, 그 밖 정확히 1). `res-N`의 `town`은 `data/towns.mjs`에 있는 고을.
 - `opportunity.mjs`: 가주 판정은 `headOf(s,'player')`와 같은 인물인지로 하고, 기록 문구의 이름도 가주 이름이다. 가주가 없으면(단절) 대기 중이던 접수는 취소로 처리되어 오류 없이 지나간다. 경쟁 상인은 여전히 id `'rival'`로 찾는다(AI 가주 교체는 3-3에서 같이 고칠 것).
 - **3-3으로 넘김**: 불러오기의 "시나리오 인물이 모두 있어야 한다" 검사(`loadGame`)는 시나리오 가주가 죽어 목록에서 빠지면 그 저장을 거부한다. 가주 사망을 넣는 3-3에서 시나리오 가주·직원 존재 검사를 풀거나 죽은 시나리오 인물 목록을 따로 둘 것. 같은 이유로 `opportunity.mjs`의 `person(s,'rival')`·`validOpportunity`도 AI 가주 승계 뒤 점검이 필요하다.
+
+## 구현 중 정한 것 (3-2)
+- 혼처 후보: 능력 = 3 + `int(−1..1)`(2~4), 뽑는 순서 이름·나이·능력 4(craft, trade, vigor, charm)·취향. 성별은 고을 안에서 적은 쪽(같으면 남자)부터. fresh가 `fillResidents`로 채우므로 `s.rng`는 시작부터 바뀐다(스냅숏 밖, 골든 동일 확인). `lifeDay`는 나이 ≥ leaveAt인 미구혼 후보를 빼고 채운다(기록 없음). 구혼 중(`court` 있음)은 계속 남는다. 후보 장소 = `towns[town].markets[0]`.
+- 구혼 단계 이름은 `courtGain {resident, how:'talk'|'gift'}`(`kind`는 단계 종류 필드와 겹쳐서 `how`). 행동 이름은 `court`(덕담)·`gift`·`wedding`. 선물값 3은 계획 시작에 내고 취소하면 돌려준다(undo). 얻는 마음 = courtGain 함수 → 취향 ×2 → 직전과 같으면 floor(×0.5) → 최소 1. `progress`는 need를 넘어도 자르지 않는다. 같은 후보를 두 사람이 동시에 시작하면 먼저 끝난 사람이 구혼자, 나중 사람은 헛걸음(기록 없음). 같은 성별 후보는 선택지에 안 나온다. 혼례 때 그 구혼자의 다른 구혼(`court.by`)은 접힌다(`court = null`).
+- 혼례 후보는 `kin-N`(look: 남 porter·여 apprentice, 3-4에서 바꿀 것), role '가족', 새 수명 rng 한 번(후보 기력 보정), `kin.born`은 후보 출생 연도. 새 집(`families.home`)으로 `move` 계획으로 걷는다.
+- `seekChild`(30초): 부부 어느 쪽이든 시작할 수 있고 둘 다 집·무계획이어야 한다. `conceive`는 아내가 가임 범위(16~39)가 아니어도 rng를 한 번 뽑고 확률 0이 된다(선택지는 꺼져 있어 평소 닿지 않음). 실패 기록 "아직 아이 소식이 없다". 출생 rng 순서: 성별 `int(0,1)`(1=여), 이름, 능력 4, 수명. 아이 look은 구혼과 같은 규칙, role '자녀', `parents = [아버지 이름, 어머니 이름]`(아버지 없으면 어머니 둘).
+- `educate`: 가주 행동(`management`라 위임을 멈추지 않음). 선택지는 8~15세 가족마다(서당 1, 도제 2종), 이미 했으면 꺼진 채 사유만 보인다. 도제는 가문 운영 건물이 하나 이상(소유한 `operation` 건물).
+- 성인 가족: `who`로 막지 않고 `options`/`command`(공개 경로)가 미성년 `kin`을 거부한다(options 빈 목록, 명령은 "아직 어려서…"). `assignJob`은 `!head`라 성인 가족이 그대로 받는다(무급, `isHired` 아님 → 일급·해고 대상 아님).
+- 읽기: `familyView(s, family)`(members: id·name·age·sex·adult·head·abilities·spouse 이름·role·job·heir·expecting·school·trade, lineage, succession, heir, extinct)와 `residentsAt(s, place)`(= `engine/kin.mjs`의 `residentsView`; id·name·age·sex·progress·courted·suitor 이름·need, 취향 없음)를 `simulation.mjs`에서 export.
+- loadGame: 3-1에서 이미 spouse 쌍방·expecting·court.by·resident 필드를 검사하고 있어 새 검사는 넣지 않았다(확인만).
+- 3-1 시험 두 개(`stage3-kin`의 씨앗·fresh 상태)는 "fresh에서 아직 안 뽑는다"를 전제했던 부분만 새 사실(후보 8명, `counters.residents` 8)에 맞췄다.
+- **3-3으로 넘김**: `lifeDay`의 사망 자리(주석만), 혼례·출생 뒤 `heir` 자동 갱신 없음, AI는 구혼·자녀·교육·성인 가족 배정을 아직 쓰지 않음. 후보 `court.by`가 죽으면(사망 처리) 그 후보의 `court`를 `null`로 풀 것(불러오기 검사가 거부함). **3-4로 넘김**: 구혼 선택지 detail은 취향이 드러나지 않게 기본 초 수만 보인다(진행 막대는 `residentsAt`), 아이·여성 look, 후보·가족 클릭.

@@ -207,31 +207,29 @@ test('rng is deterministic: same seed, same sequence; the state lives in s.rng',
 });
 
 test('the fresh seed is the default or the scenario seed; draws survive save and load', () => {
-  assert.equal(fresh().rng, 0x5eed1600 >>> 0);
   assert.equal(seedOf({}), 0x5eed1600 >>> 0);
+  assert.equal(seedOf(hanji), 0x5eed1600 >>> 0);
   assert.equal(seedOf({seed: 42}), 42);
   assert.equal(seedOf({seed: -1}), 0xFFFFFFFF);
   const scn = structuredClone(hanji);
   scn.id = 'seeded'; scn.seed = 99;
-  assert.equal(fresh(scn).rng, 99);
+  assert.equal(seedOf(scn), 99);
   const s = fresh();
   for (let i = 0; i < 5; i++) next(s);
   const loaded = loadGame(JSON.stringify(s));
   assert.equal(loaded.rng, s.rng);
   assert.deepEqual(Array.from({length: 10}, () => next(loaded)), Array.from({length: 10}, () => next(s)));
-  // 3-1에서는 진행해도 뽑지 않는다
-  const t = fresh();
-  tick(t, 700);
-  assert.equal(t.rng, 0x5eed1600 >>> 0);
+  // 같은 씨앗이면 후보 생성(fresh)도 같다
+  assert.deepEqual(fresh().residents, fresh().residents);
 });
 
 // ---- 새 필드 ------------------------------------------------------------------
 test('fresh state: abilities, family fields and counters', () => {
   const s = fresh();
   assert.equal(s.version, 8);
-  assert.deepEqual(s.residents, []);
+  assert.equal(s.residents.length, 8);                 // 고을 2곳 × perTown(4), 3-2부터 fresh가 채운다
   assert.equal(s.counters.kin, 0);
-  assert.equal(s.counters.residents, 0);
+  assert.equal(s.counters.residents, 8);
   for (const p of s.people) assert.deepEqual(p.abilities, p.id === 'master' ? {craft: 3, trade: 3, vigor: 3, charm: 4} : {craft: 3, trade: 3, vigor: 3, charm: 3}, p.id);
   for (const [id, home] of [['player', 'home'], ['rival', 'rival'], ['choe', 'tavern']]) {
     const f = s.families[id];
