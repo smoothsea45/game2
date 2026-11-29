@@ -11,6 +11,7 @@ import {clock, eventHooks, interruptible, isCount, marketPrice, note, personHold
   from './engine/steps.mjs';
 import {actions, startAction} from './engine/actions.mjs';
 import {changeMandate, freshMandates, runMandates, validMandates, workshopStatus as mandateStatus} from './engine/manager.mjs';
+import {payDay} from './engine/payroll.mjs';
 import {isAiPerson, runAi} from './engine/ai.mjs';
 import './opportunity.mjs';
 export {places, roads, districtName} from './world.mjs';
@@ -189,6 +190,7 @@ function marketTurn(s, oldTime, oldDay) {
       if (arriving > 0) s.ledger.produce(seller, arriving);
     }
   }
+  payDay(s);
 }
 export function tick(s, seconds) {
   if (!Number.isFinite(seconds) || seconds <= 0 || s.speed === 0) return;
@@ -229,6 +231,8 @@ export function options(s, id) {
     const choice = action.option(s, p);
     if (choice) out.push(...make(name, choice));
   }
+  // 품삯이 밀린 인물은 새 일을 받지 않는다(중단·해고·재배정·이동은 허용).
+  if (p.owed > 0) for (const o of out) if (!['cancel', 'dismiss', 'assignJob'].includes(o.id)) Object.assign(o, {enabled: false, detail: '품삯이 밀려 일하지 않습니다.'});
   return out;
 }
 export function workshopCommand(s, cmd, amount = 5, id = 'workshop') {
@@ -265,8 +269,8 @@ export function command(s, id, cmd, target) {
   }
   const option = options(s, id).find(o => o.id === cmd && canonical(o.target) === canonical(target));
   if (!option?.enabled) return result(false, option ? option.detail : '이 인물에게 맞는 명령을 선택하세요.');
-  manualControl(s, p);
   const action = actions[cmd];
+  if (!action.management) manualControl(s, p);
   if (action.exec) return action.exec(s, p, target ?? {});
   startAction(s, p, cmd, target ?? {});
   return result(true, option.label + ' · ' + (viewOf(s, p).mode === 'idle' ? '완료' : '지시함'));

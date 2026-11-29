@@ -97,9 +97,9 @@ function runMandate(s, id) {
   // 놀고 있는 제작자마다 선반 재료가 한 번 분량 이상이면 생산을 시킨다. 시작하면 재료가 예약돼 다음 사람은 남은 것으로 판단한다.
   const need = recipes[op.recipe].inputs[op.buy.item];
   for (const crafter of crafters) {
-    if (crafter.plans.length === 0 && shelfAt(s, id, op.buy.item) >= need) startAction(s, crafter, 'produce');
+    if (crafter.plans.length === 0 && !(crafter.owed > 0) && shelfAt(s, id, op.buy.item) >= need) startAction(s, crafter, 'produce');
   }
-  const hauler = haulers[0];
+  const hauler = haulers.find(h => !(h.owed > 0));
   if (!hauler) return;
   const waiting = pickupAt(s, id);
   const canBuy = shelfAt(s, id, op.buy.item) <= op.buy.restockBelow && w.budget >= op.buy.price && supplyAt(s, id) >= op.buy.lot;
@@ -120,6 +120,14 @@ function runMandate(s, id) {
   if (shelfAt(s, id, op.sell.item)) startAction(s, hauler, 'haul');
   else if (stallAt(s, id) || waiting || canBuy) startAction(s, hauler, 'marketErrand');
 }
+// 공사 중인 자기 터에 목수로 배정된 놀고 있는 인물에게 공사를 시킨다(위임 여부와 무관). 품삯이 밀린 인물은 건너뛴다.
+function runBuilders(s) {
+  for (const p of s.people) {
+    if (p.job?.as !== 'builder' || p.plans.length || p.owed > 0) continue;
+    if (s.buildings[p.job.place]?.works && ownerOf(s, p.job.place) === p.family) startAction(s, p, 'construct');
+  }
+}
 export function runMandates(s) {
   for (const id of Object.keys(s.mandates)) runMandate(s, id);
+  runBuilders(s);
 }
