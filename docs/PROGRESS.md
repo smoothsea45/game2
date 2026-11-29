@@ -2,18 +2,18 @@
 
 | 단계 | 상태 |
 | --- | --- |
-| 기존 한지 하루 | 완료 (테스트 50개) |
-| 0 엔진 전환 | 설계 완료, 구현 0-1부터 |
+| 기존 한지 하루 | 완료 |
+| 0 엔진 전환 | 0-1~0-3 완료 (테스트 60개), 다음 0-4 |
 | 1–7 | 대기 |
 
 ## 다음 작업
-권장 설정: 대화 모델 Opus 5.5 · 수준 medium (구현은 `implementer`가 맡고 메인은 지시·검토만)
+권장 설정: 대화 모델 Opus 5.5 · 수준 high (엔진 교체라 검토 판단이 많음. 구현은 `implementer`)
 
-0단계 설계 완료(검토 반영): `docs/ENGINE.md`. 이번 세션은 작업 묶음 0-1 → 0-2 → 0-3 순서로 `implementer`에게 맡긴다.
-- 0-1 골든 기록: `tests/golden/record.mjs`가 현재 `simulation.mjs`로 ENGINE.md 10절의 대본 ①~⑤를 실행하고 명령 직후·일정 시각마다 지갑·재고·집계·기록 문장·인물 `task`/`at`/좌표를 `tests/golden/*.json`에 저장. 재실행 시 파일이 같아야 한다.
-- 0-2 `data/items.mjs`, `recipes.mjs`, `buildings.mjs`, `markets.mjs`, `scenario-hanji.mjs` 작성(형식은 ENGINE.md 3절). `world.mjs`의 `places`와 문 앞 자리(`offsets` → 인물 `doorOffset`)를 시나리오에서 읽도록 변경. 기존 테스트 50개 통과 유지.
-- 0-3 `engine/ledger.mjs`(문자열 주소 `Map`, 수탁 건물 `tag`, 총량 보존 검사). 아직 `simulation.mjs`에 연결하지 않는다.
-- 0-4~0-6(엔진 교체)은 다음 세션에서 한 브랜치로 연속 진행(권장: Opus 5.5 · high). 전환 중 호환 값과 테스트 처리 기준은 ENGINE.md 8절.
+0-4 → 0-5 → 0-6을 이 브랜치 하나에서 연속 진행한다. 설계는 `docs/ENGINE.md` 4·5·7·8절, 기준 데이터는 `data/*.mjs`, 장부는 `engine/ledger.mjs`(아직 미연결), 구현 중 정한 것은 ENGINE.md "구현 중 정한 것" 절.
+- 0-4 `engine/steps.mjs`·`engine/actions.mjs`에 현재 명령 전부 이식, 새 `simulation.mjs`가 `ledger.mjs`와 `data/*.mjs` 사용 + 8절 호환 값. 완료: `tests/golden.test.mjs`의 대본 ①(manual)·⑤(save-load) 일치, 남긴 테스트 통과. 부동소수 차이만으로 깨지면 골든 비교를 1e-6 허용오차로 바꾼다(json 재생성 금지).
+- 0-5 `manager.mjs`(공방 위임)·`ai.mjs`(경쟁자)·빈터 약속을 계획 스택으로 이식, 지갑 통합. 완료: 골든 ②③④ 일치.
+- 0-6 저장 v5, 이전 버전 코드·테스트(`legacy-*`, `tests/v*.json` 등) 삭제, 구조 검사 불러오기. 완료: 저장 왕복 테스트.
+- 각 묶음 끝에 `node --test` 통과 후 커밋. 0-6까지 끝나면 PR·병합.
 
 ## 확정된 결정
 이전 저장 호환 버림 · 싱글 전용 · 하루 = 한 철, 4일 = 1년.

@@ -1,0 +1,31 @@
+const quarterTurn = Math.PI/2;
+export const scenario = {
+  id:'hanji',
+  families:{
+    player:{name:'윤 가문', purse:18},
+    rival:{name:'박 가문', purse:18, ai:'paperRival'}
+  },
+  // owner 키가 있으면 소유권 이전이 가능한 터(null = 매각 전). 없으면 공용.
+  places:{
+    home:{name:'본가', type:'home', owner:'player', door:[0,-5], model:[4.9,-5.15,6.5,4.3,-quarterTurn]},
+    workshop:{name:'한지 공방', type:'paperShop', owner:'player', trade:'market', door:[-16,-4], model:[-20.8,-5,6.2,4.5,quarterTurn]},
+    market:{name:'종로 시전', type:'market', door:[16,4], model:[21.3,4.5,7.4,4.4,-quarterTurn]},
+    rival:{name:'경쟁 지물전', type:'rivalShop', owner:'rival', door:[-16,5], model:[-21,5,5.7,4.5,quarterTurn]},
+    yangju:{name:'양주 장터', type:'countryMarket', door:[79,4], model:[85,5.7,6.4,4.4,-quarterTurn]},
+    plot:{name:'양주 빈터', type:'lot', owner:null, door:[79,-5],
+          footprint:{x:75.1,z:-6.7,w:5.1,d:6.7,h:.86,signX:77.5,signZ:-6.3}}
+  },
+  people:[
+    {id:'master', name:'윤서진', role:'가주', family:'player', start:'home', look:'master', portrait:'head', head:true, doorOffset:0},
+    {id:'apprentice', name:'분이', role:'도제', family:'player', start:'workshop', look:'apprentice', doorOffset:-.8,
+     job:{place:'workshop', as:'crafter'}},
+    {id:'porter', name:'돌석', role:'짐꾼', family:'player', start:'home', look:'porter', doorOffset:1.1,
+     job:{place:'workshop', as:'hauler'}, carry:{paper:4, bark:3}},
+    {id:'rival', name:'박만길', role:'경쟁 상인', family:'rival', start:'rival', look:'rival', doorOffset:-1.2}
+  ],
+  stock:[
+    ['player:workshop:shelf:bark',4], ['market:market:seller:paper',4],
+    ['rival:rival:shelf:paper',6], ['market:market:seller:bark',12]
+  ],
+  events:['yangjuAppointment']
+};
