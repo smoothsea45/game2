@@ -140,7 +140,10 @@ export function createScene(container,{onPick,onPan}={}) {
       markers.setMatrixAt(m++,mat.makeTranslation(a.x,2.28,a.z));
       if(isNear)continue;
       const c=crowdOf(a.look,seen.length);
-      mat.makeRotationY(a.heading||0).setPosition(a.x,0,a.z);
+      // 걷는 인물은 위아래로 가볍게 흔들리고, 아이는 0.65배
+      const hop=a.mode==='walk'?Math.abs(Math.sin(seconds*6.8+a.id.charCodeAt(0)*.67))*.052:0;
+      mat.makeRotationY(a.heading||0).setPosition(a.x,hop,a.z);
+      if(a.scale&&a.scale!==1)mat.scale(probe.set(a.scale,a.scale,a.scale));
       c.mesh.setMatrixAt(c.n++,mat);
     }
     // 더는 없는 인물(해고 등)의 모델은 장면에서 뺀다. 기하·재질은 공유라 버리지 않는다.
@@ -161,7 +164,7 @@ export function createScene(container,{onPick,onPan}={}) {
   function updateExtras(actors,seconds){
     walkPaths.forEach((path,i)=>{
       const w=walkerAt(path,seconds,i);
-      walkMesh.setMatrixAt(i,mat.makeRotationY(w.heading).setPosition(w.x,0,w.z));
+      walkMesh.setMatrixAt(i,mat.makeRotationY(w.heading).setPosition(w.x,w.walking?Math.abs(Math.sin(seconds*6.8+i))*.04:0,w.z));
     });
     walkMesh.instanceMatrix.needsUpdate=true;
     let n=0;

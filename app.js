@@ -1,11 +1,14 @@
 import {browserSaveLock, familySlot, openFamilyStore} from './persistence.mjs';
 import {makeRoadMap} from './road-map.js';
-import {places, fresh, tick, command, options, price, clock, loadGame, districtName, carrying, held, personView, spots, headOf, workshopCommand, routeCommand} from './simulation.mjs';
+import {places, fresh, tick, command, options, price, clock, loadGame, districtName, carrying, held, personView, spots, headOf, workshopCommand, routeCommand, familyView, setYearsPerDay, chooseSuccessor} from './simulation.mjs';
 
 import {renderWorkshopPanel} from './workshop-panel.js';
 import {renderRoutePanel} from './route-panel.js';
 import {renderMarketPanel} from './market-panel.js';
-import {logLine} from './screen.mjs';
+import {logLine, yearText, appearance} from './screen.mjs';
+import {renderFamilyPanel, familySignature} from './family-panel.js';
+import {renderSettingsPanel} from './settings-panel.js';
+import {renderSuccession, renderExtinct, successionSignature} from './succession-panel.js';
 import {renderSchedule} from './schedule-panel.js';
 import {scheduleActive} from './opportunity.mjs';
 import {renderPlacePanel,placeLabel} from './place-panel.js';
@@ -40,9 +43,12 @@ let {game, view:savedView, checkpoint} = familyStore.loaded;
 let saveBlocked = familyStore.frozen;
 // 성능 측정용(?scenario=stress): 저장하지 않는 새 판, 모든 공방 위임. ?speed=n 으로 배속.
 const query = new URLSearchParams(location.search);
-const trial = ['stress','built'].includes(query.get('scenario'));
+const trial = ['stress','built','family'].includes(query.get('scenario'));
 if (trial) {
-  if (query.get('scenario')==='built') {
+  if (query.get('scenario')==='family') {
+    const {scenario, prepare} = await import('./data/scenario-family.mjs');
+    game = prepare(fresh(scenario));
+  } else if (query.get('scenario')==='built') {
     const {scenario, prepare} = await import('./data/scenario-built.mjs');
     game = prepare(fresh(scenario));
   } else {
@@ -56,7 +62,8 @@ let saveNotice = '', mainSession = null;
 const actor = id => game.people.find(a => a.id===id);
 const view = id => personView(game,id);
 const byJob = as => game.people.find(p => p.job?.as===as&&p.job.place==='workshop');
-const playerHead = () => headOf(game,'player');
+// 가주가 없을 때(승계 대기·단절)는 살아 있는 가족, 그마저 없으면 첫 인물.
+const playerHead = () => headOf(game,'player')??game.people.find(p=>p.family==='player')??game.people[0];
 const portraitOf = p => p.portrait ?? p.look;
 const opportunityEvent = () => game.events.yangjuAppointment;
 let selected=actor(savedView?.selected)?savedView.selected:(byJob('crafter')??playerHead()).id;
@@ -281,8 +288,10 @@ el('follow').onclick=()=>{
   if(landscape.matches){dismissCard();notify(following?actor(selected).name+' 따라가기':'인물 따라가기 해제');}
   renderHUD();
 };
+// 승계를 기다리거나 가문이 끊긴 동안은 시간을 재개할 수 없다.
+const timeLocked=()=>{const f=game.families.player;return Boolean(f.succession)||Number.isFinite(f.extinct);};
 function setSpeed(n){
-  if (hasSaveConflict()) return;
+  if (hasSaveConflict()||timeLocked()) return;
   if(n>0)lastSpeed=n;
   game.speed=n;renderHUD();persist();
 }
@@ -308,7 +317,8 @@ function updateActions(){
   let note=el('rival-note');
   if(!choices.length){
     if(!note){note=document.createElement('p');note.id='rival-note';note.className='rival-note';el('actions').append(note);}
-    note.textContent='박 가문 지물전의 사람입니다. 이웃 지물전이 시전에 종이를 풀면 한지 시세가 달라집니다.';
+    note.textContent=actor(selected)?.family!=='player'?'박 가문 지물전의 사람입니다. 이웃 지물전이 시전에 종이를 풀면 한지 시세가 달라집니다.'
+      :timeLocked()?'새 가주를 정하거나 새 게임을 열어야 합니다.':appearance(game,actor(selected)).scale<1?'아직 어려서 지시를 내릴 수 없습니다. 가문 패널에서 교육과 후계를 살필 수 있습니다.':'지금 내릴 수 있는 지시가 없습니다.';
   } else {note?.remove();}
   let primary=true;
   for(const c of choices){
@@ -339,7 +349,7 @@ function renderHUD(){
   el('district-brand').textContent=regionLabel[2]+(mainSession?' · 체험':'');el('district-seal').textContent=regionLabel[0];el('district-name').textContent=regionLabel[1];
   document.querySelector('[data-view="home"]').setAttribute('aria-pressed',String(region==='한성'));
   document.querySelector('[data-view="yangju"]').setAttribute('aria-pressed',String(region==='양주'));
-  el('time').textContent=t.text;el('day').textContent=t.day+'일째';
+  el('time').textContent=t.text;el('year').textContent=yearText(game);el('day').textContent=t.day+'일째';
   const paused=game.speed===0;
   if(paused!==pauseState){
     const b=el('pause'),name=paused?'시간 재개':'일시정지';b.replaceChildren(icon(paused?'play':'pause'));
@@ -382,6 +392,39 @@ function renderHUD(){
     el('news-text').textContent=logLine(game,game.log[0].text);
   }
   if(openPocket&&openPocket!=='help')renderPocket();
+  syncSuccession();
+}
+// 승계 창·단절 화면: 가문 상태가 있는 동안 닫을 수 없는 모달로 띄운다.
+const successionDialog=el('succession-dialog'),extinctDialog=el('extinct-dialog');
+let successionKey=null,extinctShown=false;
+for(const d of [successionDialog,extinctDialog]){d.tabIndex=-1;d.addEventListener('cancel',e=>e.preventDefault());}
+function startNewGame(){
+  game=fresh();checkpoint=null;mainSession=null;following=null;lastSpeed=1;
+  selected=playerHead().id;portraitId=null;rosterKey='';
+  extinctDialog.close();extinctShown=false;
+  persist();renderHUD();notify('새 가문을 열었습니다.');
+}
+function syncSuccession(){
+  const key=successionSignature(game);
+  if(key!==successionKey){
+    successionKey=key;
+    if(key){
+      dismissBook();dismissCard();setCameraMenu(false);
+      renderSuccession(successionDialog,game,id=>{
+        const r=chooseSuccessor(game,id);
+        notify(r.message,!r.ok);
+        if(r.ok){lastSpeed=game.speed||1;selected=playerHead().id;portraitId=null;following=null;persist();}
+        renderHUD();
+      });
+      if(!successionDialog.open){successionDialog.showModal();successionDialog.focus();}   // 첫 버튼에 초점이 가면 스페이스가 후보를 골라 버린다
+    }else if(successionDialog.open)successionDialog.close();
+  }
+  const extinct=Number.isFinite(game.families.player.extinct);
+  if(extinct&&!extinctShown){
+    extinctShown=true;dismissBook();dismissCard();
+    renderExtinct(extinctDialog,game,startNewGame);
+    if(!extinctDialog.open){extinctDialog.showModal();extinctDialog.focus();}
+  }else if(!extinct&&extinctShown){extinctShown=false;if(extinctDialog.open)extinctDialog.close();}
 }
 function renderPocket(){
   const which=openPocket,content=el('dialog-content');
@@ -393,6 +436,20 @@ function renderPocket(){
       if(order==='move'){dismissBook();issue('move',inspectedPlace);return;}
       issue(order,target);
     });return;
+  }
+  if(which==='family'){
+    el('dialog-title').textContent=game.families.player.name;
+    const sig='family|'+familySignature(game);
+    if(sig===pocketSignature)return;
+    pocketSignature=sig;
+    renderFamilyPanel(content,game,(id,target)=>{const head=headOf(game,'player');if(head)issue(id,target,head.id);},id=>{dismissBook();selectPerson(id);});return;
+  }
+  if(which==='settings'){
+    el('dialog-title').textContent='설정';
+    const sig='settings|'+game.settings.yearsPerDay;
+    if(sig===pocketSignature)return;
+    pocketSignature=sig;
+    renderSettingsPanel(content,game,n=>{const r=setYearsPerDay(game,n);notify(r.message,!r.ok);if(r.ok)persist();pocketSignature='';renderHUD();});return;
   }
   if(which==='workshop'){
     el('dialog-title').textContent=placeLabel(game,shopId)+' 운영';
@@ -509,7 +566,7 @@ function frame(now){
   if(!document.hidden){
     const dt=previous?Math.min((now-previous)/1000,.25):0;
     if (!saveBlocked) tick(game,dt*game.speed);
-    visual.render({actors:game.people.map(p=>({...p,...view(p.id)})),selectedId:selected,followId:following,seconds:game.time,paused:!game.speed,meetingAvailable:opportunityEvent().startedAt!==null&&!opportunityEvent().closed&&!opportunityEvent().met,plotOwner:game.properties.plot.owner,buildings:game.buildings,hideActorLabel:landscape.matches&&card.classList.contains('open')});
+    visual.render({actors:game.people.map(p=>({...p,...view(p.id),...appearance(game,p)})),selectedId:selected,followId:following,seconds:game.time,paused:!game.speed,meetingAvailable:opportunityEvent().startedAt!==null&&!opportunityEvent().closed&&!opportunityEvent().met,plotOwner:game.properties.plot.owner,buildings:game.buildings,hideActorLabel:landscape.matches&&card.classList.contains('open')});
     positionCard();
     if(now-lastHUD>200){renderHUD();lastHUD=now;}
     if(now-lastSave>3500){persist();lastSave=now;}

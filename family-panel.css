@@ -1,0 +1,36 @@
+.family-panel,.settings-panel {display:grid;gap:10px}
+.family-note {font-size:12px;color:#5d5a46;margin:0}
+.family-members {list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#dialog-content .family-member {border:1px solid var(--line);padding:8px 10px;background:#f4f0df;margin:0}
+.family-top {display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.family-name {border:0;background:none;font:700 15px var(--serif);color:#914f37;padding:0;text-decoration:underline dotted}
+.family-meta {font-size:11px;color:#5d5a46}
+#dialog-content .family-abilities {margin:4px 0;font-size:11px;color:#4d5246}
+.family-tags {display:flex;flex-wrap:wrap;gap:4px}
+.family-tag {font-size:10px;padding:1px 6px;border:1px solid #a69e79;border-radius:9px;background:#e7e5d6}
+.family-actions {display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.family-actions button,.settings-years button,.succession-card button,.extinct-restart {border:1px solid #6d7a5b;background:#e7e5d6;color:#2f3a2e;border-radius:2px;padding:5px 10px;font:600 12px var(--serif);min-height:30px}
+.family-actions button:disabled {opacity:.5}
+.family-lineage h3,.settings-panel h3 {font:700 14px var(--serif);margin:0 0 4px}
+.settings-years {display:flex;gap:8px}
+.settings-years button {flex:1;padding:8px}
+.settings-years button[aria-pressed=true] {background:#245b50;color:#fff3d7;border-color:#245b50}
+#succession-dialog,#extinct-dialog {width:min(420px,92vw);color:var(--ink);background:var(--card);border:1px solid #8a8d74;padding:20px}
+#succession-dialog h2,#extinct-dialog h2 {font:700 21px var(--serif);margin:0 0 8px}
+#succession-dialog p,#extinct-dialog p {font-size:13px;line-height:1.6}
+.succession-cards {display:grid;gap:8px;margin-top:10px}
+.succession-card {display:grid;gap:3px;border:1px solid var(--line);padding:9px 10px;background:#f4f0df}
+.succession-card strong {font:700 16px var(--serif)}
+.succession-card span,.succession-card small {font-size:12px;color:#4d5246}
+.extinct-summary {display:grid;gap:4px;margin:10px 0}
+.extinct-summary div {display:flex;justify-content:space-between;gap:10px;font-size:13px;border-bottom:1px solid var(--line);padding:3px 0}
+.extinct-summary dt {color:#5d5a46}.extinct-summary dd {margin:0;text-align:right}
+.extinct-restart {width:100%;margin-top:6px;background:#245b50;color:#fff3d7;padding:9px}
+.place-court {display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.place-court button {font-size:12px}
+.place-residents {list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.place-resident {display:grid;gap:3px;font-size:12px}
+.place-resident .resident-line {display:flex;justify-content:space-between;gap:8px}
+.place-resident .resident-bar {height:5px;background:#d7d3bd;border-radius:3px;overflow:hidden}
+.place-resident .resident-bar i {display:block;height:100%;background:#b0603f}
+.place-resident[data-courted=true] .resident-bar i {background:#b0603f}

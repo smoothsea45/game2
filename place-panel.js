@@ -1,6 +1,6 @@
 import {propertyView} from './estate.mjs';
 import {scheduleActive} from './opportunity.mjs';
-import {clock, districtName, holdingsAtPlace, options, personView, places} from './simulation.mjs';
+import {clock, districtName, holdingsAtPlace, options, personView, places, residentsAt} from './simulation.mjs';
 import {items} from './data/items.mjs';
 import {typeOf} from './engine/buildings.mjs';
 
@@ -21,16 +21,18 @@ function newPanel(container) {
     <p class="place-revenue" hidden></p>
     <section class="place-section"><h3>이곳의 물품</h3><dl class="place-bins"></dl><p class="place-empty">보관 중인 물품이 없습니다.</p></section>
     <section class="place-section"><h3>현장과 이동</h3><ul class="place-people"></ul><p class="place-quiet">이곳에 있거나 오는 인물이 없습니다.</p></section>
+    <section class="place-section place-residents-section" hidden><h3>혼처</h3><ul class="place-residents"></ul><div class="place-court" role="group" aria-label="구혼"></div></section>
     <div class="place-actions">
       <button type="button" data-place-order="move"></button>
       <button type="button" data-place-order="workshop">운영 장부</button>
       <button type="button" data-place-order="goal">가주 일정</button>
       <span class="place-trade" role="group" aria-label="거래"></span>
     </div>`;
-  const nodes=Object.fromEntries(['owner','kind','works','sale','revenue','bins','empty','people','quiet','trade'].map(key=>[key,root.querySelector('.place-'+key)]));
+  const nodes=Object.fromEntries(['owner','kind','works','sale','revenue','bins','empty','people','quiet','trade','residents','court'].map(key=>[key,root.querySelector('.place-'+key)]));
   const controls = [...root.querySelectorAll('[data-place-order]')];
   nodes.bar=root.querySelector('.place-bar i');nodes.worksText=root.querySelector('.place-works-text');
-  const panel = {root,nodes,controls,binsKey:null,peopleKey:null,tradeKey:null,act:null};
+  nodes.residentsSection=root.querySelector('.place-residents-section');
+  const panel = {root,nodes,controls,binsKey:null,peopleKey:null,tradeKey:null,residentsKey:null,courtKey:null,act:null};
   for (const button of controls) button.onclick=()=>panel.act(button.dataset.placeOrder);
   panels.set(container,panel);
   return panel;
@@ -109,6 +111,33 @@ export function renderPlacePanel(container,game,id,selected,act) {
       button.dataset.placeOrder=c.id;button.disabled=!c.enabled;button.title=c.detail;
       button.textContent=placeLabel(game,c.target.shop)+' · '+c.label;
       button.onclick=()=>panel.act(c.id,c.target);nodes.trade.append(button);
+    }
+  }
+  // 혼처: 이 장소가 고을 시장이면 후보 목록과, 선택한 미혼 성인 가족의 구혼 선택지
+  const suitors=residentsAt(game,id),residentsKey=JSON.stringify(suitors);
+  nodes.residentsSection.hidden=suitors.length===0;
+  if(panel.residentsKey!==residentsKey){
+    panel.residentsKey=residentsKey;nodes.residents.replaceChildren();
+    for(const r of suitors){
+      const li=document.createElement('li'),line=document.createElement('div'),bar=document.createElement('div'),fill=document.createElement('i');
+      li.className='place-resident';li.dataset.resident=r.id;li.dataset.courted=String(r.courted);
+      line.className='resident-line';
+      const name=document.createElement('span'),state=document.createElement('span');
+      name.textContent=r.name+' · '+r.age+'세 · '+(r.sex==='f'?'여':'남');
+      state.textContent=r.courted?'구혼 중 · '+r.suitor:'혼처';
+      line.append(name,state);bar.className='resident-bar';
+      bar.title='마음 '+Math.min(r.progress,r.need)+' / '+r.need;fill.style.width=Math.min(100,100*r.progress/r.need)+'%';
+      bar.append(fill);li.append(line,bar);nodes.residents.append(li);
+    }
+  }
+  const courts=actor.family==='player'&&actor.kin&&actor.at===id&&suitors.length?options(game,selected).filter(c=>['court','gift','wedding'].includes(c.id)):[];
+  const courtKey=JSON.stringify(courts.map(c=>[c.id,c.target,c.label,c.detail,c.enabled]));
+  if(panel.courtKey!==courtKey){
+    panel.courtKey=courtKey;nodes.court.replaceChildren();
+    for(const c of courts){
+      const button=document.createElement('button');button.type='button';
+      button.dataset.placeOrder=c.id;button.disabled=!c.enabled;button.title=c.detail;
+      button.textContent=c.label;button.onclick=()=>panel.act(c.id,c.target);nodes.court.append(button);
     }
   }
   const operating=Boolean(type?.operation)&&title.owner==='player'&&b.type!=='lot';

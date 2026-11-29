@@ -41,7 +41,8 @@ export const residentsAt = (s, place) => s.residents.filter(r => marketOf(r) ===
 // 후보 하나: 이름·나이·능력(3 ± 1 → 2~4)·취향을 rng로 뽑는다. 뽑는 순서: 이름, 나이, 능력 4, 취향.
 function newResident(s, town, sex) {
   const id = 'res-' + s.counters.residents++, [lo, hi] = rules.residents.age;
-  const name = pick(s, rules.names[sex]), born = s.year - int(s, lo, hi);
+  const taken = new Set(s.residents.filter(r => r.town === town).map(r => r.name)), free = rules.names[sex].filter(n => !taken.has(n));
+  const name = pick(s, free.length ? free : rules.names[sex]), born = s.year - int(s, lo, hi);   // 같은 고을 후보와 이름이 겹치지 않게(rng 한 번)
   const abilities = {};
   for (const key of abilityKeys) abilities[key] = clamp(rules.abilityRange.base + int(s, -1, 1));
   return {id, name, sex, born, abilities, taste: pick(s, ['talk', 'gift']), town, court: null};
@@ -100,6 +101,13 @@ export function marry(s, p, id) {
   return {ok: true, message: r.name + josa(r.name, '와/과') + ' 혼례를 올렸습니다.'};
 }
 
+// 이름 뽑기: 같은 가문 살아 있는 사람과 겹치지 않는 이름 중에서 rng 한 번. 겹침이 없으면 목록 전체(기존과 같은 결과).
+export function pickName(s, family, sex) {
+  const used = new Set(s.people.filter(p => p.family === family).map(p => p.name));
+  const free = rules.names[sex].filter(n => !used.has(n));
+  return pick(s, free.length ? free : rules.names[sex]);
+}
+
 // ---- 자녀 ----------------------------------------------------------------------
 export function chanceFor(age) {
   for (const [limit, chance] of rules.fertile.chance) if (age < limit) return chance;
@@ -119,7 +127,7 @@ export function tryConceive(s, p) {
 // 새 날 출생: expecting인 어머니마다 아이 하나. 뽑는 순서: 성별, 이름, 능력 4, 수명.
 function bear(s, mother) {
   const father = spouseOf(s, mother);
-  const sex = int(s, 0, 1) ? 'f' : 'm', name = pick(s, rules.names[sex]), abilities = {};
+  const sex = int(s, 0, 1) ? 'f' : 'm', name = pickName(s, mother.family, sex), abilities = {};
   for (const key of abilityKeys) {
     const a = ability(mother, key), b = father ? ability(father, key) : a;
     abilities[key] = clamp(Math.round((a + b) / 2) + int(s, -1, 1));
@@ -203,7 +211,7 @@ function die(s, p) {
 // 후계 없는 AI 가문: 먼 친척 남자(30세, 능력 3)가 가문 집에 나타난다. 뽑는 순서: 이름, 수명.
 function distantRelative(s, family) {
   const fam = s.families[family], id = 'kin-' + s.counters.kin++;
-  const name = pick(s, rules.names.m), lifespan = lifespanFor(rules.lifespan.min + int(s, 0, rules.lifespan.span), 3);
+  const name = pickName(s, family, 'm'), lifespan = lifespanFor(rules.lifespan.min + int(s, 0, rules.lifespan.span), 3);
   const p = {id, name, role: '가족', family, look: 'porter', abilities: defaultAbilities(),
     kin: {born: s.year - 30, sex: 'm', lifespan, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, trade: null},
     ...doorstep(id, fam.home), at: fam.home, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: []};
