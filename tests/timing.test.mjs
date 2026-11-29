@@ -95,7 +95,7 @@ test('save actor ordering does not change dispatch priority or settlement', () =
   order(s, 'porter', 'haul');
   tick(s, 1 / 128);
   const serialized = JSON.parse(JSON.stringify(s));
-  serialized.agents.reverse();
+  serialized.people.reverse();
   const reordered = loadGame(JSON.stringify(serialized));
   assert.ok(reordered);
   tick(s, 50);

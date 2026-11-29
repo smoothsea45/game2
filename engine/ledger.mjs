@@ -93,6 +93,9 @@ export class Ledger {
 
   toObject() { return Object.fromEntries(this.rows); }
 
+  // JSON.stringify(ledger)가 {주소:수량} 객체를 만든다.
+  toJSON() { return this.toObject(); }
+
   static fromObject(obj, opts = {}) {
     const ledger = new Ledger(opts);
     if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('Invalid stock');

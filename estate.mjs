@@ -34,20 +34,6 @@ export function validProperties(s) {
   return Object.keys(titles).every(id => Object.hasOwn(places,id) && hasTitle(places[id]));
 }
 
-export function migrateProperties(s) {
-  const old = s.opportunity;
-  if (!old || ![null,'master','rival'].includes(old.landOwner) || Object.hasOwn(s,'properties')) return false;
-  const owner = old.landOwner === 'master' ? 'player' : old.landOwner;
-  const deed = {owner, acquiredAt:old.acquiredAt, rentDays:old.rentDays};
-  if (!validDeed(deed, places.plot, s.time)) return false;
-  s.properties = freshProperties();
-  s.properties.plot = deed;
-  delete old.landOwner;
-  delete old.acquiredAt;
-  delete old.rentDays;
-  return true;
-}
-
 export function propertyView(s, placeId) {
   if (!Object.hasOwn(places,placeId)) return null;
   const place = places[placeId];
@@ -74,8 +60,7 @@ export function settlePlotRent(s, note) {
     if (days <= deed.rentDays) continue;
     const payment = (days - deed.rentDays) * place.rentPerDay;
     deed.rentDays = days;
-    if (deed.owner === 'player') s.grain += payment;
-    else s.opportunity.rivalPurse += payment;
+    s.families[deed.owner].purse += payment;
     note(s, familyNames[deed.owner]+'의 '+place.name+'에 짐을 부린 객주가 사용료 '+payment+'말을 치렀다.');
   }
 }

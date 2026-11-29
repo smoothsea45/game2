@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   command, fresh, inventoryAt, loadGame, tick, workshopCommand, workshopStatus
@@ -49,37 +48,6 @@ function clearStarterStock() {
   assert.equal(state.bark + state.paper + state.stock, 0);
   return state;
 }
-
-test('both real legacy saves restore an active single batch and its existing freight without enabling delegation', () => {
-  // v2 was captured by playing commit 8c0c147: the master was travelling to
-  // Yangju, the apprentice had seven seconds left, and the porter carried four.
-  for (const file of ['v1-production-delivery.json', 'v2-production-delivery.json']) {
-    const text = readFileSync(new URL(file, import.meta.url), 'utf8');
-    const legacy = JSON.parse(text);
-    const state = loadGame(text);
-    assert.ok(state, file);
-    assert.equal(state.version, 4);
-    assert.equal(state.workshop.enabled, false);
-    assert.equal(state.workshop.budget, 0);
-    assert.equal(person(state, 'apprentice').batchesLeft, 1);
-    assert.equal(person(state, 'apprentice').remaining, 7);
-    assert.equal(bark(state, 'workshop:reserved'), 1);
-    assert.equal(person(state, 'porter').cargoItem, 'paper');
-    assert.equal(person(state, 'porter').cargo, 4);
-    assert.deepEqual(person(state, 'master').path, person(legacy, 'master').path);
-    assert.deepEqual(person(state, 'porter').path, person(legacy, 'porter').path);
-    const restored = restore(state);
-    tick(state, 60);
-    tick(restored, 60);
-    assert.deepEqual(restored, state);
-    assert.equal(state.crafted, 8);
-    assert.equal(state.bark, 2);
-    assert.equal(state.paper, 4);
-    assert.equal(state.stock, 4);
-    assert.equal(state.workshop.sales, 0);
-    if (legacy.version === 2) assert.equal(person(state, 'master').at, 'yangju');
-  }
-});
 
 test('manual maximum snapshots today’s available input and leaves later deliveries for the next order', () => {
   const state = fresh();

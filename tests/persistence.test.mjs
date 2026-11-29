@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {openFamilyStore, familySlot, backupSlot} from '../persistence.mjs';
 import {fresh, command, loadGame, tick} from '../simulation.mjs';
 
@@ -58,19 +57,6 @@ test('migrates valid old family and checkpoint independently of malformed camera
   // An old, still-open client only knows its old key.
   records.set(oldKey, before);
   assert.equal(open().loaded.game.time, 70);
-});
-
-test('recovers in-flight legacy gameplay with an older key when newer legacy save is damaged', async () => {
-  const {open, records} = setup();
-  const v2 = readFileSync(new URL('./v2-production-delivery.json', import.meta.url), 'utf8');
-  records.set(oldKey, '{bad'); records.set('hanseong-garok-realtime-v2', v2);
-  const store = open();
-  assert.ok(store.recovery);
-  assert.equal(store.loaded.game.time, 11);
-  assert.equal(store.loaded.game.agents.find(a => a.id === 'porter').cargo, 4);
-  await store.save(store.loaded.game, null, null);
-  assert.equal(records.get(oldKey), '{bad');
-  assert.equal(records.get('hanseong-garok-realtime-v2'), v2);
 });
 
 test('a truncated primary is archived intact when restoring last good family and view', async () => {

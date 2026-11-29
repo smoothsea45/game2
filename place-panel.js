@@ -1,6 +1,5 @@
-import {holdingsAtPlace} from './inventory.mjs';
 import {propertyView} from './estate.mjs';
-import {clock, districtName, options, people, places} from './simulation.mjs';
+import {clock, districtName, holdingsAtPlace, options, people, places} from './simulation.mjs';
 
 const itemNames = {paper:'한지', bark:'닥'};
 const units = {paper:'장', bark:'묶음'};

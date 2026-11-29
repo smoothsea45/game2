@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {fresh,loadGame,tick} from '../simulation.mjs';
+import {command,fresh,loadGame,tick} from '../simulation.mjs';
 import {propertyView} from '../estate.mjs';
 import {opportunityView} from '../opportunity.mjs';
 
@@ -17,43 +16,47 @@ test('property titles use the same family ids across business, residence and pur
   assert.equal(Object.hasOwn(s.properties,'market'),false);
 });
 
+function ownDeed(family){
+  // 가주가 접수해 사는 길, 또는 가주가 비운 사이 경쟁 상인이 사는 길.
+  const s=fresh();
+  assert.ok(command(s,'master','startOpportunity').ok);
+  if(family==='player'){
+    assert.ok(command(s,'master','move','plot').ok);
+    for(let t=0;t<90&&s.agents[0].at!=='plot';t+=.25)tick(s,.25);
+    assert.ok(command(s,'master','claimPlot').ok);
+  }
+  const opens=opportunityView(s).opensAt;
+  tick(s,opens-s.time+7);
+  assert.equal(s.properties.plot.owner,family);
+  return s;
+}
+
 for(const family of ['player','rival']){
-  test('a v3 '+family+' deed retains its acquisition time and paid rent through another save',()=>{
-    // Real v3 games after choosing opposite opportunities and collecting two days of rent.
-    const raw=readFileSync(new URL('./v3-'+family+'-deed.json',import.meta.url),'utf8');
-    const old=JSON.parse(raw), s=loadGame(raw);
-    assert.ok(s);
-    assert.deepEqual(s.properties.plot,{
-      owner:family,acquiredAt:old.opportunity.acquiredAt,rentDays:old.opportunity.rentDays
-    });
-    assert.equal(s.grain,old.grain);
-    assert.equal(s.opportunity.rivalPurse,old.opportunity.rivalPurse);
-    assert.deepEqual(s.log,old.log);
-    for(const key of ['landOwner','acquiredAt','rentDays'])assert.ok(!Object.hasOwn(s.opportunity,key));
-    assert.equal(opportunityView(s).landOwner,old.opportunity.landOwner);
-    assert.equal(opportunityView(s).met,old.opportunity.met);
+  test('a '+family+' deed pays rent into the family purse and keeps its schedule through a save',()=>{
+    const s=ownDeed(family);
     const property=propertyView(s,'plot');
-    assert.equal(property.nextRentAt,property.acquiredAt+3*360);
-    const balance=()=>family==='player'?s.grain:s.opportunity.rivalPurse;
+    assert.equal(property.nextRentAt,property.acquiredAt+360);
+    assert.equal(property.rentPerDay,4);
+    const purse=()=>s.families[family].purse;
     tick(s,property.nextRentAt-s.time-.25);
-    assert.equal(s.properties.plot.rentDays,2);
-    const before=balance();
+    assert.equal(s.properties.plot.rentDays,0);
+    const before=purse();
     tick(s,.25);
-    assert.equal(s.properties.plot.rentDays,3);
-    assert.equal(balance(),before+4);
+    assert.equal(s.properties.plot.rentDays,1);
+    assert.equal(purse(),before+4);
     const restored=loadGame(JSON.stringify(s));
     assert.ok(restored);
     tick(restored,1);
-    assert.equal(restored.properties.plot.rentDays,3);
-    assert.equal(family==='player'?restored.grain:restored.opportunity.rivalPurse,balance());
+    assert.equal(restored.properties.plot.rentDays,1);
+    assert.equal(restored.families[family].purse,purse());
   });
 }
 
-test('invalid owner and duplicate v4 deed fields cannot silently override registered rights',()=>{
+test('an invalid owner or an unknown event field cannot override registered rights',()=>{
   const invalid=JSON.parse(JSON.stringify(fresh()));
   invalid.properties.plot.owner='master';
   assert.equal(loadGame(JSON.stringify(invalid)),null);
   const duplicated=JSON.parse(JSON.stringify(fresh()));
-  duplicated.opportunity.landOwner='master';
+  duplicated.events.yangjuAppointment.landOwner='master';
   assert.equal(loadGame(JSON.stringify(duplicated)),null);
 });
