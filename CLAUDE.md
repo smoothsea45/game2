@@ -1,0 +1,21 @@
+# 한성가록
+
+1600년 한성 배경 실시간 3D 가문 경영 웹게임. 빌드 없는 정적 웹 + Three.js.
+
+## 세션 시작
+1. `docs/PROGRESS.md`만 먼저 읽는다. "다음 작업"이 이번 세션의 일이다.
+2. `docs/PLAN.md`는 해당 단계 행만 필요할 때 읽는다.
+3. 코드는 아래 지도로 필요한 파일만 연다. 저장소 전체를 훑지 않는다.
+
+## 코드 지도
+- `simulation.mjs` 시뮬레이션 코어: 인물, 작업 진행(`complete`), 명령(`command`/`options`), `tick`, 저장 불러오기
+- `world.mjs` 장소·도로·길찾기 · `inventory.mjs` 소유·보관 장부 · `estate.mjs` 토지
+- `workshop.mjs` 공방 위임 · `opportunity.mjs` 빈터·면담 약속 · `persistence.mjs` 브라우저 저장
+- `app.js` UI 진입점 · `*-panel.js` 패널 · `scene.js` 3D 장면 · `architecture.js` 한옥 · `landscape.js` 지형 · `characters.js` 인물 모델
+- `tests/*.test.mjs` 규칙 테스트
+
+## 규칙
+- 테스트 `node --test`. 실행 `python3 -m http.server`.
+- 모델 배분: 설계·구조 변경은 메인 세션, 구현은 `implementer`(Sonnet), 문서는 `doc-writer`(Haiku).
+- 작업 묶음 하나를 끝내면 `docs/PROGRESS.md`의 "다음 작업"을 다음 세션이 바로 시작할 수 있게 구체적으로 고쳐 쓰고, 커밋·푸시한 뒤 새 대화를 열라고 알린다.
+- 답변은 결론 먼저, 짧게, 한국어.
