@@ -85,6 +85,7 @@ test('completion script: buy the Yangju lot, build a brewery with two hires, ass
   assert.equal(s.properties.plot.owner, 'player');
   // 대본은 돈 벌기를 건너뛴다: 신축비·임금·운영비를 댈 곡식
   s.families.player.purse += 120;
+  s.families.player.calling = 'victualer';   // 술도가는 숙수 계열만 짓는다
   ok(s, 'master', 'commission', {type: 'brewery'});
   assert.ok(s.buildings.plot.works);
   // 고용 2명 → 목수로 배정 → 관리인이 공사를 시킴

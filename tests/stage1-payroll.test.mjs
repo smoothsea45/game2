@@ -166,6 +166,7 @@ test('save round trip with hired staff mid-construction; ids keep counting after
 test('dismiss detail tells how to free a busy hire (finish or cancel the work first)', () => {
   const s = ownedPlot();
   s.families.player.purse += 120;
+  s.families.player.calling = 'victualer';   // 술도가는 숙수 계열만 짓는다
   ok(s, 'master', 'commission', {type: 'brewery'});
   goTo(s, 'master', labor.hireAt);
   ok(s, 'master', 'hire');

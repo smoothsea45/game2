@@ -304,7 +304,7 @@ const kinAdd = (r, id, over = {}, k = {}) => {
   delete base.job; delete base.carry; delete base.doorOffset;
   r.counters.kin = Math.max(r.counters.kin, Number(id.slice(4)) + 1);
   r.people.push(Object.assign(base, doorstep(id, base.at), {id, name: '다온', role: '가족', ...over,
-    kin: {born: 1580, sex: 'f', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, trade: null, ...k}}));
+    kin: {born: 1580, sex: 'f', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null, ...k}}));
 };
 
 test('year, settings and rng are checked', () => {
@@ -357,7 +357,7 @@ test('traits and growth: known unique traits (at most two), {xp, work} with xp w
 
 test('scenario heads carry kin; a hired worker does not; kin fields are checked', () => {
   const base = fresh();
-  assert.deepEqual(person(base, 'master').kin, {born: 1580, sex: 'm', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, trade: null});
+  assert.deepEqual(person(base, 'master').kin, {born: 1580, sex: 'm', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: 'artisan', natural: null});
   assert.deepEqual(person(base, 'master').abilities, ab({charm: 4}));
   assert.equal(person(base, 'rival').kin.born, 1566);
   assert.equal(person(base, 'choe').kin.lifespan, 64);
@@ -373,10 +373,14 @@ test('scenario heads carry kin; a hired worker does not; kin fields are checked'
   bad(k => { k.expecting = 'no'; });
   bad(k => { k.triedDay = -1; });
   bad(k => { k.school = 1; });
-  bad(k => { k.trade = 'farm'; });
+  bad(k => { k.calling = 'farm'; });
+  bad(k => { k.natural = 'farm'; });
+  bad(k => { k.calling = 'scholar'; });                // 업종 없는 계열은 도제 계열이 못 된다
   bad(k => { k.extra = 1; });
-  bad(k => { delete k.trade; });
-  assert.ok(edit(base, r => { person(r, 'master').kin.trade = 'craft'; }));
+  bad(k => { delete k.calling; });
+  bad(k => { delete k.natural; });
+  assert.ok(edit(base, r => { person(r, 'master').kin.calling = 'victualer'; }));
+  assert.ok(edit(base, r => { person(r, 'master').kin.natural = 'rogue'; }));
 });
 
 test('kin people: id is kin-N below the kin counter, no wage, head may be boolean', () => {

@@ -55,6 +55,7 @@ test('buying the for-sale weaver: needs the head on site and enough grain; the o
 
 test('commission needs an owned, idle lot; options are disabled without grain; a started work blocks a second one', () => {
   const s = ownedPlot();
+  s.families.player.calling = 'victualer';   // 술도가는 숙수 계열만 짓는다
   const list = choices(s, 'commission');
   assert.deepEqual(list.map(o => o.target), [{type: 'paperShop'}, {type: 'clothShop'}, {type: 'brewery'}]);
   assert.ok(list.every(o => /신축/.test(o.label)));
@@ -92,6 +93,7 @@ test('buy weaver -> build a brewery on the plot by hand -> rent stops -> mandate
   assert.deepEqual(conservationErrors(before, s.ledger), []);
   assert.equal(s.families.player.purse, 130);
   goTo(s, 'master', 'plot');
+  s.families.player.calling = 'victualer';   // 술도가는 숙수 계열만 짓는다
   assert.equal(s.mandates.plot, undefined);
   before = s.ledger.totals();
   ok(s, 'master', 'commission', {type: 'brewery'});
@@ -151,6 +153,7 @@ test('loadGame checks works.to against the new-build and expansion rules', () =>
 test('construct step: works for anyone on site, deterministic with several workers, passes without works', () => {
   const s = ownedPlot();
   s.families.player.purse = 100;
+  s.families.player.calling = 'victualer';   // 술도가는 숙수 계열만 짓는다
   ok(s, 'master', 'commission', {type: 'brewery'});
   // 시나리오 인물 둘을 목수로 쓴다(배정 행동은 1-4). 둘 다 현장에 보낸다.
   for (const id of ['apprentice', 'porter']) { person(s, id).job = {place: 'plot', as: 'builder'}; goTo(s, id, 'plot'); }

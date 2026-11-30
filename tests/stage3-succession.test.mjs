@@ -19,7 +19,7 @@ const addKin = (s, id, over, k) => {
   delete base.job; delete base.carry; delete base.doorOffset;
   s.counters.kin = Math.max(s.counters.kin, Number(id.slice(4)) + 1);
   s.people.push(Object.assign(base, doorstep(id, base.at), {id, name: '식구', role: '가족', family: 'player', ...over,
-    kin: {born: 1580, sex: 'f', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, trade: null, ...k}}));
+    kin: {born: 1580, sex: 'f', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null, ...k}}));
   return person(s, id);
 };
 // 첫 새 날(255초, 1604년)에 윤서진(24세)이 죽도록 수명을 맞춘다.
@@ -326,7 +326,7 @@ test('an AI house without adult family gets a distant relative: male, 30, all 3s
   const head = headOf(s, 'rival');
   assert.ok(head && head.id === 'kin-1');
   assert.ok(rules.names.m.includes(head.name));
-  assert.deepEqual(head.kin, {born: 1574, sex: 'm', lifespan: head.kin.lifespan, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, trade: null});
+  assert.deepEqual(head.kin, {born: 1574, sex: 'm', lifespan: head.kin.lifespan, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null});
   assert.ok(head.kin.lifespan >= rules.lifespan.min && head.kin.lifespan <= rules.lifespan.min + rules.lifespan.span);
   assert.deepEqual(head.abilities, Object.fromEntries(abilityKeys.map(k => [k, 3])));
   assert.deepEqual([head.traits, head.growth], [[], {xp: 0, work: 0}]);
@@ -542,10 +542,10 @@ test('life rule 4: an AI head sends a school-age child to school and an apprenti
   const teen = addRivalKin(s, 'kin-1', {name: '박소년'}, {born: 1587, sex: 'm', parents: ['박만길', '아내']});     // 13세
   s.year = 1600;
   const letters = young.abilities.letters, craft = teen.abilities.craft;
-  const seen = lifeRun(s, () => young.kin.school && teen.kin.trade !== null, 30);
+  const seen = lifeRun(s, () => young.kin.school && teen.kin.calling !== null, 30);
   assert.equal(young.kin.school, true);
   assert.equal(young.abilities.letters, letters + 1);
-  assert.equal(teen.kin.trade, 'craft');
+  assert.equal(teen.kin.calling, 'artisan');
   assert.equal(teen.abilities.craft, craft + 1);
   assert.ok(seen.some(e => e.rule === 'life' && e.text.startsWith('교육: 박아가')));
 });

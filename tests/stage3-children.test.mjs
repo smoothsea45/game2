@@ -16,7 +16,7 @@ const addKin = (s, id, over, k) => {
   delete base.job; delete base.carry; delete base.doorOffset;
   s.counters.kin = Math.max(s.counters.kin, Number(id.slice(4)) + 1);
   s.people.push(Object.assign(base, doorstep(id, base.at), {id, name: '식구', role: '가족', ...over,
-    kin: {born: 1580, sex: 'f', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, trade: null, ...k}}));
+    kin: {born: 1580, sex: 'f', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null, ...k}}));
   return person(s, id);
 };
 // 윤서진(20세) + 아내 kin-0(18세)가 집에 있다.
@@ -201,10 +201,10 @@ test('school: ages 8 to 11, grain 6, once, letters +1 and 4 xp (max 10)', () => 
   assert.ok(loadGame(JSON.stringify(s)));
 });
 
-test('apprentice: ages 12 to 15, needs an operating building, free, once, the chosen ability +1', () => {
+test('apprentice: ages 12 to 15, needs an operating building, free, once, the chosen calling ability +1', () => {
   const s = fresh();
   const kid = addKin(s, 'kin-0', {name: '아이'}, {born: 1586, sex: 'f'});     // 14세
-  const craft = {child: 'kin-0', kind: 'apprentice', choice: 'craft'}, trade = {child: 'kin-0', kind: 'apprentice', choice: 'trade'};
+  const craft = {child: 'kin-0', kind: 'apprentice', choice: 'artisan'}, trade = {child: 'kin-0', kind: 'apprentice', choice: 'victualer'};
   assert.equal(opt(s, 'master', 'educate', craft).enabled, true);
   assert.equal(opt(s, 'master', 'educate', trade).enabled, true);
   assert.equal(opt(s, 'master', 'educate', school('kin-0')), undefined);       // 나이대가 아니다
@@ -213,7 +213,7 @@ test('apprentice: ages 12 to 15, needs an operating building, free, once, the ch
   assert.equal(s.families.player.purse, purse);
   assert.equal(kid.abilities.trade, 4);
   assert.equal(kid.growth.xp, 4);
-  assert.equal(kid.kin.trade, 'trade');
+  assert.equal(kid.kin.calling, 'victualer');
   assert.equal(opt(s, 'master', 'educate', craft).enabled, false);
   assert.equal(command(s, 'master', 'educate', craft).ok, false);
   assert.equal(kid.abilities.craft, 3);
@@ -222,7 +222,7 @@ test('apprentice: ages 12 to 15, needs an operating building, free, once, the ch
   const t = fresh();
   addKin(t, 'kin-0', {name: '아이'}, {born: 1586, sex: 'f'});
   t.properties.workshop.owner = null;
-  assert.equal(opt(t, 'master', 'educate', {child: 'kin-0', kind: 'apprentice', choice: 'craft'}).enabled, false);
+  assert.equal(opt(t, 'master', 'educate', {child: 'kin-0', kind: 'apprentice', choice: 'artisan'}).enabled, false);
 });
 
 test('no education outside the age bands, and only the head can send a child', () => {
@@ -287,7 +287,7 @@ test('familyView lists the living family with spouse names, jobs, heir mark and 
   const [head, wife, kid] = v.members;
   assert.deepEqual([head.head, head.spouse, head.age, head.adult, head.sex], [true, '아내', 20, true, 'm']);
   assert.deepEqual([wife.spouse, wife.age, wife.expecting, wife.heir], ['윤서진', 18, false, false]);
-  assert.deepEqual([kid.age, kid.adult, kid.heir, kid.school, kid.trade], [5, false, true, true, null]);
+  assert.deepEqual([kid.age, kid.adult, kid.heir, kid.school, kid.calling, kid.natural], [5, false, true, true, null, null]);
   assert.deepEqual(head.abilities, {craft: 3, trade: 3, vigor: 3, stamina: 3, charm: 4, insight: 3, letters: 3, martial: 3});
   assert.deepEqual([head.traits, head.xp, kid.traits, kid.xp], [['sturdy'], 6, [], 0]);
   assert.deepEqual([v.heir, v.lineage, v.succession, v.extinct], ['kin-1', [], null, null]);

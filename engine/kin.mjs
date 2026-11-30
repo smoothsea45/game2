@@ -1,6 +1,6 @@
 // 인물·세대: 나이, 능력 효과, 혼처 후보·혼례, 자녀·출생, 사망·후계·승계, 새 날의 생애(lifeDay).
 // 능력 값 3은 기준이라 곱셈·덧셈을 하지 않는다(부동소수 결과까지 기존과 같게).
-import {abilityKeys, defaultAbilities, defaultGrowth, kin as rules, traitKeys, traitRules} from '../data/kin.mjs';
+import {abilityKeys, callings, callingKeys, defaultAbilities, defaultGrowth, kin as rules, traitKeys, traitRules} from '../data/kin.mjs';
 import {towns} from '../data/towns.mjs';
 import {activeScenario, doorstep} from '../world.mjs';
 import {freshBody} from './body.mjs';
@@ -105,7 +105,7 @@ export function marry(s, p, id) {
   const kid = 'kin-' + s.counters.kin++;
   const lifespan = rules.lifespan.min + int(s, 0, rules.lifespan.span);
   const bride = {id: kid, name: r.name, role: '가족', family: p.family, look: r.sex === 'm' ? 'porter' : 'apprentice', abilities: {...r.abilities}, traits: [], growth: defaultGrowth(),
-    kin: {born: r.born, sex: r.sex, lifespan, spouse: p.id, parents: [], expecting: false, triedDay: 0, school: false, trade: null},
+    kin: {born: r.born, sex: r.sex, lifespan, spouse: p.id, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null},
     ...freshBody(), ...doorstep(kid, place), at: place, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: []};
   s.people.push(bride);
   p.kin.spouse = kid;
@@ -118,6 +118,12 @@ export function marry(s, p, id) {
   return {ok: true, message: r.name + josa(r.name, '와/과') + ' 혼례를 올렸습니다.'};
 }
 
+// 타고난 계열: 계열 대표 능력 중 혼자 가장 높은 것의 계열, 동점이면 null(rng 없음).
+export function naturalCalling(abilities) {
+  const top = Math.max(...callingKeys.map(k => abilities[callings[k].ability]));
+  const best = callingKeys.filter(k => abilities[callings[k].ability] === top);
+  return best.length === 1 ? best[0] : null;
+}
 // 이름 뽑기: 같은 가문 살아 있는 사람과 겹치지 않는 이름 중에서 rng 한 번. 겹침이 없으면 목록 전체(기존과 같은 결과).
 export function pickName(s, family, sex) {
   const used = new Set(s.people.filter(p => p.family === family).map(p => p.name));
@@ -153,7 +159,7 @@ function bear(s, mother) {
   const traits = int(s, 0, 3) === 0 ? [pick(s, traitKeys)] : [];
   const home = s.families[mother.family].home, id = 'kin-' + s.counters.kin++;
   s.people.push({id, name, role: '자녀', family: mother.family, look: sex === 'm' ? 'porter' : 'apprentice', abilities, traits, growth: defaultGrowth(),
-    kin: {born: s.year, sex, lifespan, spouse: null, parents: [father?.name ?? mother.name, mother.name], expecting: false, triedDay: 0, school: false, trade: null},
+    kin: {born: s.year, sex, lifespan, spouse: null, parents: [father?.name ?? mother.name, mother.name], expecting: false, triedDay: 0, school: false, calling: null, natural: naturalCalling(abilities)},
     ...freshBody(), ...doorstep(id, home), at: home, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: []});
   mother.kin.expecting = false;
   note(s, mother.name + josa(mother.name, '이/가') + ' ' + name + josa(name, '을/를') + ' 낳았다.');
@@ -166,9 +172,9 @@ export function familyView(s, family) {
   const members = s.people.filter(p => p.family === family && p.kin).map(p => ({
     id: p.id, name: p.name, age: ageOf(s, p), sex: p.kin.sex, adult: ageOf(s, p) >= rules.adult, head: p.head === true,
     abilities: {...p.abilities}, traits: [...(p.traits ?? [])], xp: p.growth?.xp ?? 0, spouse: spouseOf(s, p)?.name ?? null, role: p.role, job: p.job ? {...p.job} : null,
-    heir: fam.heir === p.id, expecting: p.kin.expecting, school: p.kin.school, trade: p.kin.trade
+    heir: fam.heir === p.id, expecting: p.kin.expecting, school: p.kin.school, calling: p.kin.calling, natural: p.kin.natural
   }));
-  return {members, heir: fam.heir, nextHeir: nextHeir(s, family), lineage: structuredClone(fam.lineage), succession: fam.succession ? structuredClone(fam.succession) : null,
+  return {members, calling: fam.calling, heir: fam.heir, nextHeir: nextHeir(s, family), lineage: structuredClone(fam.lineage), succession: fam.succession ? structuredClone(fam.succession) : null,
     extinct: fam.extinct};
 }
 // 장소의 혼처 후보(취향은 감춘다). suitor: 구혼 중인 사람 이름.
@@ -210,6 +216,10 @@ export function promote(s, p, dead) {
   fam.heir = null;
   fam.succession = null;
   note(s, p.name + josa(p.name, '이/가') + ' ' + fam.name + '의 새 가주가 되었다.');
+  if (p.kin.calling !== null && p.kin.calling !== fam.calling) {   // 도제를 배우지 않았으면 가업을 잇는다
+    fam.calling = p.kin.calling;
+    note(s, fam.name + '의 가업이 ' + callings[fam.calling].name + josa(callings[fam.calling].name, '으로/로') + ' 바뀌었다.');
+  }
 }
 // 죽음: 계획 undo → 수레꾼 자리 → 짐 선반 → 제거 → 배우자·구혼·후계 정리 → 족보 → 기록
 function die(s, p) {
@@ -232,7 +242,7 @@ function distantRelative(s, family) {
   const fam = s.families[family], id = 'kin-' + s.counters.kin++;
   const name = pickName(s, family, 'm'), lifespan = rules.lifespan.min + int(s, 0, rules.lifespan.span);
   const p = {id, name, role: '가족', family, look: 'porter', abilities: defaultAbilities(), traits: [], growth: defaultGrowth(),
-    kin: {born: s.year - 30, sex: 'm', lifespan, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, trade: null},
+    kin: {born: s.year - 30, sex: 'm', lifespan, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null},
     ...freshBody(), ...doorstep(id, fam.home), at: fam.home, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: []};
   s.people.push(p);
   note(s, '먼 친척 ' + name + josa(name, '이/가') + ' ' + fam.name + josa(fam.name, '을/를') + ' 이었다.');

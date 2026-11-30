@@ -2,10 +2,10 @@ const quarterTurn = Math.PI/2;
 export const scenario = {
   id:'hanji',
   families:{
-    player:{name:'윤 가문', purse:18, home:'home'},
-    rival:{name:'박 가문', purse:40, ai:'merchant', home:'rival'},
+    player:{name:'윤 가문', purse:18, home:'home', calling:'artisan'},
+    rival:{name:'박 가문', purse:40, ai:'merchant', home:'rival', calling:'artisan'},
     // aiFrom: 이 시각(초) 전에는 AI가 아무것도 하지 않는다(3일째 아침 = 615). 골든 대본 시간 밖이라 기록 줄이 밀리지 않는다.
-    choe:{name:'최 가문', purse:30, ai:'merchant', aiFrom:615, home:'tavern'}
+    choe:{name:'최 가문', purse:30, ai:'merchant', aiFrom:615, home:'tavern', calling:'victualer'}
   },
   // owner 키가 있으면 소유권 이전이 가능한 터(null = 매각 전). 없으면 공용.
   places:{
@@ -23,19 +23,19 @@ export const scenario = {
   },
   people:[
     {id:'master', name:'윤서진', role:'가주', family:'player', start:'home', look:'master', portrait:'head', head:true, doorOffset:0,
-     abilities:{craft:3, trade:3, vigor:3, stamina:3, charm:4, insight:3, letters:3, martial:3}, traits:['sturdy'], xp:6, kin:{born:1580, sex:'m', lifespan:60}},
+     abilities:{craft:3, trade:3, vigor:3, stamina:3, charm:4, insight:3, letters:3, martial:3}, traits:['sturdy'], xp:6, kin:{born:1580, sex:'m', lifespan:60, calling:'artisan'}},
     {id:'apprentice', name:'분이', role:'도제', family:'player', start:'workshop', look:'apprentice', doorOffset:-.8,
      job:{place:'workshop', as:'crafter'}},
     {id:'porter', name:'돌석', role:'짐꾼', family:'player', start:'home', look:'porter', doorOffset:1.1,
      job:{place:'workshop', as:'hauler'}, carry:{paper:4, bark:3}},
     {id:'rival', name:'박만길', role:'경쟁 상인', family:'rival', start:'rival', look:'rival', head:true, doorOffset:-1.2,
-     abilities:{craft:3, trade:3, vigor:3, stamina:3, charm:3, insight:3, letters:3, martial:3}, kin:{born:1566, sex:'m', lifespan:58}},
+     abilities:{craft:3, trade:3, vigor:3, stamina:3, charm:3, insight:3, letters:3, martial:3}, kin:{born:1566, sex:'m', lifespan:58, calling:'artisan'}},
     {id:'rivalCrafter', name:'두칠', role:'장인', family:'rival', start:'rival', look:'apprentice', doorOffset:.1,
      job:{place:'rival', as:'crafter'}},
     {id:'rivalHauler', name:'말순', role:'짐꾼', family:'rival', start:'rival', look:'porter', doorOffset:1.3,
      job:{place:'rival', as:'hauler'}},
     {id:'choe', name:'최덕보', role:'경쟁 상인', family:'choe', start:'tavern', look:'rival', head:true, doorOffset:-1.2,
-     abilities:{craft:3, trade:3, vigor:3, stamina:3, charm:3, insight:3, letters:3, martial:3}, kin:{born:1572, sex:'m', lifespan:64}},
+     abilities:{craft:3, trade:3, vigor:3, stamina:3, charm:3, insight:3, letters:3, martial:3}, kin:{born:1572, sex:'m', lifespan:64, calling:'victualer'}},
     {id:'choeCrafter', name:'삼식', role:'장인', family:'choe', start:'tavern', look:'apprentice', doorOffset:.1,
      job:{place:'tavern', as:'crafter'}},
     {id:'choeHauler', name:'언년', role:'짐꾼', family:'choe', start:'tavern', look:'porter', doorOffset:1.3,
