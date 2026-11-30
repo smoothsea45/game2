@@ -90,7 +90,7 @@ test('only the head promises, only at that market, and only one family can take 
   assert.equal(options(s, 'master').find(o => o.id === 'promise').detail, '이미 약속했습니다.');
   // 다른 가문은 받을 수 없다
   const rival = person(s, 'rival');
-  Object.assign(rival, doorstep('rival', 'market'), {at: 'market', path: [], plans: []});
+  Object.assign(rival, doorstep('rival', 'market'), {at: 'market', target: null, path: [], plans: [], status: '명령 대기'});
   const res = actions.promise.exec(s, rival, {request: req.id});
   assert.equal(res.ok, false);
   assert.equal(req.taker, 'player');

@@ -11,6 +11,8 @@ import {reputation} from '../engine/relations.mjs';
 import {towns} from '../data/towns.mjs';
 import {relations as relRules} from '../data/relations.mjs';
 import {conservationErrors} from '../engine/ledger.mjs';
+import {ranks} from '../data/ranks.mjs';
+import {offices} from '../data/offices.mjs';
 
 import {fileURLToPath} from 'node:url';
 
@@ -76,6 +78,26 @@ export function runUnattended(days = 100) {
     maxRumors = Math.max(maxRumors, s.rumors.length);
     maxClosedExtra = Math.max(maxClosedExtra, s.rumors.length - s.rumors.filter(x => x.wave !== 3).length);
   };
+  // 관직 표본(5-3): 새 낙점(since 변화)마다 가문 또는 바깥 후보, 권한 행사(edicts 새 항목) 가문별 수.
+  const officeIds = Object.keys(s.offices);
+  const office = {byFamily: Object.fromEntries(Object.keys(s.families).map(f => [f, {appointed: 0, powers: 0}])), outsiders: 0, total: 0,
+    seats: Object.fromEntries(officeIds.map(id => [id, {ai: 0, outsider: 0, player: 0}]))};
+  const lastSince = Object.fromEntries(officeIds.map(id => [id, null])), seenEdict = new Set();
+  const watchOffices = () => {
+    for (const id of officeIds) {
+      const r = s.offices[id];
+      if (r.since !== null && r.since !== lastSince[id]) {
+        office.total++;
+        if (r.outsider !== null) { office.outsiders++; office.seats[id].outsider++; } else {
+          const f = s.people.find(p => p.id === r.holder)?.family;
+          if (office.byFamily[f]) office.byFamily[f].appointed++;
+          office.seats[id][s.families[f]?.ai ? 'ai' : 'player']++;
+        }
+      }
+      lastSince[id] = r.since;
+    }
+    for (const e of s.edicts) { const key = e.day + '|' + e.office; if (!seenEdict.has(key)) { seenEdict.add(key); if (office.byFamily[e.family]) office.byFamily[e.family].powers++; } }
+  };
   const start = performance.now();
   let samples = 0, marked = new Set();
   mark('0');
@@ -85,6 +107,7 @@ export function runUnattended(days = 100) {
     samples++;
     watch();
     watchRelations();
+    watchOffices();
     for (const [m, i] of priced) if (bid(s, m, i) === markets[m][i].min) atMin[m + ':' + i]++;
     for (const f of aiFamilies) low[f] = Math.min(low[f], liquid(f));
     const d = clock(s).day - 1;               // 끝난 날 수
@@ -117,7 +140,8 @@ export function runUnattended(days = 100) {
   }
   if (maxClosedExtra > relRules.rumor.keep) errors.push({rumorsKept: maxClosedExtra, keep: relRules.rumor.keep});
   for (const f of Object.keys(s.families)) if (!Number.isSafeInteger(s.families[f].purse) || s.families[f].purse < 0) errors.push({family: f, purse: s.families[f].purse});
-  return {relations: {byFamily: rel, maxRumors, maxClosedExtra, towns: townIds}, lives, worth, low, atMin: Object.fromEntries(Object.entries(atMin).map(([k, n]) => [k, n / samples])), errors, ms,
+  for (const f of Object.keys(office.byFamily)) Object.assign(office.byFamily[f], {rank: s.families[f].rank, fame: s.families[f].fame});
+  return {office, relations: {byFamily: rel, maxRumors, maxClosedExtra, towns: townIds}, lives, worth, low, atMin: Object.fromEntries(Object.entries(atMin).map(([k, n]) => [k, n / samples])), errors, ms,
     people: s.people.length, routes: Object.keys(s.routes).length, aiFamilies, names: Object.fromEntries(Object.keys(s.families).map(f => [f, s.families[f].name]))};
 }
 
@@ -148,6 +172,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const k = v.rumors;
     console.log(r.names[f].padEnd(14) + String(k.slander).padStart(5) + String(k.promiseKept).padStart(6) + String(k.promiseBroken).padStart(6) + String(k.wedding).padStart(6) + String(k.wageFlight).padStart(8) + String(v.gifts).padStart(7));
   }
+  console.log('가문별 신분·명성(끝)과 관직 낙점·권한 행사 수');
+  console.log('가문'.padEnd(12) + '신분  명성  낙점  권한');
+  for (const [f, v] of Object.entries(r.office.byFamily)) {
+    console.log(r.names[f].padEnd(14) + ranks[v.rank].name.padStart(4) + String(v.fame).padStart(6) + String(v.appointed).padStart(6) + String(v.powers).padStart(6));
+  }
+  const o = r.office;
+  console.log('낙점 ' + o.total + '번, 바깥 후보 ' + o.outsiders + '번(' + (o.total ? Math.round(100 * o.outsiders / o.total) : 0) + '%), 자리별 AI/바깥/플레이어: '
+    + Object.entries(o.seats).map(([id, x]) => offices[id].short + ' ' + x.ai + '/' + x.outsider + '/' + x.player).join(', '));
   console.log('소문 목록 길이 최댓값 ' + r.relations.maxRumors + ', 끝난 소문 최댓값 ' + r.relations.maxClosedExtra + ' (상한 ' + relRules.rumor.keep + ')');
   console.log('시장 x 물품: bid가 min에 붙은 시간 비율(%)');
   for (const [m, rules] of Object.entries(markets)) {
