@@ -17,8 +17,10 @@ const familyShops = (s, family) => Object.keys(s.buildings).filter(id => operati
 // 거래 인물: 가주 또는 성인 가족. 미성년·고용인은 아니다.
 export const isTrader = (p, s) => p.head === true || (Boolean(p.kin) && ageOf(s, p) >= kinRules.adult);
 
-// 짐 칸 수: 기본 칸 + 능력이 기본값을 넘은 만큼. 능력이 없는 인물은 기본 칸. 특성 보너스는 4.6-2에서 이 자리에 더한다.
-export const slotsOf = p => pack.slots.base + Math.max(0, (p?.abilities ? ability(p, pack.slots.ability) : kinRules.abilityRange.base) - kinRules.abilityRange.base);
+// 짐 칸 수: 기본 칸 + floor(힘이 기본값을 넘은 만큼 / 2) + 장골 특성 1칸. 능력이 없는 인물은 기본 칸.
+export const slotsOf = p => pack.slots.base
+  + Math.floor(Math.max(0, (p?.abilities ? ability(p, pack.slots.ability) : kinRules.abilityRange.base) - kinRules.abilityRange.base) / pack.slots.per)
+  + (p?.traits?.includes(pack.slots.trait) ? 1 : 0);
 export const slotsUsed = (s, p) => Object.values(carried(s, p)).reduce((a, n) => a + Math.ceil(n / pack.stack), 0);
 // 이 물품을 더 담을 수 있는 수: 빈 칸 × stack + 그 물품의 덜 찬 칸 남은 수.
 export function room(s, p, item) {

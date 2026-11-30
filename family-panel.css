@@ -5,8 +5,7 @@
 .family-stat .glyph {width:18px;height:18px;color:#6a795d}
 .family-stat i {font:600 13px var(--serif);font-style:normal;color:#4d5246}
 .family-stat b,.family-ability b {font:700 14px Georgia,var(--serif);font-variant-numeric:tabular-nums}
-.family-members {list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-@media (orientation:portrait) {.family-members {grid-template-columns:repeat(2,minmax(0,1fr))}}
+.family-members {list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
 #dialog-content .family-member {position:relative;display:grid;grid-template-columns:48px minmax(0,1fr);grid-template-areas:'pic name' 'pic meta' 'tags tags' 'abil abil' 'vit vit' 'act act';
   gap:2px 8px;align-items:center;border:1px solid var(--line);padding:6px 8px;background:#f4f0df;margin:0}
 .family-portrait {grid-area:pic;width:48px;height:56px;object-fit:cover;object-position:50% 29%;border:1px solid #7a795c;border-radius:2px;background:#263d32}
@@ -20,7 +19,13 @@
 .family-chip[data-kind=next] {border-style:dashed}
 .family-summary .family-chip {min-height:24px}
 .family-abilities {grid-area:abil;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px;margin-top:3px}
-.family-ability {display:inline-flex;align-items:center;gap:3px;justify-content:flex-start}
+.family-cell {display:flex;align-items:center;justify-content:space-between;gap:2px;min-width:0}
+.family-ability {display:inline-flex;align-items:center;gap:3px;justify-content:flex-start;min-width:0}
+.family-plus {display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:1px solid #6d7a5b;border-radius:50%;background:#e7e5d6;color:#2f3a2e;flex:none}
+.family-plus .glyph {width:14px;height:14px}
+.family-plus[aria-disabled=true] {opacity:.4}
+.family-chip[data-kind=xp] {background:#f0e6c4}
+.family-chip[data-kind=trait] {background:#dbe7d6}
 .family-ability i {font:600 12px var(--serif);font-style:normal;color:#4d5246;white-space:nowrap}
 .family-ability .glyph {width:16px;height:16px;color:#6a795d}
 .family-actions {grid-area:act;display:flex;gap:6px;margin-top:4px}

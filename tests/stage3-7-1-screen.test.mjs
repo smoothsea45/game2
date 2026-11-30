@@ -91,10 +91,12 @@ test('createFloaters: 가까운 묶음은 위로 쌓는다', () => {
   assert.equal(tops.length, 2); assert.ok(tops[1] - tops[0] >= 20);
 });
 
-test('짧은 이름: 모든 행동에 4자 이하가 있고, 능력 이름은 체질·효과 한 줄', () => {
+test('짧은 이름: 모든 행동에 4자 이하가 있고, 능력 이름은 8종·효과 한 줄', () => {
   for (const name of Object.keys(actions)) assert.ok(actionShort[name], '행동 ' + name);
   for (const name of Object.keys(actionIcon)) assert.ok(actionShort[name], name);
   for (const [name, text] of Object.entries(actionShort)) assert.ok([...text].length <= 4, name + ' ' + text);
-  assert.equal(abilityNames.vigor, '체질');
+  assert.equal(abilityNames.vigor, '힘');
+  assert.equal(abilityNames.stamina, '체질');
+  assert.equal(Object.keys(abilityNames).length, 8);
   assert.deepEqual(Object.keys(abilityEffects), Object.keys(abilityNames));
 });

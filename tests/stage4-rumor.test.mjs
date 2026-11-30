@@ -21,6 +21,7 @@ const hanseongNb = neighbors.filter(n => n.town === 'hanseong'), yangjuNb = neig
 function slanderScript(charm = 3) {
   const s = fresh();
   person(s, 'master').abilities.charm = charm;
+  for (const r of s.residents) r.born = s.year - 20;                 // 후보가 첫 새 날에 떠나지 않게(뽑기 흐름에 기대지 않는다)
   ok(s, 'master', 'move', 'market');
   advanceTo(s, 40);
   assert.equal(person(s, 'master').at, 'market');
@@ -96,8 +97,8 @@ test('at 240 seconds the other town hears, once; the rumor ends, and the next da
   assert.equal(JSON.stringify(s.opinions), before, 'a finished rumor never touches anyone again');
 });
 
-test('the heard effect grows with the slanderer\'s charm: heard - charm(charm-3), at least -1; the seen effect stays', () => {
-  for (const [charm, heard] of [1, 3, 4, 5].map(c => [c, Math.min(-1, HEARD - rules.slander.charm * (c - 3))])) {
+test('the heard effect grows with the slanderer\'s charm: heard - trunc(0.5(charm-3)), at least -1; the seen effect stays', () => {
+  for (const [charm, heard] of [1, 3, 4, 5, 6, 10].map(c => [c, Math.min(-1, HEARD - Math.trunc(rules.slander.charm * (c - 3)))])) {
     const s = slanderScript(charm);
     assert.equal(slanderHeard(person(s, 'master')), heard);
     assert.equal(s.rumors[0].heard, heard, 'charm ' + charm);
@@ -105,7 +106,7 @@ test('the heard effect grows with the slanderer\'s charm: heard - charm(charm-3)
     assert.equal(opinionOf(s, 'apprentice', 'rival'), heard);
     assert.equal(opinionOf(s, 'res-0', 'player'), SEEN);
   }
-  assert.equal(slanderHeard({abilities: {charm: 7}}), HEARD - rules.slander.charm * 4);
+  assert.equal(slanderHeard({abilities: {charm: 7}}), HEARD - Math.trunc(rules.slander.charm * 4));
   assert.equal(slanderHeard({abilities: {charm: -3}}), -1, 'cut at -1 so a slander always hears');
 });
 

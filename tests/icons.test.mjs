@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {items} from '../data/items.mjs';
 import {buildingTypes} from '../data/buildings.mjs';
+import {abilityKeys} from '../data/kin.mjs';
 import {glyphs, itemIcons, buildingIcons, abilityIcons} from '../icons.js';
 
 test('모든 물품·건물 유형에 아이콘이 있다', () => {
   for (const key of Object.keys(items)) assert.ok(glyphs[itemIcons[key]], '물품 ' + key);
   for (const key of Object.keys(buildingTypes)) assert.ok(glyphs[buildingIcons[key]], '건물 ' + key);
+  assert.deepEqual(Object.keys(abilityIcons), abilityKeys);   // 능력 8종 모두
   for (const name of Object.values(abilityIcons)) assert.ok(glyphs[name], name);
 });
 

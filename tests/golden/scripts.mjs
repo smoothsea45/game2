@@ -95,7 +95,6 @@ const scripts = {
     r.until(() => r.s.time >= 270, 'day two', 400);   // day 2 begins at 255s
     r.cmd('master', 'pickUp', {holder: 'stall', item: 'paper'});
     r.cmd('master', 'contract');
-    r.cmd('master', 'pickUp', {holder: 'stall', item: 'paper'});   // 짐 1칸(6장)이라 남은 매대 한지는 따로 집는다
     r.cmd('master', 'sell', {item: 'paper'});
     r.advance(30);
     return r.snaps;

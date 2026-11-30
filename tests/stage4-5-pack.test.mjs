@@ -11,7 +11,7 @@ import {goTo, ok, person} from './support/operating.mjs';
 
 const carryOf = (s, id, item) => s.ledger.get(`player::${id}:${item}`);
 const opt = (s, id, name, target) => options(s, id).find(o => o.id === name && JSON.stringify(o.target) === JSON.stringify(target));
-const SLOTS = 1;   // 기본 가주(체력 3)의 칸 수
+const SLOTS = 2;   // 기본 가주(힘 3 + 장골)의 칸 수
 const wide = (s, id = 'master') => { person(s, id).abilities.vigor = 5; return s; };   // 3칸: 여러 물품 시험용
 const marketMaster = () => { const s = wide(fresh()); goTo(s, 'master', 'market'); return s; };
 const addKin = (s, id, over, k) => {
@@ -38,12 +38,16 @@ test('slots are ceil(count / stack) per item; room counts free slots plus the op
   assert.equal(room(s, m, 'paper'), 2 * pack.stack - 7);
 });
 
-test('짐 칸 수는 체력으로 정한다: 체력 1·3 → 1칸, 4 → 2칸, 5 → 3칸, 능력이 없으면 기본 칸', () => {
+test('짐 칸 수는 힘으로 정한다: 힘 1~4 → 1칸, 5·6 → 2칸, 7·8 → 3칸, 9·10 → 4칸, 장골 +1, 능력이 없으면 기본 칸', () => {
   const s = fresh(), m = person(s, 'master');
-  for (const [vigor, slots] of [[1, 1], [2, 1], [3, 1], [4, 2], [5, 3]]) {
+  m.traits = [];
+  for (const [vigor, slots] of [[1, 1], [2, 1], [3, 1], [4, 1], [5, 2], [6, 2], [7, 3], [8, 3], [9, 4], [10, 4]]) {
     m.abilities.vigor = vigor;
-    assert.equal(slotsOf(m), slots, '체력 ' + vigor);
-    assert.equal(room(s, m, 'paper'), slots * pack.stack, '체력 ' + vigor + ' 빈 짐');
+    assert.equal(slotsOf(m), slots, '힘 ' + vigor);
+    assert.equal(room(s, m, 'paper'), slots * pack.stack, '힘 ' + vigor + ' 빈 짐');
+    m.traits = ['sturdy'];
+    assert.equal(slotsOf(m), slots + 1, '장골 힘 ' + vigor);
+    m.traits = [];
   }
   assert.equal(slotsOf({}), pack.slots.base);
   assert.equal(slotsOf(undefined), pack.slots.base);

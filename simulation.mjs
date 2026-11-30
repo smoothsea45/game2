@@ -24,7 +24,7 @@ import {seedOf} from './engine/random.mjs';
 import {decayDay, neighborOf} from './engine/relations.mjs';
 import {relations as relationRules} from './data/relations.mjs';
 import {recipes} from './data/recipes.mjs';
-import {abilityKeys, defaultAbilities, kin as kinRules} from './data/kin.mjs';
+import {abilityKeys, defaultAbilities, defaultGrowth, kin as kinRules, traitKeys, traitRules} from './data/kin.mjs';
 import {towns} from './data/towns.mjs';
 import './opportunity.mjs';
 export {places, roads, districtName} from './world.mjs';
@@ -121,7 +121,9 @@ export const workshopStatus = (s, id = 'workshop') => mandateStatus(s, id);
 function freshPerson(def) {
   const p = {id: def.id, name: def.name, role: def.role, family: def.family, look: def.look, ...freshBody()};
   for (const key of ['portrait', 'head', 'job', 'carry', 'doorOffset']) if (def[key] !== undefined) p[key] = structuredClone(def[key]);
-  p.abilities = def.abilities ? {...def.abilities} : defaultAbilities();
+  p.abilities = def.abilities ? {...defaultAbilities(), ...def.abilities} : defaultAbilities();
+  p.traits = def.traits ? [...def.traits] : [];
+  p.growth = {...defaultGrowth(), xp: def.xp ?? 0};
   if (def.kin) p.kin = {spouse: null, parents: [], expecting: false, triedDay: 0, school: false, trade: null, ...structuredClone(def.kin)};
   return Object.assign(p, doorstep(def.id, def.start), {at: def.start, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: []});
 }
@@ -140,7 +142,7 @@ function freshFamilies() {
 export function fresh(scn = hanji) {
   registerScenario(scn);
   useScenario(scn);
-  const s = {version: 10, scenario: scn.id, time: 0, timeRemainder: 0, speed: 1, year: 1600, settings: {yearsPerDay: 4}, rng: seedOf(scn), residents: [],
+  const s = {version: 11, scenario: scn.id, time: 0, timeRemainder: 0, speed: 1, year: 1600, settings: {yearsPerDay: 4}, rng: seedOf(scn), residents: [],
     families: freshFamilies(), buildings: freshBuildings(), mandates: null,
     properties: freshProperties(), ledger: null, people: scenario.people.map(freshPerson),
     routes: {}, opinions: {}, gifted: {}, rumors: [], requests: [],
@@ -199,7 +201,13 @@ function validLineage(list) {
     && isInt(e.born) && isInt(e.died) && typeof e.head === 'boolean');
 }
 function validAbilities(a) {
-  return isObj(a) && Object.keys(a).length === abilityKeys.length && abilityKeys.every(k => Number.isSafeInteger(a[k]) && a[k] >= 1 && a[k] <= 5);
+  return isObj(a) && Object.keys(a).length === abilityKeys.length && abilityKeys.every(k => Number.isSafeInteger(a[k]) && a[k] >= kinRules.abilityRange.min && a[k] <= kinRules.abilityRange.max);
+}
+function validTraits(t) {
+  return Array.isArray(t) && t.length <= traitRules.max && new Set(t).size === t.length && t.every(k => traitKeys.includes(k));
+}
+function validGrowth(g) {
+  return isObj(g) && Object.keys(g).length === 2 && isCount(g.xp) && Number.isFinite(g.work) && g.work >= 0 && g.work < kinRules.xp.workSeconds;
 }
 // 가족 형식(구조만): 쌍방 확인 같은 인물 사이의 검사는 validKin이 한다.
 function validKinFields(k) {
@@ -221,7 +229,8 @@ function validJob(p) {
 }
 function validPerson(s, p) {
   const def = scenario.people.find(d => d.id === p?.id);
-  if (!validAbilities(p?.abilities)) return false;
+  if (!validAbilities(p?.abilities) || !validTraits(p.traits) || !validGrowth(p.growth)) return false;
+  if (!p.kin && (p.traits.length || p.growth.xp || p.growth.work)) return false;   // 고용 인물·비가족은 특성·경험치가 없다
   if (def) {
     if (p.family !== def.family || p.wage !== undefined || p.owed !== undefined) return false;
     if (p.head !== undefined && typeof p.head !== 'boolean') return false;
@@ -342,7 +351,7 @@ export function loadGame(text) {
     if (!scn) return null;
     useScenario(scn);
     s.scenario = scn.id;
-    if (s?.version !== 10 || !Number.isFinite(s.time) || s.time < 0 || ![0, 1, 2, 4].includes(s.speed)
+    if (s?.version !== 11 || !Number.isFinite(s.time) || s.time < 0 || ![0, 1, 2, 4].includes(s.speed)
       || !Number.isFinite(s.timeRemainder) || s.timeRemainder < 0 || s.timeRemainder >= SIMULATION_STEP
       || !validLog(s.log) || !Number.isSafeInteger(s.year) || !isObj(s.settings) || Object.keys(s.settings).length !== 1
       || ![1, 2, 4].includes(s.settings.yearsPerDay) || !Number.isSafeInteger(s.rng) || s.rng < 0 || s.rng > 0xFFFFFFFF

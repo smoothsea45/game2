@@ -1,13 +1,15 @@
 // 가문 패널(3.6-4): 가족 초상 카드 격자, 후계 지명·교육 아이콘 버튼, 족보(접힘). 상태는 읽기만 하고 명령은 act로 보낸다.
 import {familyView, headOf, options, relationsView} from './simulation.mjs';
+import {abilityKeys, traits as traitData} from './data/kin.mjs';
 import {reputationFace, faceGlyphs, reputationText, reputationTip, rumorLine} from './social-view.mjs';
 import {josa} from './engine/steps.mjs';
 import {icon, abilityIcons} from './icons.js';
 import {createVitals, setVitals} from './vitals.js';
 
-export const abilityNames = {craft: '손재주', trade: '셈', vigor: '체질', charm: '말솜씨'};
-// 능력이 하는 일(툴팁)
-export const abilityEffects = {craft: '작업 속도', trade: '거래 값', vigor: '걷는 속도 · 수명', charm: '혼담'};
+export const abilityNames = {craft: '손재주', trade: '셈', vigor: '힘', stamina: '체질', charm: '말솜씨', insight: '눈치', letters: '학식', martial: '무예'};
+// 능력이 하는 일(툴팁). 뒤 단계에서 붙는 효과는 단계를 적는다.
+export const abilityEffects = {craft: '제작 시간', trade: '판매 값', vigor: '짐 칸 · 걷는 속도 · 몸싸움(6단계)', stamina: '수명 · 질병(6단계)', charm: '혼담 · 헐뜯기 · 변론(6단계)',
+  insight: '선물 호감 · 증거(6단계)', letters: '관직(5단계)', martial: '송사·싸움(6단계)'};
 export const roleChips = {head: '가주', heir: '후계', next: '예정', spouse: '배우자', expecting: '임신', school: '서당', trade: '도제'};
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
@@ -15,17 +17,17 @@ const el = (tag, cls, text) => {
   if (text !== undefined) n.textContent = text;
   return n;
 };
-export const abilityLine = a => Object.entries(abilityNames).map(([k, name]) => name + ' ' + a[k]).join(' · ');
+// 값이 높은 순 4개만(같으면 키 순서).
+export const abilityLine = a => abilityKeys.map(k => [k, a[k]]).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, v]) => abilityNames[k] + ' ' + v).join(' · ');
 const sexName = sex => sex === 'f' ? '여' : '남';
 
 // 화면을 다시 그릴지 가르는 서명(바뀐 값이 없으면 DOM을 건드리지 않는다).
 export function familySignature(game, family = 'player') {
   const v = familyView(game, family), head = headOf(game, family), rel = relationsView(game, family);
-  return JSON.stringify([v, rel.reputation, rel.rumors.slice(0, RUMORS), game.year, game.families[family].purse, game.people.filter(p => p.family === family && p.kin).map(p => Math.floor(p.health)), head && options(game, head.id).filter(o => o.id === 'educate' || o.id === 'designateHeir').map(o => [o.target, o.enabled])]);
+  return JSON.stringify([v, rel.reputation, rel.rumors.slice(0, RUMORS), game.year, game.families[family].purse, game.people.filter(p => p.family === family && p.kin).map(p => Math.floor(p.health)), head && options(game, head.id).filter(o => ['educate', 'designateHeir', 'raiseAbility'].includes(o.id)).map(o => [o.target, o.enabled])]);
 }
 
 const RUMORS = 5;
-const abilityGlyph = {craft: abilityIcons.skill, trade: abilityIcons.calc, vigor: abilityIcons.stamina, charm: abilityIcons.speech};
 const portraitOf = p => p.portrait ?? p.look;
 function chip(glyph, tip, extra, text) {
   const n = el('span', 'family-chip'); n.append(icon(glyph)); if (text) n.append(el('i', null, text)); n.dataset.tip = tip; n.setAttribute('role', 'img'); n.setAttribute('aria-label', tip);
@@ -82,8 +84,20 @@ export function renderFamilyPanel(container, game, act, select, family = 'player
     if (m.expecting) tags.append(chip('family', '임신', null, roleChips.expecting));
     if (m.school) tags.append(chip('teach', '서당', null, roleChips.school));
     if (m.trade) tags.append(chip('make', '도제 ' + abilityNames[m.trade], null, roleChips.trade));
+    tags.prepend(chip('feather', '경험치 ' + m.xp + ' · 능력을 올릴 때 씁니다(능력 값만큼 필요)', 'xp', '경험치 ' + m.xp));
+    for (const t of m.traits) tags.append(chip('flag', traitData[t].name + ' · ' + traitData[t].effect, 'trait', traitData[t].name));
     const abilities = el('div', 'family-abilities');
-    for (const [k, label] of Object.entries(abilityNames)) abilities.append(stat(abilityGlyph[k], label + ' ' + m.abilities[k] + ' · ' + abilityEffects[k], m.abilities[k], 'family-ability', label));
+    for (const k of abilityKeys) {
+      const cell = el('span', 'family-cell'), raise = orders.find(o => o.id === 'raiseAbility' && o.target.person === m.id && o.target.ability === k);
+      cell.append(stat(abilityIcons[k], abilityNames[k] + ' ' + m.abilities[k] + ' · ' + abilityEffects[k], m.abilities[k], 'family-ability', abilityNames[k]));
+      if (raise) {
+        const b = el('button', 'family-plus'); b.type = 'button'; b.append(icon('plus'));
+        b.dataset.tip = raise.label + ' · ' + raise.detail; b.setAttribute('aria-label', raise.label); b.setAttribute('aria-disabled', String(!raise.enabled));
+        b.onclick = () => { if (b.getAttribute('aria-disabled') === 'true') notify(raise.detail, true); else act('raiseAbility', raise.target); };
+        cell.append(b);
+      }
+      abilities.append(cell);
+    }
     const vitals = createVitals();
     if (person) setVitals(vitals, Math.floor(person.health));
     const buttons = el('div', 'family-actions');

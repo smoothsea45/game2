@@ -16,7 +16,9 @@ import {assign, bindPlanner, carryAddress, josa, kinds, carried, cargoCount, clo
 import {sick} from './body.mjs';
 import {quoteBuy, quoteSell, stockOf} from './market.mjs';
 import {ageOf, craftSeconds, fertileAge, isSuitor, marry, residentsAt, spouseOf, tradeTotal} from './kin.mjs';
-import {kin as kinRules} from '../data/kin.mjs';
+import {abilityKeys, kin as kinRules, traitRules, traits as traitData} from '../data/kin.mjs';
+import {gainXp, raiseAbility, raiseBlock} from './growth.mjs';
+import {int} from './random.mjs';
 import {relations as relationRules} from '../data/relations.mjs';
 import {slandered} from './rumors.mjs';
 import {giftedToday, neighborHere, neighborsOfTown, presentGain, townOfMarket} from './relations.mjs';
@@ -565,7 +567,8 @@ registerAction('present', {
     return makePlan('present', [
       {kind: 'pay', from: purse, to: null, amount: rule.cost},
       {kind: 'work', tag: 'present', at: p.at, seconds: rule.seconds, label: '선물을 건네는 중'},
-      {kind: 'opinion', holder, gain: presentGain(p, taste)}
+      {kind: 'opinion', holder, gain: presentGain(p, taste)},
+      {kind: 'xp', amount: kinRules.xp.social}
     ], {args: {holder}, undo: [{kind: 'pay', from: null, to: purse, amount: rule.cost}], done: '선물을 건넴',
       cancel: {detail: '선물을 멈춥니다. 곡식은 되돌려 받습니다.'}});
   }
@@ -608,7 +611,7 @@ registerAction('seekChild', {
 });
 
 // ---- 교육(가주) -------------------------------------------------------------------
-const abilityName = {craft: '손재주', trade: '셈', charm: '말솜씨'};
+export const abilityName = {craft: '손재주', trade: '셈', vigor: '힘', stamina: '체질', charm: '말솜씨', insight: '눈치', letters: '학식', martial: '무예'};
 function educations(s, p) {
   const list = [], purse = s.families[p.family].purse;
   for (const c of s.people) {
@@ -617,12 +620,12 @@ function educations(s, p) {
     if (age >= kinRules.school && age < kinRules.apprentice) {
       const cost = kinRules.educate.school.cost;
       list.push({target: {child: c.id, kind: 'school'}, label: c.name + ' 서당', child: c, cost, done: c.kin.school,
-        detail: c.kin.school ? '이미 서당을 다녔습니다.' : '곡식 ' + cost + '말 · 말솜씨 +1', enabled: !c.kin.school && purse >= cost});
+        detail: c.kin.school ? '이미 서당을 다녔습니다.' : '곡식 ' + cost + '말 · ' + abilityName[kinRules.educate.school.ability] + ' +1 · 경험치 ' + kinRules.xp.school, enabled: !c.kin.school && purse >= cost});
     } else if (age >= kinRules.apprentice && age < kinRules.adult) {
       const shops = Object.keys(s.buildings).filter(id => operationOf(s, id) && ownerOf(s, id) === p.family).length;
       for (const choice of kinRules.educate.apprentice.choices) {
         list.push({target: {child: c.id, kind: 'apprentice', choice}, label: c.name + ' 도제 · ' + abilityName[choice], child: c, cost: 0, done: c.kin.trade !== null,
-          detail: c.kin.trade !== null ? '이미 도제를 배웠습니다.' : !shops ? '운영하는 건물이 있어야 합니다.' : abilityName[choice] + ' +1',
+          detail: c.kin.trade !== null ? '이미 도제를 배웠습니다.' : !shops ? '운영하는 건물이 있어야 합니다.' : abilityName[choice] + ' +1 · 경험치 ' + kinRules.xp.apprentice,
           enabled: c.kin.trade === null && shops > 0});
       }
     }
@@ -638,9 +641,42 @@ registerAction('educate', {
     const c = e.child, key = target.kind === 'school' ? kinRules.educate.school.ability : target.choice;
     applyNow(s, p, [{kind: 'pay', from: 'purse:' + p.family, to: null, amount: e.cost}]);
     c.abilities[key] = Math.min(kinRules.abilityRange.max, c.abilities[key] + 1);
-    if (target.kind === 'school') c.kin.school = true; else c.kin.trade = target.choice;
+    gainXp(c, target.kind === 'school' ? kinRules.xp.school : kinRules.xp.apprentice);
+    if (target.kind === 'school') c.kin.school = true;
+    else {
+      c.kin.trade = target.choice;
+      const trait = traitRules.apprentice[target.choice];   // 이미 있거나 2개면 rng도 뽑지 않는다
+      if (trait && !c.traits.includes(trait) && c.traits.length < traitRules.max && int(s, 0, 1) === 1) {
+        c.traits.push(trait);
+        note(s, c.name + josa(c.name, '이/가') + ' ' + traitNames[trait] + ' 특성을 얻었다.');
+      }
+    }
     note(s, c.name + josa(c.name, '이/가') + (target.kind === 'school' ? ' 서당에 들어 ' : ' 도제로 들어 ') + abilityName[key] + josa(abilityName[key], '이/가') + ' 늘었다.');
     return {ok: true, message: e.label};
+  }
+});
+
+const traitNames = Object.fromEntries(Object.entries(traitData).map(([k, v]) => [k, v.name]));
+
+// ---- 경험치 쓰기(가주, 언제든) -------------------------------------------------------
+// 같은 가문 가족 × 능력 8종. 능력 a → a+1 비용 = a 경험치. 즉시 실행.
+registerAction('raiseAbility', {
+  who: isHead, management: true,
+  option: (s, p) => s.people.filter(c => c.family === p.family && c.kin && c.growth).flatMap(c => abilityKeys.map(key => {
+    const why = raiseBlock(c, key);
+    return {target: {person: c.id, ability: key}, label: c.name + ' ' + abilityName[key] + ' 올리기',
+      detail: why ?? c.name + ' · ' + abilityName[key] + ' ' + c.abilities[key] + ' → ' + (c.abilities[key] + 1) + ' · 경험치 ' + c.abilities[key],
+      enabled: why === null};
+  })),
+  exec(s, p, {person, ability: key}) {
+    const c = s.people.find(q => q.id === person && q.family === p.family && q.kin && q.growth);
+    if (!c || !abilityKeys.includes(key)) return {ok: false, message: '같은 가문의 가족과 능력을 고르세요.'};
+    const why = raiseBlock(c, key);
+    if (why) return {ok: false, message: why};
+    raiseAbility(c, key);
+    const text = c.name + '의 ' + abilityName[key] + josa(abilityName[key], '이/가') + ' ' + c.abilities[key] + ['', '이', '가', '이', '가', '가', '이', '이', '이', '가', '이'][c.abilities[key]] + ' 되었다.';
+    note(s, text);
+    return {ok: true, message: text};
   }
 });
 

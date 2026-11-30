@@ -19,7 +19,7 @@ function courtAndWed(s) {
   ok(s, 'master', 'move', 'market');
   until(s, () => person(s, 'master').at === 'market' && idle(s, 'master'), 'master at market');
   for (let i = 0; i < 2; i++) { ok(s, 'master', 'labor'); until(s, () => idle(s, 'master'), 'labor'); }       // 곡식을 벌어 둔다
-  for (const how of ['court', 'gift', 'court', 'gift']) {
+  for (const how of ['court', 'gift', 'court', 'gift', 'court']) {
     ok(s, 'master', how, {resident: bride.id});
     until(s, () => idle(s, 'master'), how);
   }

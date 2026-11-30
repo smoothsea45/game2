@@ -2,10 +2,10 @@
 export const relations = {
   opinion: {min: -100, max: 100, decay: 10},        // 새 날마다 |v|를 max(1, trunc(|v|/decay))만큼 0 쪽으로
   witnessRadius: 10,                                // 이웃이 장터 문에서 이 거리(m) 안이면 본 사람
-  present: {seconds: 10, cost: 3, gain: 8, charm: 3, taste: 2},   // 선물: 곡식 3, 호감 8 + 3(말솜씨−3), 취향 선물이면 ×2, 같은 사람 하루 한 번
+  present: {seconds: 10, cost: 3, gain: 8, insight: 2, taste: 2},   // 선물: 곡식 3, 호감 8 + 2(눈치−3), 취향 선물이면 ×2, 같은 사람 하루 한 번
   courtGift: 4,                                     // 혼담 선물(3단계 gift)이 그 후보 호감에 더하는 값
   courtBonus: 10,                                   // 구혼 마음 + trunc(후보 호감 / 10)(0이면 생략, 결과 최소 1)
-  slander: {seconds: 20, charm: 1},                 // 헐뜯기 들은 효과 = 기본 − 1(말솜씨−3), −1 이하로 자른다
+  slander: {seconds: 20, charm: 0.5},               // 헐뜯기 들은 효과 = 기본 − trunc(0.5(말솜씨−3)), −1 이하로 자른다
   rumor: {near: 60, far: 240, keep: 16},            // 같은 고을 60초 뒤, 다른 고을 240초 뒤. 끝난 소문은 최근 16개만
   kinds: {                                          // seen: 본 사람, heard: 들은 사람. 대상: actor(한 가문) | about(당한 가문)
     slander: {seen: {actor: -4}, heard: {about: -2}},

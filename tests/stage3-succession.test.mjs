@@ -5,7 +5,7 @@ import {chooseSuccessor, command, familyView, fresh, headOf, loadGame, options, 
 import {defaultHeirOrder, lifeDay, nextHeir} from '../engine/kin.mjs';
 import {setAiTrace} from '../engine/ai.mjs';
 import {validOpportunity} from '../opportunity.mjs';
-import {kin as rules} from '../data/kin.mjs';
+import {abilityKeys, kin as rules} from '../data/kin.mjs';
 import {doorstep} from '../world.mjs';
 import {address} from '../engine/ledger.mjs';
 import {conservedTick} from './support/conserved.mjs';
@@ -317,7 +317,7 @@ test('an AI house crowns the first of the default order at once, keeping the old
   roundTrip(s);
 });
 
-test('an AI house without adult family gets a distant relative: male, 30, all 3s, drawn name then lifespan', () => {
+test('an AI house without adult family gets a distant relative: male, 30, all 3s, no traits, drawn name then lifespan', () => {
   const s = fresh();
   addRivalKin(s, 'kin-0', {name: '박꼬마'}, {born: 1598, sex: 'm', parents: ['박만길', '아내']});
   person(s, 'rival').kin.lifespan = 38;
@@ -328,7 +328,8 @@ test('an AI house without adult family gets a distant relative: male, 30, all 3s
   assert.ok(rules.names.m.includes(head.name));
   assert.deepEqual(head.kin, {born: 1574, sex: 'm', lifespan: head.kin.lifespan, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, trade: null});
   assert.ok(head.kin.lifespan >= rules.lifespan.min && head.kin.lifespan <= rules.lifespan.min + rules.lifespan.span);
-  assert.deepEqual(head.abilities, {craft: 3, trade: 3, vigor: 3, charm: 3});
+  assert.deepEqual(head.abilities, Object.fromEntries(abilityKeys.map(k => [k, 3])));
+  assert.deepEqual([head.traits, head.growth], [[], {xp: 0, work: 0}]);
   assert.equal(head.role, '경쟁 상인');
   assert.equal(head.at, 'rival');
   assert.equal(head.family, 'rival');
@@ -540,10 +541,10 @@ test('life rule 4: an AI head sends a school-age child to school and an apprenti
   const young = addRivalKin(s, 'kin-0', {name: '박아가'}, {born: 1591, sex: 'm', parents: ['박만길', '아내']});     // 9세
   const teen = addRivalKin(s, 'kin-1', {name: '박소년'}, {born: 1587, sex: 'm', parents: ['박만길', '아내']});     // 13세
   s.year = 1600;
-  const charm = young.abilities.charm, craft = teen.abilities.craft;
+  const letters = young.abilities.letters, craft = teen.abilities.craft;
   const seen = lifeRun(s, () => young.kin.school && teen.kin.trade !== null, 30);
   assert.equal(young.kin.school, true);
-  assert.equal(young.abilities.charm, charm + 1);
+  assert.equal(young.abilities.letters, letters + 1);
   assert.equal(teen.kin.trade, 'craft');
   assert.equal(teen.abilities.craft, craft + 1);
   assert.ok(seen.some(e => e.rule === 'life' && e.text.startsWith('교육: 박아가')));

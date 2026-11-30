@@ -53,10 +53,10 @@ function reachesHead(s, rumor, wave) {
 }
 
 // ---- 만들기 ----------------------------------------------------------------------
-// 헐뜯기 들은 효과: 기본 − 2(말솜씨−3), −1 이하로 자른다.
+// 헐뜯기 들은 효과: 기본 − trunc(0.5(말솜씨−3)), −1 이하로 자른다.
 export function slanderHeard(p) {
   const charm = p.abilities?.charm ?? 3;
-  return Math.min(-1, rules.kinds.slander.heard.about - rules.slander.charm * (charm - 3));
+  return Math.min(-1, rules.kinds.slander.heard.about - Math.trunc(rules.slander.charm * (charm - 3)));
 }
 // 같은 가문이 오늘(day) 이미 헐뜯었는가: 소문 목록에서 그날 actor인 slander를 찾는다.
 export const slandered = (s, family, day) => s.rumors.some(x => x.kind === 'slander' && x.actor === family && clock({time: x.at}).day === day);
