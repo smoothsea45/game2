@@ -236,22 +236,35 @@ function tavern(g,w,d,front){
   box(g,w*.5-.2,2.82,-d*.18,.58,.14,.58,colors.shade);
 }
 
-// 한성 관아: 앞마당 담장과 가운데 솟을대문(대청은 팔작지붕 본채가 맡는다).
+// 한성 관아: 앞마당을 두른 담장(앞·옆·뒤), 가운데 솟을대문(현판·두 짝 문·돌계단), 문에서 대청으로 난 박석길과 월대.
+// 대청은 팔작지붕 본채가 맡는다. 상자만 쓰고 한옥 소재(plaster·roof·aged·chestnut·stone)를 그대로 쓴다.
 function office(g,w,d){
-  const gateZ=d/2+1.25,wallH=.95,half=w/2+.3;
+  const gateZ=d/2+1.25,wallH=.95,half=w/2+.3,backZ=-d/2-.55;
+  const run=gateZ-backZ;
   for(const side of [-1,1]){
     box(g,side*(half+.78)/2,wallH/2+.1,gateZ,half-.78,wallH,.22,colors.plaster);
     box(g,side*(half+.78)/2,wallH+.17,gateZ,half-.7,.14,.32,colors.roof);
-    box(g,side*half,wallH/2+.1,gateZ-.82,.22,wallH,1.65,colors.plaster);
-    box(g,side*half,wallH+.17,gateZ-.82,.32,.14,1.75,colors.roof);
+    box(g,side*half,wallH/2+.1,gateZ-run/2,.22,wallH,run,colors.plaster);
+    box(g,side*half,wallH+.17,gateZ-run/2,.32,.14,run+.1,colors.roof);
     box(g,side*.78,.85,gateZ,.2,1.7,.2,colors.chestnut);
+    box(g,side*.78,.12,gateZ,.34,.24,.34,colors.lightStone);
   }
+  box(g,0,wallH/2+.1,backZ,half*2,wallH,.22,colors.plaster);
+  box(g,0,wallH+.17,backZ,half*2+.1,.14,.32,colors.roof);
+  // 솟을대문: 가운데가 솟은 문간. 현판, 두 짝 문(놋 고리), 돌계단.
   box(g,0,.1,gateZ,1.56,.2,.7,colors.stone);
-  box(g,0,1.12,gateZ,1.5,1.6,.12,colors.aged);
+  box(g,0,.04,gateZ+.62,1.3,.08,.5,colors.lightStone);
+  for(const s of [-1,1]){
+    box(g,s*.37,1.12,gateZ,.72,1.6,.12,colors.aged);
+    box(g,s*.12,1.0,gateZ+.07,.07,.07,.05,colors.brass);
+  }
   box(g,0,1.9,gateZ,2.0,.2,.8,colors.aged);
+  box(g,0,2.08,gateZ+.42,.9,.26,.05,colors.paleWood);
   box(g,0,2.2,gateZ,2.3,.16,1.05,colors.roof);
   box(g,0,2.38,gateZ,1.3,.2,.5,colors.ridge);
-  box(g,0,1.0,gateZ+.07,1.3,.07,.05,colors.brass);
+  // 문에서 대청 앞까지 박석길과, 대청 앞 월대(낮은 돌 단).
+  box(g,0,.03,(gateZ+d/2)/2,1.1,.06,gateZ-d/2,colors.lightStone);
+  box(g,0,.09,d/2+.5,w*.7,.18,.9,colors.stone);
 }
 
 export function makeHanok({width=6,depth=4,type='home',rotation=0}={}) {

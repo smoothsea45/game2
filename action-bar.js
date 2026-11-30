@@ -1,7 +1,9 @@
 // 인물 행동 바(3.6-4). 인물을 고르면 화면 아래에 이름 띠 + 원형 아이콘 버튼 한 줄이 뜬다.
 // 버튼 = options()를 아이콘으로. 설명은 길게 누르기(data-tip), 이름은 aria-label.
 // 노드를 만들어 두고 바뀐 값만 쓴다(HUD가 0.2초마다 다시 그려도 길게 누르는 버튼이 사라지지 않는다).
-import {icon} from './icons.js';
+import {icon, itemIcon, buildingIcon} from './icons.js';
+import {places} from './simulation.mjs';
+import {items as itemData} from './data/items.mjs';
 import {createVitals, setVitals} from './vitals.js';
 import {el, setText, setData, setAttr, setButton, sync} from './building-panel.js';
 
@@ -10,8 +12,8 @@ export const actionIcon = {
   sell: 'sell', buy: 'buy', stallSell: 'sell', stallBuy: 'buy', pickUp: 'load', putDown: 'unload', marketErrand: 'buy', labor: 'hand', contract: 'book', cancel: 'close', move: 'move',
   startOpportunity: 'book', claimPlot: 'flag', meetClient: 'hand', buyBuilding: 'lot',
   hire: 'hire', assignJob: 'hire', dismiss: 'fire', court: 'propose', letter: 'scroll', gift: 'gift', feast: 'stall', breakOff: 'close', present: 'bojagi', slander: 'thorn', promise: 'pinky', deliver: 'jige', wedding: 'wedding',
-  raiseAbility: 'plus', educate: 'teach', commission: 'expand', setProduct: 'make', setCounter: 'sell', stock: 'load', helpBuild: 'expand', construct: 'expand', designateHeir: 'family', seekChild: 'family', seatIn: 'plus', seatOut: 'close', napsok: 'coin',
-  apply: 'scroll', resign: 'close', ban: 'close', fixPrice: 'scroll'   // 5-2 임시, 5-4에서 seal·ban·notice·resign
+  raiseAbility: 'plus', educate: 'teach', commission: 'expand', setProduct: 'make', setCounter: 'sell', stock: 'load', helpBuild: 'expand', construct: 'expand', designateHeir: 'family', seekChild: 'family', seatIn: 'plus', seatOut: 'close', napsok: 'napsok',
+  apply: 'seal', resign: 'resign', ban: 'ban', fixPrice: 'notice'   // 5단계
 };
 // 버튼 아래 짧은 이름(3.7-1, 4자 이하). 새 행동은 tests/action-bar.test.mjs가 빠짐을 잡는다.
 export const actionShort = {
@@ -56,6 +58,37 @@ export const slanderItems = choices => choices.filter(c => c.id === 'slander').m
   const name = c.label.replace(/ 헐뜯기$/, '');
   return {key: actionKey(c), glyph: 'family', short: [...name].slice(0, 4).join(''), label: c.label, detail: c.detail, enabled: c.enabled, badge: '', tip: c.label + ' · ' + c.detail, run: {id: c.id, target: c.target}};
 });
+// 5-4 관직 권한 묶기: 금난전(물품마다)·고시(시장×물품마다) 선택지가 바를 채우지 않게, 각각 한 칸으로 접는다.
+// 금난전 = 둘째 단계 물품 아이콘 줄 + 뒤로, 고시 = 둘째 단계 시장 둘 → 셋째 단계 물품 + 뒤로.
+const POWERS = {ban: {social: 'pickBan', glyph: 'ban', short: '금난전', label: '금난전', detail: '다음에 금할 물품을 고릅니다.'},
+  fixPrice: {social: 'pickFix', glyph: 'notice', short: '고시', label: '물가 고시', detail: '다음에 고시할 시장과 물품을 고릅니다.'}};
+export function collapsePowers(choices) {
+  const out = [], seen = new Set();
+  for (const c of choices) {
+    const def = POWERS[c.id];
+    if (!def) { out.push(c); continue; }
+    if (seen.has(c.id)) continue;
+    seen.add(c.id);
+    const group = choices.filter(x => x.id === c.id), live = group.find(x => x.enabled);
+    out.push({...def, id: c.id, enabled: Boolean(live), count: group.length, detail: live ? def.detail : group[0].detail});
+  }
+  return out;
+}
+const powerItem = (c, glyph, short) => ({key: actionKey(c), glyph, short, label: c.label, detail: c.detail, enabled: c.enabled, badge: '', tip: c.label + ' · ' + c.detail, run: {id: c.id, target: c.target}});
+export const banItems = choices => choices.filter(c => c.id === 'ban').map(c => powerItem(c, itemIcon(c.target.item), itemData[c.target.item].name));
+// 고시 둘째 단계: 시장 칸(처음 나온 순서). 하나라도 켜져 있으면 켜짐.
+export function fixMarkets(choices) {
+  const map = new Map();
+  for (const c of choices.filter(x => x.id === 'fixPrice')) {
+    const m = c.target.market, row = map.get(m) ?? map.set(m, {market: m, enabled: false, detail: c.detail}).get(m);
+    row.enabled ||= c.enabled;
+  }
+  return [...map.values()];
+}
+export const fixMarketItems = choices => fixMarkets(choices).map(g => ({key: '@f:' + g.market, glyph: buildingIcon(places[g.market].initialType), short: [...places[g.market].name].slice(0, 4).join(''),
+  label: places[g.market].name, detail: g.enabled ? places[g.market].name + ' 물가를 고시할 물품을 고릅니다.' : g.detail, enabled: g.enabled, badge: '',
+  tip: places[g.market].name + ' · ' + (g.enabled ? '물품을 고릅니다.' : g.detail), run: 'fix:' + g.market}));
+export const fixItems = (choices, market) => choices.filter(c => c.id === 'fixPrice' && c.target.market === market).map(c => powerItem(c, itemIcon(c.target.item), itemData[c.target.item].name));
 // 4.6-8 혼담 묶기: 혼담 선택지 대상이 둘 이상이면 한 칸 "혼담"으로 접고, 둘째 단계에서 대상을, 셋째 단계에서 방법을 고른다.
 const COURT_IDS = new Set(['court', 'letter', 'gift', 'feast', 'wedding', 'breakOff']);
 export const courtKey = c => (c.target?.resident !== undefined ? 'r:' + c.target.resident : 'p:' + c.target?.person);
@@ -141,9 +174,10 @@ export function createActionBar(root, ctx) {
     if (item.key === MORE) { bar.moreOpen = !bar.moreOpen; more.hidden = !bar.moreOpen; setAttr(target, 'aria-pressed', String(bar.moreOpen)); return; }
     if (target.getAttribute('aria-disabled') === 'true') { ctx.notify(item.detail, true); return; }
     bar.moreOpen = false; more.hidden = true;
-    const step = {pickSlander: 'slander', pickCourt: 'court', back: null, backCourt: 'court'}[item.run];
-    if (step !== undefined || (typeof item.run === 'string' && item.run.startsWith('court:'))) {
-      bar.step = step !== undefined ? step : {court: item.run.slice(6)};
+    const step = {pickSlander: 'slander', pickCourt: 'court', pickBan: 'ban', pickFix: 'fix', back: null, backCourt: 'court', backFix: 'fix'}[item.run];
+    const sub = typeof item.run === 'string' ? (item.run.startsWith('court:') ? 'court' : item.run.startsWith('fix:') ? 'fix' : null) : null;
+    if (step !== undefined || sub) {
+      bar.step = step !== undefined ? step : {[sub]: item.run.slice(sub.length + 1)};
       bar.render(bar.last);
       return;
     }
@@ -192,6 +226,9 @@ export function createActionBar(root, ctx) {
     if (bar.step === 'slander' && !sorted.some(c => c.id === 'slander')) bar.step = null;
     if ((bar.step === 'court' || bar.step?.court !== undefined) && courtKeys.length < 2) bar.step = null;   // 접히지 않으면 단계도 없다
     if (bar.step?.court !== undefined && !courtKeys.includes(bar.step.court)) bar.step = 'court';
+    if (bar.step === 'ban' && !sorted.some(c => c.id === 'ban')) bar.step = null;
+    if ((bar.step === 'fix' || bar.step?.fix !== undefined) && !sorted.some(c => c.id === 'fixPrice')) bar.step = null;
+    if (bar.step?.fix !== undefined && !fixMarkets(sorted).some(g => g.market === bar.step.fix)) bar.step = 'fix';
     if (state.pending) bar.step = null;   // 건물을 눌렀을 때는 "여기로 이동 / 건물 보기 / 취소"만 보인다
     else if (bar.step === 'slander') {
       items.length = 0;
@@ -199,11 +236,20 @@ export function createActionBar(root, ctx) {
     } else if (bar.step === 'court') {
       items.length = 0;
       items.push(...courtTargetItems(sorted), backItem('back', '혼담 그만두기'));
+    } else if (bar.step === 'ban') {
+      items.length = 0;
+      items.push(...banItems(sorted), backItem('back', '금난전 그만두기'));
+    } else if (bar.step === 'fix') {
+      items.length = 0;
+      items.push(...fixMarketItems(sorted), backItem('back', '고시 그만두기'));
+    } else if (bar.step?.fix !== undefined) {
+      items.length = 0;
+      items.push(...fixItems(sorted, bar.step.fix), backItem('backFix', '고시 시장 고르기로 돌아가기'));
     } else if (bar.step?.court !== undefined) {
       items.length = 0;
       items.push(...courtWaysFor(sorted, bar.step.court).map(optionItem), backItem('backCourt', '혼담 상대 고르기로 돌아가기'));
     } else {
-      items.push(...orderOptions(collapseCourt(collapseSocial(withoutTrade(sorted)))).map(optionItem));
+      items.push(...orderOptions(collapsePowers(collapseCourt(collapseSocial(withoutTrade(sorted))))).map(optionItem));
       if (state.shop) items.unshift(shopItem);
     }
     const {shown, more: rest} = splitSlots(items, state.slots);

@@ -65,11 +65,18 @@ export const glyphs = {
   speech:'M4 5h16v11H11l-5 4v-4H4Z',
   strength:'M3 10v4M6 8v8M18 8v8M21 10v4M6 12h12',
   eye:'M2 12q10-9 20 0-10 9-20 0M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
-  sword:'M5 19 17 7V3h4v4L9 19M3 21l4-4M6 14l4 4'
+  sword:'M5 19 17 7V3h4v4L9 19M3 21l4-4M6 14l4 4',
+  // 5단계 신분·관직: 관인·곡식 섬(납속)·금줄(금난전)·방문(고시)·관모 내려놓기(사직)·붓(낙점)
+  seal:'M9 3h6v4l2 4H7l2-4ZM5 14h14v6H5ZM9 17h6',
+  napsok:'M6 8q0-4 6-4t6 4v10q0 3-6 3t-6-3ZM6 8q6 3 12 0M9 13h6M9 17h6',
+  ban:'M2 5q10 5 20 0M7 8.5 6 15h3ZM12 10l-1 6h3ZM17 8.5 16 15h3Z',
+  notice:'M4 4h16v10H4ZM8 14v7M16 14v7M8 8h8M8 11h5',
+  resign:'M6 12q0-7 6-7t6 7ZM3 12h18M12 15v6m-3-3 3 3 3-3',
+  brush:'M20 3 11 12M9 12q-4 0-4 5-1 3-3 4 6 1 9-2 2-3-1-5ZM11 12l2 2'
 };
 // 물품·건물 정의에 icon을 달지 않고 여기서 잇는다. 새 물품·건물은 tests/icons.test.mjs가 빠짐을 잡는다.
 export const itemIcons = {bark:'bark',paper:'paper',cotton:'cotton',cloth:'cloth',rice:'rice',liquor:'liquor',thickPaper:'paper',patternPaper:'paper',fineCloth:'cloth',dyedCloth:'cloth',clearWine:'liquor',soju:'liquor'};
-export const buildingIcons = {home:'hanok',paperShop:'paperShop',clothShop:'clothShop',brewery:'brewery',market:'stall',countryMarket:'village',office:'scroll',lot:'lot'};
+export const buildingIcons = {home:'hanok',paperShop:'paperShop',clothShop:'clothShop',brewery:'brewery',market:'stall',countryMarket:'village',office:'seal',lot:'lot'};
 export const abilityIcons = {craft:'skill',trade:'calc',vigor:'strength',stamina:'stamina',charm:'speech',insight:'eye',letters:'book',martial:'sword'};
 export const itemIcon = key => itemIcons[key]??'coin';
 export const buildingIcon = type => buildingIcons[type]??'hanok';
