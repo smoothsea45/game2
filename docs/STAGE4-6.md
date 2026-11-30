@@ -320,3 +320,65 @@ export const counter = {cap: 6, visits: 1.5, refill: 0.5, seconds: 3, miss: 1};
 - 판매 칸은 건물마다 열고 닫는다(플레이어 기본 닫힘). 닫으면 불만도 없다.
 - 손님·찾는 물품은 시각만으로 정한다(난수 흐름 그대로).
 - 건물 매각 때 남은 선반·판매 칸 재고는 옛 주인 장부에 남는다(지금 선반 규칙 그대로, 정리는 미정).
+
+## 7. 4.6-6 상세 (수레: 건물 소속·종류·칸 모델, 저장 v11 필드 추가)
+원작 구조(수레는 건물 소속·건물마다 기본 1대 무료·최대 3대·종류별 값/속도/칸 수 1~3/칸당 20~40·유지비 없음)를 따르고 이름·수치는 새로 정한다. 노선(`s.routes`) 하나 = 수레 하나는 그대로 두고, 수레에 **소속 건물(`base`)과 종류(`kind`)**를 붙인다.
+
+### 데이터 (`data/vehicles.mjs` 다시 씀)
+```js
+export const carts = {
+  handcart: {name:'손수레', price:20,  slots:1, stack:20, pace:{empty:2.3, loaded:1.8}},
+  barrow:   {name:'짐수레', price:40,  slots:2, stack:20, pace:{empty:2.1, loaded:1.5}},
+  oxcart:   {name:'소달구지', price:60, slots:2, stack:40, pace:{empty:1.6, loaded:1.2}},
+  horsecart:{name:'말수레', price:100, slots:3, stack:30, pace:{empty:2.5, loaded:1.9}}
+};
+export const cartRules = {free:'handcart', max:3, refund:0.5};
+export const capacityOf = kind => carts[kind].slots * carts[kind].stack;   // 한 물품만 실을 때 최대
+```
+- `vehicles.cart`(옛 단일 수레)와 `buyAt`은 지운다. 쓰던 곳(`engine/trade.mjs`·`engine/ai.mjs`·`engine/steps.mjs` 걷기 속도·`route-panel.js`·`building-panel.js`·`screen.mjs` 직판 비교)은 모두 종류 데이터로 바꾼다. `screen.mjs` 직판·운송 비교의 "수레 용량"은 그 건물 첫 수레 종류의 `capacityOf`.
+
+### 수레 상태 (`engine/trade.mjs`)
+- 노선 키 `['family','base','kind','driver','from','to','item','qty','back','budget','enabled','income','spent','wages','forgone','trips','lastTrip']`. `newRoute(family, base, kind)`.
+- **소속 건물(base)**: 저장 칸 `shelf`가 있는 건물(본가·운영 건물 셋, 빈터·시장 아님). `isCartBase(s, id)` 도우미. `family` = 만들 때 base 주인(건물 매각 경로가 없어 주인이 바뀌지 않는다).
+- **무료 지급** `grantCarts(s)`: 주인 있는 base 중 수레가 0대인 건물마다 `cartRules.free` 수레 하나를 만든다(키 `route-N`, `counters.routes++`, 일지 없음). `fresh` 끝과 `tick`의 `runRoutes` 직전에 부른다(시작 소유·매입 `transfer`·빈터 신축 완료를 모두 덮음, 난수 없음). hanji 시작: route-0 본가·route-1 한지 공방(플레이어)·route-2 경쟁 지물전(rival)·route-3 최가 술도가(choe) — `Object.keys(s.buildings)` 순서.
+- 수레는 지우지 않는다(키가 route-0..N-1 연속이라는 검증 그대로).
+
+### 칸 모델
+- 수레 짐 = 수레꾼 짐 칸(`carryAddress`) 그대로. 칸 규칙은 인물 짐과 같다: 칸마다 한 물품, 칸당 `stack`개, 같은 물품은 여러 칸을 쓸 수 있다. 쓴 칸 = Σ ceil(수량 / stack).
+- `engine/pack.mjs`: `room(s, p, item)`이 수레꾼(`p.job?.as === 'carter'`)이면 그 수레 종류의 `{slots, stack}`으로 계산한다(아니면 지금처럼 `slotsOf(p)`·`pack.stack`). `cartSpec(s, p)` 도우미로 둔다. 가족 수레꾼이 손 거래를 하면 수레 칸을 쓴다.
+- `load` 단계: n = min(qty, 선반, `room(s, p, item)`). 노선 `qty`는 1..`capacityOf(kind)`. 시장 끝 `buy`는 지금처럼 qty(빈 수레에서 시작하므로 용량 안).
+- 걷기 속도(`engine/steps.mjs`): 수레꾼이면 `carts[s.routes[p.job.route].kind].pace[loaded ? 'loaded' : 'empty']`.
+
+### 행동·명령
+- **`buyCart`**(옛 행동을 바꿈) `who: isHead`, `management: true`, **시트 전용**(`sheetOnly`). 선택지: 가문 소유 base × 종류 4개, target `{place, kind}`. label "본가 · 짐수레 들이기", detail "곡식 40말 · 2칸 × 20 · 빈 수레 2.1 · 실으면 1.5". 꺼진 이유 "수레는 건물마다 3대까지입니다."·"곡식이 모자랍니다." 가주 위치 무관. exec: purse −= price, 새 노선(base·kind), 일지·메시지 "본가에 짐수레를 들였다. 곡식 40말."
+- **수레 바꾸기** `changeRoute(s, id, 'kind', {kind})`: 수레꾼이 없어야 한다("수레꾼을 먼저 내리세요."), 같은 종류면 실패. 값 = 새 값 − floor(옛 값 × refund). 양수면 지갑에서 내고(모자라면 "곡식이 모자랍니다."), 음수면 받는다. 노선 qty가 새 용량보다 크면 새 용량으로 줄인다. 메시지 "손수레를 말수레로 바꿨습니다. 곡식 90말." 수레를 없애는 명령은 두지 않는다.
+- 노선 끝 규칙·수레꾼(`setDriver`)·운영비·켜기/끄기·한 번 보내기·`tradeRun`·`trip`은 그대로. `setGoods` 수량 한도만 `capacityOf(r.kind)`. 수레꾼은 짐꾼과 겸하지 않는다(직무 하나).
+- 위임 짐꾼과의 관계(`runMandate`의 `cartTakes`)는 그대로: 켜진 노선이 이 건물 선반에서 싣는 생산품은 짐꾼이 나르지 않는다.
+
+### AI (`engine/ai.mjs`)
+- 규칙 3 `ruleCart`(수레 마련 goal)를 지운다(무료 수레가 있음). `rules = [ruleDismiss, ruleHire, ruleGoods, ruleBuy]`, 규칙 번호(trace)는 1·2·3·4로 당긴다.
+- `ruleHire` 노선 부분: 가문 노선 중 **수레꾼이 있는 노선이 하나도 없을 때만**, 지갑 ≥ 일급 × 4 + 예비이면 첫 노선(키 순서)의 수레꾼 고용 goal. AI는 수레 하나만 운행하고 더 사거나 바꾸지 않는다(7단계 균형).
+- `ruleGoods`의 `HALF`·`ready` 용량은 그 노선 종류의 `capacityOf`(노선마다 계산).
+
+### 저장 v11 (`simulation.mjs`, `validRoutes`)
+- `version` 11 그대로. 노선 검증에 base(`isCartBase`)·kind(알려진 키)·family === base 주인·qty ≤ `capacityOf(kind)`·base마다 수레 ≤ `cartRules.max` 추가. 4.6-5 때 만든 v11 저장(base 없음)은 읽지 않는다.
+
+### 화면
+- `route-panel.js`: 카드 제목 "짐수레 · 수레꾼 이름"(종류 이름), 상태 줄 앞에 "2칸 × 20". 수량 입력 max = `capacityOf(kind)`, 라벨 "수량 (최대 40)". 카드에 **바꾸기 줄**: 종류 select(지금 것 제외) + "바꾸기" 버튼(값 차이를 툴팁, 수레꾼이 있으면 꺼짐). 빈 안내 문구는 "수레가 없습니다."만.
+- `building-panel.js` 건물 시트·본가 시트: 수레 줄은 **base가 이 건물인 수레**(지금 `from === id`·`homeRoute` 필터를 바꿈). 줄 머리에 "수레 n/3"과 종류 4개 들이기 버튼(아이콘 `haul`, 가주 `buyCart {place, kind}` 선택지의 enabled·detail 그대로). 본가 시트의 옛 `newCart` 버튼은 이것으로 바뀐다. 수레가 1대 이상이면 줄은 늘 보인다.
+- 3D(`scene.js`)는 종류 구분 없이 지금 수레 모델 그대로.
+- 튜토리얼 문구(`app.js` "본가를 누르면 … 시장에서 출발하는 수레")는 "본가·건물마다 수레가 있습니다"로 고친다.
+- 가로·세로 Playwright 스크린샷으로 시트 넘침 확인.
+
+### 테스트·골든
+- 새 `tests/stage4-6-cart.test.mjs`: 종류 데이터(칸 1~3·칸당 20~40·값 오름), fresh 무료 수레 4대(base·family·kind), 빈터 매입 후 신축 완료·건물 매입 뒤 다음 tick에 무료 수레, `buyCart` 선택지(시트 전용·3대 한도·곡식 부족 꺼짐)·exec, 바꾸기(값 차이·환불·수레꾼 있으면 실패·qty 줄임), 칸 모델(수레꾼 `room`: 손수레 20·짐수레 한 물품 40·두 물품 섞임 칸 계산), `load`가 남은 칸까지만 싣기, 걷기 속도가 종류를 따름, AI가 수레를 사지 않고 첫 노선에 수레꾼을 고용·수레꾼 있는 노선이 있으면 더 고용 안 함, v11 왕복·잘못된 base(빈터·시장)/kind/family/qty 초과/4대 거부.
+- `tests/stage2-trade.test.mjs`·`stage2-ai`·`stage2-rules`·`stage2-screen`·`stage2-balance`·`save-v11`의 `buyCart`(시장에서 사기)·`vehicles.cart`·노선 0개 시작 가정을 새 모델로 고친다(시작 수레를 쓰거나 `buyCart {place, kind}`).
+- 골든: 무료 수레는 수레꾼이 없어 움직이지 않고 AI 판단은 615초부터라 **그대로여야 한다**. 바뀌면 원인을 찾고, 설명되는 차이만 재생성해 커밋 메시지에 적는다.
+- `bench/unattended.mjs` 100일이 돌고 노선 수가 찍히는지 확인(시간은 적는다).
+
+### 정한 선택
+- 노선과 수레를 따로 두지 않는다(수레 하나에 노선 설정 하나, 지금 구조 유지). 소속 건물은 소유·대수 한도·화면 위치만 정하고, 노선 끝은 지금처럼 시장이나 우리 건물이면 어디든.
+- 본가도 소속 건물이다(시장↔시장 노선을 본가 수레로 돌린다).
+- 무료 지급은 "수레 0대인 주인 있는 base"를 tick마다 채우는 방식(지급 시점을 하나로 모음). 수레를 없애는 길은 두지 않고 종류 바꾸기(반값 환불)로 업그레이드한다.
+- 한 노선은 지금처럼 가는 물품 하나 + 돌아올 물품 하나. 칸 모델은 남은 짐·손 거래·싣기 한도에 쓴다. 여러 물품을 한 번에 싣는 노선은 미정.
+- 수레꾼 고용 유지비(일급)는 그대로 있다(위키의 "유지비 없음"은 수레 자체에 대한 것으로 봄, **확실하지 않음**).
