@@ -23,6 +23,7 @@ import {isHired, vacancies} from './payroll.mjs';
 import {ageOf, courtPoints, fertileAge, isSuitor, marketOf, nextHeir, residentOf, spouseOf} from './kin.mjs';
 import {courtWays, kin as kinRules, openCallings} from '../data/kin.mjs';
 import {typeOf} from './buildings.mjs';
+import {rankBar} from './rank.mjs';
 import {setCounterOpen} from './counter.mjs';
 import {cargoCount, carryAddress, clock, headOf} from './steps.mjs';
 import {relations as relationRules} from '../data/relations.mjs';
@@ -185,6 +186,7 @@ function ruleGoods(s, family) {
 }
 // 4. 매물 중 운영 유형이 있는 건물(빈터는 제외)을 지갑 >= 값 + 30이면 매입 goal
 export function ruleBuy(s, family) {   // 시험에서 직접 부른다
+  if (rankBar(s, family)) return null;
   for (const id of Object.keys(s.properties)) {
     const price = askingOf(s, id);
     if (price > 0 && typeOf(s, id)?.operation && typeOf(s, id).calling === s.families[family].calling && s.families[family].purse >= price + 30) {

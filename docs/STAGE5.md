@@ -257,3 +257,12 @@ tick 순서: 1. 시장 1-a. 판매 칸 1-b. 새 날이면 `payDay → lifeDay �
 - 선비 계열 업종(서당·약방), 무예 효과: 6·7단계.
 - AI가 혼맥(다른 가문 혼인)을 관직용으로 쓰는 판단, 이웃 나이·교체: 7단계.
 - 4.6·4.5·4단계에서 넘어온 남은 것은 `docs/PROGRESS.md` 그대로.
+
+## 구현 중 정한 것 (5-1)
+- 임시 `officeTick`(`engine/offices.mjs`): 낙점 로직 전이라 `time ≥ next`면 `next = nextAppointment(time)`으로 미루기만 한다(불러오기 검사 `next > time − 1` 유지용, `s.rng` 안 씀). 5-2에서 만료·낙점으로 교체.
+- 한성 관아 `gwana`: 문 `[-8,0]`(한성 가운데 길), 모델 `[-8,-4.6,7,4.2,0]`, `data/scenario-hanji.mjs` 장소 목록 **맨 끝**(장소 순서·길 그래프·`properties`·사람 문 오프셋 불변). built·family·stress는 hanji 복제라 따라온다. `freshBuildings`가 `{type:'office'}` 건물을 만든다(보관 칸 없음).
+- 납속: 지갑(`purse`, 곡식 말)에서 직접 차감. 선택지는 가주가 관아에 `parked`일 때만, `management:true`(위임 안 멈춤). detail 문구는 "곡식 60말을 바치고 첩지에 오릅니다."로 바꿈(이름 겹침 방지).
+- 아이콘 임시: 관아 건물 `scroll`, 납속 `coin`(5-4에서 seal·napsok로 교체).
+- 기존 시험 우회: `tests/support/operating.mjs` `running()`·`stage1-build` "buy weaver"에서 `families.player.rank = 1`. 측정 시나리오 `scenario-built.mjs` prepare도 `rank = 1`. 버전 단언 11 → 12 다수.
+- `familyView`에 `seats` 추가, 가족 패널 조작 칩이 이것을 쓴다.
+- 테스트 525개(stage5-rank 11, save-v12), 골든 5개 동일.

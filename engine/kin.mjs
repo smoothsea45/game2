@@ -11,6 +11,7 @@ import {addOpinion, forgetHolder, opinionOf} from './relations.mjs';
 import {spread} from './rumors.mjs';
 import {gainXp, raiseAbility, raiseBlock} from './growth.mjs';
 import {relations as relationRules} from '../data/relations.mjs';
+import {marriageRise, seatsOf} from './rank.mjs';
 
 export const ageOf = (s, p) => s.year - p.kin.born;
 export const ability = (p, key) => p?.abilities?.[key] ?? 3;
@@ -46,7 +47,7 @@ export const seatsUsed = (s, family) => s.people.filter(p => p.family === family
 // 어른이 되었거나 혼인으로 들어온 사람: 플레이어 가문은 자리가 있으면 조작 가족, 없으면 기다린다. AI 가문은 정원을 쓰지 않는다.
 export function seatJoin(s, p) {
   if (s.families[p.family].ai) { p.kin.seat = 'in'; return; }
-  if (seatsUsed(s, p.family) < rules.seats) {
+  if (seatsUsed(s, p.family) < seatsOf(s, p.family)) {
     p.kin.seat = 'in';
     note(s, p.name + josa(p.name, '이/가') + ' 조작 가족이 되었다.');
   } else {
@@ -186,7 +187,7 @@ export function marryPerson(s, p, id) {
   const why = personWeddingBlock(s, p, q);
   if (why) return {ok: false, message: why};
   fam.purse -= rules.wedding.cost;
-  const old = q.family, oldName = s.families[old].name;
+  const old = q.family, oldName = s.families[old].name, fromRank = s.families[old].rank;
   dropCourts(s, p, q);                  // 건 혼담을 먼저 접는다(정혼은 파혼). q와의 혼담은 이 혼례로 끝난다.
   dropCourts(s, q);
   for (const plan of q.plans) runUndo(s, q, plan);
@@ -211,6 +212,7 @@ export function marryPerson(s, p, id) {
   q.kin.seat = 'wait';   // 이전 가문의 자리는 무시하고 새 가문 정원으로 다시 센다
   seatJoin(s, q);
   assign(s, q, makePlan('move', [{kind: 'walk', to: fam.home, tag: 'move', interruptible: true, label: '새 집으로 가는 중'}], {done: '{arrival}'}));
+  marriageRise(s, p.family, fromRank);
   return {ok: true, message: q.name + josa(q.name, '와/과') + ' 혼례를 올렸습니다.'};
 }
 // 행동 breakOff(즉시): p가 건 혼담 하나를 접는다. 정혼이면 그 가문 호감이 내려간다.
@@ -290,7 +292,7 @@ export function familyView(s, family) {
     seat: p.kin.seat, courting: courtingOf(s, p), from: p.kin.from ? s.families[p.kin.from].name : null
   }));
   return {members, calling: fam.calling, heir: fam.heir, nextHeir: nextHeir(s, family), lineage: structuredClone(fam.lineage), succession: fam.succession ? structuredClone(fam.succession) : null,
-    extinct: fam.extinct};
+    extinct: fam.extinct, seats: seatsOf(s, family)};
 }
 // 장소의 혼처 후보(취향은 감춘다). suitor: 구혼 중인 사람 이름.
 export function residentsView(s, place) {

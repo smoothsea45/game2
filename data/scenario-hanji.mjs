@@ -3,7 +3,7 @@ export const scenario = {
   id:'hanji',
   families:{
     player:{name:'윤 가문', purse:18, home:'home', calling:'artisan'},
-    rival:{name:'박 가문', purse:40, ai:'merchant', home:'rival', calling:'artisan'},
+    rival:{name:'박 가문', purse:40, ai:'merchant', home:'rival', calling:'artisan', rank:1},
     // aiFrom: 이 시각(초) 전에는 AI가 아무것도 하지 않는다(3일째 아침 = 615). 골든 대본 시간 밖이라 기록 줄이 밀리지 않는다.
     choe:{name:'최 가문', purse:30, ai:'merchant', aiFrom:615, home:'tavern', calling:'victualer'}
   },
@@ -19,7 +19,9 @@ export const scenario = {
           footprint:{x:75.1,z:-6.7,w:5.1,d:6.7,h:.86,signX:77.5,signZ:-6.3}},
     // 양주 길(x=79) 옆 서쪽. 빈터 문 [79,-5]·장터 문 [79,4]와 겹치지 않는다.
     tavern:{name:'최가 술도가', type:'brewery', town:'yangju', owner:'choe', look:'tavern', trade:'yangju', door:[79,7.5], model:[74.2,6.8,6.2,4.5,quarterTurn]},
-    weaver:{name:'베 짜는 집', type:'clothShop', town:'hanseong', owner:null, forSale:70, trade:'market', door:[9.1,0], model:[9.1,5,6.4,3.2,Math.PI]}
+    weaver:{name:'베 짜는 집', type:'clothShop', town:'hanseong', owner:null, forSale:70, trade:'market', door:[9.1,0], model:[9.1,5,6.4,3.2,Math.PI]},
+    // 공용 관청(소유 없음). 맨 끝에 두어 장소 순서·길 그래프·문 오프셋을 바꾸지 않는다. 문은 한성 가운데 길(z=0) 위.
+    gwana:{name:'한성 관아', type:'office', town:'hanseong', door:[-8,0], model:[-8,-4.6,7,4.2,0]}
   },
   people:[
     {id:'master', name:'윤서진', role:'가주', family:'player', start:'home', look:'master', portrait:'head', head:true, doorOffset:0,

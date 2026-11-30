@@ -65,7 +65,7 @@ export function renderFamilyPanel(container, game, act, select, family = 'player
   const heirChip = chip('family', heirTip, 'next'); heirChip.append(el('b', null, next ? next.name : '-'));
   top.append(heirChip);
   const used = v.members.filter(m => m.adult && m.seat === 'in').length;
-  top.append(chip('family', '조작 가족 ' + used + '/' + kinRules.seats + ' · 직접 지시할 수 있는 성인 가족의 정원입니다.', 'seat', '조작 ' + used + '/' + kinRules.seats));
+  top.append(chip('family', '조작 가족 ' + used + '/' + v.seats + ' · 직접 지시할 수 있는 성인 가족의 정원입니다.', 'seat', '조작 ' + used + '/' + v.seats));
   root.append(top);
   const work = el('div', 'family-calling'); work.dataset.calling = v.calling;
   const types = Object.values(buildingTypes).filter(t => t.calling === v.calling).map(t => t.name).join('·');

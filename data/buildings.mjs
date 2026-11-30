@@ -206,5 +206,6 @@ export const buildingTypes = {
               }},
   market:    {name:'시전', model:'market', storage:['seller','pickup','stall','office'], public:true},
   countryMarket:{name:'장터', model:'cottage', storage:['seller','pickup','stall'], public:true},
+  office:    {name:'관아', model:'office', storage:[]},
   lot:       {name:'빈터', storage:[], rentPerDay:4}
 };
