@@ -1,17 +1,35 @@
 .family-panel,.settings-panel {display:grid;gap:10px}
 .family-note {font-size:12px;color:#5d5a46;margin:0}
-.family-members {list-style:none;margin:0;padding:0;display:grid;gap:8px}
-#dialog-content .family-member {border:1px solid var(--line);padding:8px 10px;background:#f4f0df;margin:0}
-.family-top {display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.family-name {border:0;background:none;font:700 15px var(--serif);color:#914f37;padding:0;text-decoration:underline dotted}
-.family-meta {font-size:11px;color:#5d5a46}
-#dialog-content .family-abilities {margin:4px 0;font-size:11px;color:#4d5246}
-.family-tags {display:flex;flex-wrap:wrap;gap:4px}
-.family-tag {font-size:10px;padding:1px 6px;border:1px solid #a69e79;border-radius:9px;background:#e7e5d6}
-.family-actions {display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
-.family-actions button,.settings-years button,.succession-card button,.extinct-restart {border:1px solid #6d7a5b;background:#e7e5d6;color:#2f3a2e;border-radius:2px;padding:5px 10px;font:600 12px var(--serif);min-height:30px}
-.family-actions button:disabled {opacity:.5}
-.family-lineage h3,.settings-panel h3 {font:700 14px var(--serif);margin:0 0 4px}
+.family-summary {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.family-stat {display:inline-flex;align-items:center;gap:4px}
+.family-stat .glyph {width:18px;height:18px;color:#6a795d}
+.family-stat b,.family-ability b {font:700 14px Georgia,var(--serif);font-variant-numeric:tabular-nums}
+.family-members {list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+@media (orientation:portrait) {.family-members {grid-template-columns:repeat(2,minmax(0,1fr))}}
+#dialog-content .family-member {position:relative;display:grid;grid-template-columns:48px minmax(0,1fr);grid-template-areas:'pic name' 'pic meta' 'tags tags' 'abil abil' 'act act';
+  gap:2px 8px;align-items:center;border:1px solid var(--line);padding:6px 8px;background:#f4f0df;margin:0}
+.family-portrait {grid-area:pic;width:48px;height:56px;object-fit:cover;object-position:50% 29%;border:1px solid #7a795c;border-radius:2px;background:#263d32}
+.family-name {grid-area:name;justify-self:start;max-width:100%;min-height:28px;border:0;background:none;font:700 15px var(--serif);color:#914f37;padding:0;text-decoration:underline dotted;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.family-meta {grid-area:meta;font:700 13px Georgia,var(--serif);color:#5d5a46}
+.family-tags {grid-area:tags;display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.family-tags:empty {display:none}
+.family-chip {display:inline-flex;align-items:center;gap:3px;min-height:20px;padding:1px 5px;border:1px solid #a69e79;border-radius:10px;background:#e7e5d6;color:#2f3a2e}
+.family-chip .glyph {width:14px;height:14px}
+.family-chip b {font:700 11px var(--serif)}
+.family-chip[data-kind=next] {border-style:dashed}
+.family-summary .family-chip {min-height:24px}
+.family-abilities {grid-area:abil;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin-top:3px}
+.family-ability {display:inline-flex;align-items:center;gap:2px;justify-content:center}
+.family-ability .glyph {width:16px;height:16px;color:#6a795d}
+.family-actions {grid-area:act;display:flex;gap:6px;margin-top:4px}
+.family-actions:empty {display:none}
+.family-btn {display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid #6d7a5b;border-radius:50%;background:#e7e5d6;color:#2f3a2e}
+.family-btn .glyph {width:22px;height:22px}
+.family-btn[aria-disabled=true] {opacity:.5}
+.family-btn[aria-pressed=true] {background:#245b50;color:#fff3d7;border-color:#245b50;opacity:1}
+.family-lineage summary {font:700 14px var(--serif);min-height:32px;display:flex;align-items:center;cursor:pointer}
+.settings-panel h3 {font:700 14px var(--serif);margin:0 0 4px}
+.settings-years button,.succession-card button,.extinct-restart {border:1px solid #6d7a5b;background:#e7e5d6;color:#2f3a2e;border-radius:2px;padding:5px 10px;font:600 12px var(--serif);min-height:30px}
 .settings-years {display:flex;gap:8px}
 .settings-years button {flex:1;padding:8px}
 .settings-years button[aria-pressed=true] {background:#245b50;color:#fff3d7;border-color:#245b50}

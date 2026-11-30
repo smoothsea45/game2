@@ -120,8 +120,9 @@ function buildBuilding(id, ctx) {
   panel.staff = el('div', 'bs-row bs-staff'); panel.staff.setAttribute('role', 'group'); panel.staff.setAttribute('aria-label', '직원');
   panel.acts = el('div', 'bs-row bs-acts'); panel.acts.setAttribute('role', 'group'); panel.acts.setAttribute('aria-label', '생산과 위임');
   panel.make = iconButton('produce', 'make'); panel.makeMax = iconButton('produceMax', 'make');
+  panel.haul = iconButton('haul', 'load', false);
   panel.delegate = iconButton('delegate', 'delegate', false); panel.expand = iconButton('expand', 'expand');
-  panel.acts.append(panel.make, panel.makeMax, panel.delegate, panel.expand);
+  panel.acts.append(panel.make, panel.makeMax, panel.haul, panel.delegate, panel.expand);
   panel.status = el('p', 'bs-status'); panel.status.setAttribute('role', 'status');
   panel.ops = el('div', 'bs-row bs-ops'); panel.ops.setAttribute('role', 'group'); panel.ops.setAttribute('aria-label', '운영');
   panel.fund = iconButton('fund', 'plus'); panel.withdraw = iconButton('withdraw', 'minus');
@@ -137,7 +138,7 @@ function buildBuilding(id, ctx) {
     const {game} = panel, cx = panel.ctx;
     if (act === 'person') cx.selectPerson(button.dataset.person);
     else if (act === 'fire') cx.issue('dismiss', undefined, button.dataset.person);
-    else if (act === 'produce' || act === 'produceMax') cx.issue(act, button.dataset.target ? JSON.parse(button.dataset.target) : undefined, button.dataset.crafter);
+    else if (act === 'produce' || act === 'produceMax' || act === 'haul') cx.issue(act, button.dataset.target ? JSON.parse(button.dataset.target) : undefined, button.dataset.crafter);
     else if (act === 'delegate') cx.manageWorkshop(game.mandates[panel.id].enabled ? 'stop' : 'start', undefined, panel.id);
     else if (act === 'fund' || act === 'withdraw') cx.manageWorkshop(act, Number(button.dataset.amount), panel.id);
     else if (act === 'expand') cx.issue('commission', {expand: true}, headOf(game, 'player').id);
@@ -174,6 +175,7 @@ export function renderBuildingSheet(container, game, id, ctx) {
   panel.staff.hidden = staff.length === 0;
   // 생산·위임·증축
   panel.make.hidden = panel.makeMax.hidden = panel.delegate.hidden = !op;
+  panel.haul.hidden = true;
   if (op) {
     const recipe = recipes[op.recipe], need = recipe.inputs[op.buy.item] ?? 1, out = Object.values(recipe.outputs)[0];
     const have = game.ledger.get(address('player', id, 'shelf', op.buy.item));
@@ -189,6 +191,14 @@ export function renderBuildingSheet(container, game, id, ctx) {
       setText(node.lastChild, String(number));
       setButton(node, {tip: o ? o.label + ' · ' + o.detail + noteDelegated : (b.works ? '공사 중에는 생산할 수 없습니다.' : pick ? pick.name + '이(가) 지금은 지시를 받을 수 없습니다.' : '장인이 없습니다.'),
         label: o?.label ?? (act === 'produce' ? '한 번 생산' : '최대 생산'), enabled: Boolean(o?.enabled)});
+    }
+    // 운송: 이 건물의 짐꾼에게 한지 운송을 바로 지시한다(그 직원의 행동 바를 거치지 않는다).
+    const hauler = staff.find(p => p.job.as === 'hauler'), haulOpt = hauler && choices(hauler).find(o => o.id === 'haul');
+    panel.haul.hidden = !hauler;
+    if (hauler) {
+      panel.haul.dataset.crafter = hauler.id;
+      if (haulOpt?.target !== undefined) panel.haul.dataset.target = JSON.stringify(haulOpt.target); else delete panel.haul.dataset.target;
+      setButton(panel.haul, {tip: haulOpt ? haulOpt.label + ' · ' + haulOpt.detail + noteDelegated : hauler.name + '은(는) 지금 운송을 받을 수 없습니다.', label: haulOpt?.label ?? '한지 운송', enabled: Boolean(haulOpt?.enabled)});
     }
     setButton(panel.delegate, {tip: (mandate.enabled ? '위임 끄기' : '위임 켜기') + ' · ' + workshopStatus(game, id), label: mandate.enabled ? '위임 끄기' : '위임 켜기', pressed: mandate.enabled});
   }

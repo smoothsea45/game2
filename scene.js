@@ -227,6 +227,9 @@ export function createScene(container,{onPick,onPan}={}) {
     renderer.setSize(width,height,false);updateCamera();
   }
   const observer=new ResizeObserver(resize);observer.observe(container);resize();
+  // 좁은 세로 화면은 공방·시전 표찰이 한 화면에 들어오도록 조금 물러선 시점에서 시작한다.
+  const homeZoom=()=>width/height<.6?.8:1;
+  zoomLevel=homeZoom();updateCamera();
   function projected(x,y,z){
     screen.set(x,y,z).project(camera);
     return {x:(screen.x+1)*width/2,y:(1-screen.y)*height/2};
@@ -393,6 +396,6 @@ export function createScene(container,{onPick,onPan}={}) {
     }
     positionLabels();renderer.render(scene,camera);
   }
-  return {render,info:()=>({...renderer.info.render,pixelRatio:renderer.getPixelRatio(),quality}),rotate,zoom,projectActor,focusPlace,getFocusX:()=>target.x,reset(){target.set(0,0,-.5);angle=.30;zoomLevel=1;updateCamera();},
+  return {render,info:()=>({...renderer.info.render,pixelRatio:renderer.getPixelRatio(),quality}),rotate,zoom,projectActor,focusPlace,getFocusX:()=>target.x,reset(){target.set(0,0,-.5);angle=.30;zoomLevel=homeZoom();updateCamera();},
     dispose(){observer.disconnect();flag.geometry.dispose();flag.material.dispose();renderer.dispose();canvas.remove();labels.remove();}};
 }
