@@ -15,17 +15,21 @@ export const crimes = {
   slander: {name: '매리', grade: 'cane10'},                             // 헐뜯기(사용자 결정)
   false: {name: '무고', up: 1}                                          // 무고한 죄의 형 + 1등급(맨 위를 넘지 않음)
 };
-export const evidence = {witness: 2, caught: 6, loot: 4, verdict: 4, plea: 2};   // 판결 문턱 4, 변론 차 ±2까지
+export const evidence = {witness: 3, caught: 6, loot: 4, verdict: 4, plea: 2};   // 판결 문턱 4, 변론 차 ±2까지
 export const law = {
   from: 615,                                  // 공작·고소는 이 시각 뒤에만(골든 보호)
-  fight: {radius: 5, seconds: 4, base: 0.5, step: 0.1, min: 0.1, max: 0.9, hurt: 15, hurtStep: 5, robHurt: 10, backfire: 10, guardRadius: 6, seenRadius: 10, keep: 16},
+  fight: {radius: 5, seconds: 4, base: 0.5, step: 0.05, min: 0.1, max: 0.9, hurt: 15, hurtStep: 5, robHurt: 10, backfire: 10, guardRadius: 6, seenRadius: 10, keep: 16},
   wreck: {seconds: 15, qty: 4},               // 선반에서 최대 4개 망침
   inquire: {seconds: 20, find: 2},            // 탐문 한 번에 증인 2 + trunc((눈치−3)/2)명 확보(최소 1)
   inspect: {window: 360},                     // 사건 뒤 360초 안에 피해자가 관아에 가야 검험
   sue: {window: 720, lead: 180},              // 사건 뒤 2일 안에 고소, 재판은 180초 이상 뒤 첫 09:00
   ransom: {window: 30, reserve: 40},          // 태·장 판결 뒤 30초 안에 속전, AI는 지갑 ≥ 속전 + 40이면 바로 냄
   silence: 20,                                // 증인의 피고 가문 호감이 이 값 이상이면 침묵
-  guard: {wage: 4, martial: 5}                // 호위꾼 일급, 고용 호위꾼 무예
+  guard: {wage: 4, martial: 5},               // 호위꾼 일급, 고용 호위꾼 무예
+  // AI 공작·송사 규칙(6-3). opinion: 상대 가문 호감이 이 값 이하이면 공작 대상, envy: 상대 순자산이 내 순자산의 이 배수 이상이어도 대상,
+  // purse: 공작에 필요한 지갑, chase: 강탈 추적 제한(초), wait: 훼방 대기 제한(초), near: 강탈 거리(m),
+  // sueMargin: 고소 기한 이 초 전까지만 고소, lead: 재판 이 초 전에 관아로
+  ai: {opinion: -30, envy: 2, purse: 60, chase: 90, wait: 120, near: 2, sueMargin: 60, lead: 120}
 };
 // 문구
 export const words = {
