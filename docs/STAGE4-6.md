@@ -258,3 +258,65 @@ operation:{
 - 생산품마다 재료를 달리하지 않는다(재료 매입·인수·운반·노선 규칙을 그대로 쓰려고). 상위 생산품은 재료를 더 먹고 시간이 더 들지만 값이 높고 **수요가 따로**라서 바꿔 가며 팔면 이득이다.
 - 원작의 등급별 생산품이 다른 재료를 요구하는지는 **확실하지 않음**. 다른 재료가 필요하면 R2·R3(판매 칸·수레) 뒤에 다시 본다.
 - AI 증축은 7단계 균형으로 미룬다.
+
+## 6. 4.6-5 상세 (건물 판매 칸·손님 직판, 저장 v11 필드 추가)
+원작 구조(건물 저장 칸과 별도인 판매 칸·지나가는 손님이 바로 사 감·찾는 물건이 없으면 불만)를 따르고 이름·수치는 새로 정한다.
+
+### 데이터 (`data/counter.mjs` 새 파일, `data/buildings.mjs`)
+```js
+export const counter = {cap: 6, visits: 1.5, refill: 0.5, seconds: 3, miss: 1};
+```
+- `cap`: 판매 칸 한도 = cap × 건물 규모(물품 합계, 규모 1·2·3 → 6·12·18). 한도는 **채울 때(계획을 만들 때)만** 본다. 장부는 한도를 모른다.
+- `visits`: 고을 인구 100명당 건물 하나에 하루 손님 수(한성 600 → 9명, 양주 300 → 4.5명). 하루 = 360초(시장 수요와 같은 `DAY`).
+- `refill`: 위임 장인이 판매 칸 합계 ≤ floor(한도 × refill)이면 채운다.
+- `seconds`: 채우기 작업 초. `miss`: 헛걸음 한 번에 깎이는 이웃 호감.
+- 운영 유형 셋의 `storage`에 `'counter'`를 더한다: `['shelf','reserved','counter']`. 장부 주소 `가문:건물id:counter:물품`.
+
+### 건물 상태 (`engine/buildings.mjs`)
+- `s.buildings[id]`에 여섯째 필드 **`counter`**: 운영 유형이면 `{open, day, served, missed}`, 아니면 `null`. 키 순서 `{type, level, invested, works, product, counter}`.
+  - open: 손님을 받는가(기본 false). day: served·missed를 센 날(`clock(s).day`). served·missed: 그날 산 손님·헛걸음 손님 수.
+- `newCounter() = {open: false, day: 1, served: 0, missed: 0}`. `freshBuildings`: 운영 유형이면 newCounter(), 아니면 null. `finishWorks`: 신축이면 새 유형 기준으로 같은 규칙, 증축이면 그대로.
+- 검증(`validBuilding`): 여섯 키 정확히. counter는 운영 유형이면 네 키 정확히·open boolean·day 1 이상 정수·served/missed 0 이상 정수, 아니면 null.
+
+### 손님 (`engine/counter.mjs` 새 모듈, simulation `tick`에서 `marketTurn` 바로 뒤 `counterTurn(s, oldTime)`)
+- 대상: counter.open이고 주인(`s.properties[id].owner`)이 있는 운영 건물. 공사 중이어도 받는다.
+- 하루 손님 V = 그 건물 고을(`places[id].town`) 인구 × visits / 100. 손님 번호 k = floor(time × V / 360). 단계에서 floor(old) < k ≤ floor(new)인 k마다 손님 한 명(난수 안 씀).
+- 손님이 찾는 물품: 이 유형 생산품 중 level ≤ 건물 규모인 것을 거래 시장(`places[id].trade`)의 need만큼 되풀이한 목록(생산품 순서, need 0은 뺌)에서 `list[k % 길이]`. 예) 규모 3 한지 공방(종로): 한지 6·장지 2·능화지 1 → 9개 목록. (유형·규모·시장마다 한 번 만들어 재사용.)
+- 먼저 counter.day ≠ 오늘이면 `day = 오늘, served = missed = 0`.
+- 판매 칸에 그 물품이 있으면: 1개를 **소비**(`ledger.consume`, 시장 재고로 가지 않음 → 시세 안 내려감). 값 = 거래 시장 `ask`(시전이 파는 값 = bid + spread, 지금 시장 재고 기준), 그 고을 평판 보정(sell 단계와 같은 식: total + trunc(total × 평판 / 1000), 0 미만 없음). 셈 능력·특성·premiums는 쓰지 않는다(파는 사람이 없음). 대금 → 주인 가문 purse, `mandates[id].income += 값`, served++. 플레이어 가문(ai 아님)이면 `s.counters.sold += 1`. 일지·경험치 없음.
+- 없으면 **헛걸음**: missed++, 그 고을 이웃(`neighborsOfTown(town)`)의 `[k % 이웃 수]`가 주인 가문 호감 −miss(`addOpinion`). 플레이어 가문이고 그날 missed가 1이 된 순간에만 일지 "한지 공방에 장지를 찾는 손님이 빈손으로 돌아갔다."(장소 이름·물품 이름·조사). AI는 일지 없음.
+
+### 행동 (`engine/actions.mjs`)
+- **`setCounter`** (`who: isHead`, `management: true`, 시트 전용 — `sheetOnly`에 넣음): 가문 소유 운영 건물마다 선택지 하나, target `{place, open: !지금}`. label "한지 공방 판매 칸 열기/닫기", detail(열기) "지나가는 손님이 판매 칸 물건을 시전 값으로 사 갑니다. 찾는 물건이 없으면 이웃이 불평합니다.", (닫기) "손님을 받지 않습니다. 판매 칸 물건은 그대로 둡니다." 늘 켜짐(가주 위치·공사 무관). exec: 같은 값이면 실패 "이미 열려 있습니다./이미 닫혀 있습니다.", 아니면 `setCounterOpen(s, id, open)`(counter.mjs, AI도 이것을 씀), 일지 "한지 공방 판매 칸을 열었다./닫았다." 메시지 같은 문장.
+- **`stock`** 판매 칸 채우기 (`who: isCrafter`, 시트 전용): 선택지 label "판매 칸 채우기", detail "선반의 {물품 n단위, …}을 판매 칸으로 · 작업 3초"(채울 양), 꺼진 이유 "선반에 생산품이 없습니다."·"판매 칸이 찼습니다."(+ interruptible 아니면 꺼짐). 닫혀 있어도 채울 수 있다.
+  - 채울 양(계획 만들 때): 남은 자리 = cap × 규모 − 판매 칸 생산품 합. `outputsOf` 순서(지금 생산품 먼저)로 n = min(선반 수량, 남은 자리)씩.
+  - 계획 `makePlan('stock', …)`: walk to shop(tag `toCraft`) → work `seconds`(tag `stock`, label "판매 칸에 물건을 늘어놓는 중") → 물품마다 move shelf→counter `{max: n}` → (플레이어만) note "{name|이/가} 판매 칸에 한지 4장을 늘어놓았다."(여러 물품이면 ", "로 이음). done "판매 칸 채움".
+- **집기**(`engine/pack.mjs` `sources`): 자기 운영 건물 안에서는 선반 다음에 판매 칸 생산품도 출처(holder `'counter'`). `HOLDER.counter = '판매 칸'`. 내려놓기는 그대로 선반.
+
+### 위임 (`engine/manager.mjs` `runMandate`)
+- 놀고 있는(계획 없음·체불 없음) 장인마다, **counter.open이고 다른 장인이 `stock` 계획 중이 아니고 판매 칸 생산품 합 ≤ floor(한도 × refill)이고 선반 생산품이 있으면** 먼저 `stock`. 그 장인은 이번에 생산하지 않는다. 아니면 지금처럼 `produce`.
+- 짐꾼·노선 규칙은 그대로(선반에 남은 것은 짐꾼이 시전으로 나른다).
+- 판매 칸 대금은 `income`에만 더한다(`sales`·`lastSale`은 짐꾼 매대 판매 기록 그대로).
+
+### AI (`engine/ai.mjs` `standing`)
+- 위임을 켜는 자리에서 그 건물 counter가 닫혀 있으면 `setCounterOpen(s, id, true)`(일지 없음). 그래서 AI 건물도 손님을 받고, 비면 이웃 호감을 잃는다.
+
+### 저장 v11 (`simulation.mjs`)
+- `version` 11 그대로. 건물 `counter` 검증(위). 4.6-4 때 만든 v11 저장(counter 없음)은 읽지 않는다. 장부 검증은 storage에 counter가 더해져 그대로 돈다.
+
+### 화면 (`building-panel.js`)
+- 운영 건물 시트의 생산·위임 줄 아래 **판매 칸 줄**(`bs-counter`, role group "판매 칸"): 열기/닫기 버튼(아이콘 `sell`, `aria-pressed` = open, 가주 `setCounter`), 채우기 버튼(아이콘 `load`, 숫자 = 채울 양, 장인 `stock` — 생산 버튼처럼 지시 가능한 장인을 고른다), 상태 글 "판매 칸 n/한도 · 오늘 손님 served · 헛걸음 missed"(닫혀 있으면 "판매 칸 닫힘 · n/한도").
+- 재고 줄: `keeperNames.counter = '판매 칸'`. 판매 칸 칸에도 집기 버튼(선택 인물이 이 건물 안 거래 인물일 때, holder counter 선택지).
+- 3D 손님 연출은 하지 않는다(장식 주민 그대로).
+- 가로·세로 Playwright 스크린샷으로 시트 넘침 확인.
+
+### 테스트·골든
+- 새 `tests/stage4-6-counter.test.mjs`: 운영 유형 storage에 counter·본가는 없음(장부가 본가 counter 주소 거부), fresh counter 모양, `setCounter` 선택지·exec·일지·이미 같은 값 실패, `stock` 양(한도 6×규모·지금 생산품 먼저)·꺼진 이유, 손님 수(한성 건물 360초에 9명·양주 4~5명), 산 손님 값 = ask + 평판 보정·시장 재고 그대로·purse·income·served·sold, 헛걸음 호감 −1·이웃 돌림·플레이어 일지 하루 한 번·AI 일지 없음, 날 바뀌면 served/missed 0, 규모 3 찾는 물품 목록(한지 6·장지 2·능화지 1), 닫힌 판매 칸·주인 없는 건물은 손님 없음, 위임 장인 채우기(열림·반 이하에서만, 둘이 동시에 안 함), AI가 판매 칸을 연다, 집기 출처에 판매 칸, v11 왕복·잘못된 counter 거부(키 빠짐·open 문자열·본가에 객체).
+- 기존 테스트의 건물 객체 deepEqual·키 목록에 `counter`를 더한다. `bench/unattended.mjs` 총량 검사는 손님 소비를 생산품 소비로 센다.
+- 골든: AI가 판매 칸을 열어 AI 장인 일·판매·이웃 호감·지갑이 바뀐다 → 재생성하고 차이 종류(AI 판매 칸 채우기·손님 대금·헛걸음 호감)를 커밋 메시지에 적는다. 플레이어 판매 칸은 닫혀 시작하므로 플레이어 행동 줄은 그대로여야 한다.
+
+### 정한 선택
+- 손님 수요는 시장 수요와 **따로**(시장 수요에서 빼지 않는다). 판매 칸 판매는 시장 재고를 늘리지 않아 시세를 떨어뜨리지 않고 값도 시전 파는 값(ask)이다. 대신 손님 수가 적고 찾는 물건이 없으면 평판을 잃는다.
+- 판매 칸은 건물마다 열고 닫는다(플레이어 기본 닫힘). 닫으면 불만도 없다.
+- 손님·찾는 물품은 시각만으로 정한다(난수 흐름 그대로).
+- 건물 매각 때 남은 선반·판매 칸 재고는 옛 주인 장부에 남는다(지금 선반 규칙 그대로, 정리는 미정).
