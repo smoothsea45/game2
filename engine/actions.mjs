@@ -56,6 +56,10 @@ const pickup = (s, shop, item) => address(ownerOf(s, shop), places[shop].trade, 
 const stall = (s, shop) => address(ownerOf(s, shop), places[shop].trade, operationOf(s, shop).sell.role, operationOf(s, shop).sell.item);
 const labelOf = (item, n) => items[item].name + ' ' + n + items[item].unit;
 export const parked = (p, place) => p.plans.length === 0 && p.at === place;
+// 가주 거래가 꺼진 이유(자리·하던 일). 없으면 null. 건물 근처 땅에 세우면 at이 비어 거래가 꺼지므로 그 사실을 알려 준다.
+const notParked = (p, market) => p.at !== market
+  ? places[market].name + ' 건물 안에 서 있어야 합니다(건물을 누르고 "여기로").'
+  : p.plans.length ? '하던 일을 마친 뒤 거래할 수 있습니다.' : null;
 
 const move = (from, to, o = {}) => ({kind: 'move', from, to, ...o});
 // AI 가문 건물의 계획에는 집계(count)·기록(note) 단계를 넣지 않는다(판매 한 줄만 남긴다).
@@ -241,8 +245,10 @@ registerAction('sell', {
     const op = operationOf(s, shop), stock = s.ledger.get(stall(s, shop)), market = places[shop].trade;
     const count = Math.min(op.sell.batch, stock);
     const total = tradeTotal(p, quoteSell(s, market, op.sell.item, count) + count * premiumOf(s, p.family, market, op.sell.item));   // 실제 sell과 같은 셈 보정
+    const base = count ? words(s, shop, 'optionSellDetail', {count, total}) : words(s, shop, 'optionSellNone');
+    const block = notParked(p, market);
     return {target: {shop}, label: words(s, shop, 'optionSell'),
-      detail: count ? words(s, shop, 'optionSellDetail', {count, total}) : words(s, shop, 'optionSellNone'),
+      detail: block ? block + ' ' + base : base,
       enabled: parked(p, market) && count > 0};
   }),
   plan(s, p, args) {
@@ -259,7 +265,7 @@ registerAction('buy', {
     const buy = operationOf(s, shop).buy, market = places[shop].trade;
     const left = stockOf(s, market, buy.item), price = quoteBuy(s, market, buy.item, buy.lot);
     return {target: {shop}, label: words(s, shop, 'optionBuy'),
-      detail: words(s, shop, 'optionBuyDetail', {left, price, lot: buy.lot}),
+      detail: (notParked(p, market) ? notParked(p, market) + ' ' : '') + words(s, shop, 'optionBuyDetail', {left, price, lot: buy.lot}),
       enabled: parked(p, market) && left >= buy.lot && s.families[p.family].purse >= price};
   }),
   plan(s, p, args) {

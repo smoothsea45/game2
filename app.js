@@ -393,7 +393,7 @@ function renderHUD(){
     step=delivering?toMarket:{places:['workshop'],acts:['haul']};
   }
   if(completed===2){
-    goal=head.at==='market'?'시전에 도착한 가주를 선택해 한지를 판매하세요.':'가주 '+head.name+'을 종로 시전으로 보내 한지를 판매하세요.';
+    goal=head.at==='market'?'시전에 도착한 가주를 선택해 한지를 판매하세요(시전 매대 한지 '+held(game,spots.stallPaper)+'장).':'가주 '+head.name+'을 고르고 종로 시전 건물을 눌러 "여기로"를 누르세요. 건물 안에 서야 팔 수 있습니다.';
     step=head.at==='market'?{head:true,acts:['sell']}:toMarket;
   }
   if(completed===3){goal='첫 거래를 성사시켰습니다. 공방을 계속 운영해 보세요.';step=null;}

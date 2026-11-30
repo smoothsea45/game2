@@ -144,8 +144,7 @@ function tradeRows(game, market, item, personId) {
     if (!op || places[shop].trade !== market || op[c.id].item !== item) continue;
     const qty = c.id === 'buy' ? op.buy.lot
       : Math.min(op.sell.batch, game.ledger.get(address(game.properties[shop]?.owner ?? null, market, op.sell.role, item)));
-    const hint = person.at === market ? c.detail : '가주가 이 시장에 있어야 합니다. ' + c.detail;
-    out.push({key: c.id + ':' + shop, kind: c.id, qty, enabled: c.enabled, tip: (c.id === 'buy' ? '사기' : '팔기') + ' · ' + places[shop].name + ' · ' + hint, target: c.target});
+        out.push({key: c.id + ':' + shop, kind: c.id, qty, enabled: c.enabled, tip: (c.id === 'buy' ? '사기' : '팔기') + ' · ' + places[shop].name + ' · ' + c.detail, target: c.target});
   }
   if (out.length) return out;
   const why = !person ? '인물을 고르세요.'
