@@ -1,0 +1,41 @@
+/* 6-4 송사 패널 */
+.cp {display: grid; gap: 10px; color: var(--ink)}
+.cp-empty {margin: 0; padding: 10px; font: 600 13px/1.4 var(--serif); color: #4d5246; border: 1px dashed #b7ae97; border-radius: 3px}
+.cp-box {display: grid; gap: 4px; padding: 6px 10px; border: 1px solid #a8893f; border-radius: 3px; background: #efe3b8}
+.cp-box h3 {margin: 0; font: 700 13px var(--serif)}
+.cp-box ul {margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; font: 600 12px/1.35 var(--serif); overflow-wrap: anywhere}
+.cp-card {display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 3px; background: #f4f0df}
+.cp-card[data-verdict=guilty], .cp-card[data-verdict=false] {border-color: #a5513a}
+.cp-card[data-verdict=clear] {border-color: #6b8a62}
+.cp-head {display: flex; align-items: center; gap: 8px}
+.cp-head .glyph {width: 24px; height: 24px; color: var(--pine); flex: none}
+.cp-head h3 {margin: 0; font: 700 16px var(--serif); flex: 1; min-width: 0}
+.cp-role {font: 700 11px var(--serif); padding: 1px 7px; border-radius: 10px; background: var(--pine); color: #fff3d7; white-space: nowrap}
+.cp-meta {margin: 0; font: 600 12px/1.35 var(--serif); color: #4d5246; overflow-wrap: anywhere}
+.cp-meta[data-known=false] {color: #7a4a14}
+.cp-evidence {display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 0; padding: 0; list-style: none}
+.cp-chip {padding: 3px 2px; border-radius: 3px; background: #e5e0cb; color: #8a8672; font: 700 11px/1.2 var(--serif); text-align: center; white-space: nowrap}
+.cp-chip[data-on=true] {background: #dbe7d6; color: #2c4a26}
+.cp-bar {display: flex; align-items: center; gap: 6px; font: 700 11px var(--serif)}
+.cp-bar b {flex: none; width: 56px}
+.cp-bar em {flex: none; width: 36px; font-style: normal; text-align: right; color: #4d5246}
+.cp-track {flex: 1; height: 8px; border: 1px solid #b7ae97; border-radius: 4px; background: #e8e0cb; overflow: hidden}
+.cp-track i {display: block; height: 100%; background: var(--copper, #ac672e)}
+.cp-bar[data-expired=true] {opacity: .55}
+.cp-trial, .cp-verdict {margin: 0; padding: 3px 6px; border-radius: 3px; background: #e9e5d2; font: 700 12px/1.35 var(--serif); overflow-wrap: anywhere}
+.cp-verdict[data-kind=guilty], .cp-verdict[data-kind=false] {background: #f1d9cd}
+.cp-verdict[data-kind=clear] {background: #dbe7d6}
+.cp-actions {display: flex; flex-wrap: wrap; gap: 6px}
+.cp-btn {display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 56px; min-height: 48px; padding: 4px 10px; border: 1px solid #b7ae97; border-radius: 3px; background: #f1ead9; color: var(--ink)}
+.cp-btn .glyph {width: 22px; height: 22px}
+.cp-btn i {font: 700 10px/1.1 var(--serif); font-style: normal}
+.cp-btn[aria-disabled=true] {opacity: .5}
+.cp-btn:focus-visible, .cp-face:focus-visible {outline: 2px solid var(--copper); outline-offset: 1px}
+.cp-accuse {display: grid; gap: 6px; padding: 6px; border: 1px solid #a8893f; border-radius: 3px; background: #f7edc9}
+.cp-hint {margin: 0; font: 600 12px/1.35 var(--serif)}
+.cp-faces {display: flex; flex-wrap: wrap; gap: 6px}
+.cp-face {display: grid; grid-template-columns: 36px; justify-items: center; gap: 1px; width: 58px; padding: 3px 2px; border: 1px solid #b7ae97; border-radius: 3px; background: #f1ead9; color: var(--ink)}
+.cp-face img {width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: #d8cfb5}
+.cp-face b {font: 700 11px/1.1 var(--serif); max-width: 54px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.cp-face i {font: 600 9px/1.1 var(--serif); font-style: normal; color: #5d5d58; max-width: 54px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.cp-face[aria-disabled=true] {opacity: .45}

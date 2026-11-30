@@ -14,7 +14,7 @@ export const actionIcon = {
   hire: 'hire', assignJob: 'hire', dismiss: 'fire', court: 'propose', letter: 'scroll', gift: 'gift', feast: 'stall', breakOff: 'close', present: 'bojagi', slander: 'thorn', promise: 'pinky', deliver: 'jige', wedding: 'wedding',
   raiseAbility: 'plus', educate: 'teach', commission: 'expand', setProduct: 'make', setCounter: 'sell', stock: 'load', helpBuild: 'expand', construct: 'expand', designateHeir: 'family', seekChild: 'family', seatIn: 'plus', seatOut: 'close', napsok: 'napsok',
   apply: 'seal', resign: 'resign', ban: 'ban', fixPrice: 'notice',   // 5단계
-  beat: 'thorn', rob: 'hand', wreck: 'close', hireGuard: 'hire', inquire: 'book', inspect: 'seal', sue: 'scroll', ransom: 'gift'   // 6단계(임시 그림, 전용 아이콘은 6-4)
+  beat: 'fist', rob: 'snatch', wreck: 'jar', hireGuard: 'shield', inquire: 'ear', inspect: 'lens', sue: 'drum', ransom: 'ransom'   // 6단계
 };
 // 버튼 아래 짧은 이름(3.7-1, 4자 이하). 새 행동은 tests/action-bar.test.mjs가 빠짐을 잡는다.
 export const actionShort = {
@@ -90,6 +90,42 @@ export const fixMarketItems = choices => fixMarkets(choices).map(g => ({key: '@f
   label: places[g.market].name, detail: g.enabled ? places[g.market].name + ' 물가를 고시할 물품을 고릅니다.' : g.detail, enabled: g.enabled, badge: '',
   tip: places[g.market].name + ' · ' + (g.enabled ? '물품을 고릅니다.' : g.detail), run: 'fix:' + g.market}));
 export const fixItems = (choices, market) => choices.filter(c => c.id === 'fixPrice' && c.target.market === market).map(c => powerItem(c, itemIcon(c.target.item), itemData[c.target.item].name));
+// 6-4 공작·송사 묶기: 구타·강탈은 대상마다, 탐문·검험·속전은 사건마다 선택지가 생기므로 한 칸으로 접고 둘째 단계에서 고른다.
+// 고소는 사건×피고 선택지가 많아 한 칸 "고소"로 접고 누르면 송사 패널을 연다(ctx.openCourt). 구타·강탈·고소는 하나여도 접고, 나머지는 둘 이상일 때 접는다.
+export const CRIME = {
+  beat: {social: 'pickBeat', step: 'beat', glyph: 'fist', short: '구타', label: '구타', detail: '다음에 칠 사람을 고릅니다.', min: 1},
+  rob: {social: 'pickRob', step: 'rob', glyph: 'snatch', short: '강탈', label: '강탈', detail: '다음에 빼앗을 사람을 고릅니다.', min: 1},
+  inquire: {social: 'pickInquire', step: 'inquire', glyph: 'ear', short: '탐문', label: '탐문', detail: '다음에 탐문할 사건을 고릅니다.', min: 2},
+  inspect: {social: 'pickInspect', step: 'inspect', glyph: 'lens', short: '검험', label: '검험', detail: '다음에 검험할 사건을 고릅니다.', min: 2},
+  ransom: {social: 'pickRansom', step: 'ransom', glyph: 'ransom', short: '속전', label: '속전', detail: '다음에 속전을 낼 사건을 고릅니다.', min: 2},
+  sue: {social: 'openCourt', step: null, glyph: 'drum', short: '고소', label: '고소', detail: '송사 패널을 열어 사건과 피고를 고릅니다.', min: 1}
+};
+export const crimeSteps = new Set(Object.values(CRIME).map(d => d.step).filter(Boolean));
+export function collapseCrimes(choices) {
+  const out = [], seen = new Set();
+  for (const c of choices) {
+    const def = CRIME[c.id];
+    if (!def) { out.push(c); continue; }
+    const group = choices.filter(x => x.id === c.id);
+    if (group.length < def.min) { out.push(c); continue; }
+    if (seen.has(c.id)) continue;
+    seen.add(c.id);
+    const live = group.find(x => x.enabled);
+    out.push({social: def.social, id: c.id, glyph: def.glyph, short: def.short, label: def.label, enabled: Boolean(live), count: group.length, detail: live ? def.detail : group[0].detail});
+  }
+  return out;
+}
+const first4 = text => [...text.replace(/ /g, '')].slice(0, 4).join('');
+// 둘째 단계 칸: 구타·강탈 = 근처 사람(이름), 탐문·검험 = 죄목+날짜, 속전 = 등급.
+export function crimeItems(choices, id) {
+  return choices.filter(c => c.id === id).map(c => {
+    let short, glyph = CRIME[id].glyph;
+    if (id === 'beat' || id === 'rob') { short = first4(c.label.replace(/ (구타|강탈)$/, '')); glyph = 'family'; }
+    else if (id === 'ransom') short = first4(c.label.replace(/^속전 · /, ''));
+    else { const m = c.label.match(/· (\S+) (\d+)일째$/); short = m ? first4(m[1] + m[2] + '일') : first4(c.label); }
+    return powerItem(c, glyph, short);
+  });
+}
 // 4.6-8 혼담 묶기: 혼담 선택지 대상이 둘 이상이면 한 칸 "혼담"으로 접고, 둘째 단계에서 대상을, 셋째 단계에서 방법을 고른다.
 const COURT_IDS = new Set(['court', 'letter', 'gift', 'feast', 'wedding', 'breakOff']);
 export const courtKey = c => (c.target?.resident !== undefined ? 'r:' + c.target.resident : 'p:' + c.target?.person);
@@ -175,7 +211,7 @@ export function createActionBar(root, ctx) {
     if (item.key === MORE) { bar.moreOpen = !bar.moreOpen; more.hidden = !bar.moreOpen; setAttr(target, 'aria-pressed', String(bar.moreOpen)); return; }
     if (target.getAttribute('aria-disabled') === 'true') { ctx.notify(item.detail, true); return; }
     bar.moreOpen = false; more.hidden = true;
-    const step = {pickSlander: 'slander', pickCourt: 'court', pickBan: 'ban', pickFix: 'fix', back: null, backCourt: 'court', backFix: 'fix'}[item.run];
+    const step = {pickSlander: 'slander', pickCourt: 'court', pickBan: 'ban', pickFix: 'fix', pickBeat: 'beat', pickRob: 'rob', pickInquire: 'inquire', pickInspect: 'inspect', pickRansom: 'ransom', back: null, backCourt: 'court', backFix: 'fix'}[item.run];
     const sub = typeof item.run === 'string' ? (item.run.startsWith('court:') ? 'court' : item.run.startsWith('fix:') ? 'fix' : null) : null;
     if (step !== undefined || sub) {
       bar.step = step !== undefined ? step : {[sub]: item.run.slice(sub.length + 1)};
@@ -187,6 +223,7 @@ export function createActionBar(root, ctx) {
     else if (item.run === 'look') ctx.look();
     else if (item.run === 'shop') ctx.shop();
     else if (item.run === 'unpend') ctx.unpend();
+    else if (item.run === 'openCourt') { ctx.openCourt?.(); }
     else if (item.run === 'pickGift') { bar.moreOpen = false; more.hidden = true; ctx.pickGift(); }
     else ctx.issue(item.run.id, item.run.target);
   });
@@ -228,6 +265,7 @@ export function createActionBar(root, ctx) {
     if ((bar.step === 'court' || bar.step?.court !== undefined) && courtKeys.length < 2) bar.step = null;   // 접히지 않으면 단계도 없다
     if (bar.step?.court !== undefined && !courtKeys.includes(bar.step.court)) bar.step = 'court';
     if (bar.step === 'ban' && !sorted.some(c => c.id === 'ban')) bar.step = null;
+    if (crimeSteps.has(bar.step) && sorted.filter(c => c.id === bar.step).length < CRIME[bar.step].min) bar.step = null;
     if ((bar.step === 'fix' || bar.step?.fix !== undefined) && !sorted.some(c => c.id === 'fixPrice')) bar.step = null;
     if (bar.step?.fix !== undefined && !fixMarkets(sorted).some(g => g.market === bar.step.fix)) bar.step = 'fix';
     if (state.pending) bar.step = null;   // 건물을 눌렀을 때는 "여기로 이동 / 건물 보기 / 취소"만 보인다
@@ -237,6 +275,9 @@ export function createActionBar(root, ctx) {
     } else if (bar.step === 'court') {
       items.length = 0;
       items.push(...courtTargetItems(sorted), backItem('back', '혼담 그만두기'));
+    } else if (crimeSteps.has(bar.step)) {
+      items.length = 0;
+      items.push(...crimeItems(sorted, bar.step), backItem('back', CRIME[bar.step].label + ' 그만두기'));
     } else if (bar.step === 'ban') {
       items.length = 0;
       items.push(...banItems(sorted), backItem('back', '금난전 그만두기'));
@@ -250,7 +291,7 @@ export function createActionBar(root, ctx) {
       items.length = 0;
       items.push(...courtWaysFor(sorted, bar.step.court).map(optionItem), backItem('backCourt', '혼담 상대 고르기로 돌아가기'));
     } else {
-      items.push(...orderOptions(collapsePowers(collapseCourt(collapseSocial(withoutTrade(sorted))))).map(optionItem));
+      items.push(...orderOptions(collapsePowers(collapseCourt(collapseSocial(collapseCrimes(withoutTrade(sorted)))))).map(optionItem));
       if (state.shop) items.unshift(shopItem);
     }
     const {shown, more: rest} = splitSlots(items, state.slots);

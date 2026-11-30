@@ -207,13 +207,17 @@ export function makePerson(look, id = look) {
   const bark = look === 'porter' ? shared('bark', barkBundle) : null;
   load.name = 'cargo';
   load.visible = false;
+  // 부상(체력 30 미만) 머리 띠: 형상·재질은 모두 공유, 켜고 끄기만 한다.
+  const band = solid(shared('wound-band', () => { const p = part(); p.taper(1, 10, 0, 1.69, -0.004, 0.236, 0.05, 0.206, '#b8392b'); return p.geometry(); }));
+  band.name = 'wound-band';
+  band.visible = false;
   group.add(body);
-  body.add(trunk, leftArm, rightArm, leftLeg, rightLeg, load);
+  body.add(trunk, leftArm, rightArm, leftLeg, rightLeg, load, band);
   const phase = (id.charCodeAt(0) * 0.67) % (Math.PI * 2);
 
   return {
     group,
-    animate(actor, simSeconds) {
+    animate(actor, simSeconds, selected = false, brawling = false) {
       group.position.set(actor.x, 0, actor.z);
       group.rotation.y = actor.heading || 0;
       group.scale.setScalar(actor.scale || 1);
@@ -226,7 +230,9 @@ export function makePerson(look, id = look) {
 
       body.position.y = walk ? Math.abs(step) * 0.052 : 0;
       body.rotation.x = load.visible ? 0.085 : workBeat * 0.045;
-      body.rotation.z = walk ? step * 0.031 : 0;
+      body.rotation.z = (walk ? step * 0.031 : 0) + (brawling ? Math.sin(simSeconds * 38 + phase) * 0.16 : 0);
+      body.position.x = brawling ? Math.sin(simSeconds * 31 + phase) * 0.05 : 0;
+      band.visible = actor.health < 30;
       leftLeg.rotation.x = step * 0.55;
       rightLeg.rotation.x = -step * 0.55;
       if (working) {

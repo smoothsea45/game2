@@ -72,7 +72,17 @@ export const glyphs = {
   ban:'M2 5q10 5 20 0M7 8.5 6 15h3ZM12 10l-1 6h3ZM17 8.5 16 15h3Z',
   notice:'M4 4h16v10H4ZM8 14v7M16 14v7M8 8h8M8 11h5',
   resign:'M6 12q0-7 6-7t6 7ZM3 12h18M12 15v6m-3-3 3 3 3-3',
-  brush:'M20 3 11 12M9 12q-4 0-4 5-1 3-3 4 6 1 9-2 2-3-1-5ZM11 12l2 2'
+  brush:'M20 3 11 12M9 12q-4 0-4 5-1 3-3 4 6 1 9-2 2-3-1-5ZM11 12l2 2',
+  // 6단계 공작·송사: 송사 두루마리+도장·주먹(구타)·빼앗는 손과 보따리(강탈)·깨진 항아리(훼방)·귀(탐문)·돋보기와 상처(검험)·신문고(고소)·곡식 꾸러미와 동전(속전)·방패(호위)
+  scrollSeal:'M4 4h11a2 2 0 0 1 2 2v6H6a2 2 0 0 0-2 2ZM4 4a2 2 0 0 0-2 2v2h2M4 18a2 2 0 0 1-2-2M4 18h8M8 8h5M8 11h3M14 18a3.5 3.5 0 1 0 7 0 3.5 3.5 0 1 0-7 0M16 18h3',
+  fist:'M5 11V8a1.5 1.5 0 0 1 3 0 1.5 1.5 0 0 1 3 0 1.5 1.5 0 0 1 3 0 1.5 1.5 0 0 1 3 0v6q0 6-6 6h-1q-5 0-5-5ZM8 8v4m3-4v4m3-4v4M3 6l2 1.5M2 11h2',
+  snatch:'M13 11q-6 0-6 5.5t6 4.5 6-4.5-6-5.5ZM10.500 11 9.500 7.500h7L15.500 11M3 5l4 3M2 10l5 0M21 4l-3 3',
+  jar:'M9 3h6M10 3v3q-5 2-5 8 0 4 4 6h1l-1-4 3-3-2-3M14 3v3q5 2 5 8 0 4-4 6M12 20l1-4 2 2M19 4l1-2m-1 3 3 0',
+  ear:'M8 10a4 4 0 1 1 8 0q0 3-2 5t-1 4a2.500 2.500 0 0 1-5 0M11 10a1 1 0 1 1 2 0q0 1-1 2M3 7l2 1m-2 4 2 0M20 4v1',
+  lens:'M4 10a6 6 0 1 0 12 0 6 6 0 1 0-12 0M14.500 14.500 21 21M7.500 7.500l5 5m0-5-5 5',
+  drum:'M4 9q8-4 16 0v7q-8 4-16 0ZM4 9q8 4 16 0M8 19l-2 3m12-3 2 3M18 2l-4 5',
+  ransom:'M3 12q0-4 5-4t5 4v6q0 2-5 2t-5-2ZM3 12q5 2 10 0M8 8V5m-2 1 2-1 2 1M14 15.500a3.500 3.500 0 1 0 7 0 3.500 3.500 0 1 0-7 0M16 15.500h3',
+  shield:'M12 3l7 3v6q0 6-7 9-7-3-7-9V6ZM12 8v8M8 11h8'
 };
 // 물품·건물 정의에 icon을 달지 않고 여기서 잇는다. 새 물품·건물은 tests/icons.test.mjs가 빠짐을 잡는다.
 export const itemIcons = {bark:'bark',paper:'paper',cotton:'cotton',cloth:'cloth',rice:'rice',liquor:'liquor',thickPaper:'paper',patternPaper:'paper',fineCloth:'cloth',dyedCloth:'cloth',clearWine:'liquor',soju:'liquor'};

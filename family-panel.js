@@ -7,6 +7,7 @@ import {josa} from './engine/steps.mjs';
 import {icon, abilityIcons} from './icons.js';
 import {createVitals, setVitals} from './vitals.js';
 import {rankChips} from './office-view.mjs';
+import {sentenceChip} from './court-view.mjs';
 
 export const abilityNames = {craft: '손재주', trade: '셈', vigor: '힘', stamina: '체질', charm: '말솜씨', insight: '눈치', letters: '학식', martial: '무예'};
 // 능력이 하는 일(툴팁). 뒤 단계에서 붙는 효과는 단계를 적는다.
@@ -26,7 +27,7 @@ const sexName = sex => sex === 'f' ? '여' : '남';
 // 화면을 다시 그릴지 가르는 서명(바뀐 값이 없으면 DOM을 건드리지 않는다).
 export function familySignature(game, family = 'player') {
   const v = familyView(game, family), head = headOf(game, family), rel = relationsView(game, family);
-  return JSON.stringify([v, rankChips(game, family), rel.reputation, rel.rumors.slice(0, RUMORS), game.year, game.families[family].purse, game.people.filter(p => p.family === family && p.kin).map(p => Math.floor(p.health)), head && options(game, head.id).filter(o => ['educate', 'designateHeir', 'raiseAbility', 'seatIn', 'seatOut'].includes(o.id)).map(o => [o.target, o.enabled])]);
+  return JSON.stringify([v, rankChips(game, family), rel.reputation, rel.rumors.slice(0, RUMORS), game.year, game.families[family].purse, game.people.filter(p => p.family === family && p.kin).map(p => [Math.floor(p.health), sentenceChip(game, p)?.text]), head && options(game, head.id).filter(o => ['educate', 'designateHeir', 'raiseAbility', 'seatIn', 'seatOut'].includes(o.id)).map(o => [o.target, o.enabled])]);
 }
 
 const RUMORS = 5;
@@ -89,6 +90,8 @@ export function renderFamilyPanel(container, game, act, select, family = 'player
     name.onclick = () => select(m.id);
     const meta = el('span', 'family-meta', String(m.age)); meta.dataset.tip = m.age + '세 · ' + sexName(m.sex) + (m.adult ? '' : ' · 아이'); meta.setAttribute('aria-label', meta.dataset.tip);
     const tags = el('div', 'family-tags');
+    const served = person ? sentenceChip(game, person) : null;
+    if (served) tags.append(chip(served.exile ? 'close' : 'seal', served.tip, 'sentence', served.text));
     if (m.head) tags.append(chip('flag', '가주', null, roleChips.head));
     if (m.heir) tags.append(chip('scroll', '후계', null, roleChips.heir));
     else if (m.id === v.nextHeir && !m.head) tags.append(chip('scroll', '예정 후계', 'next', roleChips.next));

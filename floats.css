@@ -22,3 +22,9 @@
   @keyframes float-fade {0% {opacity: 0} 14%, 72% {opacity: 1} 100% {opacity: 0}}
   [data-hint=true], #scene button.hint {animation: none}
 }
+/* 6-4 다툼·판결 칩 */
+.float-chip[data-kind=quarrel] {background: #f4d9cdf5; border-color: #a5513a; color: #5e2414; font-family: var(--serif)}
+.float-chip[data-kind=verdict] {background: #f0e9d2f5; border-color: #8a7a4a; color: #3d3418; font-family: var(--serif)}
+.float-chip[data-kind=verdict][data-verdict=guilty] {background: #f1d2c5f5; border-color: #a5513a; color: #5e2414}
+.float-chip[data-kind=verdict][data-verdict=false] {background: #f1d2c5f5; border-color: #a5513a; color: #5e2414}
+.float-chip[data-kind=verdict][data-verdict=clear] {background: #dbe7d6f5; border-color: #6b8a62; color: #2c4a26}

@@ -4,6 +4,7 @@
 import {icon, itemIcon} from './icons.js';
 import {clock} from './engine/steps.mjs';
 import {appointChips, appointSnapshot} from './office-view.mjs';
+import {caseSnapshot, courtChips} from './court-view.mjs';
 import {faceGlyph, opinionChips, opinionSnapshot, rumorChips, rumorSnapshot} from './social-view.mjs';
 
 export const PURSE = 'purse';
@@ -40,7 +41,7 @@ const LIFE = 1200, MAX_GROUPS = 10, EDGE_L = 4, EDGE_R = 52;
 // layer: 장면 위 겹침 층(pointer-events 없음). locate(anchor) -> {x, y} | null (화면 밖이면 null).
 export function createFloaters(layer, locate, {clock = () => performance.now(), setTimer = setTimeout, clearTimer = clearTimeout} = {}) {
   const groups = new Map();      // anchor -> {node, chips: Map(item -> {node, delta}), timer, x, y}
-  let prev = null, who = null, whoHead = null, prevOpinion = null, prevRumor = null, prevDay = 0, prevAppoint = null;
+  let prev = null, who = null, whoHead = null, prevOpinion = null, prevRumor = null, prevDay = 0, prevAppoint = null, prevCourt = null;
   const drop = anchor => {
     const g = groups.get(anchor); if (!g) return;
     clearTimer(g.timer); g.node.remove(); groups.delete(anchor);
@@ -65,13 +66,14 @@ export function createFloaters(layer, locate, {clock = () => performance.now(), 
       g = {node, chips: new Map(), timer: null, x: 0, y: 0};
       groups.set(anchor, g);
     }
-    for (const {item, delta, kind, text, outsider} of deltas) {
+    for (const {item, delta, kind, text, outsider, verdict} of deltas) {
       let chip = g.chips.get(item);
       if (!chip) {
         const node = document.createElement('span'); node.className = 'float-chip';
         if (kind) node.dataset.kind = kind;
         if (outsider) node.dataset.outsider = 'true';
-        node.append(icon(kind === 'face' ? faceGlyph(delta) : kind === 'rumor' ? 'rumor' : kind === 'appoint' ? 'brush' : anchorIcon(item)), document.createElement('b'));
+        if (verdict) node.dataset.verdict = verdict;
+        node.append(icon(kind === 'face' ? faceGlyph(delta) : kind === 'rumor' ? 'rumor' : kind === 'appoint' ? 'brush' : kind === 'quarrel' ? 'fist' : kind === 'verdict' ? 'scrollSeal' : anchorIcon(item)), document.createElement('b'));
         g.node.append(node);
         chip = {node, delta: 0}; g.chips.set(item, chip);
       }
@@ -97,7 +99,7 @@ export function createFloaters(layer, locate, {clock = () => performance.now(), 
       for (const a of [...groups.keys()]) drop(a);
       prev = game ? snapshotOf(game, headId) : null; who = game ?? null; whoHead = headId ?? null;
       prevOpinion = game ? opinionSnapshot(game) : null; prevRumor = game ? rumorSnapshot(game) : null; prevDay = game ? clock(game).day : 0;
-      prevAppoint = game ? appointSnapshot(game) : null;
+      prevAppoint = game ? appointSnapshot(game) : null; prevCourt = game ? caseSnapshot(game) : null;
     },
     update(game, headId) {
       if (game !== who || !prev || headId !== whoHead) { this.reset(game, headId); return 0; }
@@ -113,6 +115,8 @@ export function createFloaters(layer, locate, {clock = () => performance.now(), 
       const day = clock(game).day, opinions = opinionSnapshot(game), rumors = rumorSnapshot(game);
       const appoints = prevAppoint ? appointChips(prevAppoint, game) : [];
       prevAppoint = appointSnapshot(game);
+      const courts = prevCourt ? courtChips(prevCourt, game) : [];
+      prevCourt = caseSnapshot(game);
       const faces = day === prevDay ? opinionChips(prevOpinion, opinions, game) : [], waves = rumorChips(prevRumor, game);
       prevOpinion = opinions; prevRumor = rumors; prevDay = day;
       const byAnchor = new Map();
@@ -120,8 +124,9 @@ export function createFloaters(layer, locate, {clock = () => performance.now(), 
       for (const c of faces) add(c.anchor, {item: c.key, delta: c.delta, kind: 'face'});
       for (const c of waves) add(c.anchor, {item: c.key, delta: c.value, kind: 'rumor', text: c.text});
       for (const c of appoints) add(c.anchor, {item: c.key, delta: 1, kind: 'appoint', text: c.text, outsider: c.outsider});
+      for (const c of courts) add(c.anchor, {item: c.key, delta: 1, kind: c.kind, text: c.text, verdict: c.verdict});
       for (const [anchor, list] of byAnchor) emit(anchor, list);
-      return faces.length + waves.length + appoints.length;
+      return faces.length + waves.length + appoints.length + courts.length;
     },
     count: () => groups.size,
     now: clock

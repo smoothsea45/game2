@@ -83,3 +83,4 @@
 .family-rumor span {font:600 12px/1.35 var(--serif)}
 .family-rumor i {font:700 11px Georgia,var(--serif);font-style:normal;color:#5d5a46;white-space:nowrap}
 @media (orientation:portrait) {.family-rumor {grid-template-columns:18px minmax(0,1fr)}.family-rumor i {grid-column:2}}
+.family-chip[data-kind=sentence] {background:#f1d2c5;border-color:#a5513a;color:#5e2414}
