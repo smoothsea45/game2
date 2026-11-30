@@ -12,6 +12,8 @@ import {clock, eventHooks, headOf, interruptible, isCount, note, personHolds, pe
 import {actions, startAction, operationOf, ownerOf} from './engine/actions.mjs';
 import {changeMandate, freshMandates, runMandates, validMandates, workshopStatus as mandateStatus} from './engine/manager.mjs';
 import {payDay} from './engine/payroll.mjs';
+import {rumorTick} from './engine/rumors.mjs';
+import {expireRequests, requestDay} from './engine/requests.mjs';
 import {changeRoute, runRoutes, validRoutes} from './engine/trade.mjs';
 import {ask, bid, dailyDemand, marketTurn, stockOf} from './engine/market.mjs';
 import {demandMultiplier} from './screen.mjs';
@@ -29,6 +31,7 @@ export {places, roads, districtName} from './world.mjs';
 export {clock, headOf};
 export {familyView, residentsView as residentsAt} from './engine/kin.mjs';
 export {relationsView, neighborsAt} from './engine/relations.mjs';
+export {requestsAt} from './engine/requests.mjs';
 
 export const price = (s, market = 'market') => bid(s, market, 'paper');
 const SIMULATION_STEP = 1 / 64;
@@ -280,8 +283,42 @@ function validKin(s) {
       && isCount(r.court.progress) && [null, 'talk', 'gift'].includes(r.court.last);
   });
 }
-// 관계(4-1): holder는 존재하는 사람·혼처 후보·이웃, 가문 키는 존재하고 holder 자신의 가문이 아님.
-// 호감은 0이 아닌 범위 안 정수, 선물일은 0 이상 정수, 빈 holder 칸은 없다. 소문·부탁 문서는 4-2가 채우므로 지금은 빈 목록만 받는다.
+// 관계: holder는 존재하는 사람·혼처 후보·이웃, 가문 키는 존재하고 holder 자신의 가문이 아님.
+// 호감은 0이 아닌 범위 안 정수, 선물일은 0 이상 정수, 빈 holder 칸은 없다. 소문(4-2)·부탁(4-2) 문서는 아래에서 검사한다.
+const RUMOR_KEYS = ['id', 'kind', 'actor', 'about', 'place', 'town', 'at', 'wave', 'known', 'seen', 'heard'];
+const REQUEST_KEYS = ['id', 'from', 'town', 'item', 'qty', 'reward', 'issued', 'due', 'taker'];
+const idNumber = (id, prefix) => { const m = typeof id === 'string' ? new RegExp('^' + prefix + '-(0|[1-9]\\d*)$').exec(id) : null; return m ? Number(m[1]) : null; };
+const exactKeys = (o, keys) => isObj(o) && Object.keys(o).length === keys.length && keys.every(k => Object.hasOwn(o, k));
+function validRumors(s, holder) {
+  if (!Array.isArray(s.rumors)) return false;
+  const ids = new Set();
+  const ok = s.rumors.every(r => {
+    if (!exactKeys(r, RUMOR_KEYS)) return false;
+    const n = idNumber(r.id, 'rum');
+    if (n === null || n >= s.counters.rumors || ids.has(r.id)) return false;
+    ids.add(r.id);
+    if (typeof r.kind !== 'string' || !Object.hasOwn(relationRules.kinds, r.kind) || !Object.hasOwn(s.families, r.actor)) return false;
+    if (r.kind === 'slander' ? !(Object.hasOwn(s.families, r.about) && r.about !== r.actor) : r.about !== null) return false;
+    if (!knownPlace(r.place) || r.place === null || r.town !== places[r.place].town) return false;
+    if (!Number.isFinite(r.at) || r.at < 0 || r.at > s.time || ![0, 1, 3].includes(r.wave)) return false;
+    if (!Array.isArray(r.known) || new Set(r.known).size !== r.known.length || !r.known.every(id => typeof id === 'string' && holder(id))) return false;
+    return isCount(r.seen) && isInt(r.heard) && r.heard !== 0 && Math.abs(r.heard) <= 100;
+  });
+  return ok && s.rumors.filter(r => r.wave === 3).length <= relationRules.rumor.keep;
+}
+function validRequests(s) {
+  if (!Array.isArray(s.requests)) return false;
+  const ids = new Set(), towns_ = new Set();
+  return s.requests.every(r => {
+    if (!exactKeys(r, REQUEST_KEYS)) return false;
+    const n = idNumber(r.id, 'req');
+    if (n === null || n >= s.counters.requests || ids.has(r.id) || !Object.hasOwn(towns, r.town) || towns_.has(r.town)) return false;
+    ids.add(r.id); towns_.add(r.town);
+    if (neighborOf(r.from)?.town !== r.town || !relationRules.request.goods[r.town].some(([item, qty]) => item === r.item && qty === r.qty)) return false;
+    if (!isCount(r.reward) || !Number.isFinite(r.issued) || !Number.isFinite(r.due) || r.issued > s.time || r.due <= r.issued) return false;
+    return r.taker === null || Object.hasOwn(s.families, r.taker);
+  });
+}
 function validRelations(s) {
   const familyOf = new Map(s.people.map(p => [p.id, p.family]));
   const residents = new Set(s.residents.map(r => r.id));
@@ -290,7 +327,7 @@ function validRelations(s) {
     && Object.entries(row).every(([family, v]) => Object.hasOwn(s.families, family) && familyOf.get(id) !== family && valueOk(v)));
   return table(s.opinions, v => isInt(v) && v !== 0 && Math.abs(v) <= relationRules.opinion.max)
     && table(s.gifted, v => isCount(v))
-    && Array.isArray(s.rumors) && s.rumors.length === 0 && Array.isArray(s.requests) && s.requests.length === 0;
+    && validRumors(s, holder) && validRequests(s);
 }
 const validLog = log => Array.isArray(log) && log.every(v => v && Number.isFinite(v.time) && typeof v.text === 'string');
 export function loadGame(text) {
@@ -327,7 +364,7 @@ export function loadGame(text) {
 }
 
 // ---- tick -------------------------------------------------------------------
-// 한 단계마다: 시장(수요·입고) -> 새 날이면 일급·생애(연도·나이)·호감 감쇠 -> 사건 -> 토지 사용료 -> 인물(시나리오 순서) -> 관리인 -> 수레 노선 -> AI
+// 한 단계마다: 시장(수요·입고) -> 새 날이면 일급·생애(연도·나이)·호감 감쇠 -> 사건 -> 토지 사용료 -> 인물(시나리오 순서) -> 관리인 -> 수레 노선 -> 소문 파동·부탁 기한 -> AI
 export function tick(s, seconds) {
   if (!Number.isFinite(seconds) || seconds <= 0 || s.speed === 0) return;
   // Browser frames supply scaled seconds. Bank the partial step so a slower
@@ -343,12 +380,13 @@ export function tick(s, seconds) {
     s.time += SIMULATION_STEP;
     const newDay = clock(s).day !== oldDay;
     marketTurn(s, oldTime, newDay);
-    if (newDay) { payDay(s); lifeDay(s); decayDay(s); }
+    if (newDay) { payDay(s); lifeDay(s); decayDay(s); requestDay(s); }
     for (const name of Object.keys(s.events)) eventHooks[name]?.tick?.(s);
     settlePlotRent(s, note);
     for (const p of s.people) { bodyStep(s, p, SIMULATION_STEP); progress(s, p, SIMULATION_STEP); }
     runMandates(s);
     runRoutes(s);
+    rumorTick(s); expireRequests(s);
     runAi(s, act, newDay);
     if (s.speed === 0) { s.timeRemainder = 0; break; }   // 가주를 잃어 후계를 기다린다: 이 단계까지만 돈다
   }

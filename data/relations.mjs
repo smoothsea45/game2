@@ -18,3 +18,18 @@ export const relations = {
     goods: {hanseong: [['paper', 4], ['cloth', 2]], yangju: [['liquor', 3], ['paper', 3]]}},
   reputation: {price: 1000}                         // 판매 합계 + trunc(합계 × 평판 / 1000) → 평판 ±100에서 ±10%
 };
+
+// 일지 문구(4-2). 본 문장은 플레이어 가문을 "우리 집안", 다른 가문은 가문 이름으로 쓴다. 들은 문장(따옴표 안)은 실제 가문 이름.
+// seen: "{who}가 {place}에서 {act} 것을 보았다."  heard: "{town}에 '{say}'는 소문이 돈다."  request: 부탁 일지.
+export const words = {
+  seen: {
+    slander: '{actor|이/가} {about|을/를} 헐뜯는', promiseKept: '{actor|이/가} 약속을 지키는', promiseBroken: '{actor|이/가} 약속을 어기는',
+    wedding: '{actor|이/가} 혼례를 올리는', wageFlight: '{actor}의 일꾼이 품삯을 못 받고 떠나는'
+  },
+  heard: {
+    slander: '{actor|이/가} {about|을/를} 헐뜯었다', promiseKept: '{actor|이/가} 약속을 지켰다', promiseBroken: '{actor|이/가} 약속을 어겼다',
+    wedding: '{actor|이/가} 혼례를 올렸다', wageFlight: '{actor|이/가} 품삯을 떼먹었다'
+  },
+  ownFamily: '우리 집안',
+  request: '{neighbor|이/가} {market}에 {item|을/를} {qty}{unit} 부탁했다.'
+};

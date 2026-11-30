@@ -43,6 +43,7 @@ export function decayDay(s) {
 export function forgetHolder(s, holder) {
   delete s.opinions[holder];
   delete s.gifted[holder];
+  for (const rumor of s.rumors) rumor.known = rumor.known.filter(id => id !== holder);
 }
 // 선물을 하루 한 번만: 오늘(day) 이미 했는가 / 했다고 적기
 export const giftedToday = (s, holder, family, day) => s.gifted[holder]?.[family] === day;
@@ -80,7 +81,10 @@ export function witnesses(s, place, exclude = []) {
 
 // ---- 읽기 -----------------------------------------------------------------------
 const playerFamily = s => Object.keys(s.families).find(id => !s.families[id].ai) ?? Object.keys(s.families)[0];
-// 가문 화면용: 고을별 평판, 그 가문을 보는 이웃·혼처 후보·다른 가문 가주의 호감, 최근 소문(4-2에서 채운다).
+// 그 가문이 actor 또는 about인 소문, 최근 순. heard = 들은 사람 수(known − 본 사람 수).
+const rumorsOf = (s, family) => s.rumors.filter(x => x.actor === family || x.about === family).map(x => ({id: x.id, kind: x.kind, actor: x.actor,
+  about: x.about, place: x.place, at: x.at, wave: x.wave, seen: x.seen, heard: Math.max(0, x.known.length - x.seen)})).reverse();
+// 가문 화면용: 고을별 평판, 그 가문을 보는 이웃·혼처 후보·다른 가문 가주의 호감, 최근 소문.
 export function relationsView(s, family) {
   const heads = s.people.filter(p => p.head === true && p.family !== family);
   return {
@@ -90,7 +94,7 @@ export function relationsView(s, family) {
       ...s.residents.map(r => ({id: r.id, kind: 'suitor', name: r.name, town: r.town, opinion: opinionOf(s, r.id, family)})),
       ...heads.map(p => ({id: p.id, kind: 'head', name: p.name, town: townOfPerson(p), family: p.family, opinion: opinionOf(s, p.id, family)}))
     ],
-    rumors: []
+    rumors: rumorsOf(s, family)
   };
 }
 // 시장 시트용: 그 시장 고을의 이웃(호감은 family 몫, 기본은 플레이어 가문), 지금 장터에 있는지.

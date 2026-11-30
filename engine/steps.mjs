@@ -14,6 +14,7 @@ import {affordable, bid, stockOf} from './market.mjs';
 import {buildingOf, finishWorks, startWorks} from './buildings.mjs';
 import {applyCourt, tryConceive, tradeTotal, walkPace} from './kin.mjs';
 import {sick} from './body.mjs';
+import {slandered, slanderHeard, spread} from './rumors.mjs';
 import {addOpinion, giftedToday, markGifted, neighborOf, reputation, townOfMarket} from './relations.mjs';
 import {relations as relationRules} from '../data/relations.mjs';
 
@@ -458,6 +459,18 @@ registerStep('opinion', {
     markGifted(s, step.holder, p.family, day);
     addOpinion(s, step.holder, p.family, step.gain);
     note(s, p.name + josa(p.name, '이/가') + ' ' + who.name + '에게 선물을 건넸다.');
+  }
+});
+// 즉시: 소문 만들기(what: 소문 종류, 4-2는 헐뜯기만 계획에서 쓴다). 헐뜯기는 같은 가문이 오늘 이미 했으면 헛걸음.
+registerStep('rumor', {
+  wait: false,
+  validate: (step, s) => text(step.what) && Object.hasOwn(relationRules.kinds, step.what)
+    && (step.what !== 'slander' || (Object.hasOwn(s.families, step.about) && !s.families[step.about].extinct)),
+  run(s, p, step) {
+    if (step.what === 'slander') {
+      if (slandered(s, p.family, clock(s).day)) return;
+      spread(s, 'slander', {actor: p.family, about: step.about, place: p.at, heard: slanderHeard(p)});
+    } else spread(s, step.what, {actor: p.family, about: step.about ?? null, place: p.at});
   }
 });
 // 즉시: 아이 갖기 시도. rng 한 번(engine/kin.mjs).

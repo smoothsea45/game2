@@ -7,6 +7,7 @@ import {freshBody} from './body.mjs';
 import {defaultAbilities} from '../data/kin.mjs';
 import {carried, carryAddress, cargoCount, josa, note, runUndo} from './steps.mjs';
 import {forgetHolder} from './relations.mjs';
+import {spread} from './rumors.mjs';
 
 export const isHired = p => p?.wage !== undefined;
 const purseOf = (s, p) => s.families[p.family];
@@ -87,6 +88,9 @@ function leaveUnpaid(s, p) {
   shelveCargo(s, p);
   s.people.splice(s.people.indexOf(p), 1);
   forgetHolder(s, p.id);
+  // 소문 장소: 건물 직무는 그 건물, 수레꾼은 노선 출발 장소, 그 밖은 서 있던(가던) 곳. 못 구하면 소문 없음.
+  const place = p.job?.route ? s.routes[p.job.route]?.from : p.job?.place ?? p.at ?? p.target;
+  if (place && places[place]) spread(s, 'wageFlight', {actor: p.family, place});
   note(s, p.name + josa(p.name, '이/가') + ' 품삯을 받지 못해 곡식 ' + p.owed + '말을 포기하고 떠났다.');
 }
 

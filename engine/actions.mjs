@@ -17,6 +17,7 @@ import {quoteBuy, quoteSell, stockOf} from './market.mjs';
 import {ageOf, craftSeconds, fertileAge, isSuitor, marry, residentsAt, spouseOf, tradeTotal} from './kin.mjs';
 import {kin as kinRules} from '../data/kin.mjs';
 import {relations as relationRules} from '../data/relations.mjs';
+import {slandered} from './rumors.mjs';
 import {giftedToday, neighborHere, neighborsOfTown, presentGain, townOfMarket} from './relations.mjs';
 
 export const actions = {};
@@ -504,6 +505,24 @@ registerAction('present', {
     ], {args: {holder}, undo: [{kind: 'pay', from: null, to: purse, amount: rule.cost}], done: '선물을 건넴',
       cancel: {detail: '선물을 멈춥니다. 곡식은 되돌려 받습니다.'}});
   }
+});
+
+// ---- 헐뜯기(가주·성인 가족) -------------------------------------------------------
+// 고을 시장에 선 채 다른 가문 하나를 20초 동안 헐뜯는다. 비용 없음. 같은 가문은 하루 한 번(소문 목록에서 판정). 효과는 단계 rumor → spread.
+registerAction('slander', {
+  who: giver,
+  option(s, p) {
+    if (!townOfMarket(p.at)) return null;
+    const done = slandered(s, p.family, clock(s).day);
+    return Object.keys(s.families).filter(f => f !== p.family && !Number.isFinite(s.families[f].extinct)).map(f => ({
+      target: {family: f}, label: s.families[f].name + ' 헐뜯기',
+      detail: done ? '오늘은 이미 헐뜯었습니다.' : s.families[f].name + ' · ' + relationRules.slander.seconds + '초 · 본 사람은 헐뜯은 쪽을 낮게 봅니다',
+      enabled: !done && parked(p, p.at)}));
+  },
+  plan: (s, p, {family}) => makePlan('slander', [
+    {kind: 'work', tag: 'slander', at: p.at, seconds: relationRules.slander.seconds, label: '헐뜯는 중'},
+    {kind: 'rumor', what: 'slander', about: family}
+  ], {args: {family}, done: '헐뜯기를 마침', cancel: {detail: '헐뜯기를 멈춥니다.'}})
 });
 
 // ---- 자녀 갖기(부부가 집에서) ------------------------------------------------------
