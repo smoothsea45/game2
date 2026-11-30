@@ -94,12 +94,18 @@ export function runUnattended(days = 100) {
   for (const f of Object.keys(rel)) { for (const t of townIds) rel[f].end[t] = reputation(s, t, f); rel[f].extremeRate = rel[f].extreme / (relSamples * townIds.length); }
   const ms = Math.round(performance.now() - start);
 
-  // 총량: 제작 입출력이 생산법 비율에 맞는지(진행 중인 제작은 한 번 분량씩 어긋날 수 있다) + 장부 행이 모두 양의 정수인지
+  // 총량: 제작 입출력이 재료 물품별로 생산법 비율에 맞는지(같은 재료를 쓰는 생산법들의 산출을 합친다. 진행 중인 제작은 한 번 분량씩 어긋날 수 있다) + 장부 행이 모두 양의 정수인지
   const errors = [];
+  const byMaterial = {};
   for (const r of Object.values(recipes)) {
     const [[inItem, inQty]] = Object.entries(r.inputs), [[outItem, outQty]] = Object.entries(r.outputs);
-    const slack = (eaten.craft[inItem] ?? 0) * outQty / inQty - (made.craft[outItem] ?? 0);
-    if (slack < 0 || slack > 12 * outQty) errors.push({recipe: r.name, slack});
+    const row = byMaterial[inItem] ??= {used: 0, step: 0};
+    row.used += (made.craft[outItem] ?? 0) * inQty / outQty;
+    row.step = Math.max(row.step, inQty);
+  }
+  for (const [material, row] of Object.entries(byMaterial)) {
+    const slack = (eaten.craft[material] ?? 0) - row.used;
+    if (slack < 0 || slack > 12 * row.step) errors.push({material, slack});
   }
   const expected = {};
   for (const item of Object.keys(items)) expected[item] = (made.market[item] ?? 0) + (made.craft[item] ?? 0) - (eaten.market[item] ?? 0) - (eaten.craft[item] ?? 0);

@@ -9,6 +9,7 @@ import {recipes} from '../data/recipes.mjs';
 import {clock, command, fresh, held, loadGame, options, personView, tick, workshopCommand, workshopStatus} from '../simulation.mjs';
 import {registerAction, operationOf} from '../engine/actions.mjs';
 import {freshMandates} from '../engine/manager.mjs';
+import {baseProduct} from '../engine/buildings.mjs';
 import {conservationErrors} from '../engine/ledger.mjs';
 import {opportunityView} from '../opportunity.mjs';
 import {conservedTick} from './support/conserved.mjs';
@@ -32,7 +33,7 @@ function ownedPlot(scn = hanji) {
 }
 // 빈터를 다른 업종 건물로 바꾼다(공사는 1-3). 운영 유형이면 위임 장부도 만든다.
 function convert(s, id, type) {
-  s.buildings[id] = {type, level: 1, invested: 0, works: null};
+  s.buildings[id] = {type, level: 1, invested: 0, works: null, product: baseProduct(type)};
   s.mandates = Object.fromEntries(Object.keys(s.buildings).filter(k => operationOf(s, k)).map(k => [k, s.mandates[k] ?? freshMandates(s)[k]]));
   return s;
 }
@@ -64,7 +65,7 @@ test('fresh: every place has a building in its starting type; version 11; hire c
   assert.equal(s.counters.hired, 0);
   assert.deepEqual(Object.keys(s.buildings), Object.keys(hanji.places));
   for (const [id, inst] of Object.entries(hanji.places)) {
-    assert.deepEqual(s.buildings[id], {type: inst.type, level: 1, invested: 0, works: null}, id);
+    assert.deepEqual(s.buildings[id], {type: inst.type, level: 1, invested: 0, works: null, product: baseProduct(inst.type)}, id);
   }
   assert.deepEqual(Object.keys(s.mandates), ['workshop', 'rival', 'tavern', 'weaver']);
   assert.deepEqual(s.mandates.workshop, {enabled: false, manualPause: false, budget: 0, sales: 0, spent: 0, income: 0, wages: 0, lastSale: null});
@@ -109,7 +110,7 @@ test('buildings: keys, types, levels and works are checked', () => {
   assert.equal(edit(base, r => { r.buildings = []; }), null);
   assert.equal(edit(base, r => { r.buildings.home.type = 'palace'; }), null);
   assert.equal(edit(base, r => { r.buildings.workshop.level = 0; }), null);
-  assert.equal(edit(base, r => { r.buildings.workshop.level = 3; }), null);   // paperShop은 규모 2까지
+  assert.equal(edit(base, r => { r.buildings.workshop.level = 4; }), null);   // paperShop은 규모 3까지
   assert.equal(edit(base, r => { r.buildings.home.level = 2; }), null);       // levels 없는 유형은 1만
   assert.equal(edit(base, r => { r.buildings.workshop.level = 1.5; }), null);
   assert.equal(edit(base, r => { r.buildings.workshop.invested = -1; }), null);
@@ -137,12 +138,12 @@ test('buildings: the operating type must match the mandates and the ledger rows'
   const base = ownedPlot();
   // 업종을 brewery로 바꾸고 mandates를 맞추지 않으면 거부, 맞추면 통과
   assert.equal(edit(base, r => { r.buildings.plot.type = 'brewery'; }), null);
-  assert.ok(edit(base, r => { r.buildings.plot.type = 'brewery'; r.mandates.plot = clone(r.mandates.workshop); }));
+  assert.ok(edit(base, r => { r.buildings.plot.type = 'brewery'; r.buildings.plot.product = 'brew'; r.mandates.plot = clone(r.mandates.workshop); }));
   assert.equal(edit(base, r => { r.mandates.plot = clone(r.mandates.workshop); }), null);   // 빈터에 위임 장부
   // 장부 칸은 현재 업종의 storage로 본다
   const row = (key, type) => r => {
     r.ledger[key] = 2;
-    if (type) { r.buildings.plot.type = type; r.mandates.plot = clone(r.mandates.workshop); }
+    if (type) { r.buildings.plot.type = type; r.buildings.plot.product = 'brew'; r.mandates.plot = clone(r.mandates.workshop); }
   };
   assert.equal(edit(base, row('player:plot:shelf:rice')), null);
   assert.ok(edit(base, row('player:plot:shelf:rice', 'brewery')));

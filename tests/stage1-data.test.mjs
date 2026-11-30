@@ -24,18 +24,27 @@ test('생산법: 물품이 items에 있고 수량은 양의 정수, 재료 1종'
 test('운영 건물: 생산법·거래·시장 규칙 일관', () => {
   assert.ok(operated.length >= 3);
   for (const [id, b] of operated) {
-    const op = b.operation, r = recipes[op.recipe];
-    assert.ok(r, `${id} recipe`);
-    assert.deepEqual(Object.keys(r.inputs), [op.buy.item], `${id} buy.item`);
-    assert.equal(op.sell.item, Object.keys(r.outputs)[0], `${id} sell.item`);
-    assert.ok(posInt(op.carry[op.buy.item]) && posInt(op.carry[op.sell.item]), `${id} carry`);
+    const op = b.operation, products = Object.entries(op.products);
+    assert.equal(op.recipe, undefined, `${id} operation.recipe는 생산품이 정한다`);
+    assert.equal(op.sell, undefined, `${id} operation.sell은 생산품이 정한다`);
+    assert.ok(products.length >= 1 && products[0][1].level === 1, `${id} 규모 1 생산품`);
+    assert.equal(products.length, b.levels.length, `${id} 규모마다 생산품 하나`);
+    products.forEach(([key, def], i) => {
+      const r = recipes[key];
+      assert.ok(r, `${id} ${key} 생산법`);
+      assert.equal(def.level, i + 1, `${id} ${key} 규모 순서`);
+      assert.deepEqual(Object.keys(r.inputs), [op.buy.item], `${id} ${key} 같은 재료`);
+      assert.equal(def.sell.item, Object.keys(r.outputs)[0], `${id} ${key} sell.item`);
+      assert.ok(posInt(op.carry[def.sell.item]) && posInt(def.sell.batch), `${id} ${key} carry·batch`);
+      const ok = Object.values(markets).some(m => {
+        const p = m[def.sell.item], q = m[op.buy.item];
+        return p && ['base', 'perUnits', 'min', 'max'].every(k => k in p) && q && 'restockDaily' in q && 'cap' in q;
+      });
+      assert.ok(ok, `${id} ${key}: 시세·입고 규칙을 가진 시장 없음`);
+    });
+    assert.ok(posInt(op.carry[op.buy.item]), `${id} carry`);
     assert.ok(b.storage.includes('shelf') && b.storage.includes('reserved'), `${id} storage`);
     assert.equal(op.staff, undefined, `${id} operation.staff`);
-    const ok = Object.values(markets).some(m => {
-      const p = m[op.sell.item], q = m[op.buy.item];
-      return p && ['base', 'perUnits', 'min', 'max'].every(k => k in p) && q && 'restockDaily' in q && 'cap' in q;
-    });
-    assert.ok(ok, `${id}: 시세·입고 규칙을 가진 시장 없음`);
   }
 });
 

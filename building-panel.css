@@ -18,6 +18,9 @@
 .bs-btn {display: inline-flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: 0 4px; min-width: 52px; min-height: 48px; padding: 4px 8px; border: 1px solid #b7ae97; border-radius: 3px; background: #f1ead9; color: var(--ink)}
 .bs-btn .glyph {width: 22px; height: 22px}
 .bs-cap {order: 3; flex: 0 0 100%; font: 700 10px/1.1 var(--serif); font-style: normal; text-align: center}
+.bs-products {gap: 6px}
+.bs-chip {flex-wrap: nowrap; min-width: 0; min-height: 36px; padding: 3px 9px; max-width: 100%}
+.bs-chip .glyph {width: 18px; height: 18px}
 .bs-stat i {font: 600 12px var(--serif); font-style: normal; color: #4d5246}
 .bs-name {font: 700 12px var(--serif); font-style: normal}
 .bs-btn b {font: 700 14px Georgia, var(--serif); font-variant-numeric: tabular-nums}

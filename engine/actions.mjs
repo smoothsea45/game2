@@ -6,7 +6,7 @@ import {items} from '../data/items.mjs';
 import {markets} from '../data/markets.mjs';
 import {recipes} from '../data/recipes.mjs';
 import {address} from './ledger.mjs';
-import {buildingOf, typeOf} from './buildings.mjs';
+import {buildingOf, operationOf, outputsOf, productsOf, typeOf, wordsOf} from './buildings.mjs';
 import {buildingTypes} from '../data/buildings.mjs';
 import {labor} from '../data/labor.mjs';
 import * as payroll from './payroll.mjs';
@@ -42,7 +42,7 @@ export function startAction(s, p, name, args = {}) {
 
 // ---- 건물·장부 도우미 ------------------------------------------------------
 export const MARKET = Object.keys(markets)[0];
-export const operationOf = (s, id) => typeOf(s, id)?.operation ?? null;
+export {operationOf};
 export const ownerOf = (s, id) => s.properties[id]?.owner ?? null;
 function familyShops(s, family) {
   return Object.keys(s.buildings).filter(id => operationOf(s, id) && ownerOf(s, id) === family);
@@ -50,13 +50,15 @@ function familyShops(s, family) {
 // 이 인물이 일하는 공방. 직원이 아니면(가주) 가문의 첫 공방.
 export const shopOf = (s, p, args = {}) => args.shop ?? p.job?.place ?? familyShops(s, p.family)[0];
 // 건물 유형의 문구(words)를 변수로 채운다. 계획에 넣는 문장은 런타임 변수({name} {moved} …)를 남긴다.
-const words = (s, shop, key, vars = {}) => fillText(typeOf(s, shop).words[key], vars);
+const words = wordsOf;
 // 운반 한 번에 지는 양: 인물의 carry가 먼저, 없으면 유형의 operation.carry.
 export const capacity = (p, op, item) => p.carry?.[item] ?? op.carry[item];
 const shelf = (s, shop, item) => address(ownerOf(s, shop), shop, 'shelf', item);
 const reserved = (s, shop, item) => address(ownerOf(s, shop), shop, 'reserved', item);
 const pickup = (s, shop, item) => address(ownerOf(s, shop), places[shop].trade, 'pickup', item, shop);
-const stall = (s, shop) => address(ownerOf(s, shop), places[shop].trade, operationOf(s, shop).sell.role, operationOf(s, shop).sell.item);
+const stall = (s, shop, item = operationOf(s, shop).sell.item) => address(ownerOf(s, shop), places[shop].trade, operationOf(s, shop).sell.role, item);
+// 이 건물이 파는 생산품 하나의 정의(batch를 쓴다).
+const productSell = (s, shop, item) => productsOf(s.buildings[shop].type).find(([, d]) => d.sell.item === item)[1].sell;
 const labelOf = (item, n) => items[item].name + ' ' + n + items[item].unit;
 export const parked = (p, place) => p.plans.length === 0 && p.at === place;
 // 가주 거래가 꺼진 이유(자리·하던 일). 없으면 null. 건물 근처 땅에 세우면 at이 비어 거래가 꺼지므로 그 사실을 알려 준다.
@@ -153,45 +155,47 @@ registerAction('produceMax', {
 
 // ---- 운송 ------------------------------------------------------------------
 const isHauler = p => p.job?.as === 'hauler';
-const paperItem = (s, shop) => operationOf(s, shop).sell.item;
 const barkItem = (s, shop) => operationOf(s, shop).buy.item;
-function deliverSteps(s, p, shop) {
-  const item = paperItem(s, shop);
+// 짐꾼이 진 생산품(없으면 undefined).
+const heldOutput = (s, p, shop) => outputsOf(s, shop).find(item => carried(s, p)[item]);
+// 운반할 생산품: 짐꾼이 진 것 → 선반에 있는 것(지금 생산품 먼저) → 지금 생산품.
+const haulItem = (s, p, shop) => heldOutput(s, p, shop) ?? outputsOf(s, shop).find(item => s.ledger.get(shelf(s, shop, item)) > 0) ?? outputsOf(s, shop)[0];
+function deliverSteps(s, p, shop, item) {
   return [
-    {kind: 'walk', to: places[shop].trade, tag: 'delivery', label: words(s, shop, 'delivery')},
-    move(address(p.family, '', p.id, item), stall(s, shop), {all: true}),
-    ...noted(s, shop, {kind: 'count', key: 'delivered', by: 'moved'}, {kind: 'note', text: words(s, shop, 'noteDelivered')})
+    {kind: 'walk', to: places[shop].trade, tag: 'delivery', label: words(s, shop, 'delivery', {}, item)},
+    move(address(p.family, '', p.id, item), stall(s, shop, item), {all: true}),
+    ...noted(s, shop, {kind: 'count', key: 'delivered', by: 'moved'}, {kind: 'note', text: words(s, shop, 'noteDelivered', {}, item)})
   ];
 }
 registerAction('haul', {
   who: isHauler,
   option(s, p) {
-    const shop = p.job.place, op = operationOf(s, shop), item = paperItem(s, shop), held = carried(s, p);
+    const shop = p.job.place, op = operationOf(s, shop), item = haulItem(s, p, shop), held = carried(s, p);
     const paper = Boolean(held[item]), bark = Boolean(held[barkItem(s, shop)]);
     return {
-      label: words(s, shop, paper ? 'optionHaulResume' : 'optionHaul'),
-      detail: paper ? words(s, shop, 'optionHaulResumeDetail', {held: held[item]}) : words(s, shop, 'optionHaulDetail', {cap: capacity(p, op, item)}),
+      label: words(s, shop, paper ? 'optionHaulResume' : 'optionHaul', {}, item),
+      detail: paper ? words(s, shop, 'optionHaulResumeDetail', {held: held[item]}, item) : words(s, shop, 'optionHaulDetail', {cap: capacity(p, op, item)}, item),
       enabled: !bark && interruptible(p) && currentStep(p)?.tag !== 'waitPaper'
     };
   },
-  plan(s, p) {
-    const shop = p.job.place, op = operationOf(s, shop), item = paperItem(s, shop);
+  plan(s, p, args) {
+    const shop = p.job.place, op = operationOf(s, shop), item = args.item ?? haulItem(s, p, shop);
     const done = words(s, shop, 'doneHaul');
-    if (carried(s, p)[item]) return makePlan('haul', deliverSteps(s, p, shop), {done});
+    if (carried(s, p)[item]) return makePlan('haul', deliverSteps(s, p, shop, item), {args: {item}, done});
     return makePlan('haul', [
-      {kind: 'walk', to: shop, tag: 'toPickup', label: words(s, shop, 'toPickup')},
-      {kind: 'waitFor', tag: 'waitPaper', stock: shelf(s, shop, item), min: 1, interruptible: true, label: words(s, shop, 'waitPaper')},
+      {kind: 'walk', to: shop, tag: 'toPickup', label: words(s, shop, 'toPickup', {}, item)},
+      {kind: 'waitFor', tag: 'waitPaper', stock: shelf(s, shop, item), min: 1, interruptible: true, label: words(s, shop, 'waitPaper', {}, item)},
       move(shelf(s, shop, item), address(p.family, '', p.id, item), {max: capacity(p, op, item)}),
-      ...noted(s, shop, {kind: 'note', text: words(s, shop, 'noteHaulStart')}),
-      ...deliverSteps(s, p, shop)
-    ], {done});
+      ...noted(s, shop, {kind: 'note', text: words(s, shop, 'noteHaulStart', {}, item)}),
+      ...deliverSteps(s, p, shop, item)
+    ], {args: {item}, done});
   }
 });
 registerAction('haulBark', {
   who: isHauler,
   option(s, p) {
     const shop = p.job.place, op = operationOf(s, shop), item = barkItem(s, shop), held = carried(s, p);
-    const paper = Boolean(held[paperItem(s, shop)]), bark = Boolean(held[item]);
+    const paper = Boolean(heldOutput(s, p, shop)), bark = Boolean(held[item]);
     const waiting = s.ledger.get(pickup(s, shop, item));
     return {
       label: words(s, shop, bark ? 'optionFetchResume' : 'optionFetch'),
@@ -232,17 +236,20 @@ const isHead = p => p.head === true;
 const SEEK_SECONDS = 30;
 // 판매 기록: 플레이어 건물은 문구 데이터(noteSold), AI 건물은 한 줄(가게 이름 · 물품 이름·단위는 items에서).
 function soldText(s, shop, item) {
-  if (!quiet(s, shop)) return words(s, shop, 'noteSold');
+  if (!quiet(s, shop)) return words(s, shop, 'noteSold', {}, item);
   const name = places[shop].name, {name: itemName, unit} = items[item];
   return name + josa(name, '이/가') + ' ' + itemName + ' {qty}' + unit + josa(unit, '을/를') + ' 풀었다. 시세 {oldPrice}말 → {price}말.';
 }
 // 관리인용 내부 행동(who·option 없음): 매대에서 팔고 인수대로 산다. 위임 공방의 옛 동작 그대로.
 registerAction('stallSell', {
   plan(s, p, args) {
-    const shop = shopOf(s, p, args), op = operationOf(s, shop);
-    return makePlan('sell', [{kind: 'sell', market: places[shop].trade, item: op.sell.item, from: stall(s, shop), max: op.sell.batch,
+    const shop = shopOf(s, p, args), outs = outputsOf(s, shop);
+    // 매대에 있는 생산품마다 판매 단계 하나(지금 생산품 먼저). 하나도 없으면 지금 생산품 하나.
+    const stocked = outs.filter(item => s.ledger.get(stall(s, shop, item)) > 0);
+    return makePlan('sell', (stocked.length ? stocked : outs.slice(0, 1)).map(item => ({kind: 'sell', market: places[shop].trade, item,
+      from: stall(s, shop, item), max: productSell(s, shop, item).batch,
       family: p.family, ...(quiet(s, shop) ? {} : {counter: 'sold'}), shop, ...(args.mandate ? {mandate: args.mandate} : {}),
-      text: soldText(s, shop, op.sell.item)}], {args});
+      text: soldText(s, shop, item)})), {args});
   }
 });
 // args: {shop, funding:'purse'|'budget'}. 위임 매입은 운영비로, 값은 실행 순간의 시장 ask(차례 값).
@@ -410,6 +417,11 @@ function callingBar(s, family, type, expand = false) {
     : callings[type.calling].name + ' 계열 건물입니다. 가문 계열(' + callings[own].name + ')만 살 수 있습니다.';
 }
 // 가주가 자기 가문 터에 서 있을 때 낼 수 있는 공사 목록: [{target, to, cost, labor, label, detail}]
+// 증축으로 열리는 새 생산품 안내(없으면 빈 문자열).
+const newProduct = (type, level) => {
+  const fresh = productsOf(type).find(([, d]) => d.level === level);
+  return fresh ? ' · 새 생산품 ' + items[fresh[1].sell.item].name : '';
+};
 function commissions(s, p) {
   const id = p.at, b = id && buildingOf(s, id);
   if (!b || b.works || ownerOf(s, id) !== p.family) return [];
@@ -425,7 +437,7 @@ function commissions(s, p) {
     const {cost, labor} = typeOf(s, id).levels[b.level];
     const bar = callingBar(s, p.family, typeOf(s, id), true);
     list.push({target: {expand: true}, to: {type: b.type, level: b.level + 1}, cost, labor, label: typeOf(s, id).name + ' 증축', bar,
-      detail: bar ?? '규모 ' + b.level + ' → ' + (b.level + 1) + ' · 곡식 ' + cost + '말 · 공사 ' + labor + '초'});
+      detail: bar ?? '규모 ' + b.level + ' → ' + (b.level + 1) + ' · 곡식 ' + cost + '말 · 공사 ' + labor + '초' + newProduct(b.type, b.level + 1)});
   }
   return list;
 }
@@ -468,6 +480,35 @@ registerAction('helpBuild', {
 registerAction('construct', {
   who: p => p.job?.as === 'builder',
   plan: (s, p) => constructPlan(p.job.place, true)
+});
+
+// ---- 생산품 바꾸기(가주, 위치·공사 무관) ---------------------------------------------
+// 한 건물은 한 번에 생산품 하나(건물 필드 product). 하던 계획은 끊지 않는다(계획에 이미 물품이 들어 있다).
+const productChoices = (s, family) => Object.keys(s.buildings).filter(id => ownerOf(s, id) === family && productsOf(s.buildings[id].type).length >= 2);
+registerAction('setProduct', {
+  who: isHead, management: true,
+  option(s, p) {
+    const out = [];
+    for (const place of productChoices(s, p.family)) {
+      const b = s.buildings[place], type = typeOf(s, place);
+      for (const [product, def] of productsOf(b.type)) {
+        const {item} = def.sell, rec = recipes[product], [inItem, inQty] = Object.entries(rec.inputs)[0], [, outQty] = Object.entries(rec.outputs)[0];
+        const why = def.level > b.level ? '규모 ' + def.level + '에서 만들 수 있습니다.' : b.product === product ? '지금 만드는 생산품입니다.' : null;
+        out.push({target: {place, product}, label: type.name + ' · ' + items[item].name,
+          detail: why ?? labelOf(item, outQty) + ' · ' + labelOf(inItem, inQty) + ' · 작업 ' + rec.seconds + '초', enabled: !why});
+      }
+    }
+    return out;
+  },
+  exec(s, p, {place, product}) {
+    const b = typeof place === 'string' && Object.hasOwn(s.buildings, place) ? s.buildings[place] : null;
+    const def = b && productChoices(s, p.family).includes(place) ? productsOf(b.type).find(([key]) => key === product)?.[1] : null;
+    if (!def || def.level > b.level || b.product === product) return {ok: false, message: '바꿀 수 있는 생산품을 고르세요.'};
+    b.product = product;
+    const {name} = items[def.sell.item], text = places[place].name + '에서 이제 ' + name + josa(name, '을/를') + ' 만든다.';
+    note(s, text);
+    return {ok: true, message: text};
+  }
 });
 
 // ---- 고용·배정·해고 ---------------------------------------------------------

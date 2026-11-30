@@ -110,7 +110,7 @@ test('buy weaver -> build a brewery on the plot by hand -> rent stops -> mandate
   assert.deepEqual(mid.people.find(p => p.id === 'master').plans, person(s, 'master').plans);
   run(s, 85);
   // 신축 완료
-  assert.deepEqual(s.buildings.plot, {type: 'brewery', level: 1, invested: 50, works: null});
+  assert.deepEqual(s.buildings.plot, {type: 'brewery', level: 1, invested: 50, works: null, product: 'brew'});
   assert.deepEqual(s.mandates.plot, {enabled: false, manualPause: false, budget: 0, sales: 0, spent: 0, income: 0, wages: 0, lastSale: null});
   assert.match(s.log.map(l => l.text).find(t => /술도가/.test(t) && /지어졌다/.test(t)), /양주 빈터에 술도가가 지어졌다/);
   assert.equal(person(s, 'master').plans.length, 0);
@@ -132,8 +132,11 @@ test('buy weaver -> build a brewery on the plot by hand -> rent stops -> mandate
   assert.ok(loadGame(JSON.stringify(s)));
   ok(s, 'master', 'helpBuild');
   run(s, 100);
-  assert.deepEqual(s.buildings.plot, {type: 'brewery', level: 2, invested: 85, works: null});
-  assert.deepEqual(choices(s, 'commission'), []);
+  assert.deepEqual(s.buildings.plot, {type: 'brewery', level: 2, invested: 85, works: null, product: 'brew'});
+  // 3등급 증축 선택지가 이어진다(새 생산품 소주).
+  const [third] = choices(s, 'commission');
+  assert.deepEqual(third.target, {expand: true});
+  assert.match(third.detail, /규모 2 → 3 · 곡식 70말 · 공사 150초 · 새 생산품 소주/);
   assert.ok(loadGame(JSON.stringify(s)));
 });
 

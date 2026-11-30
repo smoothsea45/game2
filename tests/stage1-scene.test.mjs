@@ -8,7 +8,7 @@ import {scenario, prepare} from '../data/scenario-built.mjs';
 test('prepare(fresh(built)): brewery level 2 on the plot, weaver owned, save round trip, runs on', () => {
   const s = prepare(fresh(scenario));
   assert.equal(s.scenario, 'built');
-  assert.deepEqual(s.buildings.plot, {type: 'brewery', level: 2, invested: 85, works: null});
+  assert.deepEqual(s.buildings.plot, {type: 'brewery', level: 2, invested: 85, works: null, product: 'brew'});
   assert.equal(s.properties.plot.owner, 'player');
   assert.equal(s.properties.weaver.owner, 'player');
   assert.equal(s.buildings.weaver.works, null);
