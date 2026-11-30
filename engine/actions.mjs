@@ -22,6 +22,7 @@ import {counter as counterRules} from '../data/counter.mjs';
 import {gainXp, raiseAbility, raiseBlock} from './growth.mjs';
 import {int} from './random.mjs';
 import {napsok, napsokChoice, rankBar, schoolFame, seatsOf} from './rank.mjs';
+import {applyChoices, applyFor, banBar, officeOf, powerChoices, powerRefusal, resign, resignChoices, usePower} from './offices.mjs';
 import {relations as relationRules} from '../data/relations.mjs';
 import {slandered} from './rumors.mjs';
 import {giftedToday, neighborHere, neighborsOfTown, presentGain, townOfMarket} from './relations.mjs';
@@ -285,6 +286,8 @@ registerAction('sell', {
     return Object.entries(carried(s, p)).filter(([item]) => tradedAt(market, item)).map(([item, count]) => {
       const total = tradeTotal(p, quoteSell(s, market, item, count) + count * premiumOf(s, p.family, market, item));   // 실제 sell과 같은 셈 보정
       const base = '짐의 ' + labelOf(item, count) + ' 팔기 · 곡식 ' + total + '말쯤';
+      const banned = banBar(s, p.family, market, item);   // 금난전(5단계)
+      if (banned) return {target: {item}, qty: count, label: nameOf(item) + ' 팔기', detail: banned, enabled: false};
       return {target: {item}, qty: count, label: nameOf(item) + ' 팔기', detail: block ? block + ' ' + base : base, enabled: !block};
     });
   },
@@ -864,6 +867,7 @@ registerAction('seatIn', {
   }
 });
 const seatOutBlock = (s, p, c) => {
+  if (officeOf(s, c.id)) return '관직에 있는 사람은 뺄 수 없습니다.';
   if (s.families[p.family].heir === c.id) return '후계는 늘 조작합니다.';
   if (cargoCount(s, c) > 0) return '짐을 내려놓아야 합니다.';
   if (s.residents.some(r => r.court?.by === c.id) || s.people.some(q => q.kin?.court?.by === c.id)) return '혼담을 먼저 접어야 합니다.';
@@ -901,3 +905,25 @@ registerAction('napsok', {
     return napsok(s, p.family);
   }
 });
+
+// ---- 관직(5-2): 지원·사직·금난전·물가 고시. 모두 즉시. 재직이 아니면 선택지가 없고 command는 refuse 문구로 거부한다 ----
+const grownKin = (p, s) => Boolean(p.kin) && ageOf(s, p) >= kinRules.adult;
+registerAction('apply', {
+  who: grownKin, management: true,
+  option: (s, p) => (p.at && parked(p, p.at) ? applyChoices(s, p) : null),
+  exec: (s, p, {office}) => (parked(p, p.at) ? applyFor(s, p, office) : {ok: false, message: '회의 장소에 서 있어야 합니다.'})
+});
+registerAction('resign', {
+  who: grownKin, management: true,
+  option: (s, p) => resignChoices(s, p),
+  refuse: () => '관직에 있지 않습니다.',
+  exec: (s, p, {office}) => resign(s, p, office)
+});
+for (const power of ['ban', 'fixPrice']) {
+  registerAction(power, {
+    who: grownKin, management: true,
+    option: (s, p) => powerChoices(s, p, power),
+    refuse: (s, p) => powerRefusal(s, p, power),
+    exec: (s, p, target) => usePower(s, p, power, target)
+  });
+}

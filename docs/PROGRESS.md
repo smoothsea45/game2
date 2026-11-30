@@ -13,18 +13,18 @@
 | 4 관계와 평판 | 완료 (4-1~4-4, 테스트 389개, `docs/STAGE4.md`) |
 | 4.5 인물 짐 | 완료 (4.5-1~4.5-2, 테스트 400개, `docs/STAGE4-5.md`) |
 | 4.6 원작 구조 맞춤 | 완료 (4.6-1~4.6-8, 테스트 510개, `docs/STAGE4-6.md`) |
-| 5 신분과 관직 | 진행 중 (5-1 완료, 테스트 525개, `docs/STAGE5.md`) |
+| 5 신분과 관직 | 진행 중 (5-1~5-2 완료, 테스트 534개, `docs/STAGE5.md`) |
 | 6–7 | 대기 |
 
 ### 다음 작업
-권장 설정: 대화 모델 Opus 5.5 · 수준 high (낙점 난수·권한 효과 지점이 여러 엔진 경로에 걸쳐 검토 필요)
+권장 설정: 대화 모델 Opus 5.5 · 수준 high (AI 판단 규칙과 균형 수치를 무인 실행 표로 맞춰야 함)
 
-**5-2 관직** — `docs/STAGE5.md` 10절 5-2 행, 4절(offices·edicts 검사), 5절 "빈자리와 낙점 시각"~"소문 종류", 6절, 9절 `stage5-office`, 끝의 "구현 중 정한 것 (5-1)".
-- `engine/offices.mjs`: 5-1 임시 `officeTick`(미루기만)을 만료 → 낙점으로 교체. 지원(`apply`, 천거인)·출석·발언·점수·삼망(바깥 후보)·낙점(일회용 난수: 시나리오 씨앗 + `counters.appointments`, `s.rng` 불변)·임기 만료 명성 +3·사망(`die` → vacate, 지원자 명단에서도 지움)·사직(`resign`).
-- 권한: `ban`(행수, 종로 시전) — 손 `sell` 꺼짐·`sell` 단계(위임·노선)·수레 판매 막음, 판매 칸·사기는 안 막음. `fixPrice`(평시서, 관아) — 그날 `bid = base`. 하루 한 번(`used`), `edictDay`(requestDay 다음)에서 edicts 비움. 퇴임 뒤 선택지 없음·command 거부 "관직에 있지 않습니다."
-- 소문 `appointed`·`ban`(`data/relations.mjs`), `seatOut`·`wedding` 막기, `officesView`·`edictsAt` export.
-- 완료 확인: `tests/stage5-office.test.mjs`(완료 기준 대본 포함, 저장·불러오기 뒤 같은 결과), **골든 5개 동일**, `node --test` 전부 통과.
-- 끝나면 STAGE5.md에 "구현 중 정한 것 (5-2)", 다음 작업을 5-3(권장 Opus · high)으로.
+**5-3 AI 관직 규칙·균형** — `docs/STAGE5.md` 10절 5-3 행, 5절 "AI 규칙"·"균형 기준", 8절 K, 9절 `stage5-ai-office`, 끝의 "구현 중 정한 것 (5-1)"·"(5-2)".
+- `engine/ai.mjs`(615초 이후, 관계 규칙 다음 자리, goal 없을 때): 1 납속(명성 조건 없는 다음 칸, 지갑 ≥ cost + 80, 가주를 관아로) · 2 지원·출석(`next − 120` 이후, 가주 또는 학식 높은 성인을 회의 장소로, goal `attend`로 낙점까지 머묾, 끝나면 풂) · 3 금난전(다른 가문도 종로에 파는 물품 중 자기 매대 재고 최다) · 4 물가 고시(자기 운영 건물 재료 중 `ask − (base + spread)` 최대, > 0). `validGoal`이 `napsok`·`apply`·`attend`·`ban`·`fixPrice` 받기. AI는 `act`로만 행동(선택지·refuse 그대로).
+- `bench/unattended.mjs`: 가문별 신분·명성·낙점·권한 수, 바깥 후보 낙점 수 표.
+- 5절 균형 기준 1~4를 수치(`data/ranks.mjs`·`data/offices.mjs`)로 맞춤. 100일 무인: 예외·총량 오류 0, AI 두 가문 흑자, 두 자리 모두 AI 한 번 이상 낙점, 바깥 후보 비율 20~70%, 시간 +10% 이내(5-2 기준 114초).
+- 완료 확인: `tests/stage5-ai-office.test.mjs`(규칙 4종, 615초 전엔 안 함), **골든 5개 동일**, `node --test` 전부 통과.
+- 끝나면 STAGE5.md에 "구현 중 정한 것 (5-3)", 다음 작업을 5-4(권장 Opus · medium)로.
 
 넘어온 것(5단계 밖, 그대로 유지):
 - 4.6: 혼담 묶기 대상 이름에 다른 가문 표기 없음(detail에만). 가족 패널 대기·뺌 칩과 넣기/빼기 버튼은 DOM으로만 확인. 수레 종류 3D 구분 없음·AI 수레 1대·건물 매각 없음·판매 칸 손님 3D 연출 없음·AI 증축 없음(7단계). `bench/unattended.mjs` 100일 127초.

@@ -266,3 +266,24 @@ tick 순서: 1. 시장 1-a. 판매 칸 1-b. 새 날이면 `payDay → lifeDay �
 - 기존 시험 우회: `tests/support/operating.mjs` `running()`·`stage1-build` "buy weaver"에서 `families.player.rank = 1`. 측정 시나리오 `scenario-built.mjs` prepare도 `rank = 1`. 버전 단언 11 → 12 다수.
 - `familyView`에 `seats` 추가, 가족 패널 조작 칩이 이것을 쓴다.
 - 테스트 525개(stage5-rank 11, save-v12), 골든 5개 동일.
+
+## 구현 중 정한 것 (5-2)
+- `engine/offices.mjs`는 `actions.mjs`·`kin.mjs`를 부르지 않는다(둘이 이 모듈을 부른다). 행동 `apply`·`resign`·`ban`·`fixPrice` 등록은 `actions.mjs` 끝(모두 즉시 exec, `management:true`). 판정·문구는 offices.mjs 함수.
+- command 거부 문구: 행동 정의에 `refuse(s, p)` 훅을 두고, `act`에서 맞는 선택지가 없을 때 그 문구를 쓴다. 재직이 아니면 "관직에 있지 않습니다.", 재직인데 권한 장소가 아니면 "{장소}에 서 있어야 합니다."
+- 권한 선택지는 권한 장소에 `parked`일 때만 나온다(납속과 같음). 오늘 썼으면 모두 꺼짐 "오늘은 이미 금난전을 했습니다." label: "한지 금난전", "양주 장터 쌀 고시". 사직 label "행수 사직".
+- 낙점 시각 저장: `since = floor(time)`, `until = since + term`(저장 검사가 정수라서, 단계 시각은 1/64초). `last.at`은 실제 시각.
+- 낙점 난수: `seedOf + imul(appointments + 1, 0x85EBCA6B)`(부탁은 0x9E3779B1). 가중치 `max(1, 점수)`.
+- 바깥 후보 이름: 목록 순서, 지금 다른 자리에 앉은 바깥 후보 이름은 건너뛴다. 점수 3·찬반 0.
+- 발언자: 그 고을 이웃 → 다른 관직 재직 인물 → 다른 가문 가주(중복 없음, 후보 가문 사람 제외).
+- 금난전 효과 지점(`banBar`, 금한 가문 자신은 통과):
+  - 손 `sell` 선택지 꺼짐(이유 문구).
+  - `sell` 단계(손·위임 매대·수레 공통): 팔지 않고 0개, 재고 그대로, 다음 단계로 진행. 일지는 플레이어 가문만 "금난전: 오늘 종로 시전에서 한지를 팔지 못했다."
+  - 관리인(`runMandate`): 금한 날은 매대 판매·매대 때문의 심부름을 시키지 않는다(매입은 한다).
+  - 수레(`runRoutes`): 다음 판매지(남은 짐이면 그 내릴 곳)가 금한 시장이면 운행을 시작하지 않는다(짐 그대로, 반복 시도·일지 반복 없음).
+- 물가 고시: `market.mjs` `edictOn`으로 `bid`가 base(재고 인자와 무관). edicts가 비면 바로 넘어간다. 수요 계산(`demandDue`)은 그대로.
+- 지원자가 다른 가문으로 혼인해 가면 지원 명단에서 지운다(가문 단위 지원이라). 사망은 `vacatePerson`(자리 비움 + 명단 삭제).
+- `personWeddingBlock` 맨 앞에 관직 검사, `seatOutBlock` 맨 앞에 관직 검사.
+- 소문 문구: appointed 본 "{actor}에서 관직에 낙점되는"/들은 "{actor}에서 관직이 났다", ban 본 "{actor|이/가} 난전을 금하는"/들은 "{actor|이/가} 시전에서 난전을 금했다".
+- 행동 바 임시: 짧은 이름 지원·사직·금난전·고시, 아이콘 apply·fixPrice `scroll`, resign·ban `close`(5-4에서 교체).
+- `officesView`는 6절 필드에 `short`·`place`·`powerName`·`rankName`·`appointer`·`since`를 더 준다.
+- 테스트 534개(stage5-office 9), 골든 5개 동일. `bench/unattended.mjs 100` 114초, 예외·총량 오류 없음(신분·관직 표는 5-3).

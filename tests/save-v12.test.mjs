@@ -650,5 +650,5 @@ test('v12: an unattended day-long run keeps loading (next appointment stays ahea
   for (let t = 0; t < 900; t += 1) tick(s, 1);
   assert.ok(s.time > 795);
   assert.ok(loadGame(JSON.stringify(s)));
-  for (const r of Object.values(s.offices)) assert.ok(r.next > s.time - 1);
+  for (const r of Object.values(s.offices)) assert.ok(r.next === null ? r.until > s.time : r.next > s.time - 1);
 });

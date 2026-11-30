@@ -13,6 +13,7 @@ import {affordable, quoteSell} from './market.mjs';
 import {carried, carryAddress, cargoCount, isCount, josa, makePlan, note, registerStep} from './steps.mjs';
 import {releaseCarter} from './payroll.mjs';
 import {room} from './pack.mjs';
+import {banBar} from './offices.mjs';
 
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const text = v => typeof v === 'string' && v.length > 0;
@@ -220,12 +221,20 @@ export function changeRoute(s, id, action, args = {}, family = 'player') {
 }
 
 // ---- 관리: 켜진 노선의 수레꾼에게 운행을 준다 -----------------------------------------------
+// 다음 운행이 팔 곳(남은 짐이면 그 내릴 곳, 아니면 노선 끝)이 오늘 금난전에 걸렸는가.
+function routeBanned(s, r, p) {
+  if (!s.edicts.length) return false;
+  const held = Object.keys(carried(s, p))[0];
+  const [end, item] = held ? [held === r.back ? r.from : r.to, held] : [r.to, r.item];
+  return isMarketEnd(end) && banBar(s, r.family, end, item) !== null;
+}
 export function runRoutes(s) {
   grantCarts(s);
   for (const [id, r] of Object.entries(s.routes)) {
     if (!r.enabled || r.from === null) continue;
     const p = driverOf(s, r);
     if (!p || p.plans.length || p.owed > 0) continue;
+    if (routeBanned(s, r, p)) continue;   // 금난전: 그날은 그 시장에 팔러 가지 않는다(짐 그대로)
     if (cargoCount(s, p) || loadable(s, r, r.from, r.item, r.qty) >= Math.ceil(r.qty / 2)) startAction(s, p, 'tradeRun', {route: id});
   }
 }

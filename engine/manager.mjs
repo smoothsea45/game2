@@ -8,6 +8,7 @@ import {isCount, josa, currentStep, fillText} from './steps.mjs';
 import {operationOf, ownerOf, startAction} from './actions.mjs';
 import {quoteBuy} from './market.mjs';
 import {needsFill} from './counter.mjs';
+import {banBar} from './offices.mjs';
 
 // 운영 유형인 건물마다 위임 장부 하나.
 export function freshMandates(s) {
@@ -121,10 +122,12 @@ function runMandate(s, id) {
   const waitingForPaper = currentStep(hauler)?.tag === 'waitPaper' && !shelfOutputs(s, id);
   if (hauler.plans.length && !waitingForPaper) return;
   const held = item => carryOf(s, hauler, item);
+  // 금난전이 걸린 날은 매대 판매를 시키지 않는다(재고 그대로, 매입은 한다).
+  const stallSale = () => stallAt(s, id) && !banBar(s, ownerOf(s, id), places[id].trade, op.sell.item);
   if (outputsOf(s, id).some(held)) { startAction(s, hauler, 'haul'); return; }
   if (held(op.buy.item)) { startAction(s, hauler, 'haulBark'); return; }
   if (hauler.at === places[id].trade) {
-    if (stallAt(s, id)) {
+    if (stallSale()) {
       startAction(s, hauler, 'stallSell', {mandate: id, shop: id});
       if (stallAt(s, id)) return;
     }
@@ -135,7 +138,7 @@ function runMandate(s, id) {
   const cartTakes = item => Object.values(s.routes ?? {}).some(r => r.family === ownerOf(s, id) && r.enabled && r.driver !== null && r.from === id && r.item === item);
   const shelved = outputsOf(s, id).find(item => shelfAt(s, id, item) && !cartTakes(item));
   if (shelved) startAction(s, hauler, 'haul', {item: shelved});
-  else if (stallAt(s, id) || waiting || canBuy) startAction(s, hauler, 'marketErrand');
+  else if (stallSale() || waiting || canBuy) startAction(s, hauler, 'marketErrand');
 }
 // 공사 중인 자기 터에 목수로 배정된 놀고 있는 인물에게 공사를 시킨다(위임 여부와 무관). 품삯이 밀린 인물은 건너뛴다.
 function runBuilders(s) {

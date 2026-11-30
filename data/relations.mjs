@@ -15,7 +15,9 @@ export const relations = {
     promiseKept: {seen: {actor: 10}, heard: {actor: 5}},
     promiseBroken: {seen: {actor: -10}, heard: {actor: -15}},   // 나쁜 소문은 부풀려진다
     wedding: {seen: {actor: 6}, heard: {actor: 3}},
-    wageFlight: {seen: {actor: -8}, heard: {actor: -6}}
+    wageFlight: {seen: {actor: -8}, heard: {actor: -6}},
+    appointed: {seen: {actor: 6}, heard: {actor: 3}},
+    ban: {seen: {actor: -3}, heard: {actor: -2}}   // 시전 횡포는 미움을 산다(5단계)
   },
   request: {from: 615, due: 360, bonus: 4, direct: {kept: 20, broken: -25}, minOpinion: -20,
     goods: {hanseong: [['paper', 4], ['cloth', 2]], yangju: [['liquor', 3], ['paper', 3]]}},
@@ -27,11 +29,13 @@ export const relations = {
 export const words = {
   seen: {
     slander: '{actor|이/가} {about|을/를} 헐뜯는', promiseKept: '{actor|이/가} 약속을 지키는', promiseBroken: '{actor|이/가} 약속을 어기는',
-    wedding: '{actor|이/가} 혼례를 올리는', wageFlight: '{actor}의 일꾼이 품삯을 못 받고 떠나는'
+    wedding: '{actor|이/가} 혼례를 올리는', wageFlight: '{actor}의 일꾼이 품삯을 못 받고 떠나는',
+    appointed: '{actor}에서 관직에 낙점되는', ban: '{actor|이/가} 난전을 금하는'
   },
   heard: {
     slander: '{actor|이/가} {about|을/를} 헐뜯었다', promiseKept: '{actor|이/가} 약속을 지켰다', promiseBroken: '{actor|이/가} 약속을 어겼다',
-    wedding: '{actor|이/가} 혼례를 올렸다', wageFlight: '{actor|이/가} 품삯을 떼먹었다'
+    wedding: '{actor|이/가} 혼례를 올렸다', wageFlight: '{actor|이/가} 품삯을 떼먹었다',
+    appointed: '{actor}에서 관직이 났다', ban: '{actor|이/가} 시전에서 난전을 금했다'
   },
   ownFamily: '우리 집안'
 };
