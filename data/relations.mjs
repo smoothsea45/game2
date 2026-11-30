@@ -5,10 +5,10 @@ export const relations = {
   present: {seconds: 10, cost: 3, gain: 8, charm: 3, taste: 2},   // 선물: 곡식 3, 호감 8 + 3(말솜씨−3), 취향 선물이면 ×2, 같은 사람 하루 한 번
   courtGift: 4,                                     // 혼담 선물(3단계 gift)이 그 후보 호감에 더하는 값
   courtBonus: 10,                                   // 구혼 마음 + trunc(후보 호감 / 10)(0이면 생략, 결과 최소 1)
-  slander: {seconds: 20, charm: 2},                 // 헐뜯기 들은 효과 = 기본 − 2(말솜씨−3)
+  slander: {seconds: 20, charm: 1},                 // 헐뜯기 들은 효과 = 기본 − 1(말솜씨−3), −1 이하로 자른다
   rumor: {near: 60, far: 240, keep: 16},            // 같은 고을 60초 뒤, 다른 고을 240초 뒤. 끝난 소문은 최근 16개만
   kinds: {                                          // seen: 본 사람, heard: 들은 사람. 대상: actor(한 가문) | about(당한 가문)
-    slander: {seen: {actor: -12}, heard: {about: -8}},
+    slander: {seen: {actor: -4}, heard: {about: -2}},
     promiseKept: {seen: {actor: 10}, heard: {actor: 5}},
     promiseBroken: {seen: {actor: -10}, heard: {actor: -15}},   // 나쁜 소문은 부풀려진다
     wedding: {seen: {actor: 6}, heard: {actor: 3}},

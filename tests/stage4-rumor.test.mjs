@@ -14,6 +14,7 @@ const person = (s, id) => s.people.find(p => p.id === id);
 const ok = (s, id, cmd, target) => { const r = command(s, id, cmd, target); assert.ok(r.ok, r.message); };
 const clone = s => JSON.parse(JSON.stringify(s));
 const advanceTo = (s, time) => { while (s.time < time - 1e-9) tick(s, Math.min(0.5, time - s.time)); };
+const SEEN = rules.kinds.slander.seen.actor, HEARD = rules.kinds.slander.heard.about;
 const hanseongNb = neighbors.filter(n => n.town === 'hanseong'), yangjuNb = neighbors.filter(n => n.town === 'yangju');
 
 // 가주가 시장에서 t=40초에 박 가문을 헐뜯기 시작해, 소문이 생기는 단계까지 돈다(그 단계의 시각이 rumor.at).
@@ -34,7 +35,7 @@ test('slander at the Jongno market: only those who saw it think less of the slan
   const s = slanderScript();
   const r = s.rumors[0];
   assert.equal(r.id, 'rum-0');
-  assert.deepEqual([r.kind, r.actor, r.about, r.place, r.town, r.wave, r.heard], ['slander', 'player', 'rival', 'market', 'hanseong', 0, -8]);
+  assert.deepEqual([r.kind, r.actor, r.about, r.place, r.town, r.wave, r.heard], ['slander', 'player', 'rival', 'market', 'hanseong', 0, HEARD]);
   assert.ok(r.at >= 60 - 0.1 && r.at < 61, 'work takes 20 seconds from the start: ' + r.at);
   assert.equal(s.counters.rumors, 1);
   assert.equal(r.seen, r.known.length);
@@ -45,7 +46,7 @@ test('slander at the Jongno market: only those who saw it think less of the slan
   assert.ok(hanseongNb.some(n => seen.has(n.id)) && hanseongNb.some(n => !seen.has(n.id)), 'the script time has both a neighbor who saw and one who did not');
   for (const id of ['apprentice', 'porter', 'rival', 'rivalCrafter', 'choe', 'choeCrafter']) assert.equal(seen.has(id), false, id);
   for (const id of seen) {
-    assert.equal(opinionOf(s, id, 'player'), id === 'master' ? 0 : -12, id + ' sees the slanderer');
+    assert.equal(opinionOf(s, id, 'player'), id === 'master' ? 0 : SEEN, id + ' sees the slanderer');
     assert.equal(opinionOf(s, id, 'rival'), 0, id + ' hears nothing yet');
   }
   for (const id of Object.keys(s.opinions)) assert.ok(seen.has(id), 'no one else has an opinion yet: ' + id);
@@ -62,13 +63,13 @@ test('sixty seconds later the rest of Hanseong lowers the slandered family; the 
   assert.ok(s.time < 255, 'before the next day: no decay yet');
   const hanseongHolders = [...s.people.filter(p => ['apprentice', 'porter'].includes(p.id)), ...hanseongNb].map(h => h.id).filter(id => !seen.has(id));
   assert.ok(hanseongHolders.length >= 3);
-  for (const id of hanseongHolders) assert.equal(opinionOf(s, id, 'rival'), -8, id);
+  for (const id of hanseongHolders) assert.equal(opinionOf(s, id, 'rival'), HEARD, id);
   for (const id of seen) assert.equal(opinionOf(s, id, 'rival'), 0, id + ' saw it and does not hear it again');
   for (const id of ['rival', 'rivalCrafter', 'rivalHauler']) assert.equal(opinionOf(s, id, 'rival'), 0, 'the slandered family does not learn its own opinion');
   for (const n of yangjuNb) assert.equal(opinionOf(s, n.id, 'rival'), 0);
   for (const id of ['res-4', 'res-5', 'res-6', 'res-7', 'choe', 'choeCrafter']) assert.equal(opinionOf(s, id, 'rival'), 0, id);
   assert.equal(opinionOf(s, 'master', 'rival'), 0);
-  for (const id of seen) if (id !== 'master') assert.equal(opinionOf(s, id, 'player'), -12, 'the seen effect is untouched');
+  for (const id of seen) if (id !== 'master') assert.equal(opinionOf(s, id, 'player'), SEEN, 'the seen effect is untouched');
   assert.equal(new Set(r.known).size, r.known.length);
   assert.ok(hanseongHolders.every(id => r.known.includes(id)));
 });
@@ -82,12 +83,12 @@ test('at 240 seconds the other town hears, once; the rumor ends, and the next da
   advanceTo(s, r.at + 241);
   assert.equal(r.wave, 3);
   assert.ok(s.time > 255, 'the day turned in between: earlier opinions decayed by one');
-  for (const n of yangjuNb) assert.equal(opinionOf(s, n.id, 'rival'), -8, n.id);
-  for (const id of ['res-4', 'res-5', 'res-6', 'res-7', 'choe', 'choeCrafter']) assert.equal(opinionOf(s, id, 'rival'), -8, id);
-  for (const id of ['apprentice', 'porter', ...hanseongNb.map(n => n.id)].filter(id => !seen.has(id))) assert.equal(opinionOf(s, id, 'rival'), -7, id + ' heard at +60, then decayed');
+  for (const n of yangjuNb) assert.equal(opinionOf(s, n.id, 'rival'), HEARD, n.id);
+  for (const id of ['res-4', 'res-5', 'res-6', 'res-7', 'choe', 'choeCrafter']) assert.equal(opinionOf(s, id, 'rival'), HEARD, id);
+  for (const id of ['apprentice', 'porter', ...hanseongNb.map(n => n.id)].filter(id => !seen.has(id))) assert.equal(opinionOf(s, id, 'rival'), HEARD + 1, id + ' heard at +60, then decayed');
   for (const id of seen) {
     assert.equal(opinionOf(s, id, 'rival'), 0, id);
-    if (id !== 'master') assert.equal(opinionOf(s, id, 'player'), -11, id);
+    if (id !== 'master') assert.equal(opinionOf(s, id, 'player'), SEEN + 1, id);
   }
   assert.equal(s.rumors.length, 1);
   const before = JSON.stringify(s.opinions);
@@ -95,16 +96,16 @@ test('at 240 seconds the other town hears, once; the rumor ends, and the next da
   assert.equal(JSON.stringify(s.opinions), before, 'a finished rumor never touches anyone again');
 });
 
-test('the heard effect grows with the slanderer\'s charm: -8 - 2(charm-3), at least -1; the seen effect stays -12', () => {
-  for (const [charm, heard] of [[1, -4], [3, -8], [4, -10], [5, -12]]) {
+test('the heard effect grows with the slanderer\'s charm: heard - charm(charm-3), at least -1; the seen effect stays', () => {
+  for (const [charm, heard] of [1, 3, 4, 5].map(c => [c, Math.min(-1, HEARD - rules.slander.charm * (c - 3))])) {
     const s = slanderScript(charm);
     assert.equal(slanderHeard(person(s, 'master')), heard);
     assert.equal(s.rumors[0].heard, heard, 'charm ' + charm);
     advanceTo(s, s.rumors[0].at + 61);
     assert.equal(opinionOf(s, 'apprentice', 'rival'), heard);
-    assert.equal(opinionOf(s, 'res-0', 'player'), -12);
+    assert.equal(opinionOf(s, 'res-0', 'player'), SEEN);
   }
-  assert.equal(slanderHeard({abilities: {charm: 7}}), -16);
+  assert.equal(slanderHeard({abilities: {charm: 7}}), HEARD - rules.slander.charm * 4);
   assert.equal(slanderHeard({abilities: {charm: -3}}), -1, 'cut at -1 so a slander always hears');
 });
 
