@@ -51,6 +51,7 @@ test('no market collapses: with all three shops delegated for 4 days the cloth a
 
 test('head trade: buy/sell options are per item; the lot follows the own shop that buys the item here, else the pack default', () => {
   const {s} = running('clothShop');
+  s.people.find(p => p.id === 'master').abilities.vigor = 5;   // 짐 3칸: 물품 여러 개를 함께 든다
   // 종로 시전: 한지 공방과 베 짜는 집
   assert.equal(person(s, 'master').at, 'market');
   const at = cmd => options(s, 'master').filter(o => o.id === cmd);

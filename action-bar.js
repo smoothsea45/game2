@@ -22,6 +22,11 @@ export const actionShort = {
 const badgeOf = {produceMax: '∞'};
 export const actionKey = c => c.id + (c.target === undefined ? '' : JSON.stringify(c.target));
 export const MORE = '@more';
+// 4.6-1: 사기·팔기·집기·내려놓기는 시장 시트·건물 시트에서만 한다. 행동 바에는 시장 시트를 여는 `장보기` 한 칸만 둔다.
+export const SHOP = '@shop';
+export const sheetOnly = new Set(['buy', 'sell', 'pickUp', 'putDown']);
+export const withoutTrade = choices => choices.filter(c => !sheetOnly.has(c.id));
+export const shopItem = {key: SHOP, glyph: 'sell', short: '장보기', label: '장보기', detail: '시장 시트를 열어 사고 팝니다.', enabled: true, badge: '', tip: '장보기 · 시장 시트를 열어 사고 팝니다.', run: 'shop'};
 export const slotsFor = portrait => (portrait ? 5 : 6);
 // 활성 먼저(엔진 순서 유지), 비활성 뒤.
 export const orderOptions = choices => [...choices.filter(c => c.enabled), ...choices.filter(c => !c.enabled)];
@@ -89,7 +94,7 @@ export function createActionBar(root, ctx) {
   };
   const fill = (node, item) => {
     setData(node, 'primary', String(Boolean(item.primary)));
-    setData(node, 'hint', String(Boolean(item.enabled && bar.hints.has(item.key === '@here' ? '@here' : item.run?.id))));
+    setData(node, 'hint', String(Boolean(item.enabled && bar.hints.has(item.key === '@here' || item.key === SHOP ? item.key : item.run?.id))));
     setText(node.querySelector('.ab-cap'), item.short);
     setButton(node, {tip: item.tip, label: item.label, enabled: item.enabled, ...(item.key === MORE ? {pressed: bar.moreOpen} : {})});
   };
@@ -106,6 +111,7 @@ export function createActionBar(root, ctx) {
     bar.moreOpen = false; more.hidden = true; bar.slanderStep = false;
     if (item.run === 'here') ctx.moveHere();
     else if (item.run === 'look') ctx.look();
+    else if (item.run === 'shop') ctx.shop();
     else if (item.run === 'unpend') ctx.unpend();
     else if (item.run === 'pickGift') { bar.moreOpen = false; more.hidden = true; ctx.pickGift(); }
     else if (item.run === 'pickSlander' || item.run === 'back') { bar.slanderStep = item.run === 'pickSlander'; bar.moreOpen = false; more.hidden = true; bar.render(bar.last); }
@@ -148,7 +154,10 @@ export function createActionBar(root, ctx) {
     else if (bar.slanderStep) {
       items.length = 0;
       items.push(...slanderItems(sorted), {key: '@back', glyph: 'close', short: '뒤로', label: '헐뜯기 그만두기', detail: '다른 행동으로 돌아갑니다.', enabled: true, badge: '', tip: '뒤로 · 다른 행동으로 돌아갑니다.', run: 'back'});
-    } else items.push(...orderOptions(collapseSocial(sorted)).map(optionItem));
+    } else {
+      items.push(...orderOptions(collapseSocial(withoutTrade(sorted))).map(optionItem));
+      if (state.shop) items.unshift(shopItem);
+    }
     const {shown, more: rest} = splitSlots(items, state.slots);
     if (rest.length) shown.push({key: MORE, glyph: 'menu', short: '더', label: '더 보기', detail: '행동 ' + rest.length + '개', enabled: true, badge: '', tip: '더 보기 · 행동 ' + rest.length + '개'});
     bar.items = new Map([...shown, ...rest].map(i => [i.key, i]));

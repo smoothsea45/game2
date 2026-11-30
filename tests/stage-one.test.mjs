@@ -83,6 +83,7 @@ test('a porter can interrupt a delivery, carry the same goods elsewhere and comp
 
 test('selling or fulfilling the office order transfers title out of the player stall exactly once', () => {
   const state = fresh();
+  state.people.find(p => p.id === 'master').abilities.vigor = 5;   // 짐 3칸: 한지 8장을 한 번에 집는다
   order(state, 'master', 'move', 'market');
   order(state, 'apprentice', 'produceMax');
   for (let trip = 0; trip < 2; trip++) {

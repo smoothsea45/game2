@@ -71,3 +71,19 @@
   .ms-card-btns {justify-content: flex-start}
   .ms-grid {grid-template-columns: repeat(auto-fill, minmax(92px, 1fr))}
 }
+
+/* 4.6-1 사기·팔기 탭, 팔기 줄 */
+.ms-tabs {display: flex; gap: 6px}
+.ms-tab {flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 1px solid #b7ae97; border-radius: 3px; background: #f1ead9; color: var(--ink); font: 700 14px var(--serif)}
+.ms-tab .glyph {width: 20px; height: 20px}
+.ms-tab[aria-pressed="true"] {background: var(--ink); color: #f1ead9; border-color: var(--ink)}
+.ms-tab:focus-visible {outline: 2px solid var(--copper); outline-offset: 1px}
+.ms-sell {display: grid; gap: 6px}
+.ms-line {display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line)}
+.ms-line-head {display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap}
+.ms-line-head .glyph {width: 22px; height: 22px}
+.ms-line-qty {font: 700 14px Georgia, var(--serif)}
+.ms-line-note {font-size: 12px; color: #6a795d}
+.ms-line-btns {display: inline-flex; gap: 6px}
+.ms-note {margin: 4px 0; font-size: 13px; color: #6b665a}
+.ms-grid[hidden], .ms-legend[hidden], .ms-sell[hidden], .ms-trade[hidden] {display: none}
