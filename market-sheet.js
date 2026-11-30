@@ -24,6 +24,13 @@ function build() {
   const title = el('p', 'ms-title');
   const grid = el('div', 'ms-grid'); grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', '물품');
   const trade = el('div', 'ms-trade'); trade.setAttribute('role', 'group'); trade.hidden = true;
+  // 4.6-1: 사기 · 팔기 탭. 고른 탭은 이 패널 메모리에만 둔다(저장 안 함).
+  const tabs = el('div', 'ms-tabs'); tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', '거래');
+  for (const [tab, glyph, cap] of [['buy', 'buy', '사기'], ['sell', 'sell', '팔기']]) {
+    const b = el('button', 'ms-tab'); b.type = 'button'; b.dataset.act = 'tab'; b.dataset.tab = tab; b.setAttribute('role', 'tab');
+    b.append(icon(glyph), el('i', null, cap)); tabs.append(b);
+  }
+  const sell = el('div', 'ms-sell'); sell.setAttribute('role', 'group'); sell.setAttribute('aria-label', '팔기'); sell.hidden = true;
   // 격자 머리 한 줄: 칸의 세 숫자가 무엇인지(사는 값 · 파는 값 · 재고).
   const legend = el('div', 'ms-legend'); legend.setAttribute('aria-hidden', 'true');
   for (const [glyph, text] of [['buy', '사는 값'], ['sell', '파는 값'], ['sheet', '재고']]) { const n = el('span'); n.append(icon(glyph), el('i', null, text)); legend.append(n); }
@@ -31,8 +38,8 @@ function build() {
   const folks = el('div', 'ms-folks'); folks.setAttribute('role', 'group'); folks.setAttribute('aria-label', '이웃');
   const gift = el('div', 'ms-gift'); gift.hidden = true;
   const card = buildCard();
-  root.append(townRow, title, folks, gift, card.root, trade, legend, grid);
-  return {root, towns: townRow, title, grid, trade, item: null, folks, gift, card, neighbor: null};
+  root.append(townRow, title, folks, gift, card.root, tabs, sell, trade, legend, grid);
+  return {root, towns: townRow, title, grid, legend, trade, tabs, sell, tab: 'buy', item: null, folks, gift, card, neighbor: null};
 }
 // ---- 이웃 줄·부탁 카드 -------------------------------------------------------------
 function makeFolk(id) {
@@ -159,6 +166,35 @@ export function tradeRows(game, market, item, personId) {
   return out;
 }
 
+// 사기 탭 줄: 이 물품의 사기 버튼 하나(꺼졌으면 이유). 순수 함수.
+export const buyRows = (game, market, item, personId) => tradeRows(game, market, item, personId).filter(r => r.kind === 'buy');
+
+// 팔기 탭 줄(순수 함수). 선택 인물의 options만 쓴다.
+// {reason, pack: [{key, item, name, qty, total, sell, putDown}], stock: [{key, item, name, qty, holder, pick}], empty}
+// 버튼 = {kind, qty, enabled, tip, target}. reason이 있으면 줄은 없고 이유만 보인다(인물 없음·남의 가문·거래 못 함·시장 밖).
+const HOLDER = {shelf: '선반', stall: '매대', pickup: '인수대'};
+export function sellRows(game, market, personId) {
+  const person = game.people.find(p => p.id === personId), none = reason => ({reason, pack: [], stock: [], empty: false});
+  if (!person) return none('인물을 고르세요.');
+  if (person.family !== 'player') return none('내 가문의 인물만 거래를 지시합니다.');
+  const choices = options(game, personId);
+  if (!choices.some(c => c.id === 'buy')) return none('이 인물은 거래할 수 없습니다. 가주나 성인 가족을 고르세요.');
+  if (person.at !== market) return none(places[market].name + ' 건물 안에 서 있어야 합니다(건물을 누르고 "여기로").');
+  const button = c => ({kind: c.id, qty: c.qty, enabled: c.enabled, tip: TRADE[c.id][1] + ' · ' + c.detail, target: c.target});
+  const pack = choices.filter(c => c.id === 'putDown').map(down => {
+    const item = down.target.item, sell = choices.find(c => c.id === 'sell' && c.target?.item === item);
+    const total = sell?.detail.match(/곡식 (\d+)말/)?.[1];
+    return {key: 'pack:' + item, item, name: items[item].name, qty: down.qty, total: total === undefined ? null : Number(total),
+      sell: sell ? button(sell) : null, putDown: button(down)};
+  });
+  const stock = choices.filter(c => c.id === 'pickUp').map(c => {
+    const {holder, item, tag} = c.target;
+    return {key: 'stock:' + holder + ':' + item + (tag ? ':' + tag : ''), item, name: items[item].name, qty: c.qty, holder: HOLDER[holder], pick: button(c)};
+  });
+  return {reason: null, pack, stock, empty: pack.length === 0};
+}
+const NOPACK = '짐이 비었습니다. 매대나 공방에서 집어 오세요.';
+
 // ctx: {issue(id, target), chooseMarket(id), refresh(), notify(text, error)}
 export function renderMarketSheet(container, game, market, selectedId, ctx) {
   let panel = panels.get(container);
@@ -184,15 +220,65 @@ export function renderMarketSheet(container, game, market, selectedId, ctx) {
   if (request) fillCard(panel.card, requestCard(request, choices, f => game.families[f].name));
   if (!view.rows.some(r => r.item === panel.item)) panel.item = null;
   sync(panel.grid, view.rows.map(r => r.item), makeItem).forEach((b, i) => fillItem(b, view.rows[i], b.dataset.item === panel.item));
+  panel.tabs.querySelectorAll('.ms-tab').forEach(b => setButton(b, {tip: b.dataset.tab === 'buy' ? '사기 · 이 시장이 파는 물품' : '팔기 · 짐의 물품을 팔고 매대에서 집기',
+    label: b.dataset.tab === 'buy' ? '사기' : '팔기', pressed: b.dataset.tab === panel.tab}));
+  const selling = panel.tab === 'sell';
+  panel.sell.hidden = !selling;
+  panel.grid.hidden = selling; panel.legend.hidden = selling;
+  if (selling) { panel.trade.hidden = true; fillSell(panel, sellRows(game, market, selectedId)); return; }
   panel.trade.hidden = !panel.item;
   if (!panel.item) return;
-  const row = view.rows.find(r => r.item === panel.item), rows = tradeRows(game, market, panel.item, selectedId);
+  const row = view.rows.find(r => r.item === panel.item), rows = buyRows(game, market, panel.item, selectedId);
   panel.trade.setAttribute('aria-label', row.name + ' 거래');
   sync(panel.trade, rows.map(r => r.key), makeTrade).forEach((b, i) => {
     const r = rows[i];
     setText(b.lastChild, r.qty === null ? '' : String(r.qty));
     setData(b, 'target', JSON.stringify(r.target ?? null)); setData(b, 'order', r.kind);
     setButton(b, {tip: r.tip, label: TRADE[r.kind][1] + ' ' + row.name, enabled: r.enabled});
+  });
+}
+function makeSellLine(key) {
+  const line = el('div', 'ms-line'); line.dataset.kind = key.split(':')[0];
+  const head = el('span', 'ms-line-head'); head.append(icon('sheet'), el('strong'), el('b', 'ms-line-qty'), el('i', 'ms-line-note'));
+  const btns = el('span', 'ms-line-btns');
+  line.append(head, btns);
+  return line;
+}
+function lineButton(kind) {
+  const b = el('button', 'ms-btn'); b.type = 'button'; b.dataset.act = 'trade'; b.dataset.kind = kind;
+  b.append(icon(TRADE[kind][0]), el('i', 'ms-cap', TRADE[kind][1]), el('b'));
+  return b;
+}
+function fillLine(line, row, kinds, note) {
+  const [glyph, name, qty, noteNode] = line.firstChild.children;
+  if (line.dataset.glyph !== itemIcon(row.item)) { line.dataset.glyph = itemIcon(row.item); glyph.replaceWith(icon(itemIcon(row.item))); }
+  setText(name, row.name); setText(qty, '×' + row.qty); setText(noteNode, note);
+  const btns = line.lastChild;
+  sync(btns, kinds.map(k => k.kind), lineButton).forEach((b, i) => {
+    const {kind, button} = kinds[i];
+    setText(b.lastChild, String(button.qty));
+    setData(b, 'target', JSON.stringify(button.target)); setData(b, 'order', kind);
+    setButton(b, {tip: button.tip, label: TRADE[kind][1] + ' ' + row.name, enabled: button.enabled});
+  });
+}
+function fillSell(panel, view) {
+  const box = panel.sell, keys = [];
+  if (view.reason) {
+    sync(box, ['reason'], () => el('p', 'ms-note')).forEach(n => setText(n, view.reason));
+    return;
+  }
+  const lines = [];
+  for (const r of view.pack) lines.push({row: r, buttons: [r.sell && {kind: 'sell', button: r.sell}, {kind: 'putDown', button: r.putDown}].filter(Boolean),
+    note: r.total === null ? '' : '받을 값 ' + r.total + '말'});
+  const stock = view.stock;
+  keys.push(...lines.map(l => l.row.key), ...(view.empty ? ['empty'] : []), ...(stock.length ? ['stock-head'] : []), ...stock.map(s => s.key));
+  const nodes = sync(box, keys, key => key === 'empty' || key === 'stock-head' ? el('p', 'ms-note') : makeSellLine(key));
+  nodes.forEach((n, i) => {
+    const key = keys[i];
+    if (key === 'empty') setText(n, NOPACK);
+    else if (key === 'stock-head') setText(n, '내 매대·인수대');
+    else if (key.startsWith('pack:')) { const l = lines.find(x => x.row.key === key); fillLine(n, l.row, l.buttons, l.note); }
+    else { const s = stock.find(x => x.key === key); fillLine(n, s, [{kind: 'pickUp', button: s.pick}], s.holder); }
   });
 }
 function listen(panel) {
@@ -206,6 +292,7 @@ function listen(panel) {
       if (panel.ctx.pick && button.dataset.hint === 'true') { panel.ctx.pick = false; panel.neighbor = id; panel.ctx.issue('present', {holder: id}); return; }
       panel.neighbor = panel.neighbor === id ? null : id; panel.ctx.refresh(); return;
     }
+    if (act === 'tab') { panel.tab = button.dataset.tab; panel.ctx.refresh(); return; }
     if (act === 'item') { panel.item = panel.item === button.dataset.item ? null : button.dataset.item; panel.ctx.refresh(); return; }
     if (button.getAttribute('aria-disabled') === 'true') { if (button.dataset.tip) panel.ctx.notify(button.dataset.tip, true); return; }
     if (button.dataset.order === 'present') panel.ctx.pick = false;

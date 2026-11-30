@@ -257,6 +257,13 @@ function openNeighbor(id,town){
   pendingMove=null;marketContext.pick=false;marketContext.focus=id;inspectedMarket=market;
   if(openPocket==='market'&&dialog.open)renderPocket();else openBook('market');
 }
+function openShop(){
+  const a=actor(selected);
+  marketContext.pick=false;marketContext.focus=null;
+  inspectedMarket=a&&marketIds().includes(a.at)?a.at:nearestMarket();
+  dismissBar();
+  if(openPocket==='market'&&dialog.open)renderPocket();else openBook('market');
+}
 function pickGift(){
   const a=actor(selected);
   marketContext.pick=true;marketContext.focus=null;
@@ -306,7 +313,7 @@ function commandable(){
 }
 const actionBar=createActionBar(el('action-bar'),{
   issue:(id,target)=>issue(id,target),notify:(text,error)=>notify(text,error),
-  pickGift:()=>pickGift(),
+  pickGift:()=>pickGift(),shop:()=>openShop(),
   moveHere:()=>{const id=pendingMove;pendingMove=null;if(id)issue('move',id);},
   look:()=>{const id=pendingMove;pendingMove=null;if(id){dismissBar();showPlace(id);}},
   unpend:()=>{pendingMove=null;renderHUD();},
@@ -357,7 +364,7 @@ function renderBar(){
     name:a.name,role:a.role,portrait:'./portraits/'+portraitOf(a)+'.webp',
     status:pendingMove?'→ '+places[pendingMove].name:short,statusTip:pendingMove?'→ '+places[pendingMove].name:full,
     progress:av.mode==='work'&&av.duration?1-av.remaining/av.duration:null,following:following===selected,
-    body:{health:av.health},options:choices,note:pendingMove?null:note,slots:slotsFor(!landscape.matches),hints:currentStep?.acts??[],
+    body:{health:av.health},options:choices,note:pendingMove?null:note,slots:slotsFor(!landscape.matches),shop:marketIds().includes(a.at)&&choices.some(c=>c.id==='buy'),hints:currentStep?.acts??[],
     pack:Object.entries(carried(game,a)).filter(([,q])=>q>0).map(([k,q])=>({glyph:itemIcon(k),name:items[k].name,unit:items[k].unit,qty:q})),
     pending:pendingMove?{id:pendingMove,name:places[pendingMove].name,canMove:['idle','waitPaper','move'].includes(av.task)}:null
   });
@@ -398,7 +405,7 @@ function renderHUD(){
   }
   if(completed===2){
     goal=head.at==='market'?'시전 매대의 한지를 집기로 가주 짐에 넣고 팔기를 누르세요(매대 '+held(game,spots.stallPaper)+'장, 짐 '+held(game,carrying('player',head.id,'paper'))+'장).':'가주 '+head.name+'을 고르고 종로 시전 건물을 눌러 "여기로"를 누르세요. 건물 안에 서야 팔 수 있습니다.';
-    step=head.at==='market'?{head:true,acts:['pickUp','sell']}:toMarket;
+    step=head.at==='market'?{head:true,acts:['@shop','pickUp','sell']}:toMarket;
   }
   if(completed===3){goal='첫 거래를 성사시켰습니다. 공방을 계속 운영해 보세요.';step=null;}
   if(game.mandates.workshop?.enabled&&completed<3){goal='공방을 위임했습니다. 공방 건물 시트에서 다음 운송과 판매를 확인하세요.';step=null;}
@@ -462,8 +469,8 @@ function applyHints(){
   const acts=new Set(currentStep?.acts??[]),headId=currentStep?.head?playerHead().id:null;
   for(const b of document.querySelectorAll('#dialog-content .bs-btn[data-act],#dialog-content .ms-btn[data-order]'))
     setHint(b,acts.has(b.dataset.order??b.dataset.act)&&b.getAttribute('aria-disabled')!=='true');
-  for(const b of document.querySelectorAll('#dialog-content .ms-item'))
-    setHint(b,acts.has('sell')&&b.dataset.item==='paper'&&b.getAttribute('aria-pressed')!=='true');
+  for(const b of document.querySelectorAll('#dialog-content .ms-tab[data-tab="sell"]'))
+    setHint(b,acts.has('sell')&&b.getAttribute('aria-pressed')!=='true');
   for(const [id,b] of Object.entries(rosterNodes))setHint(b,id===headId&&id!==selected);
 }
 function renderPocket(){renderPocketBody();applyHints();}

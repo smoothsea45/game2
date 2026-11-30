@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {command, fresh, loadGame, options, tick, workshopCommand} from '../simulation.mjs';
 import {pack} from '../data/pack.mjs';
-import {isTrader, room, slotsUsed} from '../engine/pack.mjs';
+import {isTrader, room, slotsOf, slotsUsed} from '../engine/pack.mjs';
 import {quoteBuy} from '../engine/market.mjs';
 import {doorstep} from '../world.mjs';
 import {conservedTick} from './support/conserved.mjs';
@@ -11,7 +11,9 @@ import {goTo, ok, person} from './support/operating.mjs';
 
 const carryOf = (s, id, item) => s.ledger.get(`player::${id}:${item}`);
 const opt = (s, id, name, target) => options(s, id).find(o => o.id === name && JSON.stringify(o.target) === JSON.stringify(target));
-const marketMaster = () => { const s = fresh(); goTo(s, 'master', 'market'); return s; };
+const SLOTS = 1;   // 기본 가주(체력 3)의 칸 수
+const wide = (s, id = 'master') => { person(s, id).abilities.vigor = 5; return s; };   // 3칸: 여러 물품 시험용
+const marketMaster = () => { const s = wide(fresh()); goTo(s, 'master', 'market'); return s; };
 const addKin = (s, id, over, k) => {
   const base = structuredClone(person(s, 'porter'));
   delete base.job; delete base.carry; delete base.doorOffset;
@@ -23,16 +25,29 @@ const addKin = (s, id, over, k) => {
 
 test('slots are ceil(count / stack) per item; room counts free slots plus the open slot', () => {
   const s = fresh(), m = person(s, 'master');
+  m.abilities.vigor = 5;                                           // 3칸
   assert.equal(slotsUsed(s, m), 0);
-  assert.equal(room(s, m, 'paper'), pack.slots * pack.stack);
+  assert.equal(room(s, m, 'paper'), 3 * pack.stack);
   s.ledger.produce('player::master:paper', 7);                     // 2칸
   assert.equal(slotsUsed(s, m), 2);
-  assert.equal(room(s, m, 'paper'), 2 * pack.stack + (2 * pack.stack - 7));
-  assert.equal(room(s, m, 'bark'), 2 * pack.stack);
-  s.ledger.produce('player::master:bark', 1);                      // 3칸
+  assert.equal(room(s, m, 'paper'), 1 * pack.stack + (2 * pack.stack - 7));
+  assert.equal(room(s, m, 'bark'), pack.stack);
+  s.ledger.produce('player::master:bark', 1);                      // 3칸 가득
   assert.equal(slotsUsed(s, m), 3);
-  assert.equal(room(s, m, 'rice'), pack.stack);
-  assert.equal(room(s, m, 'paper'), pack.stack + 5);
+  assert.equal(room(s, m, 'rice'), 0);
+  assert.equal(room(s, m, 'paper'), 2 * pack.stack - 7);
+});
+
+test('짐 칸 수는 체력으로 정한다: 체력 1·3 → 1칸, 4 → 2칸, 5 → 3칸, 능력이 없으면 기본 칸', () => {
+  const s = fresh(), m = person(s, 'master');
+  for (const [vigor, slots] of [[1, 1], [2, 1], [3, 1], [4, 2], [5, 3]]) {
+    m.abilities.vigor = vigor;
+    assert.equal(slotsOf(m), slots, '체력 ' + vigor);
+    assert.equal(room(s, m, 'paper'), slots * pack.stack, '체력 ' + vigor + ' 빈 짐');
+  }
+  assert.equal(slotsOf({}), pack.slots.base);
+  assert.equal(slotsOf(undefined), pack.slots.base);
+  assert.equal(pack.slots.ability, 'vigor');
 });
 
 test('buy puts the lot into the head pack (not the pickup) and charges the purse', () => {
@@ -50,7 +65,7 @@ test('buy puts the lot into the head pack (not the pickup) and charges the purse
 
 test('a full pack turns buy and pickUp off with the reason', () => {
   const s = marketMaster();
-  s.ledger.produce('player::master:cotton', pack.slots * pack.stack);
+  s.ledger.produce('player::master:cotton', slotsOf(person(s, 'master')) * pack.stack);
   s.ledger.produce('player:market:stall:paper', 4);
   const buy = opt(s, 'master', 'buy', {item: 'bark'});
   assert.equal(buy.enabled, false);
@@ -60,7 +75,7 @@ test('a full pack turns buy and pickUp off with the reason', () => {
   assert.equal(pick.enabled, false);
   assert.ok(pick.detail.includes('짐 칸이 찼습니다'), pick.detail);
   // 이미 든 물품의 덜 찬 칸에는 더 담을 수 있다
-  s.ledger.rows.set('player::master:cotton', pack.slots * pack.stack - 1);
+  s.ledger.rows.set('player::master:cotton', slotsOf(person(s, 'master')) * pack.stack - 1);
   assert.equal(room(s, person(s, 'master'), 'cotton'), 1);
 });
 
@@ -78,7 +93,7 @@ test('sell takes everything of the item from the pack, pays the purse and counts
 });
 
 test('pickUp and putDown at an own building move the shelf to the pack and back; reserved stock stays', () => {
-  const s = fresh();
+  const s = wide(fresh());
   goTo(s, 'master', 'workshop');
   s.ledger.produce('player:workshop:shelf:paper', 8);
   s.ledger.rows.set('player:workshop:reserved:bark', 1);
@@ -200,4 +215,41 @@ test('market sheet trade rows: buy/sell/pickUp/putDown per item with reasons whe
   assert.ok(rows.every(r => r.key.startsWith(r.kind)) && new Set(rows.map(r => r.key)).size === rows.length);
   // 다른 시장 시트를 보면 이 인물은 거기 서 있지 않다
   assert.ok(tradeRows(s, 'yangju', 'paper', 'master')[0].tip.includes('서 있어야'));
+});
+
+// ---- 4.6-1: 시장 시트 탭 줄, 행동 바 ------------------------------------------------------
+test('market sheet sell tab rows: reason when not trading, empty hint, pack lines with total, stock lines', async () => {
+  const {sellRows, buyRows} = await import('../market-sheet.js');
+  const s = marketMaster();
+  assert.ok(sellRows(s, 'market', undefined).reason.includes('인물'));
+  assert.ok(sellRows(s, 'market', 'porter').reason.includes('거래할 수 없습니다'));
+  assert.ok(sellRows(s, 'yangju', 'master').reason.includes('서 있어야'));
+  let view = sellRows(s, 'market', 'master');
+  assert.equal(view.reason, null); assert.equal(view.empty, true); assert.deepEqual(view.pack, []);
+  s.ledger.produce('player:market:stall:paper', 4);
+  view = sellRows(s, 'market', 'master');
+  assert.deepEqual(view.stock.map(r => [r.item, r.qty, r.pick.kind]), [['paper', 4, 'pickUp']]);
+  ok(s, 'master', 'pickUp', {holder: 'stall', item: 'paper'});
+  view = sellRows(s, 'market', 'master');
+  assert.equal(view.empty, false); assert.deepEqual(view.stock, []);
+  const [line] = view.pack;
+  assert.equal(line.item, 'paper'); assert.equal(line.qty, 4);
+  assert.ok(line.total > 0 && line.sell.enabled && line.sell.kind === 'sell' && line.putDown.kind === 'putDown');
+  assert.deepEqual(line.sell.target, {item: 'paper'});
+  // 사기 탭은 사기 버튼 하나만
+  assert.deepEqual(buyRows(s, 'market', 'paper', 'master').map(r => r.kind), ['buy']);
+  assert.deepEqual(buyRows(s, 'market', 'paper', undefined).map(r => r.kind), ['buy']);
+});
+
+test('action bar hides buy/sell/pickUp/putDown and offers one 장보기 item', async () => {
+  const {withoutTrade, shopItem, actionIcon, actionShort} = await import('../action-bar.js');
+  const s = marketMaster();
+  s.ledger.produce('player::master:paper', 2);
+  const all = options(s, 'master');
+  for (const id of ['buy', 'sell', 'putDown']) assert.ok(all.some(o => o.id === id), id);
+  const kept = withoutTrade(all);
+  assert.ok(kept.length > 0 && kept.length < all.length);
+  assert.ok(!kept.some(o => ['buy', 'sell', 'pickUp', 'putDown'].includes(o.id)));
+  assert.equal(shopItem.glyph, 'sell'); assert.equal(shopItem.short, '장보기');
+  assert.ok(actionIcon.sell && actionShort.sell);
 });
