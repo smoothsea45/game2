@@ -127,11 +127,12 @@ function fillCard(card, game, id, r) {
     : '직판 대비: 건물 물품을 싣지 않은 노선이라 포기한 현지 판매값이 없습니다. 운송 이익 ' + profit + '말.');
 }
 
-export function renderRoutePanel(container, game, act) {
+// opts.filter([id, route]) -> 보일 노선만 거른다(건물 시트·본가 시트). opts.filter가 있으면 빈 안내 글은 감춘다.
+export function renderRoutePanel(container, game, act, opts = {}) {
   let panel = panels.get(container);
   if (!panel) {
     const root = el('section', 'route-panel');
-    root.setAttribute('aria-label', '수레 장부');
+    root.setAttribute('aria-label', '수레');
     root.append(el('p', 'route-empty', '수레가 없습니다. 가주를 종로 시전에 보내 수레를 마련하세요.'));
     panel = {root, cards: new Map(), act: null};
     root.addEventListener('click', event => {
@@ -149,12 +150,13 @@ export function renderRoutePanel(container, game, act) {
   }
   panel.act = act;
   if (panel.root.parentElement !== container) container.replaceChildren(panel.root);
-  const routes = playerRoutes(game);
-  panel.root.querySelector('.route-empty').hidden = routes.length > 0;
+  const routes = playerRoutes(game).filter(opts.filter ?? (() => true));
+  const shown = new Set(routes.map(([id]) => id));
+  panel.root.querySelector('.route-empty').hidden = routes.length > 0 || Boolean(opts.filter);
   for (const [id, r] of routes) {
     let card = panel.cards.get(id);
     if (!card) { card = buildCard(id); panel.cards.set(id, card); panel.root.append(card.root); }
     fillCard(card, game, id, r);
   }
-  for (const [id, card] of panel.cards) if (!game.routes[id]) { card.root.remove(); panel.cards.delete(id); }
+  for (const [id, card] of panel.cards) if (!shown.has(id)) { card.root.remove(); panel.cards.delete(id); }
 }

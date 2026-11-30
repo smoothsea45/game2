@@ -9,7 +9,7 @@ import {Ledger, address} from './engine/ledger.mjs';
 import {freshBuildings, typeOf, validBuildings} from './engine/buildings.mjs';
 import {clock, eventHooks, headOf, interruptible, isCount, note, personHolds, personView as viewOf, progress, validPlan}
   from './engine/steps.mjs';
-import {actions, startAction} from './engine/actions.mjs';
+import {actions, startAction, operationOf, ownerOf} from './engine/actions.mjs';
 import {changeMandate, freshMandates, runMandates, validMandates, workshopStatus as mandateStatus} from './engine/manager.mjs';
 import {payDay} from './engine/payroll.mjs';
 import {changeRoute, runRoutes, validRoutes} from './engine/trade.mjs';
@@ -17,6 +17,7 @@ import {bid, marketTurn} from './engine/market.mjs';
 import {isAiPerson, runAi} from './engine/ai.mjs';
 import {chooseHeir, fillResidents, lifeDay, ageOf} from './engine/kin.mjs';
 import {seedOf} from './engine/random.mjs';
+import {recipes} from './data/recipes.mjs';
 import {abilityKeys, defaultAbilities, kin as kinRules} from './data/kin.mjs';
 import {towns} from './data/towns.mjs';
 import './opportunity.mjs';
@@ -74,6 +75,25 @@ export const held = (s, spot) => s.ledger.entries(spot).reduce((sum, row) => sum
 const rowOf = e => ({owner: e.owner, placeId: e.place || null, holder: e.role, item: e.item, quantity: e.quantity});
 export function holdingsAtPlace(s, placeId) {
   return Object.hasOwn(places, placeId) ? s.ledger.entries({place: placeId}).map(rowOf) : [];
+}
+// 건물에 묶인 직원(가문 무관, 사람 순서 유지). 수레꾼은 건물이 아니라 노선에 묶여 빠진다.
+export const staffOf = (s, place) => s.people.filter(p => p.job?.place === place);
+// 그 가문 소유 건물 목록. status: works(공사 중) · working(직원이 일함) · noInput(선반에 생산 재료 없음) · idle
+export function buildingsOf(s, family) {
+  const out = [];
+  for (const id of Object.keys(s.buildings)) {
+    if (ownerOf(s, id) !== family) continue;
+    const b = s.buildings[id], op = operationOf(s, id);
+    let status = 'idle';
+    if (b.works) status = 'works';
+    else if (op) {
+      const need = recipes[op.recipe].inputs[op.buy.item] ?? 0;
+      if (staffOf(s, id).some(p => p.plans.length)) status = 'working';
+      else if (s.ledger.get(address(family, id, 'shelf', op.buy.item)) < need) status = 'noInput';
+    }
+    out.push({id, type: b.type, level: b.level, status});
+  }
+  return out;
 }
 export const workshopStatus = (s, id = 'workshop') => mandateStatus(s, id);
 

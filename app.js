@@ -1,9 +1,9 @@
 import {browserSaveLock, familySlot, openFamilyStore} from './persistence.mjs';
 import {makeRoadMap} from './road-map.js';
-import {places, fresh, tick, command, options, price, clock, loadGame, districtName, carrying, held, personView, spots, headOf, workshopCommand, routeCommand, familyView, setYearsPerDay, chooseSuccessor} from './simulation.mjs';
+import {places, fresh, tick, command, options, price, clock, loadGame, districtName, held, personView, spots, headOf, workshopCommand, routeCommand, familyView, setYearsPerDay, chooseSuccessor} from './simulation.mjs';
 
-import {renderWorkshopPanel} from './workshop-panel.js';
-import {renderRoutePanel} from './route-panel.js';
+import {renderBuildingSheet, renderHomeSheet, renderBuildingList} from './building-panel.js';
+import {typeOf} from './engine/buildings.mjs';
 import {renderMarketPanel} from './market-panel.js';
 import {logLine, yearText, appearance} from './screen.mjs';
 import {renderFamilyPanel, familySignature} from './family-panel.js';
@@ -47,7 +47,6 @@ const playerHead = () => headOf(game,'player')??game.people.find(p=>p.family==='
 const portraitOf = p => p.portrait ?? p.look;
 const opportunityEvent = () => game.events.yangjuAppointment;
 let selected=actor(savedView?.selected)?savedView.selected:(byJob('crafter')??playerHead()).id;
-let shopId='workshop';
 let following=actor(savedView?.following)?savedView.following:null;
 let lastSpeed=game.speed||1, visual, toastTimer;
 const landscape=matchMedia('(orientation: landscape)');
@@ -55,12 +54,13 @@ const card=el('command-card'),dialog=el('book-dialog');
 const pocketButtons=[...document.querySelectorAll('[data-pocket]')];
 let openPocket=null,pocketSignature='',portraitId=null, inspectedPlace=null;
 const rosterNodes = {}, resourceValues = {}, actionNodes = new Map();
-// 인물 목록은 플레이어 가문 사람만. 경쟁 상인은 장면에서 눌러 고른다. 고용·해고로 목록이 바뀌면 다시 만든다.
+// 명단은 가족(p.kin)만. 직원은 건물 시트, 경쟁 상인은 장면에서 눌러 고른다. 가족이 바뀌면 다시 만든다.
+const isFamily=p=>p.family==='player'&&Boolean(p.kin);
 let rosterKey='';
 function buildRoster(){
   for(const k of Object.keys(rosterNodes))delete rosterNodes[k];
   el('roster').replaceChildren();
-  for(const person of game.people.filter(p=>p.family==='player')){
+  for(const person of game.people.filter(isFamily)){
     const id=person.id;
     const b=document.createElement('button');b.type='button';b.className='person';b.dataset.person=id;
     b.dataset.tip=person.name+' · '+person.role;b.setAttribute('aria-label',b.dataset.tip+' 선택');
@@ -73,7 +73,7 @@ function buildRoster(){
   rosterKey=Object.keys(rosterNodes).join();
 }
 function syncRoster(){
-  const key=game.people.filter(p=>p.family==='player').map(p=>p.id).join();
+  const key=game.people.filter(isFamily).map(p=>p.id).join();
   if(key===rosterKey)return;
   if(!actor(selected)){selected=playerHead().id;portraitId=null;}
   if(following&&!actor(following))following=null;
@@ -155,7 +155,7 @@ function issue(id,target,person=selected){
   }
   renderHUD();
 }
-function manageWorkshop(action,amount,id=shopId){
+function manageWorkshop(action,amount,id){
   if (hasSaveConflict()) return;
   const r=workshopCommand(game,action,amount,id);
   if(r.ok)persist();
@@ -200,7 +200,7 @@ function dismissCard(){
     button.setAttribute('aria-expanded','false');
   }
 }
-// 하단 메뉴 팝업(설정·도움·시점 초기화·재고 장부·수레 장부·일정). 이름은 옛 카메라 메뉴에서 이어졌다.
+// 하단 메뉴 팝업(일정·설정·도움·시점 초기화). 이름은 옛 카메라 메뉴에서 이어졌다.
 function setCameraMenu(open){
   el('menu-pop').hidden=!open;
   el('menu-open').setAttribute('aria-expanded',String(open));
@@ -242,13 +242,29 @@ el('menu-open').onclick=()=>{
   const open=el('menu-open').getAttribute('aria-expanded')!=='true';
   dismissCard();dismissBook();setCameraMenu(open);
 };
+// 장면에서 건물을 누르면: 내 본가 -> 본가 시트, 내 생산 건물·공사 중인 건물 -> 건물 시트, 그 밖 -> 장소 패널
+function sheetKind(id){
+  const b=game.buildings[id];
+  if(!b||game.properties[id]?.owner!=='player')return 'place';
+  if(b.type==='home')return 'home';
+  return typeOf(game,id)?.operation||b.works?'building':'place';
+}
+function openBuilding(id){
+  following=null;visual?.focusPlace?.(id);
+  const kind=sheetKind(id);inspectedPlace=id;
+  if(openPocket===kind&&dialog.open)renderPocket();else openBook(kind);
+  persist();
+}
+const sheetContext={issue:(...a)=>issue(...a),manageWorkshop:(...a)=>manageWorkshop(...a),manageRoute:(...a)=>manageRoute(...a),
+  selectPerson:id=>{dismissBook();selectPerson(id);},openBuilding:id=>openBuilding(id),notify:(text,error)=>notify(text,error)};
 function pick(hit,button){
   if(!hit)return;
   setCameraMenu(false);
   if(hit.type==='place'&&button!==2){
-    const same=openPocket==='place'&&inspectedPlace===hit.id;
+    const kind=sheetKind(hit.id);
+    const same=openPocket===kind&&inspectedPlace===hit.id;
     inspectedPlace=hit.id;
-    if(same||openPocket!=='place')openBook('place');
+    if(same||openPocket!==kind)openBook(kind);
     else renderPocket();
     return;
   }
@@ -321,7 +337,7 @@ function renderHUD(){
   syncRoster();
   // 약속 사건이 끝나면 가주 일정 버튼을 거둔다. 체험 중에는 본편 복귀를 위해 남긴다.
   const showSchedule=!!mainSession||scheduleActive(game);
-  for(const b of pocketButtons){if(b.dataset.pocket==='goal')b.hidden=!showSchedule;else if(b.dataset.pocket==='routes')b.hidden=!Object.values(game.routes).some(r=>r.family==='player');}
+  for(const b of pocketButtons){if(b.dataset.pocket==='goal')b.hidden=!showSchedule;}
   if(!showSchedule&&openPocket==='goal'&&!dialog.open)openPocket=null;
   const t=clock(game),a=actor(selected),av=view(selected);
   const region=districtName(visual?.getFocusX?.()??0);
@@ -341,12 +357,12 @@ function renderHUD(){
   const head=playerHead(),crafter=byJob('crafter')??head,hauler=byJob('hauler')??head;
   const completed=[crafted>0,delivered>0,sold>0].filter(Boolean).length;
   el('goal-count').textContent=completed+' / 3';
-  let goal='도제 '+crafter.name+'를 선택해 한 번 뜨기 또는 최대 생산을 지시하세요.';
+  let goal='공방 건물을 눌러 도제 '+crafter.name+'를 고르고 한 번 뜨기 또는 최대 생산을 지시하세요.';
   if(completed===0&&['toCraft','craft'].includes(view(crafter.id).task))goal='도제가 일하는 동안 가주를 종로 시전으로 보내세요.';
-  if(completed===1)goal=view(hauler.id).task==='delivery'?'짐꾼이 시전으로 향합니다. 가주를 시전에 보내세요.':'짐꾼 '+hauler.name+'에게 한지 운송을 지시하세요.';
+  if(completed===1)goal=view(hauler.id).task==='delivery'?'짐꾼이 시전으로 향합니다. 가주를 시전에 보내세요.':'공방 건물에서 짐꾼 '+hauler.name+'에게 한지 운송을 지시하세요.';
   if(completed===2)goal=head.at==='market'?'시전에 도착한 가주를 선택해 한지를 판매하세요.':'가주 '+head.name+'을 종로 시전으로 보내 한지를 판매하세요.';
   if(completed===3)goal='첫 거래를 성사시켰습니다. 공방을 계속 운영해 보세요.';
-  if(game.mandates.workshop?.enabled&&completed<3)goal='공방을 위임했습니다. 운영 장부에서 다음 운송과 판매를 확인하세요.';
+  if(game.mandates.workshop?.enabled&&completed<3)goal='공방을 위임했습니다. 공방 건물 시트에서 다음 운송과 판매를 확인하세요.';
   el('goal-text').textContent=goal;
   [...el('goal-track').children].forEach((v,i)=>v.classList.toggle('done',i<completed));
   for(const [key] of resources)resourceValues[key].nodeValue=String(amountOf(key));
@@ -411,7 +427,6 @@ function renderPocket(){
   if(which==='place'){
     el('dialog-title').textContent=placeLabel(game,inspectedPlace);
     renderPlacePanel(content,game,inspectedPlace,selected,(order,target)=>{
-      if(order==='workshop'){shopId=inspectedPlace;openBook(order);return;}
       if(order==='goal'){openBook(order);return;}
       if(order==='move'){dismissBook();issue('move',inspectedPlace);return;}
       issue(order,target);
@@ -431,60 +446,43 @@ function renderPocket(){
     pocketSignature=sig;
     renderSettingsPanel(content,game,n=>{const r=setYearsPerDay(game,n);notify(r.message,!r.ok);if(r.ok)persist();pocketSignature='';renderHUD();});return;
   }
-  if(which==='workshop'){
-    el('dialog-title').textContent=placeLabel(game,shopId)+' 운영';
-    renderWorkshopPanel(content,game,shopId,manageWorkshop);return;
+  if(which==='building'){
+    el('dialog-title').textContent='건물';
+    renderBuildingSheet(content,game,inspectedPlace,sheetContext);return;
+  }
+  if(which==='home'){
+    el('dialog-title').textContent='가문';
+    renderHomeSheet(content,game,inspectedPlace,sheetContext);return;
+  }
+  if(which==='buildings'){
+    el('dialog-title').textContent='내 건물';
+    renderBuildingList(content,game,sheetContext);return;
   }
   if(which==='market'){
     el('dialog-title').textContent='시세판';
     renderMarketPanel(content,game);return;
   }
-  if(which==='routes'){
-    el('dialog-title').textContent='수레 장부';
-    renderRoutePanel(content,game,manageRoute);return;
-  }
   if(which==='goal'){
     el('dialog-title').textContent=mainSession?'가주 일정 · 다른 선택 체험':'가주 일정';
     renderSchedule(content,game,scheduleAction,{rehearsal:!!mainSession,canReplay:!!checkpoint});return;
   }
-  const amounts=resources.map(([key])=>amountOf(key));
-  const hauler=byJob('hauler')??playerHead();
-  const carried=held(game,carrying('player',hauler.id,'paper'));
-  const marketBark=held(game,spots.marketBark), pickupBark=held(game,spots.pickupBark);
-  const packedBark=held(game,carrying('player',hauler.id,'bark'));
-  const reserved=held(game,spots.reservedBark);
   const firstLog=game.log[0];
-  const signatures={stock:[...amounts,carried,reserved,marketBark,pickupBark,packedBark].join(','),log:firstLog?.time+'|'+firstLog?.text,help:'help'};
+  const signatures={log:firstLog?.time+'|'+firstLog?.text,help:'help'};
   const signature=which+'|'+signatures[which];
   if(signature===pocketSignature)return;
   pocketSignature=signature;
   content.replaceChildren();
-  if(which==='stock'){
-    el('dialog-title').textContent='가문 재고';
-    const stockRows=[
-      ['가산',game.families.player.purse,'말','grain'],['시전 상인의 닥 · 매입 가능',marketBark,'묶음','bark'],
-      ['시전에서 사 둔 닥',pickupBark,'묶음','bark'],[hauler.name+'의 등짐 · 닥',packedBark,'묶음','haul'],
-      ['공방 · 닥 재료',amountOf('bark'),'묶음','bark'],
-      ['작업에 배정한 닥',reserved,'묶음','bark'],['공방 선반 · 한지',amountOf('paper'),'장','sheet'],
-      [hauler.name+'의 등짐 · 한지',carried,'장','haul'],['시전 판매대 · 한지',amountOf('stock'),'장','stall'],
-      ['한지 시세',price(game),'말/장','price']
-    ];
-    for(const [name,value,unit,image] of stockRows){
-      const row=document.createElement('div'),label=document.createElement('span'),qty=document.createElement('b');
-      row.className='stock-line';label.append(icon(image),document.createTextNode(name));qty.textContent=value+' '+unit;
-      row.append(label,qty);content.append(row);
-    }
-  }else if(which==='help'){
+  if(which==='help'){
     el('dialog-title').textContent='한성과 양주 오가기';
     for(const text of [
       '1600년 한성. 종로 지물전에서 가족과 일꾼을 지휘해 첫 한 짐을 팔아 보세요.',
-      '지도 위 사람이나 초상화를 눌러 인물을 선택하세요. 건물을 누르면 소유 가문과 재고, 오고 있는 짐을 볼 수 있습니다. 보내기를 누르거나 길을 눌러 이동하세요. 마우스 오른쪽 버튼은 바로 이동입니다.',
-      '분이의 한지 작업은 한 번 또는 현재 닥으로 가능한 최대 수량을 고를 수 있습니다. 한 번에 닥 1묶음을 써서 한지 4장을 뜹니다.',
+      '아래 초상은 가족입니다. 내 공방을 누르면 건물 시트가 열려 직원 · 생산 · 선반 재고 · 운영 · 수레를 한 곳에서 봅니다. 본가를 누르면 금고와 가족, 시장에서 출발하는 수레가 나옵니다. 다른 건물은 소유 가문과 재고를 보여 줍니다. 길을 눌러 이동하고, 마우스 오른쪽 버튼은 바로 이동입니다.',
+      '공방 시트의 생산 버튼은 한 번 뜨기와 현재 닥으로 가능한 최대 생산입니다. 한 번에 닥 1묶음을 써서 한지 4장을 뜹니다. 아이콘을 길게 누르면 설명이 나옵니다.',
       '윤서진을 종로 시전에 보내 닥을 매입하세요. 돌석에게 닥 인수·운송을 맡겨 공방에 내려놓으면 다음 생산에 쓸 수 있습니다.',
-      '공방 운영에서 위임을 켜면 분이가 생산하고 돌석이 운송·대리 판매합니다. 운영 예산을 맡겨 두면 돌석이 장터에서 닥도 사 옵니다.',
+      '공방 시트에서 위임을 켜면 분이가 생산하고 돌석이 운송·대리 판매합니다. 운영 예산을 넣어 두면 돌석이 장터에서 닥도 사 옵니다. 직원에게 직접 지시하면 위임이 멈춥니다.',
       '가주 일정의 두 약속을 열면 양주 빈터와 종로 거래처가 같은 시각에 접수합니다. 가주가 도착하면 일정에서 매입 또는 면담을 신청하세요.',
       '인물의 이동 지시에서 양주 장터를 선택해 보내세요. 한성을 비운 동안에도 공방과 운송은 이어집니다. 시점의 한성·양주 버튼은 지도만 옮깁니다.',
-      '가문 재고에서 공방과 시전, 돌석의 등짐을 따로 확인할 수 있습니다. 운송을 멈추면 짐은 돌석에게 남습니다. 한지 운송 재개를 누르면 남은 한지를 시전으로 가져갑니다.',
+      '하단 내 건물에서 건물 카드를 누르면 그 건물로 이동해 시트를 엽니다. 카드의 점은 공사 중 · 일하는 중 · 재료 없음 · 쉬는 중입니다. 운송을 멈추면 짐은 돌석에게 남고, 한지 운송 재개로 남은 한지를 시전에 가져갑니다.',
       '지도를 끌어 시점을 옮기고, 휠이나 두 손가락으로 확대하세요. 시점 버튼으로 회전하고, 따라가기로 선택한 인물을 추적합니다.',
       '스페이스는 일시정지, 숫자 1–4는 인물 선택입니다. 정지 중에도 명령을 내릴 수 있고, 다른 탭으로 이동하면 시간이 멈춥니다. 진행 상황은 이 브라우저에 저장됩니다.'
     ]){const p=document.createElement('p');p.textContent=text;content.append(p);}
@@ -504,8 +502,7 @@ function openBook(which){
   for(const b of pocketButtons)b.setAttribute('aria-expanded',String(b.dataset.pocket===which));
   if(!dialog.open)dialog.show();
 }
-pocketButtons.forEach(b=>b.onclick=()=>{setCameraMenu(false);if(b.dataset.pocket==='workshop')shopId='workshop';openBook(b.dataset.pocket);});
-el('ledger-open').onclick=()=>openBook('stock');
+pocketButtons.forEach(b=>b.onclick=()=>{setCameraMenu(false);openBook(b.dataset.pocket);});
 el('help').onclick=()=>openBook('help');el('journal-open').onclick=()=>openBook('log');el('close').onclick=dismissBook;
 dialog.addEventListener('close',()=>{if(!dialog.open)dismissBook();});
 landscape.addEventListener('change',()=>{
@@ -543,7 +540,7 @@ try {
 if(trial||query.has('bench'))globalThis.hanseongBench={visual,game:()=>game};
 if(savedView?.place==='yangju'&&!following)visual.focusPlace?.('yangju');
 if(game.counters.crafted===0&&game.time<8&&el('toast').hidden){
-  notify('도제 분이의 초상화에서 한 번 뜨기 또는 최대 생산을 선택하세요.');
+  notify('공방 건물을 눌러 도제 분이에게 한 번 뜨기 또는 최대 생산을 지시하세요.');
 }
 let previous=0,lastHUD=0,lastSave=0;
 function frame(now){

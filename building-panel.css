@@ -1,0 +1,61 @@
+/* 3.6-2 건물 시트·본가 시트·내 건물 목록 */
+.bs {display: grid; gap: 8px; color: var(--ink)}
+.bs-head {display: flex; align-items: center; gap: 8px}
+.bs-head h3 {margin: 0; font: 700 16px var(--serif); flex: 1 1 auto; min-width: 0}
+.bs-icon {display: inline-grid; place-items: center; width: 30px; height: 30px; color: var(--pine); flex: none}
+.bs-icon .glyph {width: 26px; height: 26px}
+.bs-level {font: 700 13px Georgia, var(--serif); color: #fff3d7; background: var(--pine); border-radius: 10px; padding: 2px 9px; font-variant-numeric: tabular-nums}
+.bs-bar {height: 8px; border: 1px solid #b7ae97; border-radius: 4px; background: #e8e0cb; overflow: hidden}
+.bs-bar i {display: block; height: 100%; width: 0; background: var(--copper, #ac672e)}
+.bs-row {display: flex; flex-wrap: wrap; align-items: center; gap: 6px}
+.bs-staff {gap: 8px}
+.bs-staff-cell {position: relative; display: flex; align-items: flex-start}
+.bs-person {position: relative; width: 46px; height: 54px; padding: 0; overflow: hidden; border: 1px solid #7a795c; border-radius: 2px; background: #263d32}
+.bs-person img {width: 100%; height: 100%; object-fit: cover; object-position: 50% 29%; display: block}
+.bs-person span {position: absolute; inset: auto 0 0; background: linear-gradient(transparent, #182b25f5 42%); color: #fbf4dd; font: 700 10px var(--serif); padding: 7px 0 2px; white-space: nowrap}
+.bs-person[data-mode=walk]::after, .bs-person[data-mode=work]::after {content: ''; position: absolute; width: 7px; height: 7px; border-radius: 50%; right: 3px; top: 3px; border: 1px solid #fcf3df; background: #4d816b}
+.bs-person[data-mode=work]::after {background: #ac672e}
+.bs-btn {display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; min-height: 44px; padding: 4px 8px; border: 1px solid #b7ae97; border-radius: 3px; background: #f1ead9; color: var(--ink)}
+.bs-btn .glyph {width: 22px; height: 22px}
+.bs-btn b {font: 700 14px Georgia, var(--serif); font-variant-numeric: tabular-nums}
+.bs-btn[aria-disabled="true"] {color: #8c887b; background: #eee9da; opacity: .75}
+.bs-btn[aria-pressed="true"] {background: var(--pine); color: #fff8e2; border-color: var(--pine)}
+.bs-btn:focus-visible, .bs-person:focus-visible, .bl-card:focus-visible {outline: 2px solid var(--copper); outline-offset: 1px}
+.bs-fire {position: absolute; right: -4px; bottom: -4px; min-width: 24px; min-height: 24px; padding: 1px; border-radius: 50%}
+.bs-fire .glyph {width: 15px; height: 15px}
+.bs-status {margin: 0; font-size: 12px; line-height: 1.45; color: #4f5a4a}
+.bs-ops {gap: 4px 8px; padding: 6px 0; border-block: 1px solid var(--line)}
+.bs-stat {display: inline-flex; align-items: center; gap: 4px; min-height: 28px}
+.bs-stat .glyph {width: 18px; height: 18px; color: #6a795d}
+.bs-stat b {font: 700 14px Georgia, var(--serif); font-variant-numeric: tabular-nums}
+.bs-budget b {font-size: 17px}
+.bs-profit {margin-left: auto}
+.bs-stock {gap: 6px 12px}
+.bs-item {display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 3px; background: #f6f0df}
+.bs-item .glyph {width: 20px; height: 20px; color: #6a795d}
+.bs-item b {font: 700 14px Georgia, var(--serif); font-variant-numeric: tabular-nums}
+.bs-empty {font-size: 12px; color: var(--muted)}
+.bs-purse .bs-stat b {font-size: 20px}
+.bs-purse .bs-stat .glyph {width: 24px; height: 24px}
+.bs-routes {display: grid; gap: 8px}
+.bl {display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none}
+.bl::-webkit-scrollbar {display: none}
+.bl-card {position: relative; flex: none; display: grid; justify-items: center; gap: 2px; width: 84px; min-height: 76px; padding: 6px 4px; border: 1px solid #b7ae97; border-radius: 3px; background: #f1ead9; color: var(--ink)}
+.bl-name {font: 700 11px var(--serif); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.bl-dot {position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; border: 1px solid #fcf3df; background: #96876a}
+.bl-card[data-status=working] .bl-dot {background: #4d816b}
+.bl-card[data-status=works] .bl-dot {background: #ac672e}
+.bl-card[data-status=noInput] .bl-dot {background: #b04a3a}
+@media (orientation: landscape) and (max-height: 500px) {
+  .bs {gap: 5px}
+  .bs-btn {min-width: 38px; min-height: 38px; padding: 2px 6px}
+  .bs-btn .glyph {width: 20px; height: 20px}
+  .bs-person {width: 38px; height: 44px}
+  .bs-person span {font-size: 9px; padding-top: 5px}
+  .bs-head h3 {font-size: 14px}
+  .bs-icon {width: 24px; height: 24px}.bs-icon .glyph {width: 22px; height: 22px}
+  .bs-ops {padding: 3px 0}
+  .bl-card {min-height: 62px}
+  .bs-status {display: none}
+  .bs-item {min-height: 26px}
+}

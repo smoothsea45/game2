@@ -1,0 +1,304 @@
+// 건물 시트(내 생산 건물)·본가 시트·내 건물 목록. 3.6-2.
+// 버튼에는 아이콘 + 숫자만 두고 설명은 data-tip(길게 누르기)에 둔다. 모든 아이콘 버튼은 aria-label.
+// 한 번 만든 노드를 다시 쓰고 바뀐 값만 쓴다(HUD가 0.2초마다 다시 그려도 길게 누르는 중인 버튼이 사라지지 않는다).
+import {buildingsOf, headOf, holdingsAtPlace, options, personView, places, staffOf, workshopStatus} from './simulation.mjs';
+import {items} from './data/items.mjs';
+import {markets} from './data/markets.mjs';
+import {recipes} from './data/recipes.mjs';
+import {vehicles} from './data/vehicles.mjs';
+import {typeOf} from './engine/buildings.mjs';
+import {address} from './engine/ledger.mjs';
+import {icon, itemIcon, buildingIcon} from './icons.js';
+import {placeLabel} from './place-panel.js';
+import {renderRoutePanel} from './route-panel.js';
+
+const cart = vehicles.cart;
+const panels = new WeakMap();
+const keeperNames = {shelf: '선반', reserved: '작업용'};
+const statusText = {works: '공사 중', working: '일하는 중', noInput: '재료 없음', idle: '쉬는 중'};
+const portraitOf = p => p.portrait ?? p.look;
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+const setData = (node, key, value) => { if (node.dataset[key] !== value) node.dataset[key] = value; };
+function setAttr(node, key, value) { if (node.getAttribute(key) !== value) node.setAttribute(key, value); }
+// 아이콘 버튼: tip(길게 누르기 설명)과 aria-label(첫 마디)을 함께 맞추고 비활성은 aria-disabled로 둔다(눌러 이유를 알리게).
+function setButton(node, {tip, label, enabled = true, pressed}) {
+  setData(node, 'tip', tip); setAttr(node, 'aria-label', label ?? tip.split(' · ')[0]);
+  setAttr(node, 'aria-disabled', String(!enabled));
+  if (pressed !== undefined) setAttr(node, 'aria-pressed', String(pressed));
+}
+function iconButton(act, glyph, withNumber = true) {
+  const b = el('button', 'bs-btn'); b.type = 'button'; b.dataset.act = act;
+  b.append(icon(glyph));
+  if (withNumber) b.append(el('b'));
+  return b;
+}
+function stat(glyph) {
+  const node = el('span', 'bs-stat'); node.setAttribute('role', 'group');
+  node.append(icon(glyph), el('b'));
+  return node;
+}
+// keys 순서대로 parent의 자식을 맞춘다. 없으면 make(key)로 만들고 있으면 그대로 둔다. 노드 배열을 돌려준다.
+function sync(parent, keys, make) {
+  const have = new Map([...parent.children].map(n => [n.dataset.key, n]));
+  const nodes = [];
+  let prev = null;
+  for (const key of keys) {
+    let node = have.get(key);
+    if (!node) { node = make(key); node.dataset.key = key; }
+    have.delete(key);
+    const want = prev ? prev.nextSibling : parent.firstChild;
+    if (node !== want) parent.insertBefore(node, want);
+    prev = node; nodes.push(node);
+  }
+  for (const node of have.values()) node.remove();
+  return nodes;
+}
+function panelFor(container, kind, id, build) {
+  let panel = panels.get(container);
+  if (!panel || panel.kind !== kind || panel.id !== id) {
+    panel = build(); panel.kind = kind; panel.id = id; panels.set(container, panel);
+    container.replaceChildren(panel.root);
+  } else if (panel.root.parentElement !== container) container.replaceChildren(panel.root);
+  return panel;
+}
+function setHeadIcon(panel, glyph) {
+  if (panel.glyph === glyph) return;
+  panel.glyph = glyph; panel.iconBox.replaceChildren(icon(glyph));
+}
+function personButton(person) {
+  const wrap = el('div', 'bs-staff-cell');
+  const b = el('button', 'bs-person'); b.type = 'button'; b.dataset.act = 'person'; b.dataset.person = person.id;
+  const img = el('img'); img.alt = ''; img.draggable = false; img.src = './portraits/' + portraitOf(person) + '.webp';
+  b.append(img, el('span'));
+  wrap.append(b);
+  return wrap;
+}
+function fillPerson(wrap, game, person) {
+  const b = wrap.firstChild, v = personView(game, person);
+  setData(b, 'mode', v.mode);
+  setButton(b, {tip: person.name + ' · ' + person.role + ' · ' + v.action, label: person.name + ' ' + person.role + ' 선택'});
+  setText(b.lastChild, person.role);
+  const hired = person.wage !== undefined;
+  let fire = wrap.querySelector('[data-act=fire]');
+  if (hired && !fire) { fire = iconButton('fire', 'fire', false); fire.classList.add('bs-fire'); fire.dataset.person = person.id; wrap.append(fire); }
+  if (!hired && fire) fire.remove();
+  return fire;
+}
+
+// 클릭은 root 하나에서 받는다. aria-disabled 버튼은 이유(툴팁 글)를 알리기만 한다.
+function listen(panel, ctx, run) {
+  panel.root.addEventListener('click', event => {
+    const button = event.target.closest('button[data-act]');
+    if (!button || !panel.root.contains(button)) return;
+    if (button.getAttribute('aria-disabled') === 'true') { if (button.dataset.tip) ctx.notify(button.dataset.tip, true); return; }
+    run(button, button.dataset.act);
+  });
+}
+function head(panel, className) {
+  const root = el('section', 'bs ' + className), top = el('header', 'bs-head');
+  panel.iconBox = el('span', 'bs-icon'); panel.name = el('h3'); panel.level = el('span', 'bs-level');
+  top.append(panel.iconBox, panel.name, panel.level);
+  panel.bar = el('div', 'bs-bar'); panel.bar.append(el('i')); panel.bar.hidden = true;
+  root.append(top, panel.bar);
+  panel.root = root;
+}
+const headOptions = game => {
+  const h = headOf(game, 'player');
+  return h ? options(game, h.id) : [];
+};
+
+// ---- 건물 시트 ----------------------------------------------------------------
+function buildBuilding(id, ctx) {
+  const panel = {}; head(panel, 'bs-building');
+  panel.staff = el('div', 'bs-row bs-staff'); panel.staff.setAttribute('role', 'group'); panel.staff.setAttribute('aria-label', '직원');
+  panel.acts = el('div', 'bs-row bs-acts'); panel.acts.setAttribute('role', 'group'); panel.acts.setAttribute('aria-label', '생산과 위임');
+  panel.make = iconButton('produce', 'make'); panel.makeMax = iconButton('produceMax', 'make');
+  panel.delegate = iconButton('delegate', 'delegate', false); panel.expand = iconButton('expand', 'expand');
+  panel.acts.append(panel.make, panel.makeMax, panel.delegate, panel.expand);
+  panel.status = el('p', 'bs-status'); panel.status.setAttribute('role', 'status');
+  panel.ops = el('div', 'bs-row bs-ops'); panel.ops.setAttribute('role', 'group'); panel.ops.setAttribute('aria-label', '운영');
+  panel.fund = iconButton('fund', 'plus'); panel.withdraw = iconButton('withdraw', 'minus');
+  panel.budget = stat('coin'); panel.budget.classList.add('bs-budget');
+  panel.income = stat('sell'); panel.spent = stat('buy'); panel.wages = stat('hand'); panel.profit = stat('coin'); panel.profit.classList.add('bs-profit');
+  panel.ops.append(panel.budget, panel.fund, panel.withdraw, panel.income, panel.spent, panel.wages, panel.profit);
+  panel.stock = el('div', 'bs-row bs-stock'); panel.stock.setAttribute('role', 'group'); panel.stock.setAttribute('aria-label', '선반 재고');
+  panel.empty = el('span', 'bs-empty', '선반이 비었습니다.');
+  panel.routes = el('div', 'bs-routes'); panel.routes.hidden = true;
+  panel.root.append(panel.staff, panel.acts, panel.status, panel.ops, panel.stock, panel.empty, panel.routes);
+  panel.ctx = ctx; panel.staffNodes = new Map();
+  listen(panel, ctx, (button, act) => {
+    const {game} = panel, cx = panel.ctx;
+    if (act === 'person') cx.selectPerson(button.dataset.person);
+    else if (act === 'fire') cx.issue('dismiss', undefined, button.dataset.person);
+    else if (act === 'produce' || act === 'produceMax') cx.issue(act, button.dataset.target ? JSON.parse(button.dataset.target) : undefined, button.dataset.crafter);
+    else if (act === 'delegate') cx.manageWorkshop(game.mandates[panel.id].enabled ? 'stop' : 'start', undefined, panel.id);
+    else if (act === 'fund' || act === 'withdraw') cx.manageWorkshop(act, Number(button.dataset.amount), panel.id);
+    else if (act === 'expand') cx.issue('commission', {expand: true}, headOf(game, 'player').id);
+  });
+  return panel;
+}
+
+export function renderBuildingSheet(container, game, id, ctx) {
+  const panel = panelFor(container, 'building', id, () => buildBuilding(id, ctx));
+  panel.ctx = ctx; panel.game = game;
+  const b = game.buildings[id], type = typeOf(game, id), op = type?.operation ?? null, mandate = game.mandates[id];
+  setHeadIcon(panel, buildingIcon(b.type));
+  setText(panel.name, placeLabel(game, id));
+  const levels = type?.levels?.length ?? 0;
+  panel.level.hidden = !op;
+  if (op) { setText(panel.level, b.level + '/' + levels); setData(panel.level, 'tip', '규모 ' + b.level + ' / 최대 ' + levels); }
+  panel.bar.hidden = !b.works;
+  if (b.works) {
+    const done = Math.round(100 * (b.works.total - b.works.left) / b.works.total);
+    if (panel.bar.firstChild.style.width !== done + '%') panel.bar.firstChild.style.width = done + '%';
+    setData(panel.bar, 'tip', '공사 중 · ' + done + '% (남은 약 ' + Math.ceil(b.works.left) + '초)');
+    setAttr(panel.bar, 'role', 'progressbar'); setAttr(panel.bar, 'aria-valuenow', String(done)); setAttr(panel.bar, 'aria-label', '공사 진행');
+  }
+  // 직원 초상 줄
+  const staff = staffOf(game, id);
+  const nodes = sync(panel.staff, staff.map(p => p.id), key => personButton(staff.find(p => p.id === key)));
+  nodes.forEach((wrap, i) => {
+    const fire = fillPerson(wrap, game, staff[i]);
+    if (fire) {
+      const opt = options(game, staff[i].id).find(o => o.id === 'dismiss');
+      setButton(fire, {tip: '해고 · ' + staff[i].name + (opt ? ' · ' + opt.detail : ''), label: staff[i].name + ' 해고', enabled: Boolean(opt?.enabled)});
+    }
+  });
+  panel.staff.hidden = staff.length === 0;
+  // 생산·위임·증축
+  panel.make.hidden = panel.makeMax.hidden = panel.delegate.hidden = !op;
+  if (op) {
+    const recipe = recipes[op.recipe], need = recipe.inputs[op.buy.item] ?? 1, out = Object.values(recipe.outputs)[0];
+    const have = game.ledger.get(address('player', id, 'shelf', op.buy.item));
+    const crafters = staff.filter(p => p.job.as === 'crafter');
+    const choices = p => (p ? options(game, p.id) : []);
+    const pick = crafters.find(c => choices(c).some(o => o.id === 'produce' && o.enabled)) ?? crafters[0];
+    const opts = choices(pick);
+    const noteDelegated = mandate?.enabled ? ' · 직접 지시하면 위임이 멈춥니다' : '';
+    for (const [node, act, number] of [[panel.make, 'produce', out], [panel.makeMax, 'produceMax', Math.floor(have / need) * out]]) {
+      const o = opts.find(x => x.id === act);
+      node.dataset.crafter = pick?.id ?? '';
+      if (o?.target !== undefined) node.dataset.target = JSON.stringify(o.target); else delete node.dataset.target;
+      setText(node.lastChild, String(number));
+      setButton(node, {tip: o ? o.label + ' · ' + o.detail + noteDelegated : (b.works ? '공사 중에는 생산할 수 없습니다.' : pick ? pick.name + '이(가) 지금은 지시를 받을 수 없습니다.' : '장인이 없습니다.'),
+        label: o?.label ?? (act === 'produce' ? '한 번 생산' : '최대 생산'), enabled: Boolean(o?.enabled)});
+    }
+    setButton(panel.delegate, {tip: (mandate.enabled ? '위임 끄기' : '위임 켜기') + ' · ' + workshopStatus(game, id), label: mandate.enabled ? '위임 끄기' : '위임 켜기', pressed: mandate.enabled});
+  }
+  const next = !b.works && levels && type.levels[b.level];
+  panel.expand.hidden = !next;
+  if (next) {
+    const opt = headOptions(game).find(o => o.id === 'commission' && o.target?.expand);
+    setText(panel.expand.lastChild, String(next.cost));
+    setButton(panel.expand, {tip: opt ? opt.label + ' · ' + opt.detail : '증축 · 곡식 ' + next.cost + '말 · 가주가 이 건물에 서 있어야 합니다', label: '증축', enabled: Boolean(opt?.enabled)});
+  }
+  panel.acts.hidden = !op && !next;
+  panel.status.hidden = !op;
+  if (op) setText(panel.status, workshopStatus(game, id));
+  // 운영
+  panel.ops.hidden = !op;
+  if (op) {
+    const purse = game.families.player.purse;
+    const set = (node, value, tip) => { setText(node.lastChild, String(value)); setData(node, 'tip', tip + ' ' + value + '말'); setAttr(node, 'aria-label', tip + ' ' + value + '말'); };
+    set(panel.budget, mandate.budget, '운영 예산');
+    set(panel.income, mandate.income, '판매 수입'); set(panel.spent, mandate.spent, '재료비'); set(panel.wages, mandate.wages, '임금');
+    set(panel.profit, mandate.income - mandate.spent - mandate.wages, '운영 이익');
+    for (const [node, act, balance, verb] of [[panel.fund, 'fund', purse, '넣기'], [panel.withdraw, 'withdraw', mandate.budget, '빼기']]) {
+      const amount = Math.min(5, balance);
+      node.dataset.amount = String(amount); setText(node.lastChild, String(amount || 5));
+      setButton(node, {tip: '운영 예산 ' + verb + (amount ? ' · ' + amount + '말' : ' · ' + (act === 'fund' ? '가산이 없습니다' : '뺄 예산이 없습니다')),
+        label: '운영 예산 ' + verb, enabled: amount > 0});
+    }
+  }
+  // 선반 재고
+  const rows = holdingsAtPlace(game, id).filter(r => r.owner === 'player')
+    .sort((x, y) => (x.item === y.item ? x.holder.localeCompare(y.holder) : x.item.localeCompare(y.item)));
+  const cells = sync(panel.stock, rows.map(r => r.holder + ':' + r.item), key => {
+    const [holder, item] = key.split(':'), cell = el('span', 'bs-item');
+    cell.setAttribute('role', 'group'); cell.append(icon(itemIcon(item)), el('b'));
+    cell.dataset.holder = holder; return cell;
+  });
+  cells.forEach((cell, i) => {
+    const r = rows[i], tip = (keeperNames[r.holder] ?? r.holder) + ' · ' + items[r.item].name + ' ' + r.quantity + items[r.item].unit;
+    setText(cell.lastChild, String(r.quantity)); setData(cell, 'tip', tip); setAttr(cell, 'aria-label', tip);
+  });
+  panel.stock.hidden = rows.length === 0;
+  panel.empty.hidden = rows.length > 0 || !op;
+  // 수레 줄: 이 건물에서 출발하는 우리 노선
+  const mine = ([, r]) => r.from === id;
+  const any = Object.values(game.routes).some(r => r.family === 'player' && r.from === id);
+  panel.routes.hidden = !any;
+  if (any) renderRoutePanel(panel.routes, game, ctx.manageRoute, {filter: mine});
+}
+
+// ---- 본가 시트 ----------------------------------------------------------------
+function buildHome(id, ctx) {
+  const panel = {}; head(panel, 'bs-home');
+  panel.purse = el('div', 'bs-row bs-purse'); panel.purseStat = stat('grain'); panel.purse.append(panel.purseStat);
+  panel.family = el('div', 'bs-row bs-staff'); panel.family.setAttribute('role', 'group'); panel.family.setAttribute('aria-label', '가족');
+  panel.cartRow = el('div', 'bs-row'); panel.newCart = iconButton('newCart', 'haul'); panel.cartRow.append(panel.newCart);
+  panel.routes = el('div', 'bs-routes');
+  panel.root.append(panel.purse, panel.family, panel.cartRow, panel.routes);
+  panel.ctx = ctx;
+  listen(panel, ctx, (button, act) => {
+    if (act === 'person') panel.ctx.selectPerson(button.dataset.person);
+    else if (act === 'newCart') panel.ctx.issue('buyCart', undefined, headOf(panel.game, 'player').id);
+  });
+  return panel;
+}
+
+export const homeRoute = ([, r]) => r.from === null || Object.hasOwn(markets, r.from);
+export function renderHomeSheet(container, game, id, ctx) {
+  const panel = panelFor(container, 'home', id, () => buildHome(id, ctx));
+  panel.ctx = ctx; panel.game = game;
+  setHeadIcon(panel, buildingIcon('home'));
+  setText(panel.name, placeLabel(game, id)); panel.level.hidden = true;
+  const purse = game.families.player.purse;
+  setText(panel.purseStat.lastChild, String(purse));
+  setData(panel.purseStat, 'tip', '가문 금고(가산) ' + purse + '말'); setAttr(panel.purseStat, 'aria-label', '가문 금고 ' + purse + '말');
+  const kin = game.people.filter(p => p.family === 'player' && p.kin);
+  const nodes = sync(panel.family, kin.map(p => p.id), key => personButton(kin.find(p => p.id === key)));
+  nodes.forEach((wrap, i) => fillPerson(wrap, game, kin[i]));
+  const opt = headOptions(game).find(o => o.id === 'buyCart');
+  setText(panel.newCart.lastChild, String(cart.price));
+  setButton(panel.newCart, {tip: opt ? opt.label + ' · ' + opt.detail : '새 수레 · 곡식 ' + cart.price + '말 · 가주가 ' + places[cart.buyAt].name + '에 서 있어야 합니다',
+    label: '새 수레', enabled: Boolean(opt?.enabled)});
+  const any = Object.values(game.routes).some(r => r.family === 'player' && homeRoute([null, r]));
+  panel.routes.hidden = !any;
+  if (any) renderRoutePanel(panel.routes, game, ctx.manageRoute, {filter: homeRoute});
+}
+
+// ---- 내 건물 목록 ---------------------------------------------------------------
+export function renderBuildingList(container, game, ctx) {
+  const panel = panelFor(container, 'list', '', () => {
+    const root = el('section', 'bl'); root.setAttribute('aria-label', '내 건물');
+    const panel = {root, ctx};
+    root.addEventListener('click', event => {
+      const card = event.target.closest('button[data-building]');
+      if (card) panel.ctx.openBuilding(card.dataset.building);
+    });
+    return panel;
+  });
+  panel.ctx = ctx;
+  const list = buildingsOf(game, 'player');
+  const cards = sync(panel.root, list.map(b => b.id), key => {
+    const c = el('button', 'bl-card'); c.type = 'button'; c.dataset.building = key;
+    c.append(el('span', 'bs-icon'), el('span', 'bl-name'), el('i', 'bl-dot'));
+    return c;
+  });
+  cards.forEach((card, i) => {
+    const b = list[i], type = typeOf(game, b.id), label = placeLabel(game, b.id);
+    if (card.dataset.type !== b.type) { card.dataset.type = b.type; card.firstChild.replaceChildren(icon(buildingIcon(b.type))); }
+    setText(card.children[1], label);
+    setData(card, 'status', b.status);
+    const levels = type?.levels?.length;
+    setButton(card, {tip: label + (levels ? ' · 규모 ' + b.level + '/' + levels : '') + ' · ' + statusText[b.status], label: label + ' 열기'});
+  });
+}

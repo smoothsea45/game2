@@ -24,4 +24,3 @@
 .market-compare {display: grid; gap: 2px; padding: 8px; border: 1px solid var(--line); border-radius: 4px; background: #f6f0df}
 .market-compare p {margin: 0; font-size: 12px}
 .market-verdict {font-weight: 700}
-.workshop-cart {margin: 0; padding: 6px 8px; font-size: 12px; line-height: 1.5; border: 1px dashed #b7ae97; background: #f6f0df}
