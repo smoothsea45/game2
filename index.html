@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#183b35">
   <title>한성가록 · 한성과 양주</title>
   <link rel="stylesheet" href="./style.css">
-  <link rel="stylesheet" href="./workshop-panel.css">
   <link rel="stylesheet" href="./route-panel.css">
   <link rel="stylesheet" href="./family-panel.css">
+  <link rel="stylesheet" href="./building-panel.css">
 </head>
 <body>
 <header class="masthead">
@@ -65,7 +65,7 @@
   </div>
   <nav class="pocket-bar" aria-label="하단 도구">
     <button type="button" data-pocket="family" aria-label="가문" aria-expanded="false" aria-controls="book-dialog"><span data-icon="family"></span></button>
-    <button type="button" data-pocket="workshop" aria-label="내 건물" aria-expanded="false" aria-controls="book-dialog"><span data-icon="hanok"></span></button>
+    <button type="button" data-pocket="buildings" aria-label="내 건물" aria-expanded="false" aria-controls="book-dialog"><span data-icon="hanok"></span></button>
     <button type="button" data-pocket="market" aria-label="시장" aria-expanded="false" aria-controls="book-dialog"><span data-icon="stall"></span></button>
     <button type="button" data-pocket="log" aria-label="일지" aria-expanded="false" aria-controls="book-dialog"><span data-icon="scroll"></span></button>
     <button type="button" id="menu-open" aria-label="메뉴" aria-expanded="false" aria-controls="menu-pop"><span data-icon="menu"></span></button>
@@ -75,10 +75,8 @@
     <button type="button" role="menuitem" data-pocket="settings" aria-label="설정" aria-expanded="false" aria-controls="book-dialog"><span data-icon="sun"></span><span>설정</span></button>
     <button type="button" role="menuitem" data-pocket="help" aria-label="도움" aria-expanded="false" aria-controls="book-dialog"><span data-icon="book"></span><span>도움</span></button>
     <button type="button" role="menuitem" data-camera="reset" aria-label="시점 초기화"><span data-icon="frame"></span><span>시점 초기화</span></button>
-    <button type="button" role="menuitem" data-pocket="stock" aria-label="재고 장부" aria-expanded="false" aria-controls="book-dialog"><span data-icon="sheet"></span><span>재고 장부</span></button>
-    <button type="button" role="menuitem" data-pocket="routes" aria-label="수레 장부" aria-expanded="false" aria-controls="book-dialog" hidden><span data-icon="haul"></span><span>수레 장부</span></button>
   </div>
-  <div class="footnote"><span><span data-icon="pointer"></span> <span id="map-hint">건물을 누르면 현장을 살피고, 길을 누르면 이동합니다.</span></span><button id="ledger-open" type="button" aria-controls="book-dialog">재고 장부</button><span id="save-state"></span></div>
+  <div class="footnote"><span><span data-icon="pointer"></span> <span id="map-hint">건물을 누르면 현장을 살피고, 길을 누르면 이동합니다.</span></span><span id="save-state"></span></div>
 </main>
 <dialog id="book-dialog" aria-labelledby="dialog-title"><button type="button" class="sheet-handle" id="book-handle" aria-label="시트 닫기"></button><div class="dialog-head"><h2 id="dialog-title"></h2><button type="button" id="close" aria-label="닫기"><span data-icon="close"></span></button></div><div id="dialog-content"></div></dialog>
 <dialog id="succession-dialog" aria-labelledby="succession-title"></dialog>

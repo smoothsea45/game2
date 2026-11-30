@@ -24,7 +24,6 @@ function newPanel(container) {
     <section class="place-section place-residents-section" hidden><h3>혼처</h3><ul class="place-residents"></ul><div class="place-court" role="group" aria-label="구혼"></div></section>
     <div class="place-actions">
       <button type="button" data-place-order="move"></button>
-      <button type="button" data-place-order="workshop">운영 장부</button>
       <button type="button" data-place-order="goal">가주 일정</button>
       <span class="place-trade" role="group" aria-label="거래"></span>
     </div>`;
@@ -140,7 +139,6 @@ export function renderPlacePanel(container,game,id,selected,act) {
       button.textContent=c.label;button.onclick=()=>panel.act(c.id,c.target);nodes.court.append(button);
     }
   }
-  const operating=Boolean(type?.operation)&&title.owner==='player'&&b.type!=='lot';
   for(const c of controls){
     const order=c.dataset.placeOrder;
     if(order==='move'){
