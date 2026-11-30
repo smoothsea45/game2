@@ -101,6 +101,9 @@ export function registerEvent(name, hooks) { eventHooks[name] = hooks; }
 // 행동 등록부는 actions.mjs가 채운다(chain 단계가 행동 이름으로 계획을 만든다).
 let planner = null;
 export function bindPlanner(fn) { planner = fn; }
+// 헐뜯기가 소문을 낸 직후 매리 사건을 기록하는 갈고리(crime.mjs가 채운다).
+let slanderCase = null;
+export function bindSlanderCase(fn) { slanderCase = fn; }
 
 export function makePlan(action, steps, extra = {}) {
   return {action, steps, i: 0, remaining: 0, duration: 0, args: {}, undo: [], vars: {}, ...extra};
@@ -523,6 +526,7 @@ registerStep('rumor', {
     if (step.what === 'slander') {
       if (slandered(s, p.family, clock(s).day)) return;
       spread(s, 'slander', {actor: p.family, about: step.about, place: p.at, heard: slanderHeard(p)});
+      slanderCase?.(s, p, step.about);
     } else spread(s, step.what, {actor: p.family, about: step.about ?? null, place: p.at});
   }
 });

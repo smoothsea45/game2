@@ -14,13 +14,13 @@ export const actionIcon = {
   hire: 'hire', assignJob: 'hire', dismiss: 'fire', court: 'propose', letter: 'scroll', gift: 'gift', feast: 'stall', breakOff: 'close', present: 'bojagi', slander: 'thorn', promise: 'pinky', deliver: 'jige', wedding: 'wedding',
   raiseAbility: 'plus', educate: 'teach', commission: 'expand', setProduct: 'make', setCounter: 'sell', stock: 'load', helpBuild: 'expand', construct: 'expand', designateHeir: 'family', seekChild: 'family', seatIn: 'plus', seatOut: 'close', napsok: 'napsok',
   apply: 'seal', resign: 'resign', ban: 'ban', fixPrice: 'notice',   // 5단계
-  beat: 'thorn', rob: 'hand', wreck: 'close', hireGuard: 'hire'   // 6단계(임시 그림, 전용 아이콘은 6-4)
+  beat: 'thorn', rob: 'hand', wreck: 'close', hireGuard: 'hire', inquire: 'book', inspect: 'seal', sue: 'scroll', ransom: 'gift'   // 6단계(임시 그림, 전용 아이콘은 6-4)
 };
 // 버튼 아래 짧은 이름(3.7-1, 4자 이하). 새 행동은 tests/action-bar.test.mjs가 빠짐을 잡는다.
 export const actionShort = {
   move: '이동', cancel: '중단', produce: '뜨기', produceMax: '최대', haul: '운송', haulBark: '닥운송', marketErrand: '심부름', sell: '팔기', buy: '사기', stallSell: '매대', stallBuy: '인수', pickUp: '집기', putDown: '내려놓기',
   labor: '품일', contract: '관납', buyBuilding: '매입', commission: '건축', helpBuild: '거들기', construct: '공사', hire: '고용', assignJob: '배치',
-  dismiss: '해고', court: '덕담', letter: '시문', gift: '예물', feast: '대접', breakOff: '파혼', present: '선물', slander: '헐뜯기', promise: '약속', deliver: '납품', wedding: '혼례', seekChild: '아이', raiseAbility: '올리기', setProduct: '생산품', setCounter: '판매칸', stock: '채우기', educate: '교육', designateHeir: '후계', buyCart: '수레', tradeRun: '장사', seatIn: '넣기', seatOut: '빼기', napsok: '납속', apply: '지원', resign: '사직', ban: '금난전', fixPrice: '고시', beat: '구타', rob: '강탈', wreck: '훼방', hireGuard: '호위',
+  dismiss: '해고', court: '덕담', letter: '시문', gift: '예물', feast: '대접', breakOff: '파혼', present: '선물', slander: '헐뜯기', promise: '약속', deliver: '납품', wedding: '혼례', seekChild: '아이', raiseAbility: '올리기', setProduct: '생산품', setCounter: '판매칸', stock: '채우기', educate: '교육', designateHeir: '후계', buyCart: '수레', tradeRun: '장사', seatIn: '넣기', seatOut: '빼기', napsok: '납속', apply: '지원', resign: '사직', ban: '금난전', fixPrice: '고시', beat: '구타', rob: '강탈', wreck: '훼방', hireGuard: '호위', inquire: '탐문', inspect: '검험', sue: '고소', ransom: '속전',
   startOpportunity: '일정', claimPlot: '빈터', meetClient: '면담'
 };
 const badgeOf = {produceMax: '∞'};

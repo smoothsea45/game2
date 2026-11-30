@@ -365,8 +365,8 @@ test('pruneCases keeps every open case and the 16 most recent finished ones', ()
   const s = fresh();
   s.time = 790;
   const make = (n, over) => ({id: 'case-' + n, crime: 'beat', at: n, town: 'hanseong', place: 'market', pos: {x: 0, z: 0}, culprit: 'master', family: 'player', victim: null,
-    victimFamily: 'rival', building: null, harm: 0, loot: null, ruined: null, caught: false, seen: [], found: [], inspected: null, suit: null, verdict: null, ...over});
-  for (let i = 0; i < 20; i++) s.cases.push(make(i, i % 2 ? {verdict: {at: i, guilty: true, score: 6, parts: {}, grade: 'cane30', against: 'master', falseAccuser: false}} : {at: i}));
+    victimFamily: 'rival', building: null, harm: 0, loot: null, ruined: null, caught: false, seen: [], found: [], inspected: null, asked: null, stay: null, suit: null, verdict: null, ...over});
+  for (let i = 0; i < 20; i++) s.cases.push(make(i, i % 2 ? {verdict: {at: i, guilty: true, dismissed: false, score: 6, parts: {witness: 6, caught: 0, loot: 0, plea: 0}, grade: 'cane30', against: 'master', falseAccuser: false, pending: null, paid: false}} : {at: i}));
   s.cases.push(make(20, {at: 700, suit: {plaintiff: 'rivalHauler', accused: 'master', filed: 780, trial: 1000}}));
   s.cases.push(make(21, {at: 785}));                                  // 아직 고소 기한 안
   s.counters.cases = 22;
