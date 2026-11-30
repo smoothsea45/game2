@@ -19,6 +19,8 @@ import {counterTurn} from './engine/counter.mjs';
 import {ask, bid, dailyDemand, marketTurn, stockOf} from './engine/market.mjs';
 import {demandMultiplier} from './screen.mjs';
 import {isAiPerson, runAi} from './engine/ai.mjs';
+import {guardTick, pruneCases} from './engine/crime.mjs';
+import {grades, crimes} from './data/law.mjs';
 import {chooseHeir, fillResidents, lifeDay, ageOf} from './engine/kin.mjs';
 import {bodyStep, freshBody, sick, validBody} from './engine/body.mjs';
 import {seedOf} from './engine/random.mjs';
@@ -149,11 +151,11 @@ function freshFamilies() {
 export function fresh(scn = hanji) {
   registerScenario(scn);
   useScenario(scn);
-  const s = {version: 12, scenario: scn.id, time: 0, timeRemainder: 0, speed: 1, year: 1600, settings: {yearsPerDay: 4}, rng: seedOf(scn), residents: [],
+  const s = {version: 13, scenario: scn.id, time: 0, timeRemainder: 0, speed: 1, year: 1600, settings: {yearsPerDay: 4}, rng: seedOf(scn), residents: [],
     families: freshFamilies(), buildings: freshBuildings(), mandates: null,
     properties: freshProperties(), ledger: null, people: scenario.people.map(d => freshPerson(d)),
-    routes: {}, opinions: {}, gifted: {}, rumors: [], requests: [], offices: freshOffices(), edicts: [],
-    counters: {sold: 0, crafted: 0, delivered: 0, contractDay: 0, hired: 0, routes: 0, kin: 0, residents: 0, rumors: 0, requests: 0, appointments: 0}, events: {},
+    routes: {}, opinions: {}, gifted: {}, rumors: [], requests: [], offices: freshOffices(), edicts: [], cases: [],
+    counters: {sold: 0, crafted: 0, delivered: 0, contractDay: 0, hired: 0, routes: 0, kin: 0, residents: 0, rumors: 0, requests: 0, appointments: 0, cases: 0, trials: 0}, events: {},
     log: [{time: 0, text: '한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자.'}]};
   fillResidents(s);
   s.mandates = freshMandates(s);
@@ -244,6 +246,7 @@ const hireIndex = id => { const m = typeof id === 'string' ? /^hire-(0|[1-9]\d*)
 function validJob(p) {
   const job = p.job;
   if (!job || typeof job !== 'object') return false;
+  if (job.as === 'escort') return Object.keys(job).length === 2 && str(job.person) && p.head !== true;   // 호위 수행: 건물이 없다(6단계)
   if (job.route === undefined) return knownPlace(job.place) && job.place !== null && str(job.as);
   return Object.keys(job).length === 2 && str(job.route) && job.as === 'carter' && p.head !== true;
 }
@@ -269,6 +272,7 @@ function validPerson(s, p) {
   if (p.portrait !== undefined && !str(p.portrait)) return false;
   if (p.doorOffset !== undefined && !Number.isFinite(p.doorOffset)) return false;
   if (p.job !== undefined && !validJob(p)) return false;
+  if (p.sentence !== undefined && !validSentence(s, p.sentence)) return false;
   if (p.carry !== undefined && !(p.carry && typeof p.carry === 'object' && Object.entries(p.carry).every(([item, n]) => Object.hasOwn(items, item) && isCount(n)))) return false;
   return Number.isFinite(p.heading) && str(p.status) && knownPlace(p.at) && knownPlace(p.target) && Array.isArray(p.path) && Array.isArray(p.plans);
 }
@@ -336,7 +340,7 @@ function validRumors(s, holder) {
     if (n === null || n >= s.counters.rumors || ids.has(r.id)) return false;
     ids.add(r.id);
     if (typeof r.kind !== 'string' || !Object.hasOwn(relationRules.kinds, r.kind) || !Object.hasOwn(s.families, r.actor)) return false;
-    if (r.kind === 'slander' ? !(Object.hasOwn(s.families, r.about) && r.about !== r.actor) : r.about !== null) return false;
+    if (['slander', 'crime'].includes(r.kind) ? !(Object.hasOwn(s.families, r.about) && r.about !== r.actor) : r.about !== null) return false;
     if (!knownPlace(r.place) || r.place === null || r.town !== places[r.place].town) return false;
     if (!Number.isFinite(r.at) || r.at < 0 || r.at > s.time || ![0, 1, 3].includes(r.wave)) return false;
     if (!Array.isArray(r.known) || new Set(r.known).size !== r.known.length || !r.known.every(id => typeof id === 'string' && holder(id))) return false;
@@ -367,6 +371,32 @@ function validRelations(s) {
     && table(s.gifted, v => isCount(v))
     && validRumors(s, holder) && validRequests(s);
 }
+// 형 집행 중(6-2가 채운다): {grade, until, place}. 형 등급 키, 끝나는 시각은 지금보다 뒤.
+const validSentence = (s, v) => exactKeys(v, ['grade', 'until', 'place']) && grades.some(g => g.key === v.grade) && Number.isFinite(v.until) && v.until > s.time && knownPlace(v.place);
+// 사건(6단계): 구조 검사. 사람은 나중에 빠질 수 있어 culprit·victim·seen·found는 문자열만 본다(found만 아직 있는 사람이면 seen이거나 피해 가문).
+const CASE_KEYS = ['id', 'crime', 'at', 'town', 'place', 'pos', 'culprit', 'family', 'victim', 'victimFamily', 'building', 'harm', 'loot', 'ruined', 'caught',
+  'seen', 'found', 'inspected', 'suit', 'verdict'];
+const stackOk = v => v === null || (exactKeys(v, ['item', 'qty']) && Object.hasOwn(items, v.item) && Number.isSafeInteger(v.qty) && v.qty > 0);
+function validCases(s) {
+  if (!Array.isArray(s.cases)) return false;
+  const ids = new Set(), byId = new Map(s.people.map(p => [p.id, p]));
+  return s.cases.every(c => {
+    if (!exactKeys(c, CASE_KEYS)) return false;
+    const n = idNumber(c.id, 'case');
+    if (n === null || n >= s.counters.cases || ids.has(c.id)) return false;
+    ids.add(c.id);
+    if (!['beat', 'rob', 'wreck', 'slander'].includes(c.crime) || !Object.hasOwn(crimes, c.crime)) return false;
+    if (!Number.isFinite(c.at) || c.at < 0 || c.at > s.time || !Object.hasOwn(towns, c.town) || !knownPlace(c.place) || !finitePoint(c.pos)) return false;
+    if (!str(c.culprit) || !(c.victim === null || str(c.victim)) || !Object.hasOwn(s.families, c.family) || !Object.hasOwn(s.families, c.victimFamily)) return false;
+    if (!knownPlace(c.building) || !isCount(c.harm) || !stackOk(c.loot) || !stackOk(c.ruined) || typeof c.caught !== 'boolean') return false;
+    const list = a => Array.isArray(a) && a.every(str) && new Set(a).size === a.length;
+    if (!list(c.seen) || !list(c.found) || !c.found.every(id => c.seen.includes(id) || !byId.has(id) || byId.get(id).family === c.victimFamily)) return false;
+    if (!(c.inspected === null || isCount(c.inspected))) return false;
+    if (c.suit !== null && !(exactKeys(c.suit, ['plaintiff', 'accused', 'filed', 'trial']) && str(c.suit.plaintiff) && str(c.suit.accused)
+      && isInt(c.suit.filed) && isInt(c.suit.trial) && c.suit.trial > c.suit.filed)) return false;
+    return c.verdict === null || (isObj(c.verdict) && (c.verdict.grade === null || grades.some(g => g.key === c.verdict.grade)));
+  });
+}
 const validLog = log => Array.isArray(log) && log.every(v => v && Number.isFinite(v.time) && typeof v.text === 'string');
 export function loadGame(text) {
   try {
@@ -377,7 +407,7 @@ export function loadGame(text) {
     if (!scn) return null;
     useScenario(scn);
     s.scenario = scn.id;
-    if (s?.version !== 12 || !Number.isFinite(s.time) || s.time < 0 || ![0, 1, 2, 4].includes(s.speed)
+    if (s?.version !== 13 || !Number.isFinite(s.time) || s.time < 0 || ![0, 1, 2, 4].includes(s.speed)
       || !Number.isFinite(s.timeRemainder) || s.timeRemainder < 0 || s.timeRemainder >= SIMULATION_STEP
       || !validLog(s.log) || !Number.isSafeInteger(s.year) || !isObj(s.settings) || Object.keys(s.settings).length !== 1
       || ![1, 2, 4].includes(s.settings.yearsPerDay) || !Number.isSafeInteger(s.rng) || s.rng < 0 || s.rng > 0xFFFFFFFF
@@ -388,9 +418,9 @@ export function loadGame(text) {
       || !scenario.people.every(d => d.kin !== undefined || s.people.some(p => p.id === d.id))) return null;
     s.people.sort((a, b) => personRank(a.id) - personRank(b.id));
     s.ledger = makeLedger(s, s.ledger);
-    const counterKeys = ['sold', 'crafted', 'delivered', 'contractDay', 'hired', 'routes', 'kin', 'residents', 'rumors', 'requests', 'appointments'];
+    const counterKeys = ['sold', 'crafted', 'delivered', 'contractDay', 'hired', 'routes', 'kin', 'residents', 'rumors', 'requests', 'appointments', 'cases', 'trials'];
     if (!s.counters || Object.keys(s.counters).length !== counterKeys.length || !counterKeys.every(k => isCount(s.counters[k]))) return null;
-    if (!validKin(s) || !validRelations(s) || !validOffices(s) || !validEdicts(s)) return null;
+    if (!validKin(s) || !validRelations(s) || !validOffices(s) || !validEdicts(s) || !validCases(s)) return null;
     if (!validRoutes(s)) return null;
     if (!validMandates(s) || !validProperties(s)) return null;
     if (!s.people.every(p => p.plans.every(plan => validPlan(plan, s)))) return null;
@@ -419,7 +449,7 @@ export function tick(s, seconds) {
     const newDay = clock(s).day !== oldDay;
     marketTurn(s, oldTime, newDay);
     counterTurn(s, oldTime);
-    if (newDay) { payDay(s); lifeDay(s); decayDay(s); requestDay(s); edictDay(s); }
+    if (newDay) { payDay(s); lifeDay(s); decayDay(s); requestDay(s); edictDay(s); pruneCases(s); }
     for (const name of Object.keys(s.events)) eventHooks[name]?.tick?.(s);
     settlePlotRent(s, note);
     for (const p of s.people) { bodyStep(s, p, SIMULATION_STEP); progress(s, p, SIMULATION_STEP); }
@@ -427,6 +457,7 @@ export function tick(s, seconds) {
     runRoutes(s);
     rumorTick(s); expireRequests(s);
     officeTick(s);
+    guardTick(s);
     runAi(s, act, newDay);
     if (s.speed === 0) { s.timeRemainder = 0; break; }   // 가주를 잃어 후계를 기다린다: 이 단계까지만 돈다
   }
@@ -485,7 +516,7 @@ export function routeCommand(s, id, action, args = {}) {
 }
 // 직원에게 직접 지시하면 그 직원 건물의 위임만 멈춘다.
 function manualControl(s, p) {
-  const mandate = p.job && s.mandates[p.job.place];
+  const mandate = p.job && !['guard', 'escort'].includes(p.job.as) && s.mandates[p.job.place];
   if (mandate?.enabled) {
     mandate.enabled = false; mandate.manualPause = true;
     note(s, wordsOf(s, p.job.place, 'mandateManual'));

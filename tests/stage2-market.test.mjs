@@ -375,7 +375,7 @@ test('v10 save round trip keeps market, AI and the empty route frame identical w
   const loaded = loadGame(text);
   assert.ok(loaded);
   assert.equal(JSON.stringify(loaded), text);
-  assert.equal(loaded.version, 12);
+  assert.equal(loaded.version, 13);
   assert.deepEqual(loaded.routes, s.routes);
   for (let i = 0; i < 64 * 60; i++) { tick(s, 1 / 64); tick(loaded, 1 / 64); }
   assert.equal(JSON.stringify(loaded), JSON.stringify(s));

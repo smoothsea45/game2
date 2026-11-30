@@ -270,7 +270,7 @@ test('save v11: xp, work seconds and traits round-trip through a mid-game save',
   assert.deepEqual(person(copy, 'master').growth, {xp: 9, work: 13.25});
   assert.deepEqual(person(copy, 'master').traits, ['swift', 'bright']);
   assert.equal(person(copy, 'master').abilities.martial, 8);
-  assert.equal(copy.version, 12);
+  assert.equal(copy.version, 13);
   const bad = fn => { const r = JSON.parse(JSON.stringify(s)); fn(person(r, 'master')); return loadGame(JSON.stringify(r)); };
   assert.equal(bad(p => { p.traits = ['swift', 'swift']; }), null);
   assert.equal(bad(p => { p.growth.work = 30; }), null);

@@ -58,9 +58,9 @@ function runConserved(s, seconds) {
 }
 
 // ---- 새 게임 ---------------------------------------------------------------------
-test('fresh: every place has a building in its starting type; version 12; hire counter; mandate ledgers', () => {
+test('fresh: every place has a building in its starting type; version 13; hire counter; mandate ledgers', () => {
   const s = fresh();
-  assert.equal(s.version, 12);
+  assert.equal(s.version, 13);
   assert.deepEqual(Object.keys(s.routes), ['route-0', 'route-1', 'route-2', 'route-3']);   // 건물마다 무료 수레
   assert.equal(s.counters.hired, 0);
   assert.deepEqual(Object.keys(s.buildings), Object.keys(hanji.places));
@@ -97,7 +97,7 @@ test('a version 5 or 6 save is not read', () => {
   assert.equal(edit(fresh(), r => { r.version = 5; }), null);
   assert.equal(edit(fresh(), r => { r.version = 6; }), null);
   assert.equal(edit(fresh(), r => { r.version = 9; }), null);
-  assert.equal(edit(fresh(), r => { r.version = 13; }), null);
+  assert.equal(edit(fresh(), r => { r.version = 14; }), null);
   assert.equal(edit(fresh(), r => { r.version = 7; }), null);
 });
 

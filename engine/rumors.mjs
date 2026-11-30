@@ -60,11 +60,12 @@ export function slanderHeard(p) {
 }
 // 같은 가문이 오늘(day) 이미 헐뜯었는가: 소문 목록에서 그날 actor인 slander를 찾는다.
 export const slandered = (s, family, day) => s.rumors.some(x => x.kind === 'slander' && x.actor === family && clock({time: x.at}).day === day);
-export function spread(s, kind, {actor, about = null, place, heard}) {
+// seen: 본 사람 목록을 직접 정한다(공작 사건처럼 장소 인물이 아닌 사람이 본 경우). 없으면 그 장소의 witnesses.
+export function spread(s, kind, {actor, about = null, place, heard, seen = null}) {
   const def = rules.kinds[kind];
   const rumor = {id: 'rum-' + s.counters.rumors++, kind, actor, about, place, town: places[place].town, at: s.time, wave: 0, known: [], seen: 0,
     heard: heard ?? Object.values(def.heard)[0]};
-  const here = witnesses(s, place);
+  const here = seen ?? witnesses(s, place);
   const [family, value] = effectOf(rumor, def.seen);
   for (const id of here) { addOpinion(s, id, family, value); rumor.known.push(id); }
   rumor.seen = here.length;
