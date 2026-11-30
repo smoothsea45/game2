@@ -367,14 +367,14 @@ test('headOf finds each family’s head; unknown families have none', () => {
   assert.ok(loadGame(JSON.stringify(raw)));
   assert.equal(headOf(loadGame(JSON.stringify(raw)), 'rival').name, '박만길');
 });
-test('v8 save round trip keeps market, AI and the empty route frame identical while running', () => {
+test('v9 save round trip keeps market, AI and the empty route frame identical while running', () => {
   const s = fresh();
   for (let i = 0; i < 64 * 90; i++) tick(s, 1 / 64);
   const text = JSON.stringify(s);
   const loaded = loadGame(text);
   assert.ok(loaded);
   assert.equal(JSON.stringify(loaded), text);
-  assert.equal(loaded.version, 8);
+  assert.equal(loaded.version, 9);
   assert.deepEqual(loaded.routes, {});
   for (let i = 0; i < 64 * 60; i++) { tick(s, 1 / 64); tick(loaded, 1 / 64); }
   assert.equal(JSON.stringify(loaded), JSON.stringify(s));

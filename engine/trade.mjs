@@ -178,7 +178,7 @@ export function changeRoute(s, id, action, args = {}, family = 'player') {
     if (!hasGoods) return fail('먼저 출발지·도착지·물품을 정하세요.');
     if (!p) return fail('수레꾼이 없습니다.');
     if (p.plans.length || p.owed > 0) return fail('수레꾼이 쉬고 있어야 합니다.');
-    startAction(s, p, 'tradeRun', {route: id});
+    if (!startAction(s, p, 'tradeRun', {route: id})) return fail('수레꾼이 앓아누웠습니다.');
     return {ok: true, message: '수레를 한 번 보냅니다.'};
   }
   return fail('알 수 없는 수레 명령입니다.');

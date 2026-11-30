@@ -3,6 +3,7 @@
 import {abilityKeys, defaultAbilities, kin as rules} from '../data/kin.mjs';
 import {towns} from '../data/towns.mjs';
 import {activeScenario, doorstep} from '../world.mjs';
+import {freshBody} from './body.mjs';
 import {assign, clock, josa, makePlan, note, runUndo} from './steps.mjs';
 import {releaseCarter, shelveCargo} from './payroll.mjs';
 import {int, next, pick} from './random.mjs';
@@ -91,7 +92,7 @@ export function marry(s, p, id) {
   const lifespan = lifespanFor(rules.lifespan.min + int(s, 0, rules.lifespan.span), r.abilities.vigor);
   const bride = {id: kid, name: r.name, role: '가족', family: p.family, look: r.sex === 'm' ? 'porter' : 'apprentice', abilities: {...r.abilities},
     kin: {born: r.born, sex: r.sex, lifespan, spouse: p.id, parents: [], expecting: false, triedDay: 0, school: false, trade: null},
-    ...doorstep(kid, place), at: place, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: []};
+    ...freshBody(), ...doorstep(kid, place), at: place, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: []};
   s.people.push(bride);
   p.kin.spouse = kid;
   s.residents = s.residents.filter(x => x !== r);
@@ -136,7 +137,7 @@ function bear(s, mother) {
   const home = s.families[mother.family].home, id = 'kin-' + s.counters.kin++;
   s.people.push({id, name, role: '자녀', family: mother.family, look: sex === 'm' ? 'porter' : 'apprentice', abilities,
     kin: {born: s.year, sex, lifespan, spouse: null, parents: [father?.name ?? mother.name, mother.name], expecting: false, triedDay: 0, school: false, trade: null},
-    ...doorstep(id, home), at: home, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: []});
+    ...freshBody(), ...doorstep(id, home), at: home, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: []});
   mother.kin.expecting = false;
   note(s, mother.name + josa(mother.name, '이/가') + ' ' + name + josa(name, '을/를') + ' 낳았다.');
 }
@@ -214,7 +215,7 @@ function distantRelative(s, family) {
   const name = pickName(s, family, 'm'), lifespan = lifespanFor(rules.lifespan.min + int(s, 0, rules.lifespan.span), 3);
   const p = {id, name, role: '가족', family, look: 'porter', abilities: defaultAbilities(),
     kin: {born: s.year - 30, sex: 'm', lifespan, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, trade: null},
-    ...doorstep(id, fam.home), at: fam.home, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: []};
+    ...freshBody(), ...doorstep(id, fam.home), at: fam.home, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: []};
   s.people.push(p);
   note(s, '먼 친척 ' + name + josa(name, '이/가') + ' ' + fam.name + josa(fam.name, '을/를') + ' 이었다.');
   return p;

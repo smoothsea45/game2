@@ -27,7 +27,8 @@ test('a fresh game and a mid-craft game load; version and clock ranges are check
   assert.equal(edit(base, r => { r.version = 5; }), null);
   assert.equal(edit(base, r => { r.version = 6; }), null);
   assert.equal(edit(base, r => { r.version = 7; }), null);
-  assert.equal(edit(base, r => { r.version = 9; }), null);
+  assert.equal(edit(base, r => { r.version = 8; }), null);       // v8 문서는 읽지 않는다(몸 상태 필드가 없다)
+  assert.equal(edit(base, r => { r.version = 10; }), null);
   assert.equal(edit(base, r => { delete r.version; }), null);
   assert.equal(edit(base, r => { r.time = -1; }), null);
   assert.equal(edit(base, r => { r.time = 'x'; }), null);
@@ -38,9 +39,9 @@ test('a fresh game and a mid-craft game load; version and clock ranges are check
   assert.equal(loadGame('null'), null);
 });
 
-test('v8 frame: empty routes and counter keys sold crafted delivered contractDay hired routes kin residents', () => {
+test('v9 frame: empty routes and counter keys sold crafted delivered contractDay hired routes kin residents', () => {
   const base = fresh();
-  assert.equal(base.version, 8);
+  assert.equal(base.version, 9);
   assert.deepEqual(base.routes, {});
   assert.deepEqual(Object.keys(base.counters).sort(), ['contractDay', 'crafted', 'delivered', 'hired', 'kin', 'residents', 'routes', 'sold']);
   assert.ok(loadGame(JSON.stringify(base)));
