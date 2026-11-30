@@ -111,3 +111,52 @@
 - 경험치는 하나의 묶음으로 쌓아 원하는 능력에 쓴다(원작 구조). 능력별 경험치는 두지 않는다.
 - 학식·무예는 지금 효과 없음(5·6단계에서 붙임). 말솜씨(혼담·헐뜯기)와 눈치(선물)를 나눴다.
 - 체력(몸 상태 `health` 0~100)과 능력 체질(`stamina`)은 다른 것이다. 화면에서 능력은 "체질", 몸 상태는 "체력".
+
+## 4. 4.6-3 상세 (계열, 저장 v11 필드 추가)
+원작 구조(계열 4개·계열마다 업종·계열이 가질 수 있는 건물을 정함·도제 = 계열 선택·타고난 계열이면 추가 성장)를 따르고 이름·수치는 새로 정한다. 사용자 결정: 가주 계열 = 도제 계열.
+
+### 계열 4종 (`data/kin.mjs` `callings`)
+| 키 | 이름 | 대표 능력 | 도제 특성(50%) | 업종(`buildingTypes[*].calling`) |
+| --- | --- | --- | --- | --- |
+| artisan | 장인 | craft 손재주 | deft 잰손 | paperShop 한지 공방, clothShop 베 짜는 집 |
+| victualer | 숙수 | trade 셈 | shrewd 셈밝음 | brewery 술도가 |
+| scholar | 선비 | letters 학식 | 없음 | 없음(5단계 후보: 서당·약방) |
+| rogue | 무뢰 | martial 무예 | 없음 | 없음(6단계 범죄와 함께) |
+
+- `callingKeys = Object.keys(callings)`. **열린 계열** `openCallings()` = 업종이 하나 이상 있는 계열(키 순서) → 지금 `['artisan','victualer']`.
+- `buildingTypes`의 운영 유형에 `calling` 필드를 더한다(home·market·countryMarket·lot에는 없음). `callingOfType(type)` 도우미.
+- `traitRules.apprentice`({craft:'deft', trade:'shrewd'})는 `callings[*].trait`로 옮기고 지운다. `kin.educate.apprentice.choices`도 지운다(열린 계열이 선택지).
+
+### 인물·가문 필드
+- `p.kin.trade` → **`p.kin.calling`**(도제로 배운 계열 키 또는 null)로 이름을 바꾼다. 새 필드 **`p.kin.natural`**(타고난 계열 키 또는 null).
+- 가문 필드 **`fam.calling`**(계열 키, 항상 값 있음). 제한 판정은 이것만 본다. 시나리오 `families[*].calling`에서 시작: player·rival `artisan`, choe `victualer`. 시나리오 가주의 `kin.calling`도 가문 계열과 같게 적는다(master·rival `artisan`, choe `victualer`). 시나리오 정의에 `calling`이 없는 가문은 `artisan`(stress·family는 hanji 복제라 그대로).
+- 타고난 계열: **출생 때 rng 없이** 정한다. 아이 능력을 다 뽑은 뒤 4계열 대표 능력(craft·trade·letters·martial) 중 **혼자 가장 높은** 능력의 계열, 동점이면 null. 혼인 배우자·먼 친척·시나리오 인물은 null. rng 흐름이 바뀌지 않아 골든은 그대로여야 한다.
+
+### 규칙
+- 가문 계열 업종만 **매입·신축·증축**한다. 계열 밖 건물은 갖고 있으면 그대로 운영(생산·위임·판매)하고 팔 수도 있다.
+  - `buyBuilding`: 운영 유형 건물이 가문 계열 밖이면 선택지는 보이되 꺼짐, detail "숙수 계열 건물입니다. 가문 계열(장인)만 살 수 있습니다." exec도 같은 이유로 거부. 빈터(운영 없음)는 계열 상관없이 산다.
+  - `commission` 신축: 빈터 목록은 지금처럼 3종 모두 보이고, 계열 밖은 꺼짐(같은 꼴 문구). 증축: 계열 밖이면 꺼짐 "계열 밖 건물은 증축할 수 없습니다." exec 거부.
+  - AI `ruleBuy`(`engine/ai.mjs`): 가문 계열 밖 건물은 건너뛴다.
+- 도제(`educate` kind `apprentice`): 선택지 = 열린 계열마다 하나, target `{child, kind:'apprentice', choice: 계열 키}`. 효과: 대표 능력 +1, 타고난 계열과 같으면 **+1 더**(최대 10), 경험치 +4(그대로), 계열 특성 50%(지금 규칙 그대로: 이미 있거나 2개면 rng 안 뽑음). `kin.calling = choice`. 라벨 "OO 도제 · 장인", detail "손재주 +1 · 경험치 4"(타고난 계열이면 "손재주 +2 (타고난 계열) · 경험치 4"). 운영 건물이 있어야 한다는 조건은 그대로. 일지 "OO이 장인 도제로 들어 손재주가 늘었다."
+- AI 도제 선택(`engine/ai.mjs`): 가문 계열(열린 계열이면) → 아니면 타고난 계열(열린 계열이면) → 아니면 열린 계열 첫째.
+- 승계(`engine/kin.mjs` `promote`): 새 가주의 `kin.calling`이 null이 아니고 `fam.calling`과 다르면 `fam.calling = 새 가주 계열`, 일지 "윤 가문의 가업이 숙수로 바뀌었다." null이면(배우자·먼 친척·도제 안 배운 사람) 가문 계열을 그대로 잇는다(가업 계승). 계열 밖이 된 건물은 위 규칙대로 유지.
+
+### 저장 v11 (`simulation.mjs`)
+- `version`은 11 그대로. kin 필드 목록 `trade` → `calling`, `natural` 추가: 둘 다 null 또는 `callingKeys` 원소(`calling`은 열린 계열만). 가문 `calling` 필수, `callingKeys` 원소.
+- 4.6-2 때 만든 v11 저장(kin.trade 있음)은 읽지 않는다(이전 저장 호환 버림 결정 그대로).
+
+### 화면
+- `family-panel.js`: 가족 카드 칩 "도제 손재주" → **"장인"**(계열 이름, 아이콘 `make`). 타고난 계열이 있고 도제 전이면 칩 "타고남 장인"(툴팁 "이 계열로 도제를 들이면 능력이 하나 더 오릅니다"). 패널 머리에 가문 계열 "가업: 장인 · 한지 공방·베 짜는 집".
+- `familyView`: 멤버 `trade` → `calling`, `natural` 추가, 반환에 `calling`(가문 계열) 추가.
+- 건물 시트·행동 바는 선택지 detail(꺼진 이유)을 그대로 보여 주므로 따로 고치지 않는다.
+
+### 테스트·골든
+- 새 `tests/stage4-6-calling.test.mjs`: 열린 계열 목록, 업종 배정, 계열 밖 매입·신축·증축 꺼짐·exec 거부, 계열 밖 건물 계속 생산, 빈터 매입은 허용, 도제 선택지 2개·효과(대표 능력·타고난 +1 더·특성), 타고난 계열 판정(혼자 최고·동점 null), AI 도제 선택 순서, AI 매입이 계열 밖을 건너뜀(choe가 weaver를 안 삼, rival은 삼), 승계 때 가문 계열 바뀜·null이면 유지, v11 저장 왕복·잘못된 calling/natural/fam.calling 거부.
+- 기존 테스트: `trade: null` → `calling: null, natural: null`, `choice:'craft'|'trade'` → `'artisan'|'victualer'`, `kin.trade` 단언 고침. 술도가를 짓는 테스트(`stage1-build`·`stage1-balance`·`support/operating.mjs` `running('brewery')`·`data/scenario-built.mjs` prepare)는 가주가 장인이라 신축이 꺼진다 → 시험 전에 `s.families.player.calling = 'victualer'`로 바꾸거나 `startWorks`로 직접 짓는다. 둘 다 짓는 경우(`running('brewery')` 뒤 `running('clothShop')`, `built`)는 직접 짓기/매입 전 계열 바꾸기로 맞춘다. 규칙 우회는 테스트·측정 준비에만 쓴다.
+- 골든: rng 흐름·대본이 바뀌지 않으므로 **그대로여야 한다**. 바뀌면 원인을 찾아 고친다(재생성하지 않는다).
+
+### 정한 선택
+- "운영 가능"은 **얻기(매입·신축)와 증축**만 막는 것으로 해석했다. 승계로 계열이 바뀌어도 가진 건물을 빼앗거나 멈추지 않는다(원작에서 계열 밖 건물 처리 방식은 **확실하지 않음**).
+- 가문 계열은 가문 필드로 둔다(후계 선택 화면 승계에는 죽은 가주 객체가 없어서). 도제를 안 배운 새 가주는 가업을 잇는다.
+- 타고난 계열은 rng를 쓰지 않고 출생 능력에서 정한다(골든 보존, 부모 능력이 이어짐).
+- 선비·무뢰는 이름·대표 능력만 두고 업종이 없어 도제로 고를 수 없다(5·6단계에서 업종을 붙임).
