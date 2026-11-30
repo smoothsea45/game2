@@ -29,7 +29,7 @@ test('a fresh game and a mid-craft game load; version and clock ranges are check
   assert.equal(edit(base, r => { r.version = 7; }), null);
   assert.equal(edit(base, r => { r.version = 8; }), null);       // v8 문서는 읽지 않는다(몸 상태 필드가 없다)
   assert.equal(edit(base, r => { r.version = 9; }), null);        // v9 문서는 읽지 않는다(관계 필드가 없다)
-  assert.equal(edit(base, r => { r.version = 11; }), null);
+  assert.equal(edit(base, r => { r.version = 12; }), null);
   assert.equal(edit(base, r => { delete r.version; }), null);
   assert.equal(edit(base, r => { r.time = -1; }), null);
   assert.equal(edit(base, r => { r.time = 'x'; }), null);
@@ -40,9 +40,9 @@ test('a fresh game and a mid-craft game load; version and clock ranges are check
   assert.equal(loadGame('null'), null);
 });
 
-test('v10 frame: empty routes and relations, counter keys sold crafted delivered contractDay hired routes kin residents rumors requests', () => {
+test('v11 frame: empty routes and relations, counter keys sold crafted delivered contractDay hired routes kin residents rumors requests', () => {
   const base = fresh();
-  assert.equal(base.version, 10);
+  assert.equal(base.version, 11);
   assert.deepEqual(base.routes, {});
   assert.deepEqual(Object.keys(base.counters).sort(), ['contractDay', 'crafted', 'delivered', 'hired', 'kin', 'requests', 'residents', 'routes', 'rumors', 'sold']);
   assert.ok(loadGame(JSON.stringify(base)));
@@ -324,21 +324,41 @@ test('year, settings and rng are checked', () => {
   assert.ok(edit(base, r => { r.rng = 2 ** 32 - 1; }));
 });
 
-test('abilities: exactly four whole numbers from 1 to 5, on every person', () => {
+const ab = (over = {}) => ({craft: 3, trade: 3, vigor: 3, stamina: 3, charm: 3, insight: 3, letters: 3, martial: 3, ...over});
+test('abilities: exactly eight whole numbers from 1 to 10, on every person', () => {
   const base = fresh();
-  assert.ok(edit(base, r => { r.people[1].abilities = {craft: 5, trade: 1, vigor: 3, charm: 2}; }));
-  for (const bad of [{craft: 0, trade: 3, vigor: 3, charm: 3}, {craft: 6, trade: 3, vigor: 3, charm: 3}, {craft: 2.5, trade: 3, vigor: 3, charm: 3},
-    {craft: 3, trade: 3, vigor: 3}, {craft: 3, trade: 3, vigor: 3, charm: 3, luck: 3}, {craft: '3', trade: 3, vigor: 3, charm: 3}, null, []]) {
+  assert.ok(edit(base, r => { r.people[1].abilities = ab({craft: 10, trade: 1, martial: 7}); }));
+  const short = ab(); delete short.martial;
+  for (const bad of [ab({craft: 0}), ab({craft: 11}), ab({craft: 2.5}), short, {...ab(), luck: 3}, ab({craft: '3'}), {craft: 3, trade: 3, vigor: 3, charm: 3}, null, []]) {
     assert.equal(edit(base, r => { r.people[1].abilities = bad; }), null, JSON.stringify(bad));
   }
   assert.equal(edit(base, r => { delete r.people[2].abilities; }), null);
-  assert.equal(edit(base, r => { r.people[0].abilities.charm = 9; }), null);
+  assert.equal(edit(base, r => { r.people[0].abilities.charm = 11; }), null);
+});
+
+test('traits and growth: known unique traits (at most two), {xp, work} with xp whole and 0 <= work < 30; only family earns', () => {
+  const base = fresh();
+  assert.deepEqual(person(base, 'master').traits, ['sturdy']);
+  assert.deepEqual(person(base, 'master').growth, {xp: 6, work: 0});
+  assert.deepEqual(person(base, 'porter').growth, {xp: 0, work: 0});
+  assert.ok(edit(base, r => { person(r, 'master').traits = ['deft', 'bright']; person(r, 'master').growth = {xp: 12, work: 29.5}; }));
+  for (const bad of [['sturdy', 'sturdy'], ['deft', 'swift', 'bright'], ['nope'], 'sturdy', null, [1]]) assert.equal(edit(base, r => { person(r, 'master').traits = bad; }), null, JSON.stringify(bad));
+  for (const bad of [{xp: -1, work: 0}, {xp: 1.5, work: 0}, {xp: 0, work: -1}, {xp: 0, work: 30}, {xp: 0, work: NaN}, {xp: 0}, {xp: 0, work: 0, x: 1}, null, [], {xp: '1', work: 0}]) {
+    assert.equal(edit(base, r => { person(r, 'master').growth = bad; }), null, JSON.stringify(bad));
+  }
+  assert.equal(edit(base, r => { delete person(r, 'master').traits; }), null);
+  assert.equal(edit(base, r => { delete person(r, 'master').growth; }), null);
+  assert.equal(edit(base, r => { person(r, 'porter').traits = ['deft']; }), null);
+  assert.equal(edit(base, r => { person(r, 'porter').growth = {xp: 1, work: 0}; }), null);
+  const s = fresh();
+  person(s, 'master').growth = {xp: 3, work: 12.5}; person(s, 'master').traits = ['swift'];
+  assert.deepEqual(person(JSON.parse(JSON.stringify(loadGame(JSON.stringify(s)))), 'master').growth, {xp: 3, work: 12.5});
 });
 
 test('scenario heads carry kin; a hired worker does not; kin fields are checked', () => {
   const base = fresh();
   assert.deepEqual(person(base, 'master').kin, {born: 1580, sex: 'm', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, trade: null});
-  assert.deepEqual(person(base, 'master').abilities, {craft: 3, trade: 3, vigor: 3, charm: 4});
+  assert.deepEqual(person(base, 'master').abilities, ab({charm: 4}));
   assert.equal(person(base, 'rival').kin.born, 1566);
   assert.equal(person(base, 'choe').kin.lifespan, 64);
   assert.equal(person(base, 'porter').kin, undefined);
@@ -457,7 +477,7 @@ test('family fields: heir, succession, extinct, lineage, head count', () => {
 
 test('residents: res-N entries below the counter, court by an unmarried adult kin', () => {
   const base = fresh();
-  const res = (over = {}) => ({id: 'res-0', name: '곱단', sex: 'f', born: 1580, abilities: {craft: 3, trade: 3, vigor: 3, charm: 3},
+  const res = (over = {}) => ({id: 'res-0', name: '곱단', sex: 'f', born: 1580, abilities: ab(),
     taste: 'talk', town: 'hanseong', court: null, ...over});
   const add = (over, count = 1) => r => { r.residents = [res(over)]; r.counters.residents = count; };
   assert.ok(edit(base, add()));
@@ -473,6 +493,8 @@ test('residents: res-N entries below the counter, court by an unmarried adult ki
   assert.equal(edit(base, add({town: 'nowhere'})), null);
   assert.equal(edit(base, add({name: ''})), null);
   assert.equal(edit(base, add({abilities: {craft: 3}})), null);
+  assert.equal(edit(base, add({abilities: {craft: 3, trade: 3, vigor: 3, charm: 3}})), null);   // 4능력은 거부
+  assert.equal(edit(base, add({abilities: ab({martial: 11})})), null);
   assert.equal(edit(base, add({extra: 1})), null);
   assert.equal(edit(base, add({court: {by: 'porter', progress: 0, last: null}})), null);               // 가족 아님
   assert.equal(edit(base, add({court: {by: 'nobody', progress: 0, last: null}})), null);
@@ -493,7 +515,7 @@ test('residents: res-N entries below the counter, court by an unmarried adult ki
 });
 
 // ---- v10: 호감·선물·소문·부탁 틀 (4-1) ---------------------------------------------------
-test('v10 relations frame: empty opinions, gifted, rumors, requests on a new game; a filled one round-trips identically', () => {
+test('v11 relations frame: empty opinions, gifted, rumors, requests on a new game; a filled one round-trips identically', () => {
   const base = fresh();
   assert.deepEqual([base.opinions, base.gifted, base.rumors, base.requests], [{}, {}, [], []]);
   assert.equal(base.counters.rumors, 0);

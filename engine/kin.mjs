@@ -1,6 +1,6 @@
 // 인물·세대: 나이, 능력 효과, 혼처 후보·혼례, 자녀·출생, 사망·후계·승계, 새 날의 생애(lifeDay).
 // 능력 값 3은 기준이라 곱셈·덧셈을 하지 않는다(부동소수 결과까지 기존과 같게).
-import {abilityKeys, defaultAbilities, kin as rules} from '../data/kin.mjs';
+import {abilityKeys, defaultAbilities, defaultGrowth, kin as rules, traitKeys, traitRules} from '../data/kin.mjs';
 import {towns} from '../data/towns.mjs';
 import {activeScenario, doorstep} from '../world.mjs';
 import {freshBody} from './body.mjs';
@@ -9,30 +9,36 @@ import {releaseCarter, shelveCargo} from './payroll.mjs';
 import {int, next, pick} from './random.mjs';
 import {addOpinion, forgetHolder, opinionOf} from './relations.mjs';
 import {spread} from './rumors.mjs';
+import {gainXp, raiseAbility, raiseBlock} from './growth.mjs';
 import {relations as relationRules} from '../data/relations.mjs';
 
 export const ageOf = (s, p) => s.year - p.kin.born;
 export const ability = (p, key) => p?.abilities?.[key] ?? 3;
 
-// 제작 work 초: 손재주 a → × (1 − 0.08(a−3))
+const hasTrait = (p, key) => Boolean(p?.traits?.includes(key));
+// 제작 work 초: 손재주 a → × (1 − 0.05(a−3)), 잰손이면 × 0.9(보정 뒤)
 export function craftSeconds(p, seconds) {
   const a = ability(p, 'craft');
-  return a === 3 ? seconds : seconds * (1 - 0.08 * (a - 3));
+  if (a !== 3) seconds = seconds * (1 - rules.effects.craft * (a - 3));
+  return hasTrait(p, 'deft') ? seconds * traitRules.deft : seconds;
 }
-// 판매 합계: 셈 a → + floor(합계 × 0.05(a−3)), 0 아래로 내려가지 않는다.
+// 판매 합계: 셈 a → + floor(합계 × 0.03(a−3)), 0 아래로 내려가지 않는다. 셈밝음이면 + floor(합계 × 0.05)(보정 뒤).
 export function tradeTotal(p, total) {
   const a = ability(p, 'trade');
-  return a === 3 ? total : Math.max(0, total + Math.floor(total * 0.05 * (a - 3)));
+  if (a !== 3) total = Math.max(0, total + Math.floor(total * rules.effects.trade * (a - 3)));
+  return hasTrait(p, 'shrewd') ? total + Math.floor(total * traitRules.shrewd) : total;
 }
-// 걷는 속도: 기력 a → × (1 + 0.05(a−3))
+// 걷는 속도: 힘 a → × (1 + 0.03(a−3)), 발빠름이면 × 1.1
 export function walkPace(p, pace) {
   const a = ability(p, 'vigor');
-  return a === 3 ? pace : pace * (1 + 0.05 * (a - 3));
+  if (a !== 3) pace = pace * (1 + rules.effects.walk * (a - 3));
+  return hasTrait(p, 'swift') ? pace * traitRules.swift : pace;
 }
-// 수명 보정(출생은 3-2): 기력 a → + 2(a−3)년
-export function lifespanFor(base, vigor) { return vigor === 3 ? base : base + 2 * (vigor - 3); }
+// 수명 보정: 체질 a → + (a−3)년. kin.lifespan은 보정 전 기본 수명이고, 사망·쇠약 판정 때 이 값으로 센다.
+export function lifespanFor(base, stamina) { return stamina === 3 ? base : base + (stamina - 3); }
+export const lifespanOf = p => lifespanFor(p.kin.lifespan, ability(p, 'stamina'));
 // 구혼 얻는 마음(구혼은 3-2): 말솜씨 a → + 5(a−3)
-export function courtGain(base, charm) { return charm === 3 ? base : base + 5 * (charm - 3); }
+export function courtGain(base, charm) { return charm === 3 ? base : Math.max(1, base + rules.effects.charm * (charm - 3)); }
 
 // ---- 혼처 후보 ------------------------------------------------------------------
 const clamp = n => Math.min(rules.abilityRange.max, Math.max(rules.abilityRange.min, n));
@@ -42,7 +48,7 @@ export const spouseOf = (s, p) => (p.kin?.spouse ? s.people.find(q => q.id === p
 // 후보가 사는 고을의 시장 장소(= 구혼하는 곳)
 export const marketOf = r => towns[r.town].markets[0];
 export const residentsAt = (s, place) => s.residents.filter(r => marketOf(r) === place);
-// 후보 하나: 이름·나이·능력(3 ± 1 → 2~4)·취향을 rng로 뽑는다. 뽑는 순서: 이름, 나이, 능력 4, 취향.
+// 후보 하나: 이름·나이·능력(3 ± 1 → 2~4)·취향을 rng로 뽑는다. 뽑는 순서: 이름, 나이, 능력 8, 취향.
 function newResident(s, town, sex) {
   const id = 'res-' + s.counters.residents++, [lo, hi] = rules.residents.age;
   const taken = new Set(s.residents.filter(r => r.town === town).map(r => r.name)), free = rules.names[sex].filter(n => !taken.has(n));
@@ -83,6 +89,7 @@ export function applyCourt(s, p, {resident, how}) {
   const r = residentOf(s, resident);
   if (!r || !isSuitor(s, p) || r.sex === p.kin.sex || (r.court && r.court.by !== p.id)) return;
   const gain = courtPoints(p, r, how, s);
+  gainXp(p, rules.xp.social);
   r.court = {by: p.id, progress: (r.court?.progress ?? 0) + gain, last: how};
   if (how === 'gift') addOpinion(s, r.id, p.family, relationRules.courtGift);   // 혼담 선물은 호감도 조금 올린다
   note(s, p.name + josa(p.name, '이/가') + ' ' + r.name + '에게 ' + (how === 'talk' ? '덕담을 건넸다.' : '선물을 건넸다.'));
@@ -96,8 +103,8 @@ export function marry(s, p, id) {
   }
   fam.purse -= rules.wedding.cost;
   const kid = 'kin-' + s.counters.kin++;
-  const lifespan = lifespanFor(rules.lifespan.min + int(s, 0, rules.lifespan.span), r.abilities.vigor);
-  const bride = {id: kid, name: r.name, role: '가족', family: p.family, look: r.sex === 'm' ? 'porter' : 'apprentice', abilities: {...r.abilities},
+  const lifespan = rules.lifespan.min + int(s, 0, rules.lifespan.span);
+  const bride = {id: kid, name: r.name, role: '가족', family: p.family, look: r.sex === 'm' ? 'porter' : 'apprentice', abilities: {...r.abilities}, traits: [], growth: defaultGrowth(),
     kin: {born: r.born, sex: r.sex, lifespan, spouse: p.id, parents: [], expecting: false, triedDay: 0, school: false, trade: null},
     ...freshBody(), ...doorstep(kid, place), at: place, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: []};
   s.people.push(bride);
@@ -134,17 +141,18 @@ export function tryConceive(s, p) {
     note(s, wife.name + josa(wife.name, '이/가') + ' 아이를 가졌다.');
   } else note(s, wife.name + josa(wife.name, '와/과') + ' ' + husband.name + josa(husband.name, '은/는') + ' 아직 아이 소식이 없다.');
 }
-// 새 날 출생: expecting인 어머니마다 아이 하나. 뽑는 순서: 성별, 이름, 능력 4, 수명.
+// 새 날 출생: expecting인 어머니마다 아이 하나. 뽑는 순서: 성별, 이름, 능력 8, 수명, 특성(25%면 하나 더 뽑는다).
 function bear(s, mother) {
   const father = spouseOf(s, mother);
   const sex = int(s, 0, 1) ? 'f' : 'm', name = pickName(s, mother.family, sex), abilities = {};
   for (const key of abilityKeys) {
     const a = ability(mother, key), b = father ? ability(father, key) : a;
-    abilities[key] = clamp(Math.round((a + b) / 2) + int(s, -1, 1));
+    abilities[key] = clamp(Math.round((a + b) / 4) + 1 + int(s, -1, 1));
   }
-  const lifespan = lifespanFor(rules.lifespan.min + int(s, 0, rules.lifespan.span), abilities.vigor);
+  const lifespan = rules.lifespan.min + int(s, 0, rules.lifespan.span);
+  const traits = int(s, 0, 3) === 0 ? [pick(s, traitKeys)] : [];
   const home = s.families[mother.family].home, id = 'kin-' + s.counters.kin++;
-  s.people.push({id, name, role: '자녀', family: mother.family, look: sex === 'm' ? 'porter' : 'apprentice', abilities,
+  s.people.push({id, name, role: '자녀', family: mother.family, look: sex === 'm' ? 'porter' : 'apprentice', abilities, traits, growth: defaultGrowth(),
     kin: {born: s.year, sex, lifespan, spouse: null, parents: [father?.name ?? mother.name, mother.name], expecting: false, triedDay: 0, school: false, trade: null},
     ...freshBody(), ...doorstep(id, home), at: home, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: []});
   mother.kin.expecting = false;
@@ -157,7 +165,7 @@ export function familyView(s, family) {
   const fam = s.families[family];
   const members = s.people.filter(p => p.family === family && p.kin).map(p => ({
     id: p.id, name: p.name, age: ageOf(s, p), sex: p.kin.sex, adult: ageOf(s, p) >= rules.adult, head: p.head === true,
-    abilities: {...p.abilities}, spouse: spouseOf(s, p)?.name ?? null, role: p.role, job: p.job ? {...p.job} : null,
+    abilities: {...p.abilities}, traits: [...(p.traits ?? [])], xp: p.growth?.xp ?? 0, spouse: spouseOf(s, p)?.name ?? null, role: p.role, job: p.job ? {...p.job} : null,
     heir: fam.heir === p.id, expecting: p.kin.expecting, school: p.kin.school, trade: p.kin.trade
   }));
   return {members, heir: fam.heir, nextHeir: nextHeir(s, family), lineage: structuredClone(fam.lineage), succession: fam.succession ? structuredClone(fam.succession) : null,
@@ -222,8 +230,8 @@ function die(s, p) {
 // 후계 없는 AI 가문: 먼 친척 남자(30세, 능력 3)가 가문 집에 나타난다. 뽑는 순서: 이름, 수명.
 function distantRelative(s, family) {
   const fam = s.families[family], id = 'kin-' + s.counters.kin++;
-  const name = pickName(s, family, 'm'), lifespan = lifespanFor(rules.lifespan.min + int(s, 0, rules.lifespan.span), 3);
-  const p = {id, name, role: '가족', family, look: 'porter', abilities: defaultAbilities(),
+  const name = pickName(s, family, 'm'), lifespan = rules.lifespan.min + int(s, 0, rules.lifespan.span);
+  const p = {id, name, role: '가족', family, look: 'porter', abilities: defaultAbilities(), traits: [], growth: defaultGrowth(),
     kin: {born: s.year - 30, sex: 'm', lifespan, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, trade: null},
     ...freshBody(), ...doorstep(id, fam.home), at: fam.home, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: []};
   s.people.push(p);
@@ -266,10 +274,10 @@ export function lifeDay(s) {
   s.year += ypd;
   for (const p of s.people) {
     if (!p.kin) continue;
-    const was = before - p.kin.born, now = s.year - p.kin.born, left = p.kin.lifespan - ypd;
-    if (was < left && left <= now && now < p.kin.lifespan) note(s, p.name + josa(p.name, '이/가') + ' 기력이 쇠했다.');
+    const was = before - p.kin.born, now = s.year - p.kin.born, life = lifespanOf(p), left = life - ypd;
+    if (was < left && left <= now && now < life) note(s, p.name + josa(p.name, '이/가') + ' 기력이 쇠했다.');
   }
-  const dying = s.people.filter(p => p.kin && s.year - p.kin.born >= p.kin.lifespan);
+  const dying = s.people.filter(p => p.kin && s.year - p.kin.born >= lifespanOf(p));
   for (const p of dying) die(s, p);
   for (const p of dying) if (p.head === true) succeed(s, p.family, p);
   for (const mother of s.people.filter(p => p.kin?.expecting)) bear(s, mother);
@@ -280,5 +288,19 @@ export function lifeDay(s) {
     if (was < rules.school && now >= rules.school) note(s, p.name + josa(p.name, '이/가') + ' 서당에 갈 나이가 되었다.');
     if (was < rules.apprentice && now >= rules.apprentice) note(s, p.name + josa(p.name, '이/가') + ' 도제를 배울 나이가 되었다.');
     if (was < rules.adult && now >= rules.adult) note(s, p.name + josa(p.name, '이/가') + ' 어른이 되었다.');
+  }
+  spendAiXp(s);
+}
+// AI 가문 가족은 새 날마다 경험치를 다 쓴다. 직무가 건물이면 손재주, 가주면 셈, 그 밖은 힘. 그 능력이 최고면 가장 낮은 능력(키 순서 먼저).
+export function aiPick(p) {
+  const want = p.job?.place ? 'craft' : p.head === true ? 'trade' : 'vigor';
+  if (p.abilities[want] < rules.abilityRange.max) return want;
+  const open = abilityKeys.filter(k => p.abilities[k] < rules.abilityRange.max);
+  return open.length ? open.reduce((low, k) => (p.abilities[k] < p.abilities[low] ? k : low)) : null;
+}
+function spendAiXp(s) {
+  for (const p of s.people) {
+    if (!p.kin || !p.growth || !s.families[p.family]?.ai) continue;
+    for (let key = aiPick(p); key && raiseBlock(p, key) === null; key = aiPick(p)) raiseAbility(p, key);
   }
 }

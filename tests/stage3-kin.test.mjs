@@ -99,7 +99,7 @@ test('growth lines come from the daily tick, and adults get none', () => {
 
 // ---- 능력 효과 ------------------------------------------------------------------
 test('ability value 3 changes nothing: the helpers return the input exactly', () => {
-  const p = {abilities: {craft: 3, trade: 3, vigor: 3, charm: 3}};
+  const p = {abilities: {craft: 3, trade: 3, vigor: 3, stamina: 3, charm: 3, insight: 3, letters: 3, martial: 3}, traits: []};
   assert.ok(Object.is(craftSeconds(p, 9), 9));
   assert.ok(Object.is(walkPace(p, 2.55), 2.55));
   assert.ok(Object.is(walkPace(p, 1.85), 1.85));
@@ -122,8 +122,8 @@ test('craft 5 brews faster than craft 3 in the same time', () => {
   const dur = s => personView(s, 'apprentice');
   for (const s of [s3, s5, s1]) tick(s, 3);
   assert.equal(dur(s3).duration, seconds);
-  assert.ok(Math.abs(dur(s5).duration - seconds * 0.84) < 1e-9);
-  assert.ok(Math.abs(dur(s1).duration - seconds * 1.16) < 1e-9);
+  assert.ok(Math.abs(dur(s5).duration - seconds * 0.9) < 1e-9);
+  assert.ok(Math.abs(dur(s1).duration - seconds * 1.1) < 1e-9);
   // 같은 시간에 더 많이 만든다: 약 1/0.84 = 1.19배
   for (const s of [s3, s5, s1]) tick(s, 70);
   assert.ok(s5.counters.crafted > s3.counters.crafted && s3.counters.crafted > s1.counters.crafted,
@@ -131,7 +131,7 @@ test('craft 5 brews faster than craft 3 in the same time', () => {
   assert.ok(s5.counters.crafted / s3.counters.crafted >= 1.1);
 });
 
-test('trade 5 head adds floor(5%·2) of the sale total; trade 1 subtracts; 3 is unchanged', () => {
+test('trade 5 head adds floor(3%·2) of the sale total; trade 1 subtracts; 3 is unchanged', () => {
   const sell = a => {
     const s = fresh();
     setAbility(s, 'master', 'trade', a);
@@ -145,9 +145,9 @@ test('trade 5 head adds floor(5%·2) of the sale total; trade 1 subtracts; 3 is 
   };
   const base = sell(3);
   assert.ok(base > 10);
-  assert.equal(sell(5), base + Math.floor(base * 0.1));
-  assert.equal(sell(4), base + Math.floor(base * 0.05));
-  assert.equal(sell(1), base + Math.floor(base * -0.1));
+  assert.equal(sell(5), base + Math.floor(base * 0.06));
+  assert.equal(sell(4), base + Math.floor(base * 0.03));
+  assert.equal(sell(1), base + Math.floor(base * -0.06));
   assert.ok(sell(1) < base && sell(5) > base);
   assert.equal(tradeTotal({abilities: {trade: 1}}, 0), 0);
   assert.equal(tradeTotal({abilities: {trade: 1}}, 3), 3 + Math.floor(-0.3));   // 3 + (-1) = 2
@@ -163,15 +163,16 @@ test('vigor 5 walks faster; vigor 3 walks as before', () => {
     return steps / 16;
   };
   const t3 = arrival(3), t5 = arrival(5), t1 = arrival(1);
-  assert.ok(Math.abs(t3 / t5 - 1.1) < 0.02, t3 + ' / ' + t5);
-  assert.ok(Math.abs(t3 / t1 - 0.9) < 0.02, t3 + ' / ' + t1);
+  assert.ok(Math.abs(t3 / t5 - 1.06) < 0.02, t3 + ' / ' + t5);
+  assert.ok(Math.abs(t3 / t1 - 0.94) < 0.02, t3 + ' / ' + t1);
 });
 
 test('lifespanFor and courtGain follow the ability table', () => {
-  assert.equal(lifespanFor(60, 5), 64);
-  assert.equal(lifespanFor(60, 1), 56);
-  assert.equal(courtGain(10, 5), 20);
-  assert.equal(courtGain(10, 1), 0);
+  assert.equal(lifespanFor(60, 5), 62);
+  assert.equal(lifespanFor(60, 1), 58);
+  assert.equal(lifespanFor(60, 10), 67);
+  assert.equal(courtGain(10, 5), 16);
+  assert.equal(courtGain(10, 1), 4);
 });
 
 // ---- 데이터 검사 ----------------------------------------------------------------
@@ -227,11 +228,16 @@ test('the fresh seed is the default or the scenario seed; draws survive save and
 // ---- 새 필드 ------------------------------------------------------------------
 test('fresh state: abilities, family fields and counters', () => {
   const s = fresh();
-  assert.equal(s.version, 10);
+  assert.equal(s.version, 11);
   assert.equal(s.residents.length, 8);                 // 고을 2곳 × perTown(4), 3-2부터 fresh가 채운다
   assert.equal(s.counters.kin, 0);
   assert.equal(s.counters.residents, 8);
-  for (const p of s.people) assert.deepEqual(p.abilities, p.id === 'master' ? {craft: 3, trade: 3, vigor: 3, charm: 4} : {craft: 3, trade: 3, vigor: 3, charm: 3}, p.id);
+  const all3 = {craft: 3, trade: 3, vigor: 3, stamina: 3, charm: 3, insight: 3, letters: 3, martial: 3};
+  for (const p of s.people) {
+    assert.deepEqual(p.abilities, p.id === 'master' ? {...all3, charm: 4} : all3, p.id);
+    assert.deepEqual(p.traits, p.id === 'master' ? ['sturdy'] : [], p.id);
+    assert.deepEqual(p.growth, {xp: p.id === 'master' ? 6 : 0, work: 0}, p.id);
+  }
   for (const [id, home] of [['player', 'home'], ['rival', 'rival'], ['choe', 'tavern']]) {
     const f = s.families[id];
     assert.deepEqual([f.home, f.heir, f.lineage, f.succession, f.extinct], [home, null, [], null, null]);
@@ -246,7 +252,8 @@ test('hired workers get all-3 abilities', () => {
   ok(s, 'master', 'move', 'market');
   for (let t = 0; t < 200 && person(s, 'master').at !== 'market'; t += 0.5) tick(s, 0.5);
   ok(s, 'master', 'hire');
-  assert.deepEqual(person(s, 'hire-0').abilities, {craft: 3, trade: 3, vigor: 3, charm: 3});
+  assert.deepEqual(person(s, 'hire-0').abilities, {craft: 3, trade: 3, vigor: 3, stamina: 3, charm: 3, insight: 3, letters: 3, martial: 3});
+  assert.deepEqual([person(s, 'hire-0').traits, person(s, 'hire-0').growth], [[], {xp: 0, work: 0}]);
   assert.ok(loadGame(JSON.stringify(s)));
 });
 

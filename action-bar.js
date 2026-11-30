@@ -10,13 +10,13 @@ export const actionIcon = {
   sell: 'sell', buy: 'buy', stallSell: 'sell', stallBuy: 'buy', pickUp: 'load', putDown: 'unload', marketErrand: 'buy', labor: 'hand', contract: 'book', cancel: 'close', move: 'move',
   startOpportunity: 'book', claimPlot: 'flag', meetClient: 'hand', buyBuilding: 'lot',
   hire: 'hire', assignJob: 'hire', dismiss: 'fire', court: 'propose', gift: 'gift', present: 'bojagi', slander: 'thorn', promise: 'pinky', deliver: 'jige', wedding: 'wedding',
-  educate: 'teach', commission: 'expand', helpBuild: 'expand', construct: 'expand', designateHeir: 'family', seekChild: 'family'
+  raiseAbility: 'plus', educate: 'teach', commission: 'expand', helpBuild: 'expand', construct: 'expand', designateHeir: 'family', seekChild: 'family'
 };
 // 버튼 아래 짧은 이름(3.7-1, 4자 이하). 새 행동은 tests/action-bar.test.mjs가 빠짐을 잡는다.
 export const actionShort = {
   move: '이동', cancel: '중단', produce: '뜨기', produceMax: '최대', haul: '운송', haulBark: '닥운송', marketErrand: '심부름', sell: '팔기', buy: '사기', stallSell: '매대', stallBuy: '인수', pickUp: '집기', putDown: '내려놓기',
   labor: '품일', contract: '관납', buyBuilding: '매입', commission: '건축', helpBuild: '거들기', construct: '공사', hire: '고용', assignJob: '배치',
-  dismiss: '해고', court: '덕담', gift: '예물', present: '선물', slander: '헐뜯기', promise: '약속', deliver: '납품', wedding: '혼례', seekChild: '아이', educate: '교육', designateHeir: '후계', buyCart: '수레', tradeRun: '장사',
+  dismiss: '해고', court: '덕담', gift: '예물', present: '선물', slander: '헐뜯기', promise: '약속', deliver: '납품', wedding: '혼례', seekChild: '아이', raiseAbility: '올리기', educate: '교육', designateHeir: '후계', buyCart: '수레', tradeRun: '장사',
   startOpportunity: '일정', claimPlot: '빈터', meetClient: '면담'
 };
 const badgeOf = {produceMax: '∞'};
@@ -24,7 +24,7 @@ export const actionKey = c => c.id + (c.target === undefined ? '' : JSON.stringi
 export const MORE = '@more';
 // 4.6-1: 사기·팔기·집기·내려놓기는 시장 시트·건물 시트에서만 한다. 행동 바에는 시장 시트를 여는 `장보기` 한 칸만 둔다.
 export const SHOP = '@shop';
-export const sheetOnly = new Set(['buy', 'sell', 'pickUp', 'putDown']);
+export const sheetOnly = new Set(['buy', 'sell', 'pickUp', 'putDown', 'raiseAbility']);   // raiseAbility: 가족 패널 + 버튼
 export const withoutTrade = choices => choices.filter(c => !sheetOnly.has(c.id));
 export const shopItem = {key: SHOP, glyph: 'sell', short: '장보기', label: '장보기', detail: '시장 시트를 열어 사고 팝니다.', enabled: true, badge: '', tip: '장보기 · 시장 시트를 열어 사고 팝니다.', run: 'shop'};
 export const slotsFor = portrait => (portrait ? 5 : 6);

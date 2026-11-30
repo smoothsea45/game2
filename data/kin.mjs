@@ -7,12 +7,27 @@ export const kin = {
     m: ['다온', '해돌', '도운', '석구', '마루', '새벽', '원복', '이슬재'],
     f: ['곱단', '나린', '보람', '새결', '연이', '은솔', '해빛', '단아']
   },
-  abilityRange: {min: 1, max: 5, base: 3},
+  abilityRange: {min: 1, max: 10, base: 3},
+  // 능력 효과 계수(값 3은 기준이라 계산하지 않는다). 효과 함수는 engine/kin.mjs.
+  effects: {craft: 0.05, trade: 0.03, walk: 0.03, charm: 3, insight: 2, slander: 0.5, slotsPerStep: 2},
+  // 경험치: 얻는 양(일은 workSeconds초마다 1, 총명이면 brightSeconds초). 능력 a → a+1 비용은 a.
+  xp: {workSeconds: 30, brightSeconds: 20, trade: 1, social: 1, school: 4, apprentice: 4, start: 6},
   residents: {perTown: 4, age: [16, 28], leaveAt: 32},
   court: {need: 100, talk: {seconds: 20, gain: 10}, gift: {seconds: 10, gain: 18, cost: 3}, taste: 2, repeat: 0.5},
   wedding: {cost: 12},
   ai: {children: 3, familyCap: 8},                       // AI 생애 규칙: 부부당 자녀 수, 가문 살아 있는 가족 상한
-  educate: {school: {cost: 6, ability: 'charm'}, apprentice: {cost: 0, choices: ['craft', 'trade']}}
+  educate: {school: {cost: 6, ability: 'letters'}, apprentice: {cost: 0, choices: ['craft', 'trade']}}
 };
-export const abilityKeys = ['craft', 'trade', 'vigor', 'charm'];
-export const defaultAbilities = () => ({craft: 3, trade: 3, vigor: 3, charm: 3});
+export const abilityKeys = ['craft', 'trade', 'vigor', 'stamina', 'charm', 'insight', 'letters', 'martial'];
+export const defaultAbilities = () => Object.fromEntries(abilityKeys.map(k => [k, 3]));
+export const defaultGrowth = () => ({xp: 0, work: 0});
+// 특성(최대 2개). 효과는 engine/kin.mjs·engine/pack.mjs·engine/growth.mjs에서 키로 찾는다.
+export const traits = {
+  sturdy: {name: '장골', effect: '짐 칸 +1'},
+  deft: {name: '잰손', effect: '제작 시간 ×0.9'},
+  swift: {name: '발빠름', effect: '걷는 속도 ×1.1'},
+  shrewd: {name: '셈밝음', effect: '판매 합계 +5%'},
+  bright: {name: '총명', effect: '일 경험치 20초마다'}
+};
+export const traitKeys = Object.keys(traits);
+export const traitRules = {max: 2, birth: 0.25, deft: 0.9, swift: 1.1, shrewd: 0.05, apprentice: {craft: 'deft', trade: 'shrewd'}};

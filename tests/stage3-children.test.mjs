@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import {command, familyView, fresh, loadGame, options, tick, workshopCommand} from '../simulation.mjs';
 import {chanceFor} from '../engine/kin.mjs';
 import {next} from '../engine/random.mjs';
-import {kin as rules} from '../data/kin.mjs';
+import {abilityKeys, kin as rules, traitKeys} from '../data/kin.mjs';
 import {doorstep} from '../world.mjs';
 
 const person = (s, id) => s.people.find(p => p.id === id);
@@ -118,18 +118,21 @@ test('a birth on the new day: age 0, at home, parents named, no plans, mother no
   assert.ok(loadGame(JSON.stringify(s)));
 });
 
-test('abilities are the parents average rounded, plus -1 to +1, kept within 1 to 5; lifespan follows vigor', () => {
+const all = v => Object.fromEntries(abilityKeys.map(k => [k, v]));
+test('abilities are round((mother + father) / 4) + 1 plus -1 to +1, kept within 1 to 10; lifespan is the base (stamina applies at death)', () => {
   for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
-    const hi = bornChild({craft: 5, trade: 5, vigor: 5, charm: 5}, {craft: 5, trade: 5, vigor: 5, charm: 5}, seed).child;
-    assert.ok(Object.values(hi.abilities).every(v => v >= 4 && v <= 5), JSON.stringify(hi.abilities));
-    const lo = bornChild({craft: 1, trade: 1, vigor: 1, charm: 1}, {craft: 1, trade: 1, vigor: 1, charm: 1}, seed).child;
-    assert.ok(Object.values(lo.abilities).every(v => v >= 1 && v <= 2));
-    const mid = bornChild({craft: 5, trade: 1, vigor: 3, charm: 3}, {craft: 4, trade: 2, vigor: 3, charm: 3}, seed).child;
-    assert.ok(mid.abilities.craft >= 4 && mid.abilities.craft <= 5);         // round(4.5) = 5 → 4~5(자름)
+    const hi = bornChild(all(10), all(10), seed).child;
+    assert.deepEqual(Object.keys(hi.abilities), abilityKeys);
+    assert.ok(Object.values(hi.abilities).every(v => v >= 5 && v <= 7), JSON.stringify(hi.abilities));
+    const lo = bornChild(all(1), all(1), seed).child;
+    assert.ok(Object.values(lo.abilities).every(v => v >= 1 && v <= 3));
+    const mid = bornChild({craft: 5, trade: 1}, {craft: 4, trade: 2}, seed).child;
+    assert.ok(mid.abilities.craft >= 2 && mid.abilities.craft <= 4);         // round(9/4) + 1 = 3, ± 1
     assert.ok(mid.abilities.trade >= 1 && mid.abilities.trade <= 3);
     for (const c of [hi, lo, mid]) {
-      const base = rules.lifespan.min + 2 * (c.abilities.vigor - 3);
-      assert.ok(c.kin.lifespan >= base && c.kin.lifespan <= base + rules.lifespan.span);
+      assert.ok(c.kin.lifespan >= rules.lifespan.min && c.kin.lifespan <= rules.lifespan.min + rules.lifespan.span);
+      assert.ok(c.traits.length <= 1 && c.traits.every(k => traitKeys.includes(k)));
+      assert.deepEqual(c.growth, {xp: 0, work: 0});
     }
   }
 });
@@ -173,10 +176,10 @@ test('the whole flow keeps the save valid: expecting, birth, and a minor with no
 
 // ---- 교육 -----------------------------------------------------------------------------
 const school = id => ({child: id, kind: 'school'});
-test('school: ages 8 to 11, grain 6, once, charm +1 (max 5)', () => {
+test('school: ages 8 to 11, grain 6, once, letters +1 and 4 xp (max 10)', () => {
   const s = fresh();
   const kid = addKin(s, 'kin-0', {name: '아이'}, {born: 1590, sex: 'm'});     // 10세
-  kid.abilities.charm = 4;
+  kid.abilities.letters = 4;
   assert.equal(opt(s, 'master', 'educate', school('kin-0')).enabled, true);
   s.families.player.purse = 5;
   assert.equal(opt(s, 'master', 'educate', school('kin-0')).enabled, false);
@@ -185,14 +188,16 @@ test('school: ages 8 to 11, grain 6, once, charm +1 (max 5)', () => {
   ok(s, 'master', 'educate', school('kin-0'));
   assert.equal(s.families.player.purse, 14);
   assert.equal(kid.kin.school, true);
-  assert.equal(kid.abilities.charm, 5);
+  assert.equal(kid.abilities.letters, 5);
+  assert.equal(kid.growth.xp, 4);
+  assert.equal(kid.abilities.charm, 3);                                        // 말솜씨는 그대로
   assert.equal(opt(s, 'master', 'educate', school('kin-0')).enabled, false);   // 한 번뿐
   assert.equal(command(s, 'master', 'educate', school('kin-0')).ok, false);
   assert.equal(s.families.player.purse, 14);
   assert.ok(s.log[0].text.includes('서당'));
-  kid.abilities.charm = 5; kid.kin.school = false;
+  kid.abilities.letters = 10; kid.kin.school = false;
   ok(s, 'master', 'educate', school('kin-0'));
-  assert.equal(kid.abilities.charm, 5);                                        // 5를 넘지 않는다
+  assert.equal(kid.abilities.letters, 10);                                     // 10을 넘지 않는다
   assert.ok(loadGame(JSON.stringify(s)));
 });
 
@@ -207,6 +212,7 @@ test('apprentice: ages 12 to 15, needs an operating building, free, once, the ch
   ok(s, 'master', 'educate', trade);
   assert.equal(s.families.player.purse, purse);
   assert.equal(kid.abilities.trade, 4);
+  assert.equal(kid.growth.xp, 4);
   assert.equal(kid.kin.trade, 'trade');
   assert.equal(opt(s, 'master', 'educate', craft).enabled, false);
   assert.equal(command(s, 'master', 'educate', craft).ok, false);
@@ -282,7 +288,8 @@ test('familyView lists the living family with spouse names, jobs, heir mark and 
   assert.deepEqual([head.head, head.spouse, head.age, head.adult, head.sex], [true, '아내', 20, true, 'm']);
   assert.deepEqual([wife.spouse, wife.age, wife.expecting, wife.heir], ['윤서진', 18, false, false]);
   assert.deepEqual([kid.age, kid.adult, kid.heir, kid.school, kid.trade], [5, false, true, true, null]);
-  assert.deepEqual(head.abilities, {craft: 3, trade: 3, vigor: 3, charm: 4});
+  assert.deepEqual(head.abilities, {craft: 3, trade: 3, vigor: 3, stamina: 3, charm: 4, insight: 3, letters: 3, martial: 3});
+  assert.deepEqual([head.traits, head.xp, kid.traits, kid.xp], [['sturdy'], 6, [], 0]);
   assert.deepEqual([v.heir, v.lineage, v.succession, v.extinct], ['kin-1', [], null, null]);
   assert.equal(familyView(s, 'rival').members.length, 1);
 });

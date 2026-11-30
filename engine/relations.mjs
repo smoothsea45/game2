@@ -49,10 +49,10 @@ export function forgetHolder(s, holder) {
 export const giftedToday = (s, holder, family, day) => s.gifted[holder]?.[family] === day;
 export const markGifted = (s, holder, family, day) => { (s.gifted[holder] ??= {})[family] = day; };
 
-// 선물이 올리는 호감: gain + charm(말솜씨 − 3), 취향이 선물이면 ×2. 최소 1.
+// 선물이 올리는 호감: gain + 2(눈치 − 3), 취향이 선물이면 ×2. 최소 1.
 export function presentGain(p, taste) {
-  const r = rules.present, charm = p.abilities?.charm ?? 3;
-  let gain = r.gain + r.charm * (charm - 3);
+  const r = rules.present, insight = p.abilities?.insight ?? 3;
+  let gain = r.gain + r.insight * (insight - 3);
   if (taste === 'gift') gain *= r.taste;
   return Math.max(1, gain);
 }

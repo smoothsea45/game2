@@ -4,7 +4,7 @@ import {labor} from '../data/labor.mjs';
 import {buildingOf, typeOf} from './buildings.mjs';
 import {address} from './ledger.mjs';
 import {freshBody} from './body.mjs';
-import {defaultAbilities} from '../data/kin.mjs';
+import {defaultAbilities, defaultGrowth} from '../data/kin.mjs';
 import {carried, carryAddress, cargoCount, josa, note, runUndo} from './steps.mjs';
 import {forgetHolder} from './relations.mjs';
 import {spread} from './rumors.mjs';
@@ -31,7 +31,7 @@ export function hire(s, head) {
   purse.purse -= labor.wage;
   s.people.push({id: 'hire-' + n, name, role: '일꾼', family: head.family, look: labor.looks[n % labor.looks.length],
     ...freshBody(), ...doorstep('hire-' + n, labor.hireAt), at: labor.hireAt, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: [],
-    wage: labor.wage, owed: 0, abilities: defaultAbilities()});
+    wage: labor.wage, owed: 0, abilities: defaultAbilities(), traits: [], growth: defaultGrowth()});
   note(s, places[labor.hireAt].name + '에서 일꾼 ' + name + josa(name, '을/를') + ' 들였다. 일급 곡식 ' + labor.wage + '말.');
   return {ok: true, message: name + josa(name, '을/를') + ' 들였습니다.'};
 }

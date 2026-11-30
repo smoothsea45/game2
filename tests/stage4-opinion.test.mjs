@@ -171,12 +171,14 @@ test('courtship: candidate opinion adds trunc(opinion / 10) to the gain (min 1);
 });
 
 // ---- 선물 -------------------------------------------------------------------------------
-test('presentGain: 8 + 3(charm - 3), doubled for a gift-loving neighbor, at least 1', () => {
-  assert.equal(presentGain({abilities: {charm: 3}}, 'talk'), 8);
-  assert.equal(presentGain({abilities: {charm: 4}}, null), 11);
-  assert.equal(presentGain({abilities: {charm: 4}}, 'gift'), 22);
-  assert.equal(presentGain({abilities: {charm: 1}}, null), 2);
-  assert.equal(presentGain({abilities: {charm: 5}}, 'gift'), 28);
+test('presentGain: 8 + 2(insight - 3), doubled for a gift-loving neighbor, at least 1; charm no longer counts', () => {
+  assert.equal(presentGain({abilities: {insight: 3}}, 'talk'), 8);
+  assert.equal(presentGain({abilities: {insight: 4}}, null), 10);
+  assert.equal(presentGain({abilities: {insight: 4}}, 'gift'), 20);
+  assert.equal(presentGain({abilities: {insight: 1}}, null), 4);
+  assert.equal(presentGain({abilities: {insight: 5}}, 'gift'), 24);
+  assert.equal(presentGain({abilities: {insight: 10}}, null), 22);
+  assert.equal(presentGain({abilities: {charm: 10}}, null), 8);
   assert.equal(presentGain({}, 'gift'), 16);
 });
 
@@ -192,7 +194,8 @@ test('present: 10 seconds, grain 3 from the family purse, opinion + gain, taste 
   advance(s, 9);
   assert.equal(opinionOf(s, gifty.id, 'player'), 0);
   advance(s, 1.5);
-  assert.equal(opinionOf(s, gifty.id, 'player'), 22);                // (8 + 3 x (4 - 3)) x 2
+  assert.equal(opinionOf(s, gifty.id, 'player'), 16);                // (8 + 2 x (3 - 3)) x 2
+  assert.equal(person(s, 'master').growth.xp, 7);                    // 선물 한 번 경험치 +1(시작 6)
   assert.equal(s.gifted[gifty.id].player, 1);
   const again = options(s, 'master').find(o => o.id === 'present' && o.target.holder === gifty.id);
   if (again) {                                                       // 아직 장터 문 가까이 있으면 보이되 막혀 있다
@@ -203,7 +206,7 @@ test('present: 10 seconds, grain 3 from the family purse, opinion + gain, taste 
   untilHere(s, talky.id);
   ok(s, 'master', 'present', {holder: talky.id});
   advance(s, 11);
-  assert.equal(opinionOf(s, talky.id, 'player'), 11);
+  assert.equal(opinionOf(s, talky.id, 'player'), 8);
   assert.equal(s.families.player.purse, purse - 6);
   // 다음 날은 다시 할 수 있다
   s.time += 360; tick(s, 0.5);

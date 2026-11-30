@@ -14,6 +14,8 @@ import {affordable, bid, stockOf} from './market.mjs';
 import {buildingOf, finishWorks, startWorks} from './buildings.mjs';
 import {applyCourt, tryConceive, tradeTotal, walkPace} from './kin.mjs';
 import {sick} from './body.mjs';
+import {gainWork, gainXp} from './growth.mjs';
+import {kin as kinRules} from '../data/kin.mjs';
 import {slandered, slanderHeard, spread} from './rumors.mjs';
 import {addOpinion, giftedToday, markGifted, neighborOf, reputation, townOfMarket} from './relations.mjs';
 import {relations as relationRules} from '../data/relations.mjs';
@@ -237,6 +239,7 @@ registerStep('work', {
   run(s, p, step, plan, left) {
     const used = Math.min(left, plan.remaining);
     plan.remaining -= used; left -= used;
+    gainWork(p, used);
     if (plan.remaining <= EPS) { plan.remaining = 0; return {left, done: true}; }
     return {left, done: false};
   },
@@ -254,6 +257,7 @@ registerStep('construct', {
     if (!b?.works) return {left, done: true};
     const used = Math.min(left, b.works.left);
     b.works.left -= used;
+    gainWork(p, used);
     if (b.works.left <= EPS) finishWorks(s, step.at);
     return {left: left - used, done: !b.works};
   },
@@ -347,6 +351,7 @@ registerStep('sell', {
     s.ledger.move(step.from, address('market', step.market, 'seller', step.item), count);
     if (step.counter) s.counters[step.counter] += count;
     s.families[step.family].purse += total;
+    if (count > 0) gainXp(p, kinRules.xp.trade);
     Object.assign(plan.vars, {qty: count, unit: unitPrice, total, oldPrice, price: bid(s, step.market, step.item)});
     if (!(step.route && count === 0)) note(s, fillText(step.text, textVars(s, p, plan)));
     if (step.shop) s.mandates[step.shop].income += total;
@@ -377,6 +382,7 @@ registerStep('buy', {
     const {qty, total} = affordable(s, step.market, step.item, step.qty, wallet.get());
     s.ledger.move(address('market', step.market, 'seller', step.item), step.to, qty);
     wallet.set(wallet.get() - total);
+    if (qty > 0) gainXp(p, kinRules.xp.trade);
     if (step.shop) s.mandates[step.shop].spent += total;
     if (step.route) {
       s.routes[step.route].spent += total;
@@ -447,6 +453,12 @@ registerStep('courtGain', {
   wait: false,
   validate: step => text(step.resident) && ['talk', 'gift'].includes(step.how),
   run(s, p, step) { applyCourt(s, p, step); }
+});
+// 즉시: 경험치 amount를 얻는다(가족만).
+registerStep('xp', {
+  wait: false,
+  validate: step => isCount(step.amount) && step.amount > 0,
+  run: (s, p, step) => gainXp(p, step.amount)
 });
 // 즉시: 선물 효과. holder(사람·이웃)의 호감을 gain만큼 올린다. 같은 holder에게 같은 가문은 하루 한 번(이미 했으면 헛걸음).
 registerStep('opinion', {

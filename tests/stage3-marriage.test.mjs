@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import {command, fresh, loadGame, options, residentsAt, tick} from '../simulation.mjs';
 import {lifeDay} from '../engine/kin.mjs';
 import {towns} from '../data/towns.mjs';
-import {kin as rules} from '../data/kin.mjs';
+import {abilityKeys, kin as rules} from '../data/kin.mjs';
 import {doorstep} from '../world.mjs';
 
 const person = (s, id) => s.people.find(p => p.id === id);
@@ -26,7 +26,7 @@ const firstWoman = s => s.residents.find(r => r.town === 'hanseong' && r.sex ===
 const sameResidents = (a, b) => JSON.stringify(a.residents) === JSON.stringify(b.residents);
 
 // ---- 후보 생성·갱신 ---------------------------------------------------------------
-test('fresh makes perTown residents per town, half each sex, aged 16 to 28, abilities 2 to 4', () => {
+test('fresh makes perTown residents per town, half each sex, aged 16 to 28, abilities 2 to 4 (eight of them)', () => {
   const s = fresh();
   assert.equal(s.residents.length, Object.keys(towns).length * rules.residents.perTown);
   for (const town of Object.keys(towns)) {
@@ -38,7 +38,7 @@ test('fresh makes perTown residents per town, half each sex, aged 16 to 28, abil
     assert.equal(r.id, 'res-' + i);
     const age = ageOf(s, r);
     assert.ok(age >= 16 && age <= 28, r.id);
-    assert.deepEqual(Object.keys(r.abilities).sort(), ['charm', 'craft', 'trade', 'vigor']);
+    assert.deepEqual(Object.keys(r.abilities), abilityKeys);
     assert.ok(Object.values(r.abilities).every(v => v >= 2 && v <= 4));
     assert.ok(['talk', 'gift'].includes(r.taste));
     assert.ok(rules.names[r.sex].includes(r.name));
@@ -196,8 +196,8 @@ test('wedding: needs the full heart, the cost and the market; the bride joins th
   assert.equal(bride.kin.born, r.born);
   assert.equal(bride.kin.spouse, 'master');
   assert.equal(person(s, 'master').kin.spouse, 'kin-0');
-  const base = rules.lifespan.min + 2 * (r.abilities.vigor - 3);
-  assert.ok(bride.kin.lifespan >= base && bride.kin.lifespan <= base + rules.lifespan.span);
+  assert.ok(bride.kin.lifespan >= rules.lifespan.min && bride.kin.lifespan <= rules.lifespan.min + rules.lifespan.span);   // 체질 보정 전 기본 수명
+  assert.deepEqual([bride.traits, bride.growth], [[], {xp: 0, work: 0}]);
   assert.notEqual(s.rng, before);
   assert.equal(s.counters.kin, 1);
   assert.equal(bride.plans[0].steps[0].to, 'home');                         // 가문 home으로 걷기 시작
