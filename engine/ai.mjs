@@ -21,7 +21,7 @@ import {changeRoute} from './trade.mjs';
 import {bid, quoteBuy, quoteSell, stockOf} from './market.mjs';
 import {isHired, vacancies} from './payroll.mjs';
 import {ageOf, courtPoints, fertileAge, isSuitor, marketOf, nextHeir, residentOf, spouseOf} from './kin.mjs';
-import {kin as kinRules} from '../data/kin.mjs';
+import {kin as kinRules, openCallings} from '../data/kin.mjs';
 import {typeOf} from './buildings.mjs';
 import {cargoCount, carryAddress, clock, headOf} from './steps.mjs';
 import {relations as relationRules} from '../data/relations.mjs';
@@ -188,10 +188,10 @@ function ruleGoods(s, family) {
   return null;
 }
 // 5. 매물 중 운영 유형이 있는 건물(빈터는 제외)을 지갑 >= 값 + 30이면 매입 goal
-function ruleBuy(s, family) {
+export function ruleBuy(s, family) {   // 시험에서 직접 부른다
   for (const id of Object.keys(s.properties)) {
     const price = askingOf(s, id);
-    if (price > 0 && typeOf(s, id)?.operation && s.families[family].purse >= price + 30) {
+    if (price > 0 && typeOf(s, id)?.operation && typeOf(s, id).calling === s.families[family].calling && s.families[family].purse >= price + 30) {
       setGoal(s, family, 'buyBuilding', null, id);
       return '매입 goal: ' + places[id].name + ' ' + price + '말';
     }
@@ -242,8 +242,10 @@ function lifeEducate(s, family, act) {
     const age = ageOf(s, c);
     if (age >= kinRules.school && age < kinRules.apprentice && !c.kin.school && purse >= kinRules.educate.school.cost + PURSE_RESERVE) {
       if (act(s, head, 'educate', {child: c.id, kind: 'school'}).ok) return '교육: ' + c.name + ' 서당';
-    } else if (age >= kinRules.apprentice && age < kinRules.adult && c.kin.trade === null) {
-      if (act(s, head, 'educate', {child: c.id, kind: 'apprentice', choice: 'craft'}).ok) return '교육: ' + c.name + ' 도제';
+    } else if (age >= kinRules.apprentice && age < kinRules.adult && c.kin.calling === null) {
+      const open = openCallings(), own = s.families[family].calling;
+      const choice = open.includes(own) ? own : open.includes(c.kin.natural) ? c.kin.natural : open[0];
+      if (act(s, head, 'educate', {child: c.id, kind: 'apprentice', choice}).ok) return '교육: ' + c.name + ' 도제';
     }
   }
   return null;

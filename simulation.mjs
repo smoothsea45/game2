@@ -24,7 +24,7 @@ import {seedOf} from './engine/random.mjs';
 import {decayDay, neighborOf} from './engine/relations.mjs';
 import {relations as relationRules} from './data/relations.mjs';
 import {recipes} from './data/recipes.mjs';
-import {abilityKeys, defaultAbilities, defaultGrowth, kin as kinRules, traitKeys, traitRules} from './data/kin.mjs';
+import {abilityKeys, callingKeys, openCallings, defaultAbilities, defaultGrowth, kin as kinRules, traitKeys, traitRules} from './data/kin.mjs';
 import {towns} from './data/towns.mjs';
 import './opportunity.mjs';
 export {places, roads, districtName} from './world.mjs';
@@ -124,7 +124,7 @@ function freshPerson(def) {
   p.abilities = def.abilities ? {...defaultAbilities(), ...def.abilities} : defaultAbilities();
   p.traits = def.traits ? [...def.traits] : [];
   p.growth = {...defaultGrowth(), xp: def.xp ?? 0};
-  if (def.kin) p.kin = {spouse: null, parents: [], expecting: false, triedDay: 0, school: false, trade: null, ...structuredClone(def.kin)};
+  if (def.kin) p.kin = {spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null, ...structuredClone(def.kin)};
   return Object.assign(p, doorstep(def.id, def.start), {at: def.start, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: []});
 }
 function freshFamilies() {
@@ -135,7 +135,7 @@ function freshFamilies() {
       premiums[market] = Object.fromEntries(Object.entries(rules).filter(([, rule]) => rule?.base !== undefined).map(([item]) => [item, 0]));
     }
     families[id] = {name: def.name, purse: def.purse, ...(def.ai ? {ai: def.ai} : {}), premiums, ...(def.ai ? {goal: null} : {}),
-      home: def.home, heir: null, lineage: [], succession: null, extinct: null};
+      home: def.home, calling: def.calling ?? 'artisan', heir: null, lineage: [], succession: null, extinct: null};
   }
   return families;
 }
@@ -186,6 +186,7 @@ function validFamilies(s) {
     const fam = f[id];
     if (!fam || !str(fam.name) || !isCount(fam.purse) || fam.ai !== scenario.families[id].ai) return false;
     // goal: AI 가문만 가진다. null 또는 {action(등록된 행동), target, at(알려진 장소)}
+    if (!callingKeys.includes(fam.calling)) return false;
     if (fam.ai ? !validGoal(fam.goal) : Object.hasOwn(fam, 'goal')) return false;
     if (fam.home !== scenario.families[id].home || fam.heir !== null && !str(fam.heir)) return false;
     if (!validLineage(fam.lineage) || !(fam.extinct === null || (Number.isFinite(fam.extinct) && fam.extinct >= 0))) return false;
@@ -211,11 +212,11 @@ function validGrowth(g) {
 }
 // 가족 형식(구조만): 쌍방 확인 같은 인물 사이의 검사는 validKin이 한다.
 function validKinFields(k) {
-  const keys = ['born', 'sex', 'lifespan', 'spouse', 'parents', 'expecting', 'triedDay', 'school', 'trade'];
+  const keys = ['born', 'sex', 'lifespan', 'spouse', 'parents', 'expecting', 'triedDay', 'school', 'calling', 'natural'];
   return isObj(k) && Object.keys(k).length === keys.length && keys.every(key => Object.hasOwn(k, key))
     && isInt(k.born) && ['m', 'f'].includes(k.sex) && isInt(k.lifespan) && k.lifespan > 0
     && (k.spouse === null || str(k.spouse)) && Array.isArray(k.parents) && (k.parents.length === 0 || (k.parents.length === 2 && k.parents.every(str)))
-    && typeof k.expecting === 'boolean' && isCount(k.triedDay) && typeof k.school === 'boolean' && [null, 'craft', 'trade'].includes(k.trade);
+    && typeof k.expecting === 'boolean' && isCount(k.triedDay) && typeof k.school === 'boolean' && (k.calling === null || openCallings().includes(k.calling)) && (k.natural === null || callingKeys.includes(k.natural));
 }
 const kinIndex = id => { const m = typeof id === 'string' ? /^kin-(0|[1-9]\d*)$/.exec(id) : null; return m ? Number(m[1]) : null; };
 // 고용 인물 id: hire-N (N = 고용 순번). 시나리오 인물이 아니면 이 꼴이어야 한다.

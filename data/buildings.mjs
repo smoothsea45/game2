@@ -3,7 +3,7 @@
 // 런타임 변수 {name} {role} {moved} {qty} {total}은 계획이 실행될 때 채워진다.
 export const buildingTypes = {
   home:      {name:'본가', model:'home', storage:['shelf']},
-  paperShop: {name:'한지 공방', model:'workshop', storage:['shelf','reserved'],
+  paperShop: {name:'한지 공방', model:'workshop', calling:'artisan', storage:['shelf','reserved'],
               operation:{
                 recipe:'hanji',
                 buy:{item:'bark', lot:3, restockBelow:1},
@@ -67,7 +67,7 @@ export const buildingTypes = {
                 statusIdle:'{crafter|이/가} 닥 한 묶음씩 한지를 뜨고, {hauler|이/가} 운송과 판매를 맡습니다.',
                 statusNoStaff:'공방을 돌볼 장인과 짐꾼이 모두 있어야 합니다.'
               }},
-  clothShop: {name:'베 짜는 집', model:'weaver', storage:['shelf','reserved'],
+  clothShop: {name:'베 짜는 집', model:'weaver', calling:'artisan', storage:['shelf','reserved'],
               levels:[{staff:{crafter:1, hauler:1}}, {staff:{crafter:2, hauler:1}, cost:45, labor:90}],
               build:{cost:70, labor:140},
               operation:{
@@ -131,7 +131,7 @@ export const buildingTypes = {
                 statusIdle:'{crafter|이/가} 목화로 무명을 짜고, {hauler|이/가} 운송과 판매를 맡습니다.',
                 statusNoStaff:'베 짜는 집을 돌볼 장인과 짐꾼이 모두 있어야 합니다.'
               }},
-  brewery:   {name:'술도가', model:'brewery', storage:['shelf','reserved'],
+  brewery:   {name:'술도가', model:'brewery', calling:'victualer', storage:['shelf','reserved'],
               levels:[{staff:{crafter:1, hauler:1}}, {staff:{crafter:2, hauler:1}, cost:35, labor:90}],
               build:{cost:50, labor:120},
               operation:{

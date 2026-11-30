@@ -1,6 +1,7 @@
 .family-panel,.settings-panel {display:grid;gap:10px}
 .family-note {font-size:12px;color:#5d5a46;margin:0}
 .family-summary {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.family-calling {font:600 13px var(--serif);color:#4d5246;overflow-wrap:anywhere}
 .family-stat {display:inline-flex;align-items:center;gap:4px}
 .family-stat .glyph {width:18px;height:18px;color:#6a795d}
 .family-stat i {font:600 13px var(--serif);font-style:normal;color:#4d5246}

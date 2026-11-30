@@ -16,7 +16,7 @@ import {assign, bindPlanner, carryAddress, josa, kinds, carried, cargoCount, clo
 import {sick} from './body.mjs';
 import {quoteBuy, quoteSell, stockOf} from './market.mjs';
 import {ageOf, craftSeconds, fertileAge, isSuitor, marry, residentsAt, spouseOf, tradeTotal} from './kin.mjs';
-import {abilityKeys, kin as kinRules, traitRules, traits as traitData} from '../data/kin.mjs';
+import {abilityKeys, callings, openCallings, kin as kinRules, traitRules, traits as traitData} from '../data/kin.mjs';
 import {gainXp, raiseAbility, raiseBlock} from './growth.mjs';
 import {int} from './random.mjs';
 import {relations as relationRules} from '../data/relations.mjs';
@@ -386,12 +386,14 @@ registerAction('buyBuilding', {
   option(s, p) {
     const id = p.at;
     if (!forSaleAt(s, id)) return null;
-    const price = askingOf(s, id);
-    return {label: places[id].name + ' 매입', detail: places[id].name + ' 현장 · 곡식 ' + price + '말',
-      enabled: parked(p, id) && s.families[p.family].purse >= price};
+    const price = askingOf(s, id), bar = callingBar(s, p.family, typeOf(s, id));
+    return {label: places[id].name + ' 매입', detail: bar ?? places[id].name + ' 현장 · 곡식 ' + price + '말',
+      enabled: !bar && parked(p, id) && s.families[p.family].purse >= price};
   },
   exec(s, p) {
     const id = p.at, price = askingOf(s, id);
+    const bar = callingBar(s, p.family, typeOf(s, id));
+    if (bar) return {ok: false, message: bar};
     if (!price || !parked(p, id) || s.families[p.family].purse < price) return {ok: false, message: '가주가 매물 터에 서 있고 곡식이 모자라지 않아야 합니다.'};
     applyNow(s, p, [{kind: 'pay', from: 'purse:' + p.family, to: null, amount: price},
       {kind: 'transfer', place: id, family: p.family}, {kind: 'invest', place: id, amount: price}]);
@@ -400,6 +402,13 @@ registerAction('buyBuilding', {
   }
 });
 
+// 계열 제한: 운영 유형 건물은 가문 계열 업종만 얻는다(매입·신축·증축). 막히면 이유 문구, 아니면 null.
+function callingBar(s, family, type, expand = false) {
+  const own = s.families[family].calling;
+  if (!type?.calling || type.calling === own) return null;
+  return expand ? '계열 밖 건물은 증축할 수 없습니다.'
+    : callings[type.calling].name + ' 계열 건물입니다. 가문 계열(' + callings[own].name + ')만 살 수 있습니다.';
+}
 // 가주가 자기 가문 터에 서 있을 때 낼 수 있는 공사 목록: [{target, to, cost, labor, label, detail}]
 function commissions(s, p) {
   const id = p.at, b = id && buildingOf(s, id);
@@ -408,13 +417,15 @@ function commissions(s, p) {
   if (b.type === 'lot') {
     for (const [type, def] of Object.entries(buildingTypes)) {
       if (!def.build) continue;
-      list.push({target: {type}, to: {type, level: 1}, cost: def.build.cost, labor: def.build.labor, label: def.name + ' 신축',
-        detail: places[id].name + '에 새로 짓기 · 곡식 ' + def.build.cost + '말 · 공사 ' + def.build.labor + '초'});
+      const bar = callingBar(s, p.family, def);
+      list.push({target: {type}, to: {type, level: 1}, cost: def.build.cost, labor: def.build.labor, label: def.name + ' 신축', bar,
+        detail: bar ?? places[id].name + '에 새로 짓기 · 곡식 ' + def.build.cost + '말 · 공사 ' + def.build.labor + '초'});
     }
   } else if (typeOf(s, id).levels?.[b.level]) {
     const {cost, labor} = typeOf(s, id).levels[b.level];
-    list.push({target: {expand: true}, to: {type: b.type, level: b.level + 1}, cost, labor, label: typeOf(s, id).name + ' 증축',
-      detail: '규모 ' + b.level + ' → ' + (b.level + 1) + ' · 곡식 ' + cost + '말 · 공사 ' + labor + '초'});
+    const bar = callingBar(s, p.family, typeOf(s, id), true);
+    list.push({target: {expand: true}, to: {type: b.type, level: b.level + 1}, cost, labor, label: typeOf(s, id).name + ' 증축', bar,
+      detail: bar ?? '규모 ' + b.level + ' → ' + (b.level + 1) + ' · 곡식 ' + cost + '말 · 공사 ' + labor + '초'});
   }
   return list;
 }
@@ -424,10 +435,11 @@ registerAction('commission', {
   option(s, p) {
     const list = commissions(s, p);
     if (!list.length) return null;
-    return list.map(c => ({target: c.target, label: c.label, detail: c.detail, enabled: parked(p, p.at) && s.families[p.family].purse >= c.cost}));
+    return list.map(c => ({target: c.target, label: c.label, detail: c.detail, enabled: !c.bar && parked(p, p.at) && s.families[p.family].purse >= c.cost}));
   },
   exec(s, p, target) {
     const c = commissions(s, p).find(x => sameTarget(x.target, target));
+    if (c?.bar) return {ok: false, message: c.bar};
     if (!c || !parked(p, p.at) || s.families[p.family].purse < c.cost) return {ok: false, message: '자기 터에 서 있고 곡식이 모자라지 않아야 합니다.'};
     const id = p.at;
     applyNow(s, p, [{kind: 'pay', from: 'purse:' + p.family, to: null, amount: c.cost},
@@ -623,10 +635,11 @@ function educations(s, p) {
         detail: c.kin.school ? '이미 서당을 다녔습니다.' : '곡식 ' + cost + '말 · ' + abilityName[kinRules.educate.school.ability] + ' +1 · 경험치 ' + kinRules.xp.school, enabled: !c.kin.school && purse >= cost});
     } else if (age >= kinRules.apprentice && age < kinRules.adult) {
       const shops = Object.keys(s.buildings).filter(id => operationOf(s, id) && ownerOf(s, id) === p.family).length;
-      for (const choice of kinRules.educate.apprentice.choices) {
-        list.push({target: {child: c.id, kind: 'apprentice', choice}, label: c.name + ' 도제 · ' + abilityName[choice], child: c, cost: 0, done: c.kin.trade !== null,
-          detail: c.kin.trade !== null ? '이미 도제를 배웠습니다.' : !shops ? '운영하는 건물이 있어야 합니다.' : abilityName[choice] + ' +1 · 경험치 ' + kinRules.xp.apprentice,
-          enabled: c.kin.trade === null && shops > 0});
+      for (const choice of openCallings()) {
+        const ability = abilityName[callings[choice].ability], gain = c.kin.natural === choice ? '+2 (타고난 계열)' : '+1';
+        list.push({target: {child: c.id, kind: 'apprentice', choice}, label: c.name + ' 도제 · ' + callings[choice].name, child: c, cost: 0, done: c.kin.calling !== null,
+          detail: c.kin.calling !== null ? '이미 도제를 배웠습니다.' : !shops ? '운영하는 건물이 있어야 합니다.' : ability + ' ' + gain + ' · 경험치 ' + kinRules.xp.apprentice,
+          enabled: c.kin.calling === null && shops > 0});
       }
     }
   }
@@ -638,20 +651,21 @@ registerAction('educate', {
   exec(s, p, target) {
     const e = educations(s, p).find(x => sameTarget(x.target, target));
     if (!e || !e.enabled) return {ok: false, message: e ? e.detail : '8~15세 아이를 고르세요.'};
-    const c = e.child, key = target.kind === 'school' ? kinRules.educate.school.ability : target.choice;
+    const c = e.child, key = target.kind === 'school' ? kinRules.educate.school.ability : callings[target.choice].ability;
     applyNow(s, p, [{kind: 'pay', from: 'purse:' + p.family, to: null, amount: e.cost}]);
-    c.abilities[key] = Math.min(kinRules.abilityRange.max, c.abilities[key] + 1);
+    const gain = target.kind === 'apprentice' && c.kin.natural === target.choice ? 2 : 1;
+    c.abilities[key] = Math.min(kinRules.abilityRange.max, c.abilities[key] + gain);
     gainXp(c, target.kind === 'school' ? kinRules.xp.school : kinRules.xp.apprentice);
     if (target.kind === 'school') c.kin.school = true;
     else {
-      c.kin.trade = target.choice;
-      const trait = traitRules.apprentice[target.choice];   // 이미 있거나 2개면 rng도 뽑지 않는다
+      c.kin.calling = target.choice;
+      const trait = callings[target.choice].trait;   // 이미 있거나 2개면 rng도 뽑지 않는다
       if (trait && !c.traits.includes(trait) && c.traits.length < traitRules.max && int(s, 0, 1) === 1) {
         c.traits.push(trait);
         note(s, c.name + josa(c.name, '이/가') + ' ' + traitNames[trait] + ' 특성을 얻었다.');
       }
     }
-    note(s, c.name + josa(c.name, '이/가') + (target.kind === 'school' ? ' 서당에 들어 ' : ' 도제로 들어 ') + abilityName[key] + josa(abilityName[key], '이/가') + ' 늘었다.');
+    note(s, c.name + josa(c.name, '이/가') + (target.kind === 'school' ? ' 서당에 들어 ' : ' ' + callings[target.choice].name + ' 도제로 들어 ') + abilityName[key] + josa(abilityName[key], '이/가') + ' 늘었다.');
     return {ok: true, message: e.label};
   }
 });

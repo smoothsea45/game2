@@ -1,7 +1,8 @@
 // 가문 패널(3.6-4): 가족 초상 카드 격자, 후계 지명·교육 아이콘 버튼, 족보(접힘). 상태는 읽기만 하고 명령은 act로 보낸다.
 import {familyView, headOf, options, relationsView} from './simulation.mjs';
-import {abilityKeys, traits as traitData} from './data/kin.mjs';
+import {abilityKeys, callings, traits as traitData} from './data/kin.mjs';
 import {reputationFace, faceGlyphs, reputationText, reputationTip, rumorLine} from './social-view.mjs';
+import {buildingTypes} from './data/buildings.mjs';
 import {josa} from './engine/steps.mjs';
 import {icon, abilityIcons} from './icons.js';
 import {createVitals, setVitals} from './vitals.js';
@@ -10,7 +11,7 @@ export const abilityNames = {craft: '손재주', trade: '셈', vigor: '힘', sta
 // 능력이 하는 일(툴팁). 뒤 단계에서 붙는 효과는 단계를 적는다.
 export const abilityEffects = {craft: '제작 시간', trade: '판매 값', vigor: '짐 칸 · 걷는 속도 · 몸싸움(6단계)', stamina: '수명 · 질병(6단계)', charm: '혼담 · 헐뜯기 · 변론(6단계)',
   insight: '선물 호감 · 증거(6단계)', letters: '관직(5단계)', martial: '송사·싸움(6단계)'};
-export const roleChips = {head: '가주', heir: '후계', next: '예정', spouse: '배우자', expecting: '임신', school: '서당', trade: '도제'};
+export const roleChips = {head: '가주', heir: '후계', next: '예정', spouse: '배우자', expecting: '임신', school: '서당', calling: '도제'};
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
   if (cls) n.className = cls;
@@ -64,6 +65,11 @@ export function renderFamilyPanel(container, game, act, select, family = 'player
   const heirChip = chip('family', heirTip, 'next'); heirChip.append(el('b', null, next ? next.name : '-'));
   top.append(heirChip);
   root.append(top);
+  const work = el('div', 'family-calling'); work.dataset.calling = v.calling;
+  const types = Object.values(buildingTypes).filter(t => t.calling === v.calling).map(t => t.name).join('·');
+  work.textContent = '가업: ' + callings[v.calling].name + (types ? ' · ' + types : '');
+  work.dataset.tip = '가문 계열의 건물만 사거나 지을 수 있습니다. 도제로 들인 가주가 잇는 계열이 가업이 됩니다.';
+  root.append(work);
   const list = el('ul', 'family-members');
   for (const m of v.members) {
     const person = game.people.find(p => p.id === m.id);
@@ -83,7 +89,8 @@ export function renderFamilyPanel(container, game, act, select, family = 'player
     if (m.job) tags.append(chip('hire', '직무 ' + m.role, null, m.role));
     if (m.expecting) tags.append(chip('family', '임신', null, roleChips.expecting));
     if (m.school) tags.append(chip('teach', '서당', null, roleChips.school));
-    if (m.trade) tags.append(chip('make', '도제 ' + abilityNames[m.trade], null, roleChips.trade));
+    if (m.calling) tags.append(chip('make', '도제 · ' + callings[m.calling].name, null, callings[m.calling].name));
+    else if (m.natural) tags.append(chip('make', '타고남 ' + callings[m.natural].name + ' · 이 계열로 도제를 들이면 능력이 하나 더 오릅니다', null, '타고남 ' + callings[m.natural].name));
     tags.prepend(chip('feather', '경험치 ' + m.xp + ' · 능력을 올릴 때 씁니다(능력 값만큼 필요)', 'xp', '경험치 ' + m.xp));
     for (const t of m.traits) tags.append(chip('flag', traitData[t].name + ' · ' + traitData[t].effect, 'trait', traitData[t].name));
     const abilities = el('div', 'family-abilities');

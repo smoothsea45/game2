@@ -18,7 +18,7 @@ const addKin = (s, id, over = {}, k = {}) => {
   delete base.job; delete base.carry; delete base.doorOffset;
   s.counters.kin = Math.max(s.counters.kin, Number(id.slice(4)) + 1);
   s.people.push(Object.assign(base, {id, name: '식구', role: '가족', ...over, growth: {xp: 0, work: 0},
-    kin: {born: 1580, sex: 'f', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, trade: null, ...k}}));
+    kin: {born: 1580, sex: 'f', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null, ...k}}));
   return person(s, id);
 };
 const raise = (s, who, ability, id = 'master') => command(s, id, 'raiseAbility', {person: who, ability});
@@ -141,22 +141,22 @@ test('apprentice: +4 xp and the chosen ability; a 50% roll for deft or shrewd, n
   };
   const seedFor = want => { for (let seed = 1; ; seed++) if (int({rng: seed}, 0, 1) === want) return seed; };
   const yes = seedFor(1), no = seedFor(0);
-  let r = run('craft', yes);
+  let r = run('artisan', yes);
   assert.deepEqual(r.kid.traits, ['deft']);
   assert.equal(r.kid.growth.xp, 4);
   assert.equal(r.kid.abilities.craft, 4);
   assert.ok(r.s.log.some(l => l.text.includes('잰손')));
-  assert.deepEqual(run('trade', yes).kid.traits, ['shrewd']);
-  r = run('craft', no);
+  assert.deepEqual(run('victualer', yes).kid.traits, ['shrewd']);
+  r = run('artisan', no);
   assert.deepEqual(r.kid.traits, []);
   const after = {rng: no}; next(after);
   assert.equal(r.s.rng, after.rng);                                       // 한 번 뽑았다
   for (const traits of [['deft'], ['swift', 'bright']]) {
-    r = run('craft', yes, traits);
+    r = run('artisan', yes, traits);
     assert.deepEqual(r.kid.traits, traits);
     assert.equal(r.s.rng, yes);                                           // 뽑지 않았다
   }
-  assert.deepEqual(run('trade', yes, ['deft']).kid.traits, ['deft', 'shrewd']);
+  assert.deepEqual(run('victualer', yes, ['deft']).kid.traits, ['deft', 'shrewd']);
 });
 
 test('raiseAbility: cost = current value, max 10, reasons, log, head only, own family only', () => {

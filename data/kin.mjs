@@ -1,3 +1,4 @@
+import {buildingTypes} from './buildings.mjs';
 // 가족·세대 수치(3단계 처음 값, 3-3에서 조정). 이름은 이 게임을 위해 새로 지은 것이다.
 export const kin = {
   adult: 16, school: 8, apprentice: 12,
@@ -16,8 +17,19 @@ export const kin = {
   court: {need: 100, talk: {seconds: 20, gain: 10}, gift: {seconds: 10, gain: 18, cost: 3}, taste: 2, repeat: 0.5},
   wedding: {cost: 12},
   ai: {children: 3, familyCap: 8},                       // AI 생애 규칙: 부부당 자녀 수, 가문 살아 있는 가족 상한
-  educate: {school: {cost: 6, ability: 'letters'}, apprentice: {cost: 0, choices: ['craft', 'trade']}}
+  educate: {school: {cost: 6, ability: 'letters'}, apprentice: {cost: 0}}
 };
+// 계열: 대표 능력·도제 특성. 업종은 data/buildings.mjs의 `calling`. 선비·무뢰는 업종이 없다(5·6단계).
+export const callings = {
+  artisan: {name: '장인', ability: 'craft', trait: 'deft'},
+  victualer: {name: '숙수', ability: 'trade', trait: 'shrewd'},
+  scholar: {name: '선비', ability: 'letters', trait: null},
+  rogue: {name: '무뢰', ability: 'martial', trait: null}
+};
+export const callingKeys = Object.keys(callings);
+export const callingOfType = type => buildingTypes[type]?.calling ?? null;
+// 열린 계열: 업종이 하나 이상 있는 계열(키 순서)
+export const openCallings = () => callingKeys.filter(k => Object.values(buildingTypes).some(t => t.calling === k));
 export const abilityKeys = ['craft', 'trade', 'vigor', 'stamina', 'charm', 'insight', 'letters', 'martial'];
 export const defaultAbilities = () => Object.fromEntries(abilityKeys.map(k => [k, 3]));
 export const defaultGrowth = () => ({xp: 0, work: 0});
@@ -30,4 +42,4 @@ export const traits = {
   bright: {name: '총명', effect: '일 경험치 20초마다'}
 };
 export const traitKeys = Object.keys(traits);
-export const traitRules = {max: 2, birth: 0.25, deft: 0.9, swift: 1.1, shrewd: 0.05, apprentice: {craft: 'deft', trade: 'shrewd'}};
+export const traitRules = {max: 2, birth: 0.25, deft: 0.9, swift: 1.1, shrewd: 0.05};
