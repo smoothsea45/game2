@@ -1,0 +1,69 @@
+// 인물 짐 규칙(4.5단계). 짐은 장부 칸 carryAddress(p, item)이고, 여기는 칸 수·거래 인물·집기 출처·내려놓을 곳만 정한다.
+// 칸 규칙은 거래 인물(가주·성인 가족)의 사기·집기에만 건다. 짐꾼 운반량은 직무 규칙으로 따로다.
+import {places} from '../world.mjs';
+import {items} from '../data/items.mjs';
+import {markets} from '../data/markets.mjs';
+import {pack} from '../data/pack.mjs';
+import {kin as kinRules} from '../data/kin.mjs';
+import {address} from './ledger.mjs';
+import {typeOf} from './buildings.mjs';
+import {ageOf} from './kin.mjs';
+import {carried} from './steps.mjs';
+
+const ownerOf = (s, id) => s.properties[id]?.owner ?? null;
+const operationOf = (s, id) => typeOf(s, id)?.operation ?? null;
+const familyShops = (s, family) => Object.keys(s.buildings).filter(id => operationOf(s, id) && ownerOf(s, id) === family);
+
+// 거래 인물: 가주 또는 성인 가족. 미성년·고용인은 아니다.
+export const isTrader = (p, s) => p.head === true || (Boolean(p.kin) && ageOf(s, p) >= kinRules.adult);
+
+export const slotsUsed = (s, p) => Object.values(carried(s, p)).reduce((a, n) => a + Math.ceil(n / pack.stack), 0);
+// 이 물품을 더 담을 수 있는 수: 빈 칸 × stack + 그 물품의 덜 찬 칸 남은 수.
+export function room(s, p, item) {
+  const have = carried(s, p)[item] ?? 0;
+  const free = Math.max(0, pack.slots - slotsUsed(s, p));
+  return free * pack.stack + (Math.ceil(have / pack.stack) * pack.stack - have);
+}
+
+export const marketHere = p => (p.at && Object.hasOwn(markets, p.at) ? p.at : null);
+export const hasShelf = (s, p) => Boolean(p.at) && ownerOf(s, p.at) === p.family && Boolean(typeOf(s, p.at)?.storage.includes('shelf'));
+// 시장이 사고 파는 물품인지.
+export const tradedAt = (market, item) => markets[market]?.[item]?.base !== undefined;
+// 이 시장에서 그 물품의 매입 단위: 가문 공방 중 이 시장에서 그 물품을 사는 곳의 buy.lot, 없으면 pack.lot.
+export function lotOf(s, family, market, item) {
+  for (const id of familyShops(s, family)) {
+    const buy = operationOf(s, id).buy;
+    if (places[id].trade === market && buy.item === item) return buy.lot;
+  }
+  return pack.lot;
+}
+
+// 집기 출처: 서 있는 곳의 자기 가문 칸. [{holder:'shelf'|'stall'|'pickup', item, tag?, from, count}] (수량 0인 칸은 뺀다)
+export function sources(s, p) {
+  const out = [], push = (holder, item, from, tag) => {
+    const count = s.ledger.get(from);
+    if (count > 0 && !out.some(o => o.from === from)) out.push({holder, item, ...(tag ? {tag} : {}), from, count});
+  };
+  if (!p.at) return out;
+  if (hasShelf(s, p)) for (const item of Object.keys(items)) push('shelf', item, address(p.family, p.at, 'shelf', item));
+  const market = marketHere(p);
+  if (market) for (const shop of familyShops(s, p.family)) {
+    if (places[shop].trade !== market) continue;
+    const op = operationOf(s, shop);
+    push('stall', op.sell.item, address(p.family, market, op.sell.role, op.sell.item));
+    push('pickup', op.buy.item, address(p.family, market, 'pickup', op.buy.item, shop), shop);
+  }
+  return out;
+}
+// 내려놓을 곳: 장부 주소 또는 null. 자기 건물 → 선반, 시장 → 판매 물품이면 매대, 매입 물품이면 인수대.
+export function dropTarget(s, p, item) {
+  if (!p.at) return null;
+  if (hasShelf(s, p)) return address(p.family, p.at, 'shelf', item);
+  const market = marketHere(p);
+  if (!market) return null;
+  const shops = familyShops(s, p.family).filter(id => places[id].trade === market);
+  const sells = shops.find(id => operationOf(s, id).sell.item === item);
+  if (sells) return address(p.family, market, operationOf(s, sells).sell.role, item);
+  const buys = shops.find(id => operationOf(s, id).buy.item === item);
+  return buys ? address(p.family, market, 'pickup', item, buys) : null;
+}

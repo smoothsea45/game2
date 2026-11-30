@@ -160,6 +160,7 @@ test('new game first day: produce -> haul -> head walks to the market -> sell is
   ok('master', 'move', 'market');
   until(s, () => idle('porter') && person(s, 'master').at === 'market', 200, 'delivery and master at market');
   assert.ok(held(s, spots.stallPaper) >= 4);
-  ok('master', 'sell');
+  ok('master', 'pickUp', {holder: 'stall', item: 'paper'});
+  ok('master', 'sell', {item: 'paper'});
   assert.ok(s.counters.sold > 0 || s.families.player.purse > 0);
 });

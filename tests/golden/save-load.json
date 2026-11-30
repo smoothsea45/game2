@@ -660,7 +660,176 @@
   {
    "label": "master.buy",
    "ok": true,
-   "message": "시전에서 닥 매입 · 완료",
+   "message": "닥 사기 · 완료",
+   "time": 10,
+   "wallet": {
+    "player": 12,
+    "workshopBudget": 0,
+    "rival": 28
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 9
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": null,
+     "holder": "master",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": null,
+     "holder": "porter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "reserved",
+     "item": "bark",
+     "quantity": 1
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 2
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rivalHauler",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "reserved",
+     "item": "bark",
+     "quantity": 1
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "bark",
+     "quantity": 2
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 4,
+    "delivered": 0,
+    "rivalBudget": 12,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 10,
+     "text": "종로 시전에서 닥 3묶음을 6말에 사서 짐에 넣었다."
+    },
+    {
+     "time": 9,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 9,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "craft",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 8,
+     "mode": "work",
+     "action": "발로 한지를 뜨는 중"
+    },
+    {
+     "id": "porter",
+     "task": "delivery",
+     "at": null,
+     "x": -16,
+     "z": -1.021094,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "시전으로 한지 운반 중"
+    },
+    {
+     "id": "rival",
+     "task": "idle",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "rivalCrafter",
+     "task": "craft",
+     "at": "rival",
+     "x": -16,
+     "z": 5.1,
+     "remaining": 8.015625,
+     "mode": "work",
+     "action": "발로 한지를 뜨는 중"
+    },
+    {
+     "id": "rivalHauler",
+     "task": "delivery",
+     "at": null,
+     "x": -16,
+     "z": 8.121094,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "시전으로 한지 운반 중"
+    }
+   ]
+  },
+  {
+   "label": "master.putDown",
+   "ok": true,
+   "message": "닥 내려놓기 · 완료",
    "time": 10,
    "wallet": {
     "player": 12,
@@ -739,7 +908,7 @@
     "rivalBudget": 12,
     "contractDay": 0,
     "workshopSales": 0,
-    "workshopSpent": 6,
+    "workshopSpent": 0,
     "plotOwner": null,
     "workshopEnabled": false,
     "met": false,
@@ -748,7 +917,11 @@
    "log": [
     {
      "time": 10,
-     "text": "가주가 종로에서 닥 3묶음을 6말에 사서 인수대에 맡겼다."
+     "text": "가주가 종로 시전에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 10,
+     "text": "종로 시전에서 닥 3묶음을 6말에 사서 짐에 넣었다."
     },
     {
      "time": 9,
@@ -906,7 +1079,7 @@
     "rivalBudget": 14,
     "contractDay": 0,
     "workshopSales": 0,
-    "workshopSpent": 6,
+    "workshopSpent": 0,
     "plotOwner": null,
     "workshopEnabled": false,
     "met": false,
@@ -915,7 +1088,11 @@
    "log": [
     {
      "time": 10,
-     "text": "가주가 종로에서 닥 3묶음을 6말에 사서 인수대에 맡겼다."
+     "text": "가주가 종로 시전에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 10,
+     "text": "종로 시전에서 닥 3묶음을 6말에 사서 짐에 넣었다."
     },
     {
      "time": 9,
@@ -1073,7 +1250,7 @@
     "rivalBudget": 14,
     "contractDay": 0,
     "workshopSales": 0,
-    "workshopSpent": 6,
+    "workshopSpent": 0,
     "plotOwner": null,
     "workshopEnabled": false,
     "met": false,
@@ -1082,7 +1259,11 @@
    "log": [
     {
      "time": 10,
-     "text": "가주가 종로에서 닥 3묶음을 6말에 사서 인수대에 맡겼다."
+     "text": "가주가 종로 시전에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 10,
+     "text": "종로 시전에서 닥 3묶음을 6말에 사서 짐에 넣었다."
     },
     {
      "time": 9,
@@ -1254,7 +1435,7 @@
     "rivalBudget": 14,
     "contractDay": 0,
     "workshopSales": 0,
-    "workshopSpent": 6,
+    "workshopSpent": 0,
     "plotOwner": null,
     "workshopEnabled": false,
     "met": false,
@@ -1267,7 +1448,11 @@
     },
     {
      "time": 10,
-     "text": "가주가 종로에서 닥 3묶음을 6말에 사서 인수대에 맡겼다."
+     "text": "가주가 종로 시전에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 10,
+     "text": "종로 시전에서 닥 3묶음을 6말에 사서 짐에 넣었다."
     },
     {
      "time": 9,
@@ -1425,7 +1610,7 @@
     "rivalBudget": 17,
     "contractDay": 0,
     "workshopSales": 0,
-    "workshopSpent": 6,
+    "workshopSpent": 0,
     "plotOwner": null,
     "workshopEnabled": false,
     "met": false,
@@ -1446,7 +1631,11 @@
     },
     {
      "time": 10,
-     "text": "가주가 종로에서 닥 3묶음을 6말에 사서 인수대에 맡겼다."
+     "text": "가주가 종로 시전에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 10,
+     "text": "종로 시전에서 닥 3묶음을 6말에 사서 짐에 넣었다."
     },
     {
      "time": 9,
@@ -1606,7 +1795,7 @@
     "rivalBudget": 17,
     "contractDay": 0,
     "workshopSales": 0,
-    "workshopSpent": 6,
+    "workshopSpent": 0,
     "plotOwner": null,
     "workshopEnabled": false,
     "met": false,
@@ -1631,7 +1820,204 @@
     },
     {
      "time": 10,
-     "text": "가주가 종로에서 닥 3묶음을 6말에 사서 인수대에 맡겼다."
+     "text": "가주가 종로 시전에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 10,
+     "text": "종로 시전에서 닥 3묶음을 6말에 사서 짐에 넣었다."
+    },
+    {
+     "time": 9,
+     "text": "돌석이 공방에서 한지 4장을 지고 출발했다."
+    },
+    {
+     "time": 9,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 0,
+     "text": "한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자."
+    }
+   ],
+   "people": [
+    {
+     "id": "master",
+     "task": "idle",
+     "at": "market",
+     "x": 16,
+     "z": 4,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "종로 시전 도착"
+    },
+    {
+     "id": "apprentice",
+     "task": "craft",
+     "at": "workshop",
+     "x": -16,
+     "z": -4.8,
+     "remaining": 5,
+     "mode": "work",
+     "action": "발로 한지를 뜨는 중"
+    },
+    {
+     "id": "porter",
+     "task": "toPickup",
+     "at": null,
+     "x": 16,
+     "z": 5.1,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "공방으로 한지를 받으러 가는 중"
+    },
+    {
+     "id": "rival",
+     "task": "idle",
+     "at": "rival",
+     "x": -16,
+     "z": 3.8,
+     "remaining": 0,
+     "mode": "idle",
+     "action": "명령 대기"
+    },
+    {
+     "id": "rivalCrafter",
+     "task": "craft",
+     "at": "rival",
+     "x": -16,
+     "z": 5.1,
+     "remaining": 5.015625,
+     "mode": "work",
+     "action": "발로 한지를 뜨는 중"
+    },
+    {
+     "id": "rivalHauler",
+     "task": "barkDelivery",
+     "at": null,
+     "x": 16,
+     "z": 7.554688,
+     "remaining": 0,
+     "mode": "walk",
+     "action": "공방으로 닥 운반 중"
+    }
+   ]
+  },
+  {
+   "label": "master.pickUp",
+   "ok": true,
+   "message": "한지 집기 · 완료",
+   "time": 31,
+   "wallet": {
+    "player": 12,
+    "workshopBudget": 0,
+    "rival": 58
+   },
+   "stock": [
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "bark",
+     "quantity": 6
+    },
+    {
+     "owner": "market",
+     "place": "market",
+     "holder": "seller",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "player",
+     "place": null,
+     "holder": "master",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "player",
+     "place": "market",
+     "holder": "pickup",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "reserved",
+     "item": "bark",
+     "quantity": 1
+    },
+    {
+     "owner": "player",
+     "place": "workshop",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 8
+    },
+    {
+     "owner": "rival",
+     "place": null,
+     "holder": "rivalHauler",
+     "item": "bark",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "reserved",
+     "item": "bark",
+     "quantity": 1
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "shelf",
+     "item": "paper",
+     "quantity": 8
+    }
+   ],
+   "totals": {
+    "sold": 0,
+    "crafted": 12,
+    "delivered": 4,
+    "rivalBudget": 17,
+    "contractDay": 0,
+    "workshopSales": 0,
+    "workshopSpent": 0,
+    "plotOwner": null,
+    "workshopEnabled": false,
+    "met": false,
+    "queued": null
+   },
+   "log": [
+    {
+     "time": 31,
+     "text": "가주가 종로 시전 매대에서 한지 4장을 짐에 넣었다."
+    },
+    {
+     "time": 30.609375,
+     "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
+    },
+    {
+     "time": 29.78125,
+     "text": "경쟁 지물전이 한지 4장을 풀었다. 시세 11말 → 9말."
+    },
+    {
+     "time": 27,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 18,
+     "text": "분이가 한지 4장을 공방 선반에 올렸다."
+    },
+    {
+     "time": 10,
+     "text": "가주가 종로 시전에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 10,
+     "text": "종로 시전에서 닥 3묶음을 6말에 사서 짐에 넣었다."
     },
     {
      "time": 9,
@@ -1712,7 +2098,7 @@
   {
    "label": "master.sell",
    "ok": true,
-   "message": "한지 판매 · 완료",
+   "message": "한지 팔기 · 완료",
    "time": 31,
    "wallet": {
     "player": 49,
@@ -1784,7 +2170,7 @@
     "rivalBudget": 17,
     "contractDay": 0,
     "workshopSales": 0,
-    "workshopSpent": 6,
+    "workshopSpent": 0,
     "plotOwner": null,
     "workshopEnabled": false,
     "met": false,
@@ -1794,6 +2180,10 @@
     {
      "time": 31,
      "text": "종로 시전에서 한지 4장을 팔아 곡식 37말을 받았다."
+    },
+    {
+     "time": 31,
+     "text": "가주가 종로 시전 매대에서 한지 4장을 짐에 넣었다."
     },
     {
      "time": 30.609375,
@@ -1813,7 +2203,11 @@
     },
     {
      "time": 10,
-     "text": "가주가 종로에서 닥 3묶음을 6말에 사서 인수대에 맡겼다."
+     "text": "가주가 종로 시전에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 10,
+     "text": "종로 시전에서 닥 3묶음을 6말에 사서 짐에 넣었다."
     },
     {
      "time": 9,
@@ -1950,7 +2344,7 @@
     "rivalBudget": 17,
     "contractDay": 0,
     "workshopSales": 0,
-    "workshopSpent": 6,
+    "workshopSpent": 0,
     "plotOwner": null,
     "workshopEnabled": false,
     "met": false,
@@ -1964,6 +2358,10 @@
     {
      "time": 31,
      "text": "종로 시전에서 한지 4장을 팔아 곡식 37말을 받았다."
+    },
+    {
+     "time": 31,
+     "text": "가주가 종로 시전 매대에서 한지 4장을 짐에 넣었다."
     },
     {
      "time": 30.609375,
@@ -1983,7 +2381,11 @@
     },
     {
      "time": 10,
-     "text": "가주가 종로에서 닥 3묶음을 6말에 사서 인수대에 맡겼다."
+     "text": "가주가 종로 시전에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 10,
+     "text": "종로 시전에서 닥 3묶음을 6말에 사서 짐에 넣었다."
     },
     {
      "time": 9,
@@ -2127,7 +2529,7 @@
     "rivalBudget": 17,
     "contractDay": 0,
     "workshopSales": 0,
-    "workshopSpent": 6,
+    "workshopSpent": 0,
     "plotOwner": null,
     "workshopEnabled": false,
     "met": false,
@@ -2147,6 +2549,10 @@
      "text": "종로 시전에서 한지 4장을 팔아 곡식 37말을 받았다."
     },
     {
+     "time": 31,
+     "text": "가주가 종로 시전 매대에서 한지 4장을 짐에 넣었다."
+    },
+    {
      "time": 30.609375,
      "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
     },
@@ -2164,7 +2570,11 @@
     },
     {
      "time": 10,
-     "text": "가주가 종로에서 닥 3묶음을 6말에 사서 인수대에 맡겼다."
+     "text": "가주가 종로 시전에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 10,
+     "text": "종로 시전에서 닥 3묶음을 6말에 사서 짐에 넣었다."
     },
     {
      "time": 9,
@@ -2322,7 +2732,7 @@
     "rivalBudget": 17,
     "contractDay": 0,
     "workshopSales": 0,
-    "workshopSpent": 6,
+    "workshopSpent": 0,
     "plotOwner": null,
     "workshopEnabled": false,
     "met": false,
@@ -2342,6 +2752,10 @@
      "text": "종로 시전에서 한지 4장을 팔아 곡식 37말을 받았다."
     },
     {
+     "time": 31,
+     "text": "가주가 종로 시전 매대에서 한지 4장을 짐에 넣었다."
+    },
+    {
      "time": 30.609375,
      "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
     },
@@ -2359,7 +2773,11 @@
     },
     {
      "time": 10,
-     "text": "가주가 종로에서 닥 3묶음을 6말에 사서 인수대에 맡겼다."
+     "text": "가주가 종로 시전에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 10,
+     "text": "종로 시전에서 닥 3묶음을 6말에 사서 짐에 넣었다."
     },
     {
      "time": 9,
@@ -2510,7 +2928,7 @@
     "rivalBudget": 17,
     "contractDay": 0,
     "workshopSales": 0,
-    "workshopSpent": 6,
+    "workshopSpent": 0,
     "plotOwner": null,
     "workshopEnabled": false,
     "met": false,
@@ -2534,6 +2952,10 @@
      "text": "종로 시전에서 한지 4장을 팔아 곡식 37말을 받았다."
     },
     {
+     "time": 31,
+     "text": "가주가 종로 시전 매대에서 한지 4장을 짐에 넣었다."
+    },
+    {
      "time": 30.609375,
      "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
     },
@@ -2551,7 +2973,11 @@
     },
     {
      "time": 10,
-     "text": "가주가 종로에서 닥 3묶음을 6말에 사서 인수대에 맡겼다."
+     "text": "가주가 종로 시전에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 10,
+     "text": "종로 시전에서 닥 3묶음을 6말에 사서 짐에 넣었다."
     },
     {
      "time": 9,
@@ -2695,7 +3121,7 @@
     "rivalBudget": 9,
     "contractDay": 0,
     "workshopSales": 0,
-    "workshopSpent": 6,
+    "workshopSpent": 0,
     "plotOwner": null,
     "workshopEnabled": false,
     "met": false,
@@ -2723,6 +3149,10 @@
      "text": "종로 시전에서 한지 4장을 팔아 곡식 37말을 받았다."
     },
     {
+     "time": 31,
+     "text": "가주가 종로 시전 매대에서 한지 4장을 짐에 넣었다."
+    },
+    {
      "time": 30.609375,
      "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
     },
@@ -2740,7 +3170,11 @@
     },
     {
      "time": 10,
-     "text": "가주가 종로에서 닥 3묶음을 6말에 사서 인수대에 맡겼다."
+     "text": "가주가 종로 시전에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 10,
+     "text": "종로 시전에서 닥 3묶음을 6말에 사서 짐에 넣었다."
     },
     {
      "time": 9,
@@ -2884,7 +3318,7 @@
     "rivalBudget": 9,
     "contractDay": 0,
     "workshopSales": 0,
-    "workshopSpent": 6,
+    "workshopSpent": 0,
     "plotOwner": null,
     "workshopEnabled": false,
     "met": false,
@@ -2912,6 +3346,10 @@
      "text": "종로 시전에서 한지 4장을 팔아 곡식 37말을 받았다."
     },
     {
+     "time": 31,
+     "text": "가주가 종로 시전 매대에서 한지 4장을 짐에 넣었다."
+    },
+    {
      "time": 30.609375,
      "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
     },
@@ -2929,7 +3367,11 @@
     },
     {
      "time": 10,
-     "text": "가주가 종로에서 닥 3묶음을 6말에 사서 인수대에 맡겼다."
+     "text": "가주가 종로 시전에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 10,
+     "text": "종로 시전에서 닥 3묶음을 6말에 사서 짐에 넣었다."
     },
     {
      "time": 9,
@@ -3087,7 +3529,7 @@
     "rivalBudget": 9,
     "contractDay": 0,
     "workshopSales": 0,
-    "workshopSpent": 6,
+    "workshopSpent": 0,
     "plotOwner": null,
     "workshopEnabled": false,
     "met": false,
@@ -3115,6 +3557,10 @@
      "text": "종로 시전에서 한지 4장을 팔아 곡식 37말을 받았다."
     },
     {
+     "time": 31,
+     "text": "가주가 종로 시전 매대에서 한지 4장을 짐에 넣었다."
+    },
+    {
      "time": 30.609375,
      "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
     },
@@ -3132,7 +3578,11 @@
     },
     {
      "time": 10,
-     "text": "가주가 종로에서 닥 3묶음을 6말에 사서 인수대에 맡겼다."
+     "text": "가주가 종로 시전에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 10,
+     "text": "종로 시전에서 닥 3묶음을 6말에 사서 짐에 넣었다."
     },
     {
      "time": 9,
@@ -3290,7 +3740,7 @@
     "rivalBudget": 9,
     "contractDay": 0,
     "workshopSales": 0,
-    "workshopSpent": 6,
+    "workshopSpent": 0,
     "plotOwner": null,
     "workshopEnabled": false,
     "met": false,
@@ -3318,6 +3768,10 @@
      "text": "종로 시전에서 한지 4장을 팔아 곡식 37말을 받았다."
     },
     {
+     "time": 31,
+     "text": "가주가 종로 시전 매대에서 한지 4장을 짐에 넣었다."
+    },
+    {
      "time": 30.609375,
      "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
     },
@@ -3335,7 +3789,11 @@
     },
     {
      "time": 10,
-     "text": "가주가 종로에서 닥 3묶음을 6말에 사서 인수대에 맡겼다."
+     "text": "가주가 종로 시전에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 10,
+     "text": "종로 시전에서 닥 3묶음을 6말에 사서 짐에 넣었다."
     },
     {
      "time": 9,
@@ -3472,7 +3930,7 @@
     "rivalBudget": 0,
     "contractDay": 0,
     "workshopSales": 0,
-    "workshopSpent": 6,
+    "workshopSpent": 0,
     "plotOwner": null,
     "workshopEnabled": false,
     "met": false,
@@ -3504,6 +3962,10 @@
      "text": "종로 시전에서 한지 4장을 팔아 곡식 37말을 받았다."
     },
     {
+     "time": 31,
+     "text": "가주가 종로 시전 매대에서 한지 4장을 짐에 넣었다."
+    },
+    {
      "time": 30.609375,
      "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
     },
@@ -3521,7 +3983,11 @@
     },
     {
      "time": 10,
-     "text": "가주가 종로에서 닥 3묶음을 6말에 사서 인수대에 맡겼다."
+     "text": "가주가 종로 시전에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 10,
+     "text": "종로 시전에서 닥 3묶음을 6말에 사서 짐에 넣었다."
     },
     {
      "time": 9,
@@ -3658,7 +4124,7 @@
     "rivalBudget": 0,
     "contractDay": 0,
     "workshopSales": 0,
-    "workshopSpent": 6,
+    "workshopSpent": 0,
     "plotOwner": null,
     "workshopEnabled": false,
     "met": false,
@@ -3690,6 +4156,10 @@
      "text": "종로 시전에서 한지 4장을 팔아 곡식 37말을 받았다."
     },
     {
+     "time": 31,
+     "text": "가주가 종로 시전 매대에서 한지 4장을 짐에 넣었다."
+    },
+    {
      "time": 30.609375,
      "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
     },
@@ -3707,7 +4177,11 @@
     },
     {
      "time": 10,
-     "text": "가주가 종로에서 닥 3묶음을 6말에 사서 인수대에 맡겼다."
+     "text": "가주가 종로 시전에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 10,
+     "text": "종로 시전에서 닥 3묶음을 6말에 사서 짐에 넣었다."
     },
     {
      "time": 9,
@@ -3846,7 +4320,7 @@
     "rivalBudget": 0,
     "contractDay": 0,
     "workshopSales": 0,
-    "workshopSpent": 6,
+    "workshopSpent": 0,
     "plotOwner": null,
     "workshopEnabled": false,
     "met": false,
@@ -3878,6 +4352,10 @@
      "text": "종로 시전에서 한지 4장을 팔아 곡식 37말을 받았다."
     },
     {
+     "time": 31,
+     "text": "가주가 종로 시전 매대에서 한지 4장을 짐에 넣었다."
+    },
+    {
      "time": 30.609375,
      "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
     },
@@ -3895,7 +4373,11 @@
     },
     {
      "time": 10,
-     "text": "가주가 종로에서 닥 3묶음을 6말에 사서 인수대에 맡겼다."
+     "text": "가주가 종로 시전에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 10,
+     "text": "종로 시전에서 닥 3묶음을 6말에 사서 짐에 넣었다."
     },
     {
      "time": 9,
@@ -4046,7 +4528,7 @@
     "rivalBudget": 0,
     "contractDay": 0,
     "workshopSales": 0,
-    "workshopSpent": 6,
+    "workshopSpent": 0,
     "plotOwner": null,
     "workshopEnabled": false,
     "met": false,
@@ -4082,6 +4564,10 @@
      "text": "종로 시전에서 한지 4장을 팔아 곡식 37말을 받았다."
     },
     {
+     "time": 31,
+     "text": "가주가 종로 시전 매대에서 한지 4장을 짐에 넣었다."
+    },
+    {
      "time": 30.609375,
      "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
     },
@@ -4099,7 +4585,11 @@
     },
     {
      "time": 10,
-     "text": "가주가 종로에서 닥 3묶음을 6말에 사서 인수대에 맡겼다."
+     "text": "가주가 종로 시전에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 10,
+     "text": "종로 시전에서 닥 3묶음을 6말에 사서 짐에 넣었다."
     },
     {
      "time": 9,
@@ -4250,7 +4740,7 @@
     "rivalBudget": 0,
     "contractDay": 0,
     "workshopSales": 0,
-    "workshopSpent": 6,
+    "workshopSpent": 0,
     "plotOwner": null,
     "workshopEnabled": false,
     "met": false,
@@ -4286,6 +4776,10 @@
      "text": "종로 시전에서 한지 4장을 팔아 곡식 37말을 받았다."
     },
     {
+     "time": 31,
+     "text": "가주가 종로 시전 매대에서 한지 4장을 짐에 넣었다."
+    },
+    {
      "time": 30.609375,
      "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
     },
@@ -4303,7 +4797,11 @@
     },
     {
      "time": 10,
-     "text": "가주가 종로에서 닥 3묶음을 6말에 사서 인수대에 맡겼다."
+     "text": "가주가 종로 시전에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 10,
+     "text": "종로 시전에서 닥 3묶음을 6말에 사서 짐에 넣었다."
     },
     {
      "time": 9,
@@ -4440,7 +4938,7 @@
     "rivalBudget": 0,
     "contractDay": 0,
     "workshopSales": 0,
-    "workshopSpent": 6,
+    "workshopSpent": 0,
     "plotOwner": null,
     "workshopEnabled": false,
     "met": false,
@@ -4480,6 +4978,10 @@
      "text": "종로 시전에서 한지 4장을 팔아 곡식 37말을 받았다."
     },
     {
+     "time": 31,
+     "text": "가주가 종로 시전 매대에서 한지 4장을 짐에 넣었다."
+    },
+    {
      "time": 30.609375,
      "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
     },
@@ -4497,7 +4999,11 @@
     },
     {
      "time": 10,
-     "text": "가주가 종로에서 닥 3묶음을 6말에 사서 인수대에 맡겼다."
+     "text": "가주가 종로 시전에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 10,
+     "text": "종로 시전에서 닥 3묶음을 6말에 사서 짐에 넣었다."
     },
     {
      "time": 9,
@@ -4634,7 +5140,7 @@
     "rivalBudget": 0,
     "contractDay": 0,
     "workshopSales": 0,
-    "workshopSpent": 6,
+    "workshopSpent": 0,
     "plotOwner": null,
     "workshopEnabled": false,
     "met": false,
@@ -4674,6 +5180,10 @@
      "text": "종로 시전에서 한지 4장을 팔아 곡식 37말을 받았다."
     },
     {
+     "time": 31,
+     "text": "가주가 종로 시전 매대에서 한지 4장을 짐에 넣었다."
+    },
+    {
      "time": 30.609375,
      "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
     },
@@ -4691,7 +5201,11 @@
     },
     {
      "time": 10,
-     "text": "가주가 종로에서 닥 3묶음을 6말에 사서 인수대에 맡겼다."
+     "text": "가주가 종로 시전에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 10,
+     "text": "종로 시전에서 닥 3묶음을 6말에 사서 짐에 넣었다."
     },
     {
      "time": 9,
@@ -4828,7 +5342,7 @@
     "rivalBudget": 0,
     "contractDay": 0,
     "workshopSales": 0,
-    "workshopSpent": 6,
+    "workshopSpent": 0,
     "plotOwner": null,
     "workshopEnabled": false,
     "met": false,
@@ -4868,6 +5382,10 @@
      "text": "종로 시전에서 한지 4장을 팔아 곡식 37말을 받았다."
     },
     {
+     "time": 31,
+     "text": "가주가 종로 시전 매대에서 한지 4장을 짐에 넣었다."
+    },
+    {
      "time": 30.609375,
      "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
     },
@@ -4885,7 +5403,11 @@
     },
     {
      "time": 10,
-     "text": "가주가 종로에서 닥 3묶음을 6말에 사서 인수대에 맡겼다."
+     "text": "가주가 종로 시전에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 10,
+     "text": "종로 시전에서 닥 3묶음을 6말에 사서 짐에 넣었다."
     },
     {
      "time": 9,
@@ -5022,7 +5544,7 @@
     "rivalBudget": 0,
     "contractDay": 0,
     "workshopSales": 0,
-    "workshopSpent": 6,
+    "workshopSpent": 0,
     "plotOwner": null,
     "workshopEnabled": false,
     "met": false,
@@ -5062,6 +5584,10 @@
      "text": "종로 시전에서 한지 4장을 팔아 곡식 37말을 받았다."
     },
     {
+     "time": 31,
+     "text": "가주가 종로 시전 매대에서 한지 4장을 짐에 넣었다."
+    },
+    {
      "time": 30.609375,
      "text": "돌석이 시전 판매대에 한지 4장을 내려놓았다."
     },
@@ -5079,7 +5605,11 @@
     },
     {
      "time": 10,
-     "text": "가주가 종로에서 닥 3묶음을 6말에 사서 인수대에 맡겼다."
+     "text": "가주가 종로 시전에 닥 3묶음을 내려놓았다."
+    },
+    {
+     "time": 10,
+     "text": "종로 시전에서 닥 3묶음을 6말에 사서 짐에 넣었다."
     },
     {
      "time": 9,

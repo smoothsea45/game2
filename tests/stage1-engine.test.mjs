@@ -228,9 +228,10 @@ test('command picks the option with the same id and the same target (key order i
   assert.equal(calls.length, 0);
   // 선택지에 target만 여럿 있으면 target 없는 호출은 맞는 선택지가 없다(하나뿐이면 그것을 쓴다)
   assert.equal(command(s, 'master', 'testOnlyTargets').ok, false);
-  // 가주 판매는 건물마다 target {shop}. 본가에 서 있으면 꺼져 있다
-  assert.deepEqual(options(s, 'master').filter(o => o.id === 'sell').map(o => o.target), [{shop: 'workshop'}]);
-  assert.equal(command(s, 'master', 'sell', {shop: 'workshop'}).ok, false);
+  // 가주 거래는 물품마다 target {item}. 본가에 서 있으면 사기는 꺼져 있고 짐이 비면 팔기가 없다
+  assert.deepEqual(options(s, 'master').filter(o => o.id === 'sell'), []);
+  assert.ok(options(s, 'master').filter(o => o.id === 'buy').every(o => !o.enabled));
+  assert.equal(command(s, 'master', 'buy', {item: 'bark'}).ok, false);
 });
 
 // ---- 제작자 여럿 ------------------------------------------------------------------
@@ -333,11 +334,12 @@ test('mandate income equals the sales recorded, and the head selling directly ad
   for (let t = 0; t < 120 && person(s, 'master').at !== 'market'; t += 0.25) tick(s, 0.25);
   s.ledger.produce('player:market:stall:paper', 4);
   const income = s.mandates.workshop.income, purse = s.families.player.purse, stall = held(s, {owner: 'player', place: 'market', role: 'stall', item: 'paper'});
-  ok(s, 'master', 'sell');
+  ok(s, 'master', 'pickUp', {holder: 'stall', item: 'paper'});
+  ok(s, 'master', 'sell', {item: 'paper'});
   const sold = stall - held(s, {owner: 'player', place: 'market', role: 'stall', item: 'paper'});
   assert.ok(sold > 0);
-  assert.equal(s.mandates.workshop.income - income, s.families.player.purse - purse);
-  assert.ok(s.mandates.workshop.income > income);
+  assert.ok(s.families.player.purse > purse);
+  assert.equal(s.mandates.workshop.income, income, '손 판매는 위임 수입에 넣지 않는다');
 });
 
 // ---- 문서: 업종이 바뀌어도 지난 사용료 일수를 인정 -----------------------------------

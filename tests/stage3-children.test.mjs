@@ -233,11 +233,13 @@ test('adult family members can be commanded; head-only actions stay off; minors 
   const {s, wife} = couple();
   const ids = options(s, 'kin-0').map(o => o.id);
   assert.ok(ids.includes('seekChild'));
-  for (const head of ['sell', 'buy', 'labor', 'hire', 'educate', 'startOpportunity']) assert.ok(!ids.includes(head), head);
+  assert.ok(ids.includes('buy') && ids.includes('pickUp') === false, '성인 가족도 사기는 한다(짐 거래)');
+  for (const head of ['labor', 'hire', 'educate', 'startOpportunity']) assert.ok(!ids.includes(head), head);
   ok(s, 'kin-0', 'move', 'market');
   tick(s, 60);
   assert.equal(wife.at, 'market');
-  assert.equal(command(s, 'kin-0', 'sell').ok, false);
+  assert.equal(command(s, 'kin-0', 'sell', {item: 'paper'}).ok, false);
+  assert.equal(command(s, 'kin-0', 'labor').ok, false);
   const kid = addKin(s, 'kin-1', {name: '아이'}, {born: 1595, sex: 'm'});
   assert.deepEqual(options(s, kid.id), []);
   assert.equal(command(s, kid.id, 'move', 'market').ok, false);

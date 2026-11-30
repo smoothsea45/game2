@@ -1,6 +1,6 @@
 import {browserSaveLock, familySlot, openFamilyStore} from './persistence.mjs';
 import {makeRoadMap} from './road-map.js';
-import {places, fresh, tick, command, options, price, clock, loadGame, districtName, held, personView, spots, headOf, workshopCommand, routeCommand, familyView, setYearsPerDay, chooseSuccessor} from './simulation.mjs';
+import {places, fresh, tick, command, options, price, clock, loadGame, districtName, held, carrying, personView, spots, headOf, workshopCommand, routeCommand, familyView, setYearsPerDay, chooseSuccessor} from './simulation.mjs';
 
 import {renderBuildingSheet, renderHomeSheet, renderBuildingList} from './building-panel.js';
 import {typeOf} from './engine/buildings.mjs';
@@ -247,7 +247,7 @@ function openBuilding(id){
   persist();
 }
 const sheetContext={issue:(...a)=>issue(...a),manageWorkshop:(...a)=>manageWorkshop(...a),manageRoute:(...a)=>manageRoute(...a),
-  selectPerson:id=>{dismissBook();selectPerson(id);},openBuilding:id=>openBuilding(id),notify:(text,error)=>notify(text,error)};
+  selected:()=>selected,selectPerson:id=>{dismissBook();selectPerson(id);},openBuilding:id=>openBuilding(id),notify:(text,error)=>notify(text,error)};
 // pick: 행동 바 "선물"이 시트로 넘어왔을 때(이웃 줄을 눌러 대상 고르기), focus: 장면에서 누른 이웃 id(시트가 한 번 읽는다)
 const marketContext={issue:(...a)=>issue(...a),notify:(text,error)=>notify(text,error),refresh:()=>renderPocket(),
   chooseMarket:id=>{inspectedMarket=id;renderPocket();},pick:false,focus:null};
@@ -397,8 +397,8 @@ function renderHUD(){
     step=delivering?toMarket:{places:['workshop'],acts:['haul']};
   }
   if(completed===2){
-    goal=head.at==='market'?'시전에 도착한 가주를 선택해 한지를 판매하세요(시전 매대 한지 '+held(game,spots.stallPaper)+'장).':'가주 '+head.name+'을 고르고 종로 시전 건물을 눌러 "여기로"를 누르세요. 건물 안에 서야 팔 수 있습니다.';
-    step=head.at==='market'?{head:true,acts:['sell']}:toMarket;
+    goal=head.at==='market'?'시전 매대의 한지를 집기로 가주 짐에 넣고 팔기를 누르세요(매대 '+held(game,spots.stallPaper)+'장, 짐 '+held(game,carrying('player',head.id,'paper'))+'장).':'가주 '+head.name+'을 고르고 종로 시전 건물을 눌러 "여기로"를 누르세요. 건물 안에 서야 팔 수 있습니다.';
+    step=head.at==='market'?{head:true,acts:['pickUp','sell']}:toMarket;
   }
   if(completed===3){goal='첫 거래를 성사시켰습니다. 공방을 계속 운영해 보세요.';step=null;}
   if(game.mandates.workshop?.enabled&&completed<3){goal='공방을 위임했습니다. 공방 건물 시트에서 다음 운송과 판매를 확인하세요.';step=null;}

@@ -7,14 +7,14 @@ import {el, setText, setData, setAttr, setButton, sync} from './building-panel.j
 
 export const actionIcon = {
   produce: 'make', produceMax: 'make', haul: 'load', haulBark: 'load', tradeRun: 'load', buyCart: 'load',
-  sell: 'sell', buy: 'buy', marketErrand: 'buy', labor: 'hand', contract: 'book', cancel: 'close', move: 'move',
+  sell: 'sell', buy: 'buy', stallSell: 'sell', stallBuy: 'buy', pickUp: 'load', putDown: 'unload', marketErrand: 'buy', labor: 'hand', contract: 'book', cancel: 'close', move: 'move',
   startOpportunity: 'book', claimPlot: 'flag', meetClient: 'hand', buyBuilding: 'lot',
   hire: 'hire', assignJob: 'hire', dismiss: 'fire', court: 'propose', gift: 'gift', present: 'bojagi', slander: 'thorn', promise: 'pinky', deliver: 'jige', wedding: 'wedding',
   educate: 'teach', commission: 'expand', helpBuild: 'expand', construct: 'expand', designateHeir: 'family', seekChild: 'family'
 };
 // 버튼 아래 짧은 이름(3.7-1, 4자 이하). 새 행동은 tests/action-bar.test.mjs가 빠짐을 잡는다.
 export const actionShort = {
-  move: '이동', cancel: '중단', produce: '뜨기', produceMax: '최대', haul: '운송', haulBark: '닥운송', marketErrand: '심부름', sell: '팔기', buy: '사기',
+  move: '이동', cancel: '중단', produce: '뜨기', produceMax: '최대', haul: '운송', haulBark: '닥운송', marketErrand: '심부름', sell: '팔기', buy: '사기', stallSell: '매대', stallBuy: '인수', pickUp: '집기', putDown: '내려놓기',
   labor: '품일', contract: '관납', buyBuilding: '매입', commission: '건축', helpBuild: '거들기', construct: '공사', hire: '고용', assignJob: '배치',
   dismiss: '해고', court: '덕담', gift: '예물', present: '선물', slander: '헐뜯기', promise: '약속', deliver: '납품', wedding: '혼례', seekChild: '아이', educate: '교육', designateHeir: '후계', buyCart: '수레', tradeRun: '장사',
   startOpportunity: '일정', claimPlot: '빈터', meetClient: '면담'

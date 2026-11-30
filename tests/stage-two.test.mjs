@@ -4,6 +4,7 @@ import {
   carrying, clock as clockOf, command, fresh, held, loadGame, personView, spots, tick, workshopCommand, workshopStatus
 } from '../simulation.mjs';
 import {quoteBuy} from '../engine/market.mjs';
+import {buyAndStow, sellStall} from './support/pack.mjs';
 
 function person(state, id) {
   return state.people.find(actor => actor.id === id);
@@ -55,7 +56,7 @@ function clearStarterStock() {
     order(state, 'apprentice', 'produce');
     order(state, 'porter', 'haul');
     until(state, () => held(state, spots.stallPaper) === 4, 'initial batch reached the stall');
-    order(state, 'master', 'sell');
+    sellStall(state);
   }
   assert.equal(held(state, spots.shopBark) + held(state, spots.shopPaper) + held(state, spots.stallPaper), 0);
   return state;
@@ -70,7 +71,7 @@ test('manual maximum snapshots today’s available input and leaves later delive
   assert.equal(personView(state, 'apprentice').batchesLeft, 4);
   assert.equal(bark(state, 'workshop:reserved'), 1);
   assert.equal(command(state, 'apprentice', 'produceMax').ok, false);
-  order(state, 'master', 'buy');
+  buyAndStow(state);
   order(state, 'porter', 'haulBark');
   until(state, () => state.counters.crafted === 4, 'first of four manual batches finished');
   const restored = restore(state);
@@ -103,15 +104,15 @@ test('paying the Jongno seller changes title at market; interrupted bark must st
   const state = fresh();
   order(state, 'master', 'move', 'workshop');
   until(state, () => person(state, 'master').at === 'workshop', 'master reached his workshop');
-  assert.equal(command(state, 'master', 'buy').ok, false);
+  assert.equal(command(state, 'master', 'buy', {item: 'bark'}).ok, false);
   order(state, 'master', 'move', 'market');
-  assert.equal(command(state, 'master', 'buy').ok, false);
+  assert.equal(command(state, 'master', 'buy', {item: 'bark'}).ok, false);
   until(state, () => person(state, 'master').at === 'market', 'master reached the seller');
 
   const cash = state.families.player.purse;
   const marketStock = held(state, spots.marketBark);
   const price = lotPrice(state);
-  order(state, 'master', 'buy');
+  buyAndStow(state);
   assert.equal(state.families.player.purse, cash - price);
   assert.equal(held(state, spots.marketBark), marketStock - 3);
   assert.equal(bark(state, 'marketPickup'), 3);
@@ -133,8 +134,8 @@ test('paying the Jongno seller changes title at market; interrupted bark must st
   assert.equal(bark(restored, 'porter'), 0);
   assert.equal(bark(restored, 'marketPickup'), 0);
   assert.equal(restored.families.player.purse, cash - price);
-  // 가주가 지갑으로 산 값도 그 건물의 재료비(spent)에 들어간다.
-  assert.equal(restored.mandates.workshop.spent, price);
+  // 가주가 손으로 산 값은 위임 장부(spent)에 넣지 않는다(4.5단계: 인물 짐 거래).
+  assert.equal(restored.mandates.workshop.spent, 0);
 });
 
 test('two delegation purchases are collected, processed, delivered and sold while the master stays away', () => {
@@ -235,11 +236,11 @@ test('the seller cannot charge for missing bark and tomorrow’s delivery can be
   const paid = [];
   for (let lot = 0; lot < 4; lot++) {
     paid.push(lotPrice(state));
-    order(state, 'master', 'buy');
+    buyAndStow(state);
   }
   const cash = state.families.player.purse;
   assert.equal(held(state, spots.marketBark), 0);
-  assert.equal(command(state, 'master', 'buy').ok, false);
+  assert.equal(command(state, 'master', 'buy', {item: 'bark'}).ok, false);
   assert.equal(state.families.player.purse, cash);
   assert.equal(bark(state, 'marketPickup'), 12);
   // 차례 값: 재고가 줄수록 비싸지므로 마지막 묶음이 첫 묶음보다 싸지 않다.
@@ -252,12 +253,12 @@ test('the seller cannot charge for missing bark and tomorrow’s delivery can be
   let lots = 0, spent = 0;
   while (held(state, spots.marketBark) >= 3 && lots < 10) {
     const price = lotPrice(state), before = state.families.player.purse;
-    order(state, 'master', 'buy');
+    buyAndStow(state);
     assert.equal(before - state.families.player.purse, price);
     spent += price; lots++;
   }
   assert.ok(lots >= 1 && lots <= 5);
-  assert.equal(command(state, 'master', 'buy').ok, false);
+  assert.equal(command(state, 'master', 'buy', {item: 'bark'}).ok, false);
   assert.equal(state.families.player.purse, cash - spent);
   assert.equal(bark(state, 'marketPickup'), 12 + 3 * lots);
 });

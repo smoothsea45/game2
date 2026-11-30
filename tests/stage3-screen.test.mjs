@@ -61,6 +61,7 @@ test('sell option preview matches the real sale, including the trade ability bon
     s.people.find(p => p.id === 'master').abilities.trade = trade;
     s.ledger.produce(address('player', 'market', 'stall', 'paper'), 8);
     goTo(s, 'master', 'market');
+    assert.ok(command(s, 'master', 'pickUp', {holder: 'stall', item: 'paper'}).ok);
     const choice = options(s, 'master').find(o => o.id === 'sell');
     const total = Number(/곡식 (\d+)말/.exec(choice.detail)[1]);
     const purse = s.families.player.purse;

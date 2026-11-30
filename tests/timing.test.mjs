@@ -55,7 +55,8 @@ test('manual commands, a timed appointment and an interrupted rival settle alike
     order(s, 'master', 'meetClient');
     runFrames(s, 36, fps, speed);
     assert.equal(opportunityView(s).met, true);
-    order(s, 'master', 'sell');
+    order(s, 'master', 'pickUp', {holder: 'stall', item: 'paper'});
+    order(s, 'master', 'sell', {item: 'paper'});
     runFrames(s, 95, fps, speed);
     s.speed = 1;
     return s;
