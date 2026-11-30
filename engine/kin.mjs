@@ -8,6 +8,7 @@ import {assign, clock, josa, makePlan, note, runUndo} from './steps.mjs';
 import {releaseCarter, shelveCargo} from './payroll.mjs';
 import {int, next, pick} from './random.mjs';
 import {addOpinion, forgetHolder, opinionOf} from './relations.mjs';
+import {spread} from './rumors.mjs';
 import {relations as relationRules} from '../data/relations.mjs';
 
 export const ageOf = (s, p) => s.year - p.kin.born;
@@ -103,6 +104,7 @@ export function marry(s, p, id) {
   p.kin.spouse = kid;
   s.residents = s.residents.filter(x => x !== r);
   forgetHolder(s, r.id);
+  spread(s, 'wedding', {actor: p.family, place: towns[r.town].markets[0]});   // 장소 = 신부가 있던 고을 시장
   for (const x of s.residents) if (x.court?.by === p.id) x.court = null;   // 혼인했으니 다른 구혼은 접힌다
   note(s, p.name + josa(p.name, '와/과') + ' ' + r.name + josa(r.name, '이/가') + ' 혼례를 올렸다. 곡식 ' + rules.wedding.cost + '말.');
   assign(s, bride, makePlan('move', [{kind: 'walk', to: fam.home, tag: 'move', interruptible: true, label: '새 집으로 가는 중'}], {done: '{arrival}'}));
