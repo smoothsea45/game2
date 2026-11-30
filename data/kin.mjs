@@ -26,7 +26,7 @@ export const kin = {
   ai: {children: 3, familyCap: 8},                       // AI 생애 규칙: 부부당 자녀 수, 가문 살아 있는 가족 상한
   educate: {school: {cost: 6, ability: 'letters'}, apprentice: {cost: 0}}
 };
-// 계열: 대표 능력·도제 특성. 업종은 data/buildings.mjs의 `calling`. 선비·무뢰는 업종이 없다(5·6단계).
+// 계열: 대표 능력·도제 특성. 업종은 data/buildings.mjs의 `calling`. 네 계열 모두 업종이 있다(7-1: 선비 약방·서사, 무뢰 호위패).
 export const callings = {
   artisan: {name: '장인', ability: 'craft', trait: 'deft'},
   victualer: {name: '숙수', ability: 'trade', trait: 'shrewd'},

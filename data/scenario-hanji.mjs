@@ -5,7 +5,8 @@ export const scenario = {
     player:{name:'윤 가문', purse:18, home:'home', calling:'artisan'},
     rival:{name:'박 가문', purse:40, ai:'merchant', home:'rival', calling:'artisan', rank:1},
     // aiFrom: 이 시각(초) 전에는 AI가 아무것도 하지 않는다(3일째 아침 = 615). 골든 대본 시간 밖이라 기록 줄이 밀리지 않는다.
-    choe:{name:'최 가문', purse:30, ai:'merchant', aiFrom:615, home:'tavern', calling:'victualer'}
+    choe:{name:'최 가문', purse:30, ai:'merchant', aiFrom:615, home:'tavern', calling:'victualer'},
+    han:{name:'한 가문', purse:35, ai:'merchant', aiFrom:615, home:'herbShop', calling:'scholar'}
   },
   // owner 키가 있으면 소유권 이전이 가능한 터(null = 매각 전). 없으면 공용.
   places:{
@@ -21,7 +22,9 @@ export const scenario = {
     tavern:{name:'최가 술도가', type:'brewery', town:'yangju', owner:'choe', look:'tavern', trade:'yangju', door:[79,7.5], model:[74.2,6.8,6.2,4.5,quarterTurn]},
     weaver:{name:'베 짜는 집', type:'clothShop', town:'hanseong', owner:null, forSale:70, trade:'market', door:[9.1,0], model:[9.1,5,6.4,3.2,Math.PI]},
     // 공용 관청(소유 없음). 맨 끝에 두어 장소 순서·길 그래프·문 오프셋을 바꾸지 않는다. 문은 한성 가운데 길(z=0) 위.
-    gwana:{name:'한성 관아', type:'office', town:'hanseong', door:[-8,0], model:[-8,-4.6,7,4.2,0]}
+    gwana:{name:'한성 관아', type:'office', town:'hanseong', door:[-8,0], model:[-8,-4.6,7,4.2,0]},
+    // 한 가문 약방(7-1). 동쪽 길(x=16) 위, 시전 맞은편 북쪽. 시전 문 [16,4]·모델과 마주 보는 대칭 자리.
+    herbShop:{name:'한가 약방', type:'apothecary', town:'hanseong', owner:'han', trade:'market', door:[16,-4], model:[21.3,-4.5,6.2,4.4,-quarterTurn]}
   },
   people:[
     {id:'master', name:'윤서진', role:'가주', family:'player', start:'home', look:'master', portrait:'head', head:true, doorOffset:0,
@@ -41,13 +44,20 @@ export const scenario = {
     {id:'choeCrafter', name:'삼식', role:'장인', family:'choe', start:'tavern', look:'apprentice', doorOffset:.1,
      job:{place:'tavern', as:'crafter'}},
     {id:'choeHauler', name:'언년', role:'짐꾼', family:'choe', start:'tavern', look:'porter', doorOffset:1.3,
-     job:{place:'tavern', as:'hauler'}}
+     job:{place:'tavern', as:'hauler'}},
+    {id:'han', name:'한유겸', role:'경쟁 상인', family:'han', start:'herbShop', look:'rival', head:true, doorOffset:-1.2,
+     abilities:{craft:3, trade:3, vigor:3, stamina:3, charm:3, insight:3, letters:5, martial:3}, kin:{born:1568, sex:'m', lifespan:62, calling:'scholar'}},
+    {id:'hanCrafter', name:'복례', role:'장인', family:'han', start:'herbShop', look:'apprentice', doorOffset:.1,
+     job:{place:'herbShop', as:'crafter'}},
+    {id:'hanHauler', name:'팔봉', role:'짐꾼', family:'han', start:'herbShop', look:'porter', doorOffset:1.3,
+     job:{place:'herbShop', as:'hauler'}}
   ],
   stock:[
     ['player:workshop:shelf:bark',4], ['market:market:seller:paper',4],
     ['rival:rival:shelf:bark',4], ['market:market:seller:bark',12],
     ['market:market:seller:cotton',8], ['market:yangju:seller:rice',6],
-    ['choe:tavern:shelf:rice',3]
+    ['choe:tavern:shelf:rice',3],
+    ['han:herbShop:shelf:herb',3], ['market:market:seller:herb',6], ['market:yangju:seller:herb',8]
   ],
   events:['yangjuAppointment']
 };

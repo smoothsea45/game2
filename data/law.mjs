@@ -26,6 +26,8 @@ export const law = {
   ransom: {window: 30, reserve: 40},          // 태·장 판결 뒤 30초 안에 속전, AI는 지갑 ≥ 속전 + 40이면 바로 냄
   silence: 20,                                // 증인의 피고 가문 호감이 이 값 이상이면 침묵
   guard: {wage: 4, martial: 5},               // 호위꾼 일급, 고용 호위꾼 무예
+  // 호위패(7-1): martial = 호위패에서 고용하는 호위꾼 무예, fee = 빌려 쓸 때 빌린 가문이 호위패 주인에게 내는 일급 배수, lendSeconds = 빌리는 시간(하루 = 1440분 ÷ 시계 4배 = 360초)
+  guardHouse: {martial: 6, fee: 2, lendSeconds: 360},
   // AI 공작·송사 규칙(6-3). opinion: 상대 가문 호감이 이 값 이하이면 공작 대상, envy: 상대 순자산이 내 순자산의 이 배수 이상이어도 대상,
   // purse: 공작에 필요한 지갑, chase: 강탈 추적 제한(초), wait: 훼방 대기 제한(초), near: 강탈 거리(m),
   // sueMargin: 고소 기한 이 초 전까지만 고소, lead: 재판 이 초 전에 관아로
