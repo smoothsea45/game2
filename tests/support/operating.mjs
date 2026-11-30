@@ -1,7 +1,7 @@
 // 운영 건물 측정 도우미(1단계 균형 기준, 2단계 균형 기준이 같이 쓴다).
 import assert from 'node:assert/strict';
 import {command, fresh, tick, workshopCommand} from '../../simulation.mjs';
-import {finishWorks, startWorks} from '../../engine/buildings.mjs';
+import {finishWorks, operationOf, startWorks} from '../../engine/buildings.mjs';
 import {bid, quoteBuy} from '../../engine/market.mjs';
 import {buildingTypes} from '../../data/buildings.mjs';
 import {markets} from '../../data/markets.mjs';
@@ -40,7 +40,7 @@ export function running(kind, level = 1, s = fresh()) {
 }
 // 운영비가 모자라면 채우며(운영비 충분) days일 돌린다. 하루마다 운영 이익 증가분과 시세가 min에 붙은 비율을 잰다.
 export function operate(s, ids, days) {
-  const priced = [...new Set(ids.map(id => places[id].trade + ':' + buildingTypes[s.buildings[id].type].operation.sell.item))];
+  const priced = [...new Set(ids.map(id => places[id].trade + ':' + operationOf(s, id).sell.item))];
   const atMin = Object.fromEntries(priced.map(k => [k, 0]));
   const daily = Object.fromEntries(ids.map(id => [id, []])), last = Object.fromEntries(ids.map(id => [id, profitOf(s.mandates[id])]));
   let steps = 0;

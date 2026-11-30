@@ -68,7 +68,7 @@ export const glyphs = {
   sword:'M5 19 17 7V3h4v4L9 19M3 21l4-4M6 14l4 4'
 };
 // 물품·건물 정의에 icon을 달지 않고 여기서 잇는다. 새 물품·건물은 tests/icons.test.mjs가 빠짐을 잡는다.
-export const itemIcons = {bark:'bark',paper:'paper',cotton:'cotton',cloth:'cloth',rice:'rice',liquor:'liquor'};
+export const itemIcons = {bark:'bark',paper:'paper',cotton:'cotton',cloth:'cloth',rice:'rice',liquor:'liquor',thickPaper:'paper',patternPaper:'paper',fineCloth:'cloth',dyedCloth:'cloth',clearWine:'liquor',soju:'liquor'};
 export const buildingIcons = {home:'hanok',paperShop:'paperShop',clothShop:'clothShop',brewery:'brewery',market:'stall',countryMarket:'village',lot:'lot'};
 export const abilityIcons = {craft:'skill',trade:'calc',vigor:'strength',stamina:'stamina',charm:'speech',insight:'eye',letters:'book',martial:'sword'};
 export const itemIcon = key => itemIcons[key]??'coin';

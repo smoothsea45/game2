@@ -52,7 +52,7 @@ test('data: every operating type and every scenario trade market carries its mat
   assert.ok(operated.length >= 3);
   for (const [id, b] of operated) {
     assert.equal(b.operation.buy.price, undefined, id + ' buy.price는 없다');
-    for (const market of Object.keys(markets)) for (const item of [b.operation.buy.item, b.operation.sell.item]) assert.ok(markets[market][item], `${id} ${market}.${item}`);
+    for (const market of Object.keys(markets)) for (const item of [b.operation.buy.item, ...Object.values(b.operation.products).map(d => d.sell.item)]) assert.ok(markets[market][item], `${id} ${market}.${item}`);
   }
   for (const [id, inst] of Object.entries(hanji.places)) {
     if (!buildingTypes[inst.type].operation) continue;

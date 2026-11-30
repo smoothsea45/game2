@@ -6,12 +6,11 @@ import {markets} from '../data/markets.mjs';
 import {pack} from '../data/pack.mjs';
 import {kin as kinRules} from '../data/kin.mjs';
 import {address} from './ledger.mjs';
-import {typeOf} from './buildings.mjs';
+import {operationOf, outputsOf, typeOf} from './buildings.mjs';
 import {ability, ageOf} from './kin.mjs';
 import {carried} from './steps.mjs';
 
 const ownerOf = (s, id) => s.properties[id]?.owner ?? null;
-const operationOf = (s, id) => typeOf(s, id)?.operation ?? null;
 const familyShops = (s, family) => Object.keys(s.buildings).filter(id => operationOf(s, id) && ownerOf(s, id) === family);
 
 // 거래 인물: 가주 또는 성인 가족. 미성년·고용인은 아니다.
@@ -54,7 +53,7 @@ export function sources(s, p) {
   if (market) for (const shop of familyShops(s, p.family)) {
     if (places[shop].trade !== market) continue;
     const op = operationOf(s, shop);
-    push('stall', op.sell.item, address(p.family, market, op.sell.role, op.sell.item));
+    for (const item of outputsOf(s, shop)) push('stall', item, address(p.family, market, op.sell.role, item));
     push('pickup', op.buy.item, address(p.family, market, 'pickup', op.buy.item, shop), shop);
   }
   return out;
@@ -66,7 +65,7 @@ export function dropTarget(s, p, item) {
   const market = marketHere(p);
   if (!market) return null;
   const shops = familyShops(s, p.family).filter(id => places[id].trade === market);
-  const sells = shops.find(id => operationOf(s, id).sell.item === item);
+  const sells = shops.find(id => outputsOf(s, id).includes(item));
   if (sells) return address(p.family, market, operationOf(s, sells).sell.role, item);
   const buys = shops.find(id => operationOf(s, id).buy.item === item);
   return buys ? address(p.family, market, 'pickup', item, buys) : null;

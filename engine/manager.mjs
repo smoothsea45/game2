@@ -3,7 +3,7 @@
 import {places} from '../world.mjs';
 import {recipes} from '../data/recipes.mjs';
 import {address} from './ledger.mjs';
-import {newMandate, typeOf} from './buildings.mjs';
+import {newMandate, outputsOf, wordsOf} from './buildings.mjs';
 import {isCount, josa, currentStep, fillText} from './steps.mjs';
 import {operationOf, ownerOf, startAction} from './actions.mjs';
 import {quoteBuy} from './market.mjs';
@@ -64,11 +64,16 @@ export function changeMandate(s, cmd, amount, id = 'workshop', family = 'player'
   return {ok: true, message: words(s, id, deposit ? 'mandateFund' : 'mandateWithdraw', {amount})};
 }
 
-const words = (s, id, key, vars = {}) => fillText(typeOf(s, id).words[key], vars);
+const words = wordsOf;
 const shelfAt = (s, id, item) => s.ledger.get(address(ownerOf(s, id), id, 'shelf', item));
-const stallAt = (s, id) => {
+// 매대·선반의 생산품 수량: 이 건물 유형 생산품 전부의 합(바꾸기 전 옛 생산품도 센다).
+const stallOf = (s, id, item) => s.ledger.get(address(ownerOf(s, id), places[id].trade, operationOf(s, id).sell.role, item));
+const stallAt = (s, id) => outputsOf(s, id).reduce((sum, item) => sum + stallOf(s, id, item), 0);
+const shelfOutputs = (s, id) => outputsOf(s, id).reduce((sum, item) => sum + shelfAt(s, id, item), 0);
+// 재료를 다시 살 선반 기준: 생산법 재료 수보다 하나 적게는 남아 있어도 한 번 분량이 못 되므로 사 온다.
+const restockAt = (s, id) => {
   const op = operationOf(s, id);
-  return s.ledger.get(address(ownerOf(s, id), places[id].trade, op.sell.role, op.sell.item));
+  return Math.max(op.buy.restockBelow, (recipes[op.recipe].inputs[op.buy.item] ?? 1) - 1);
 };
 const pickupAt = (s, id) => s.ledger.get(address(ownerOf(s, id), places[id].trade, 'pickup', operationOf(s, id).buy.item, id));
 const supplyAt = (s, id) => s.ledger.get(address('market', places[id].trade, 'seller', operationOf(s, id).buy.item));
@@ -83,8 +88,8 @@ export function workshopStatus(s, id = 'workshop') {
   const vars = {hauler: hauler.name, crafter: crafter.name, price: quoteBuy(s, places[id].trade, op.buy.item, op.buy.lot)};
   if (carryOf(s, hauler, op.buy.item)) return words(s, id, 'statusBarkHauling', vars);
   if (pickupAt(s, id)) return words(s, id, 'statusBarkPickup', vars);
-  if (bark <= op.buy.restockBelow && w.budget < vars.price) return words(s, id, 'statusNoBudget', vars);
-  if (bark <= op.buy.restockBelow && supplyAt(s, id) < op.buy.lot) return words(s, id, 'statusNoSupply', vars);
+  if (bark <= restockAt(s, id) && w.budget < vars.price) return words(s, id, 'statusNoBudget', vars);
+  if (bark <= restockAt(s, id) && supplyAt(s, id) < op.buy.lot) return words(s, id, 'statusNoSupply', vars);
   const task = currentStep(hauler)?.tag ?? 'idle';
   if (task === 'toBarkShop') return words(s, id, 'statusToBuy', vars);
   if (task === 'delivery' || task === 'toPickup') return words(s, id, 'statusHauling', vars);
@@ -105,13 +110,13 @@ function runMandate(s, id) {
   const hauler = haulers.find(h => !(h.owed > 0));
   if (!hauler) return;
   const waiting = pickupAt(s, id);
-  const canBuy = shelfAt(s, id, op.buy.item) <= op.buy.restockBelow && supplyAt(s, id) >= op.buy.lot
+  const canBuy = shelfAt(s, id, op.buy.item) <= restockAt(s, id) && supplyAt(s, id) >= op.buy.lot
     && w.budget >= quoteBuy(s, places[id].trade, op.buy.item, op.buy.lot);
   // 없는 한지를 기다리는 일은 끊을 수 있다. 판매대에 이전 운송분이 있으면 판매가 먼저다.
-  const waitingForPaper = currentStep(hauler)?.tag === 'waitPaper' && !shelfAt(s, id, op.sell.item);
+  const waitingForPaper = currentStep(hauler)?.tag === 'waitPaper' && !shelfOutputs(s, id);
   if (hauler.plans.length && !waitingForPaper) return;
   const held = item => carryOf(s, hauler, item);
-  if (held(op.sell.item)) { startAction(s, hauler, 'haul'); return; }
+  if (outputsOf(s, id).some(held)) { startAction(s, hauler, 'haul'); return; }
   if (held(op.buy.item)) { startAction(s, hauler, 'haulBark'); return; }
   if (hauler.at === places[id].trade) {
     if (stallAt(s, id)) {
@@ -122,8 +127,9 @@ function runMandate(s, id) {
     if (pickupAt(s, id)) { startAction(s, hauler, 'haulBark'); return; }
   }
   // 같은 가문의 켜진 수레 노선이 이 건물 선반에서 생산물을 싣는 동안은 짐꾼이 선반을 시장으로 나르지 않는다(수레 몫).
-  const cartTakes = Object.values(s.routes ?? {}).some(r => r.family === ownerOf(s, id) && r.enabled && r.driver !== null && r.from === id && r.item === op.sell.item);
-  if (shelfAt(s, id, op.sell.item) && !cartTakes) startAction(s, hauler, 'haul');
+  const cartTakes = item => Object.values(s.routes ?? {}).some(r => r.family === ownerOf(s, id) && r.enabled && r.driver !== null && r.from === id && r.item === item);
+  const shelved = outputsOf(s, id).find(item => shelfAt(s, id, item) && !cartTakes(item));
+  if (shelved) startAction(s, hauler, 'haul', {item: shelved});
   else if (stallAt(s, id) || waiting || canBuy) startAction(s, hauler, 'marketErrand');
 }
 // 공사 중인 자기 터에 목수로 배정된 놀고 있는 인물에게 공사를 시킨다(위임 여부와 무관). 품삯이 밀린 인물은 건너뛴다.

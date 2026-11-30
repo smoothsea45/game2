@@ -1,15 +1,23 @@
-// 장소마다 서 있는 건물의 상태: s.buildings[장소 id] = {type, level, invested, works}.
+// 장소마다 서 있는 건물의 상태: s.buildings[장소 id] = {type, level, invested, works, product}.
+// product: 운영 유형이 지금 만드는 생산품 키(유형 operation.products의 키, level <= 건물 규모), 아니면 null.
 // 업종의 자리는 여기 하나다. places는 땅·좌표와 시작 유형(initialType)만 가진다.
 import {places} from '../world.mjs';
 import {buildingTypes} from '../data/buildings.mjs';
-import {josa, note} from './steps.mjs';
+import {items} from '../data/items.mjs';
+import {fillText, josa, note} from './steps.mjs';
 
 const isCount = n => Number.isSafeInteger(n) && n >= 0;
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const sameKeys = (o, keys) => isObject(o) && Object.keys(o).length === keys.length && keys.every(k => Object.hasOwn(o, k));
 
+// 유형의 생산품 목록 [[키, 정의], …](규모 순서). 운영 유형이 아니면 빈 목록.
+export const productsOf = type => Object.entries(buildingTypes[type]?.operation?.products ?? {});
+// 유형의 규모 1 생산품 키. 운영 유형이 아니면 null.
+export const baseProduct = type => productsOf(type)[0]?.[0] ?? null;
+
 export function freshBuildings() {
-  return Object.fromEntries(Object.keys(places).map(id => [id, {type: places[id].initialType, level: 1, invested: 0, works: null}]));
+  return Object.fromEntries(Object.keys(places).map(id => [id,
+    {type: places[id].initialType, level: 1, invested: 0, works: null, product: baseProduct(places[id].initialType)}]));
 }
 export const buildingOf = (s, id) => s.buildings?.[id];
 export const typeOf = (s, id) => {
@@ -17,6 +25,34 @@ export const typeOf = (s, id) => {
   return b ? buildingTypes[b.type] : undefined;
 };
 const levelCount = type => buildingTypes[type].levels?.length ?? 1;
+
+// 고른 생산품으로 편 운영 {recipe, buy, sell, carry}. 유형·생산품마다 한 번 만들어 재사용한다. 운영 없으면 null.
+const operations = new WeakMap();
+const productDef = (s, id) => {
+  const b = s.buildings && Object.hasOwn(s.buildings, id) ? s.buildings[id] : null, op = b && buildingTypes[b.type]?.operation;
+  if (!op) return null;
+  const key = Object.hasOwn(op.products, b.product) ? b.product : baseProduct(b.type);
+  return {op, key, def: op.products[key]};
+};
+export function operationOf(s, id) {
+  const found = productDef(s, id);
+  if (!found) return null;
+  const {op, key, def} = found;
+  let made = operations.get(def);
+  if (!made) operations.set(def, made = {recipe: key, buy: op.buy, sell: def.sell, carry: op.carry});
+  return made;
+}
+// 이 건물 유형 생산품의 물품 키 목록, 지금 생산품 먼저.
+export function outputsOf(s, id) {
+  const op = operationOf(s, id);
+  if (!op) return [];
+  return [op.sell.item, ...productsOf(s.buildings[id].type).map(([, d]) => d.sell.item).filter(item => item !== op.sell.item)];
+}
+// 유형 문구(words)에 지금 생산품의 문구를 덮고, {out}·{unit}(물품 이름·단위)과 vars를 채운다. item: 말하는 물품(기본 지금 생산품).
+export function wordsOf(s, id, key, vars = {}, item = null) {
+  const found = productDef(s, id), thing = items[item ?? found.def.sell.item];
+  return fillText({...typeOf(s, id).words, ...found.def.words}[key], {out: thing.name, unit: thing.unit, ...vars});
+}
 
 // 공사 계획: 신축(지금 빈터 -> build가 있는 유형, 규모 1) 또는 증축(같은 유형, 규모 + 1).
 function validWorks(b, works) {
@@ -28,9 +64,11 @@ function validWorks(b, works) {
   return to.type === b.type && Number.isSafeInteger(to.level) && to.level === b.level + 1 && to.level <= levelCount(b.type);
 }
 function validBuilding(b) {
-  if (!sameKeys(b, ['type', 'level', 'invested', 'works'])) return false;
+  if (!sameKeys(b, ['type', 'level', 'invested', 'works', 'product'])) return false;
   if (typeof b.type !== 'string' || !Object.hasOwn(buildingTypes, b.type)) return false;
   if (!Number.isSafeInteger(b.level) || b.level < 1 || b.level > levelCount(b.type) || !isCount(b.invested)) return false;
+  const products = buildingTypes[b.type].operation?.products;
+  if (!products ? b.product !== null : typeof b.product !== 'string' || !Object.hasOwn(products, b.product) || products[b.product].level > b.level) return false;
   return b.works === null || validWorks(b, b.works);
 }
 export function validBuildings(s) {
@@ -49,12 +87,18 @@ export function startWorks(s, place, to, labor) {
   if (b.works) throw new Error('Works already under way: ' + place);
   b.works = {to: {type: to.type, level: to.level}, left: labor, total: labor};
 }
+// 증축으로 새로 열린 생산품 문장(없으면 빈 문자열).
+function opened(b) {
+  const fresh = productsOf(b.type).find(([, d]) => d.level === b.level);
+  return fresh ? ' 이제 ' + items[fresh[1].sell.item].name + '도 만들 수 있다.' : '';
+}
 // 공사 완료: 업종·규모 교체, works = null, 운영 유형이 되면 위임 장부 생성, 기록.
 export function finishWorks(s, place) {
   const b = s.buildings[place], {to} = b.works, built = to.type !== b.type;
   Object.assign(b, {type: to.type, level: to.level, works: null});
+  if (built) b.product = baseProduct(b.type);
   if (buildingTypes[b.type].operation && !s.mandates[place]) s.mandates[place] = newMandate();
   const name = buildingTypes[b.type].name;
   note(s, built ? places[place].name + '에 ' + name + josa(name, '이/가') + ' 지어졌다.'
-    : places[place].name + '의 ' + name + ' 증축을 마쳤다(규모 ' + b.level + ').');
+    : places[place].name + '의 ' + name + ' 증축을 마쳤다(규모 ' + b.level + ').' + opened(b));
 }

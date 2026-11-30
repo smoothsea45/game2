@@ -6,7 +6,7 @@ import {markets} from './data/markets.mjs';
 import {places, finitePoint, doorstep, validTravel, useScenario, activeScenario as scenario} from './world.mjs';
 import {freshProperties, settlePlotRent, validProperties} from './estate.mjs';
 import {Ledger, address} from './engine/ledger.mjs';
-import {freshBuildings, typeOf, validBuildings} from './engine/buildings.mjs';
+import {freshBuildings, typeOf, validBuildings, wordsOf} from './engine/buildings.mjs';
 import {clock, eventHooks, headOf, interruptible, isCount, note, personHolds, personView as viewOf, progress, validPlan}
   from './engine/steps.mjs';
 import {actions, startAction, operationOf, ownerOf} from './engine/actions.mjs';
@@ -459,7 +459,7 @@ function manualControl(s, p) {
   const mandate = p.job && s.mandates[p.job.place];
   if (mandate?.enabled) {
     mandate.enabled = false; mandate.manualPause = true;
-    note(s, typeOf(s, p.job.place).words.mandateManual);
+    note(s, wordsOf(s, p.job.place, 'mandateManual'));
   }
 }
 // 키 순서를 무시한 JSON. 선택지 target과 호출 target을 비교한다(둘 다 없으면 같다).

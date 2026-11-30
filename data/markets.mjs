@@ -10,6 +10,12 @@ export const markets = {
     cloth:  {base:8,  perUnits:2, min:4, max:8,  spread:1, need:2},
     rice:   {base:4,  perUnits:8, min:2, max:4,  spread:1, need:4,   restockDaily:24, cap:40},
     liquor: {base:6,  perUnits:3, min:2, max:6,  spread:1, need:2},
+    thickPaper:   {base:16, perUnits:3, min:5, max:16, spread:1, need:2},
+    patternPaper: {base:26, perUnits:2, min:8, max:26, spread:1, need:1},
+    fineCloth:    {base:14, perUnits:2, min:6, max:14, spread:1, need:1},
+    dyedCloth:    {base:22, perUnits:2, min:9, max:22, spread:1, need:1},
+    clearWine:    {base:10, perUnits:3, min:4, max:10, spread:1, need:2},
+    soju:         {base:18, perUnits:2, min:7, max:18, spread:1, need:1},
     orders:{office:{item:'paper', qty:6, pay:48, fromDay:2, perDay:1}},
     labor:{seconds:6, pay:3}
   },
@@ -19,6 +25,12 @@ export const markets = {
     cotton: {base:2,  perUnits:10, min:1, max:2,  spread:1, need:2,   restockDaily:6,  cap:12},
     cloth:  {base:10, perUnits:2, min:5, max:10, spread:1, need:1},
     rice:   {base:3,  perUnits:14, min:1, max:3,  spread:1, need:4,   restockDaily:24, cap:30},
-    liquor: {base:4,  perUnits:4, min:1, max:4,  spread:1, need:16}
+    liquor: {base:4,  perUnits:4, min:1, max:4,  spread:1, need:16},
+    thickPaper:   {base:18, perUnits:2, min:6, max:18, spread:1, need:1},
+    patternPaper: {base:28, perUnits:2, min:9, max:28, spread:1, need:1},
+    fineCloth:    {base:16, perUnits:2, min:7, max:16, spread:1, need:1},
+    dyedCloth:    {base:24, perUnits:2, min:10, max:24, spread:1, need:1},
+    clearWine:    {base:8,  perUnits:3, min:3, max:8,  spread:1, need:4},
+    soju:         {base:16, perUnits:2, min:6, max:16, spread:1, need:2}
   }
 };

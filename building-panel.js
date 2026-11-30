@@ -6,7 +6,7 @@ import {items} from './data/items.mjs';
 import {markets} from './data/markets.mjs';
 import {recipes} from './data/recipes.mjs';
 import {vehicles} from './data/vehicles.mjs';
-import {typeOf} from './engine/buildings.mjs';
+import {operationOf, productsOf, typeOf} from './engine/buildings.mjs';
 import {address} from './engine/ledger.mjs';
 import {icon, itemIcon, buildingIcon} from './icons.js';
 import {placeLabel} from './place-panel.js';
@@ -122,6 +122,7 @@ const headOptions = game => {
 function buildBuilding(id, ctx) {
   const panel = {}; head(panel, 'bs-building');
   panel.staff = el('div', 'bs-row bs-staff'); panel.staff.setAttribute('role', 'group'); panel.staff.setAttribute('aria-label', '직원');
+  panel.products = el('div', 'bs-row bs-products'); panel.products.setAttribute('role', 'group'); panel.products.setAttribute('aria-label', '생산품'); panel.products.hidden = true;
   panel.acts = el('div', 'bs-row bs-acts'); panel.acts.setAttribute('role', 'group'); panel.acts.setAttribute('aria-label', '생산과 위임');
   panel.make = iconButton('produce', 'make', true, '뜨기'); panel.makeMax = iconButton('produceMax', 'make', true, '최대');
   panel.haul = iconButton('haul', 'load', false, '운송');
@@ -137,7 +138,7 @@ function buildBuilding(id, ctx) {
   panel.empty = el('span', 'bs-empty', '선반이 비었습니다.');
   panel.carry = el('div', 'bs-row bs-carry'); panel.carry.setAttribute('role', 'group'); panel.carry.setAttribute('aria-label', '선택 인물의 짐'); panel.carry.hidden = true;
   panel.routes = el('div', 'bs-routes'); panel.routes.hidden = true;
-  panel.root.append(panel.staff, panel.acts, panel.status, panel.ops, panel.stock, panel.empty, panel.carry, panel.routes);
+  panel.root.append(panel.staff, panel.products, panel.acts, panel.status, panel.ops, panel.stock, panel.empty, panel.carry, panel.routes);
   panel.ctx = ctx; panel.staffNodes = new Map();
   listen(panel, ctx, (button, act) => {
     const {game} = panel, cx = panel.ctx;
@@ -147,6 +148,7 @@ function buildBuilding(id, ctx) {
     else if (act === 'pickUp' || act === 'putDown') cx.issue(act, JSON.parse(button.dataset.target), button.dataset.person);
     else if (act === 'delegate') cx.manageWorkshop(game.mandates[panel.id].enabled ? 'stop' : 'start', undefined, panel.id);
     else if (act === 'fund' || act === 'withdraw') cx.manageWorkshop(act, Number(button.dataset.amount), panel.id);
+    else if (act === 'setProduct') cx.issue('setProduct', JSON.parse(button.dataset.target), headOf(game, 'player').id);
     else if (act === 'expand') cx.issue('commission', {expand: true}, headOf(game, 'player').id);
   });
   return panel;
@@ -155,7 +157,7 @@ function buildBuilding(id, ctx) {
 export function renderBuildingSheet(container, game, id, ctx) {
   const panel = panelFor(container, 'building', id, () => buildBuilding(id, ctx));
   panel.ctx = ctx; panel.game = game;
-  const b = game.buildings[id], type = typeOf(game, id), op = type?.operation ?? null, mandate = game.mandates[id];
+  const b = game.buildings[id], type = typeOf(game, id), op = operationOf(game, id), mandate = game.mandates[id];
   setHeadIcon(panel, buildingIcon(b.type));
   setText(panel.name, placeLabel(game, id));
   const levels = type?.levels?.length ?? 0;
@@ -179,6 +181,23 @@ export function renderBuildingSheet(container, game, id, ctx) {
     }
   });
   panel.staff.hidden = staff.length === 0;
+  // 생산품 줄: 생산품이 둘 이상인 유형만. 지금 생산품은 눌린 칩, 아직 못 여는 것은 꺼진 칩.
+  const kinds = op ? productsOf(b.type) : [];
+  panel.products.hidden = kinds.length < 2;
+  if (kinds.length >= 2) {
+    const choices = headOptions(game).filter(o => o.id === 'setProduct' && o.target.place === id);
+    sync(panel.products, kinds.map(([key]) => key), key => {
+      const chip = el('button', 'bs-btn bs-chip'); chip.type = 'button'; chip.dataset.act = 'setProduct';
+      const item = kinds.find(([k]) => k === key)[1].sell.item;
+      chip.append(icon(itemIcon(item)), el('i', 'bs-name', items[item].name)); return chip;
+    }).forEach((chip, i) => {
+      const [key, def] = kinds[i], name = items[def.sell.item].name, o = choices.find(c => c.target.product === key);
+      const now = b.product === key, locked = def.level > b.level;
+      setData(chip, 'target', JSON.stringify({place: id, product: key}));
+      setButton(chip, {tip: o ? o.label + ' · ' + o.detail : now ? name + ' · 지금 만드는 생산품입니다.' : locked ? name + ' · 규모 ' + def.level + '에서 만들 수 있습니다' : name,
+        label: name + (now ? ' 생산 중' : ' 생산품으로 바꾸기'), enabled: !now && !locked && o?.enabled !== false, pressed: now});
+    });
+  }
   // 생산·위임·증축
   panel.make.hidden = panel.makeMax.hidden = panel.delegate.hidden = !op;
   panel.haul.hidden = true;

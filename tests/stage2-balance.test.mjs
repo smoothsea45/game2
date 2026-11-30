@@ -15,7 +15,7 @@ test('criterion 3: a delegated paper workshop for 4 days leaves every market x g
   s.families.player.purse = 500;
   workshopCommand(s, 'fund', 40, 'workshop'); workshopCommand(s, 'start', 0, 'workshop');
   const priced = Object.entries(markets).flatMap(([m, rules]) => Object.keys(items).filter(i => rules[i]?.base !== undefined).map(i => m + ':' + i));
-  assert.equal(priced.length, 12);
+  assert.equal(priced.length, 24);   // 두 시장 x 물품 12개
   const atMin = Object.fromEntries(priced.map(k => [k, 0]));
   let steps = 0;
   for (let t = 0; t < 4 * DAY; t += 0.5) {
