@@ -439,3 +439,49 @@ court: {need: 100, taste: 2, ways: {
 - 다른 가문 혼인은 **상대가 플레이어 가문으로 들어온다**(후보 혼례와 같은 방향). 가주·후계·직무·짐 있는 사람은 못 데려온다(장부·직무·후계 정리를 피하는 조건). 혼맥 기록은 `kin.from` 하나(5단계에서 읽음).
 - "장소 대접"은 건물과 잇지 않고 곡식만 든다(술도가 소유 할인 등은 미정).
 - 파혼 하락은 정혼(마음 다 얻음) 상태의 다른 가문 인물만. AI는 다른 가문 인물에게 구혼하지 않는다.
+
+## 9. 4.6-8 상세 (조작 가족 정원, 저장 v11 필드 추가)
+위키 구조(16세부터 조작, 조작 가족 정원, 넣고 빼기, 뺀 사람은 못 되돌림)를 따른다. 정원은 고정 4명(신분·가문 규모 연결은 5단계에서 판단).
+
+### 데이터 (`data/kin.mjs`)
+- `kin.seats = 4`. 인물 `kin.seat`: `'in'`(조작) · `'wait'`(아이이거나 정원이 차서 대기, 넣을 수 있음) · `'out'`(뺌, 되돌릴 수 없음).
+- 정원 셈 `seatsUsed(s, family)` = 그 가문 살아 있는 가족 중 성인이고 `seat === 'in'`인 수(가주 포함). `engine/kin.mjs`에 둔다.
+
+### 기본값·옮김 (`engine/kin.mjs`, `simulation.mjs`)
+- `fresh`: 시나리오 가족은 성인 `'in'`, 아이 `'wait'`. 출생(`bear`) `'wait'`. 먼 친척(`distantRelative`, AI 전용) `'in'`. `data/scenario-family.mjs` prepare: 아이 `'wait'`, 성인 `'in'`(정원 초과 허용, 측정 전용).
+- `seatJoin(s, p)`: 플레이어 가문(`!fam.ai`)이면 `seatsUsed < seats`일 때 `'in'` + 일지 "{이름}이 조작 가족이 되었다.", 아니면 `'wait'` + 일지 "조작 가족 정원이 차서 {이름}은 기다린다.". AI 가문이면 `'in'`(AI는 정원을 쓰지 않는다).
+- 부르는 곳: ① `lifeDay` 어른이 되는 순간(`was < adult ≤ now`, 기존 "어른이 되었다" 일지 뒤), seat가 `'wait'`일 때만. ② `marry`(새 가족) ③ `marryPerson`(들어온 사람, 이전 seat 무시). 그 밖에는 자동으로 넣지 않는다(자리가 나도 기다리는 사람은 그대로).
+- `promote`(새 가주): `seat = 'in'`(가주는 늘 조작, 정원 초과 허용). 뺀 사람이 가주가 되는 경우가 유일한 되돌림.
+
+### 공개 명령 (`simulation.mjs`)
+- `options`: 플레이어 가족(`p.kin`, 가문 `!ai`)이 성인이고 `seat !== 'in'`이면 `[]`. `command`: 같은 조건이면 `result(false, '조작 가족이 아닙니다.')`(minor 검사 뒤). AI 경로(`act`)는 그대로.
+
+### 행동 (`engine/actions.mjs`, 둘 다 `who: isHead, management: true`, 즉시 exec, target `{person}`)
+- **seatIn**(넣기): 선택지 = 같은 가문 성인 가족 중 `seat === 'wait'`. label "{이름} 조작 가족에 넣기", detail 자리 있으면 "조작 가족 {used}/{seats}" · 없으면 꺼짐 "정원이 찼습니다 ({used}/{seats})." exec: `seat = 'in'`, 일지·메시지 "{이름}을 조작 가족에 넣었습니다."
+- **seatOut**(빼기): 선택지 = 같은 가문 성인 가족 중 `seat === 'in'`이고 가주 아님. 꺼진 이유(순서): 지명 후계(`fam.heir`) "후계는 늘 조작합니다." · 짐 있음 "짐을 내려놓아야 합니다." · 혼담을 거는 중(`court.by === c.id`인 후보·인물) "혼담을 먼저 접어야 합니다." · `!interruptible(c)` "하던 일을 마쳐야 합니다." 켜졌을 때 detail "다시 넣을 수 없습니다." exec: 계획 undo 후 비움(`marryPerson`의 정리와 같은 틀), `seat = 'out'`, 직무가 없으면 가문 집으로 걷는 move 계획(라벨 "집으로 가는 중"). **직무는 유지**(직원처럼 위임으로 일한다). 일지 "{이름}을 조작 가족에서 뺐다."
+- **designateHeir**: `seat !== 'in'`인 성인은 꺼짐 "조작 가족만 후계로 지명할 수 있습니다." 아이는 지금처럼 지명 가능(어른이 되면 seatJoin; 정원이 차면 'wait'인 채 후계 — 승계 때 promote가 넣는다).
+- 승계 후보·기본 후계 순서는 seat를 보지 않는다(뺀 사람도 가주가 될 수 있다).
+
+### 저장 v11 (`simulation.mjs` `validKinFields` 등)
+- 인물 `kin.seat ∈ {'in','wait','out'}` 필수. 가주는 `'in'`. 아이는 `'wait'`. 4.6-7 v11 저장(필드 없음)은 읽지 않는다. 정원 초과는 검증하지 않는다(가주 승계로 넘칠 수 있음).
+
+### 화면
+- `app.js` 명단(roster): 플레이어 가족 중 `seat === 'in'`인 성인 + 아이(지금처럼). 기다림·뺀 사람은 명단에서 빠진다(가족 패널에만).
+- `family-panel.js`: 요약 줄에 칩 "조작 {used}/{seats}"(아이콘 `family`). 가족 카드 칩: `'wait'` 성인 "대기", `'out'` "뺌". 버튼: seatIn(아이콘 `plus`, 캡션 "넣기"), seatOut(아이콘 `close`, 캡션 "빼기", 누르면 바로 실행 — 되돌릴 수 없음은 툴팁/detail로 알림). `familyView` 멤버에 `seat` 추가. `familySignature`의 options 필터에 seatIn·seatOut 추가.
+- `action-bar.js`: `actionIcon`/`actionShort`에 seatIn 'plus'·'넣기', seatOut 'close'·'빼기'. 두 행동은 `sheetOnly`에 넣어 행동 바에서 뺀다(가족 패널에서만).
+- 기다림·뺀 사람을 장면에서 눌러 고르면 행동 바 note "조작 가족이 아닙니다."(아이 note 자리와 같은 틀; 없으면 options [] 그대로).
+
+### 행동 바 혼담 묶기 (4.6-7 화면 고침, `action-bar.js`)
+- 혼담 선택지(`court`·`letter`·`gift`·`feast`·`wedding`·`breakOff`) 대상(target의 `resident` 또는 `person`)이 **둘 이상**이면 한 칸 "혼담"(아이콘 `propose`, run `pickCourt`)으로 접는다. 하나면 지금처럼 펼친다.
+- 둘째 단계: 대상마다 버튼(아이콘 `family`, 짧은 이름 = 대상 이름 앞 4자, label = 이름(다른 가문이면 "(가문)"은 선택지 label에서 뽑은 대로), enabled = 그 대상 선택지 중 하나라도 켜짐) + 뒤로. 셋째 단계: 그 대상의 선택지들(원래 아이콘·짧은 이름) + 뒤로(둘째 단계로).
+- `bar.slanderStep`을 `bar.step`(null · 'slander' · 'court' · {court: 대상키})으로 일반화. 인물이 바뀌거나 해당 선택지가 사라지면 null. 순수 함수(`collapseCourt`, `courtTargets`, `courtWaysFor`)로 두고 테스트한다.
+
+### 테스트·골든
+- 새 `tests/stage4-6-seat.test.mjs`: 시작 seat(성인 in·아이 wait), 어른 될 때 자리 있으면 in·없으면 wait(일지), 혼례 들어온 사람 seatJoin, 넣기(정원 찼을 때 꺼짐), 빼기(가주 없음·후계·짐·혼담 꺼짐, 직무 유지, 직무 없으면 집으로), 뺀 사람·대기 options []·command 거부, 뺀 사람 다시 넣기 선택지 없음, 후계 지명 꺼짐, promote가 in으로, v11 왕복·잘못된 seat 거부, AI 가문은 정원 무관.
+- `tests/action-bar.test.mjs`: 혼담 대상 둘 이상이면 한 칸, 하나면 펼침, 단계 함수.
+- 골든: 골든 대본 가족은 정원 안이라 **그대로여야 한다**. 바뀌면 원인을 찾는다.
+
+### 정한 선택
+- 정원 고정 4(5단계에서 신분 연결 판단). 넣기·빼기는 가주 관리 행동(가족 패널 버튼).
+- 뺀 사람·대기 성인은 명령을 받지 않고 직무는 유지(위임으로 일함), 직무 없으면 집에 머문다. 가주가 되면 다시 조작(유일한 예외).
+- 어른이 될 때·혼인으로 들어올 때만 자동으로 넣는다. 아이는 정원을 쓰지 않는다.
