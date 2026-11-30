@@ -11,6 +11,13 @@ export const actionIcon = {
   hire: 'hire', assignJob: 'hire', dismiss: 'fire', court: 'propose', gift: 'gift', wedding: 'wedding',
   educate: 'teach', commission: 'expand', helpBuild: 'expand', construct: 'expand', designateHeir: 'family', seekChild: 'family'
 };
+// 버튼 아래 짧은 이름(3.7-1, 4자 이하). 새 행동은 tests/action-bar.test.mjs가 빠짐을 잡는다.
+export const actionShort = {
+  move: '이동', cancel: '중단', produce: '뜨기', produceMax: '최대', haul: '운송', haulBark: '닥운송', marketErrand: '심부름', sell: '팔기', buy: '사기',
+  labor: '품일', contract: '납품', buyBuilding: '매입', commission: '건축', helpBuild: '거들기', construct: '공사', hire: '고용', assignJob: '배치',
+  dismiss: '해고', court: '덕담', gift: '선물', wedding: '혼례', seekChild: '아이', educate: '교육', designateHeir: '후계', buyCart: '수레', tradeRun: '장사',
+  startOpportunity: '약속', claimPlot: '빈터', meetClient: '면담'
+};
 const badgeOf = {produceMax: '∞'};
 export const actionKey = c => c.id + (c.target === undefined ? '' : JSON.stringify(c.target));
 export const MORE = '@more';
@@ -23,7 +30,7 @@ export function splitSlots(items, slots) {
   return {shown: items.slice(0, slots - 1), more: items.slice(slots - 1)};
 }
 export const optionItem = c => ({
-  key: actionKey(c), glyph: actionIcon[c.id] || 'flag', label: c.label, detail: c.detail, enabled: c.enabled, badge: badgeOf[c.id] ?? '',
+  key: actionKey(c), glyph: actionIcon[c.id] || 'flag', short: actionShort[c.id] ?? c.label.slice(0, 4), label: c.label, detail: c.detail, enabled: c.enabled, badge: badgeOf[c.id] ?? '',
   tip: c.label + ' · ' + c.detail, run: {id: c.id, target: c.target}
 });
 
@@ -45,17 +52,20 @@ export function createActionBar(root, ctx) {
   const row = el('div', 'ab-row'); row.setAttribute('role', 'group'); row.setAttribute('aria-label', '행동');
   const more = el('div', 'ab-more'); more.setAttribute('role', 'group'); more.setAttribute('aria-label', '더 보기'); more.hidden = true;
   root.append(strip, row, more);
-  const bar = {root, items: new Map(), moreOpen: false, portraitSrc: ''};
+  const bar = {root, items: new Map(), moreOpen: false, portraitSrc: '', hints: new Set()};
 
   const make = key => {
     const item = bar.items.get(key);
     const b = el('button', 'ab-btn'); b.type = 'button'; b.dataset.key = key;
     b.append(icon(key === MORE ? 'menu' : item.glyph));
+    b.append(el('span', 'ab-cap'));
     if (item.badge) b.append(el('span', 'ab-badge', item.badge));
     return b;
   };
   const fill = (node, item) => {
     setData(node, 'primary', String(Boolean(item.primary)));
+    setData(node, 'hint', String(Boolean(item.enabled && bar.hints.has(item.key === '@here' ? '@here' : item.run?.id))));
+    setText(node.querySelector('.ab-cap'), item.short);
     setButton(node, {tip: item.tip, label: item.label, enabled: item.enabled, ...(item.key === MORE ? {pressed: bar.moreOpen} : {})});
   };
 
@@ -76,6 +86,7 @@ export function createActionBar(root, ctx) {
 
   // state: {name, role, portrait, status, statusTip, progress|null, following, options, pending|null, note, slots}
   bar.render = state => {
+    bar.hints = new Set(state.hints ?? []);
     if (bar.portraitSrc !== state.portrait) { portrait.src = state.portrait; bar.portraitSrc = state.portrait; }
     setText(name, state.name); setData(name, 'tip', state.name + ' · ' + state.role);
     setText(status, state.note ?? state.status); setData(status, 'tip', state.note ?? state.statusTip ?? state.status);
@@ -85,15 +96,15 @@ export function createActionBar(root, ctx) {
     const items = [];
     if (state.pending) {
       const p = state.pending;
-      items.push({key: '@here', glyph: 'move', label: '여기로: ' + p.name, detail: p.canMove ? p.name + '로 보냅니다.' : '맡은 일을 마치면 이동할 수 있습니다.',
+      items.push({key: '@here', glyph: 'move', short: '여기로', label: '여기로: ' + p.name, detail: p.canMove ? p.name + '로 보냅니다.' : '맡은 일을 마치면 이동할 수 있습니다.',
         enabled: p.canMove, primary: true, badge: '', run: 'here'});
-      items.push({key: '@look', glyph: 'sheet', label: '살펴보기: ' + p.name, detail: p.name + ' 시트를 엽니다.', enabled: true, badge: '', run: 'look'});
+      items.push({key: '@look', glyph: 'sheet', short: '보기', label: '살펴보기: ' + p.name, detail: p.name + ' 시트를 엽니다.', enabled: true, badge: '', run: 'look'});
       for (const i of items) i.tip = i.label + ' · ' + i.detail;
     }
     const choices = state.note ? [] : orderOptions(state.options).map(optionItem);
     items.push(...choices);
     const {shown, more: rest} = splitSlots(items, state.slots);
-    if (rest.length) shown.push({key: MORE, glyph: 'menu', label: '더 보기', detail: '행동 ' + rest.length + '개', enabled: true, badge: '', tip: '더 보기 · 행동 ' + rest.length + '개'});
+    if (rest.length) shown.push({key: MORE, glyph: 'menu', short: '더', label: '더 보기', detail: '행동 ' + rest.length + '개', enabled: true, badge: '', tip: '더 보기 · 행동 ' + rest.length + '개'});
     bar.items = new Map([...shown, ...rest].map(i => [i.key, i]));
     if (!rest.length) { bar.moreOpen = false; more.hidden = true; }
     for (const [list, group] of [[row, shown], [more, rest]]) {

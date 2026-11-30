@@ -15,6 +15,7 @@ import {scheduleActive} from './opportunity.mjs';
 import {renderPlacePanel,placeLabel} from './place-panel.js';
 import {icon,installIcons,itemIcon} from './icons.js';
 import {installTooltips} from './tooltip.js';
+import {createFloaters} from './floats.js';
 
 const el = id => document.getElementById(id);
 installIcons();installTooltips();
@@ -52,7 +53,7 @@ let following=actor(savedView?.following)?savedView.following:null;
 let lastSpeed=game.speed||1, visual, toastTimer;
 const landscape=matchMedia('(orientation: landscape)');
 const dialog=el('book-dialog');
-let pendingMove=null;
+let pendingMove=null,currentStep=null,floaters=null;
 const barOpen=()=>!el('action-bar').hidden;
 const pocketButtons=[...document.querySelectorAll('[data-pocket]')];
 let openPocket=null,pocketSignature='', inspectedPlace=null, inspectedMarket=null;
@@ -325,7 +326,7 @@ function renderBar(){
     name:a.name,role:a.role,portrait:'./portraits/'+portraitOf(a)+'.webp',
     status:pendingMove?'→ '+places[pendingMove].name:short,statusTip:pendingMove?'→ '+places[pendingMove].name:full,
     progress:av.mode==='work'&&av.duration?1-av.remaining/av.duration:null,following:following===selected,
-    options:choices,note:pendingMove?null:note,slots:slotsFor(!landscape.matches),
+    options:choices,note:pendingMove?null:note,slots:slotsFor(!landscape.matches),hints:currentStep?.acts??[],
     pending:pendingMove?{id:pendingMove,name:places[pendingMove].name,canMove:['idle','waitPaper','move'].includes(av.task)}:null
   });
 }
@@ -354,12 +355,23 @@ function renderHUD(){
   const head=playerHead(),crafter=byJob('crafter')??head,hauler=byJob('hauler')??head;
   const completed=[crafted>0,delivered>0,sold>0].filter(Boolean).length;
   el('goal-count').textContent=completed+' / 3';
-  let goal='공방 건물을 눌러 도제 '+crafter.name+'를 고르고 한 번 뜨기 또는 최대 생산을 지시하세요.';
-  if(completed===0&&['toCraft','craft'].includes(view(crafter.id).task))goal='도제가 일하는 동안 가주를 고르고 종로 시전을 눌러 "여기로"를 누르세요.';
-  if(completed===1)goal=view(hauler.id).task==='delivery'?'짐꾼이 시전으로 향합니다. 가주를 시전에 보내세요.':'공방 건물에서 짐꾼 '+hauler.name+'에게 한지 운송을 지시하세요.';
-  if(completed===2)goal=head.at==='market'?'시전에 도착한 가주를 선택해 한지를 판매하세요.':'가주 '+head.name+'을 종로 시전으로 보내 한지를 판매하세요.';
-  if(completed===3)goal='첫 거래를 성사시켰습니다. 공방을 계속 운영해 보세요.';
-  if(game.mandates.workshop?.enabled&&completed<3)goal='공방을 위임했습니다. 공방 건물 시트에서 다음 운송과 판매를 확인하세요.';
+  // 목표 문구와 할 일 강조는 같은 판정이다(step = 지금 강조할 표찰·인물·행동).
+  const toMarket={places:['market'],head:true,acts:['@here']};
+  let goal='공방 건물을 눌러 도제 '+crafter.name+'를 고르고 한 번 뜨기 또는 최대 생산을 지시하세요.',step={places:['workshop'],acts:['produce']};
+  if(completed===0&&['toCraft','craft'].includes(view(crafter.id).task)){goal='도제가 일하는 동안 가주를 고르고 종로 시전을 눌러 "여기로"를 누르세요.';step=toMarket;}
+  if(completed===1){
+    const delivering=view(hauler.id).task==='delivery';
+    goal=delivering?'짐꾼이 시전으로 향합니다. 가주를 시전에 보내세요.':'공방 건물에서 짐꾼 '+hauler.name+'에게 한지 운송을 지시하세요.';
+    step=delivering?toMarket:{places:['workshop'],acts:['haul']};
+  }
+  if(completed===2){
+    goal=head.at==='market'?'시전에 도착한 가주를 선택해 한지를 판매하세요.':'가주 '+head.name+'을 종로 시전으로 보내 한지를 판매하세요.';
+    step=head.at==='market'?{head:true,acts:['sell']}:toMarket;
+  }
+  if(completed===3){goal='첫 거래를 성사시켰습니다. 공방을 계속 운영해 보세요.';step=null;}
+  if(game.mandates.workshop?.enabled&&completed<3){goal='공방을 위임했습니다. 공방 건물 시트에서 다음 운송과 판매를 확인하세요.';step=null;}
+  currentStep=timeLocked()?null:step;
+  visual?.hintPlaces?.(currentStep?.places??[]);
   el('goal-text').textContent=goal;
   [...el('goal-track').children].forEach((v,i)=>v.classList.toggle('done',i<completed));
   for(const [key] of resources)resourceValues[key].nodeValue=String(amountOf(key));
@@ -376,7 +388,8 @@ function renderHUD(){
     el('news-time').textContent=clock({time:game.log[0].time}).text;
     el('news-text').textContent=logLine(game,game.log[0].text);
   }
-  if(openPocket&&openPocket!=='help')renderPocket();
+  if(openPocket&&openPocket!=='help')renderPocket();else applyHints();
+  floaters?.update(game,playerHead()?.id);
   syncSuccession();
 }
 // 승계 창·단절 화면: 가문 상태가 있는 동안 닫을 수 없는 모달로 띄운다.
@@ -411,7 +424,18 @@ function syncSuccession(){
     if(!extinctDialog.open){extinctDialog.showModal();extinctDialog.focus();}
   }else if(!extinct&&extinctShown){extinctShown=false;if(extinctDialog.open)extinctDialog.close();}
 }
-function renderPocket(){
+// 할 일 강조: 시트·시장 버튼과 가주 초상에 맥박(행동 바 버튼은 바가 직접 그린다).
+const setHint=(node,on)=>{const v=String(on);if(node.dataset.hint!==v)node.dataset.hint=v;};
+function applyHints(){
+  const acts=new Set(currentStep?.acts??[]),headId=currentStep?.head?playerHead().id:null;
+  for(const b of document.querySelectorAll('#dialog-content .bs-btn[data-act],#dialog-content .ms-btn[data-order]'))
+    setHint(b,acts.has(b.dataset.order??b.dataset.act)&&b.getAttribute('aria-disabled')!=='true');
+  for(const b of document.querySelectorAll('#dialog-content .ms-item'))
+    setHint(b,acts.has('sell')&&b.dataset.item==='paper'&&b.getAttribute('aria-pressed')!=='true');
+  for(const [id,b] of Object.entries(rosterNodes))setHint(b,id===headId&&id!==selected);
+}
+function renderPocket(){renderPocketBody();applyHints();}
+function renderPocketBody(){
   const which=openPocket,content=el('dialog-content');
   if(which==='place'){
     el('dialog-title').textContent=placeLabel(game,inspectedPlace);
@@ -525,10 +549,19 @@ try {
   el('map-hint').textContent='이 기기에서는 평면 지도로 표시합니다. 건물을 눌러 살피거나 길을 눌러 이동하세요.';
   notify('3D 화면을 열 수 없어 평면 지도로 시작합니다.');
 }
-if(trial||query.has('bench'))globalThis.hanseongBench={visual,game:()=>game};
+{
+  const layer=document.createElement('div');layer.className='float-layer';layer.setAttribute('aria-hidden','true');el('scene').append(layer);
+  floaters=createFloaters(layer,anchor=>{
+    const i=anchor.indexOf(':'),kind=anchor.slice(0,i),id=anchor.slice(i+1);
+    const at=kind==='place'?visual.projectPlace?.(id):visual.projectActor?.(id);
+    return at?{x:at.x,y:at.y-(kind==='place'?30:8)}:null;
+  });
+  floaters.reset(game,playerHead()?.id);
+}
+if(trial||query.has('bench'))globalThis.hanseongBench={visual,game:()=>game,floaters:()=>floaters};
 if(savedView?.place==='yangju'&&!following)visual.focusPlace?.('yangju');
 if(game.counters.crafted===0&&game.time<8&&el('toast').hidden){
-  notify('공방 건물을 눌러 도제 분이에게 한 번 뜨기 또는 최대 생산을 지시하세요.');
+  notify('인물을 누르면 아래에 할 수 있는 일이 나옵니다.');
 }
 let previous=0,lastHUD=0,lastSave=0;
 function frame(now){

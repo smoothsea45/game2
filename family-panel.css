@@ -3,6 +3,7 @@
 .family-summary {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .family-stat {display:inline-flex;align-items:center;gap:4px}
 .family-stat .glyph {width:18px;height:18px;color:#6a795d}
+.family-stat i {font:600 13px var(--serif);font-style:normal;color:#4d5246}
 .family-stat b,.family-ability b {font:700 14px Georgia,var(--serif);font-variant-numeric:tabular-nums}
 .family-members {list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 @media (orientation:portrait) {.family-members {grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -15,16 +16,18 @@
 .family-tags:empty {display:none}
 .family-chip {display:inline-flex;align-items:center;gap:3px;min-height:20px;padding:1px 5px;border:1px solid #a69e79;border-radius:10px;background:#e7e5d6;color:#2f3a2e}
 .family-chip .glyph {width:14px;height:14px}
-.family-chip b {font:700 11px var(--serif)}
+.family-chip b,.family-chip i {font:700 11px var(--serif);font-style:normal}
 .family-chip[data-kind=next] {border-style:dashed}
 .family-summary .family-chip {min-height:24px}
-.family-abilities {grid-area:abil;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin-top:3px}
-.family-ability {display:inline-flex;align-items:center;gap:2px;justify-content:center}
+.family-abilities {grid-area:abil;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px;margin-top:3px}
+.family-ability {display:inline-flex;align-items:center;gap:3px;justify-content:flex-start}
+.family-ability i {font:600 12px var(--serif);font-style:normal;color:#4d5246;white-space:nowrap}
 .family-ability .glyph {width:16px;height:16px;color:#6a795d}
 .family-actions {grid-area:act;display:flex;gap:6px;margin-top:4px}
 .family-actions:empty {display:none}
-.family-btn {display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid #6d7a5b;border-radius:50%;background:#e7e5d6;color:#2f3a2e}
-.family-btn .glyph {width:22px;height:22px}
+.family-btn {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:48px;height:46px;padding:0 6px;border:1px solid #6d7a5b;border-radius:8px;background:#e7e5d6;color:#2f3a2e}
+.family-btn .glyph {width:20px;height:20px}
+.family-btn i {font:700 10px/1 var(--serif);font-style:normal}
 .family-btn[aria-disabled=true] {opacity:.5}
 .family-btn[aria-pressed=true] {background:#245b50;color:#fff3d7;border-color:#245b50;opacity:1}
 .family-lineage summary {font:700 14px var(--serif);min-height:32px;display:flex;align-items:center;cursor:pointer}

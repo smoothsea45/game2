@@ -15,8 +15,11 @@
 .bs-person span {position: absolute; inset: auto 0 0; background: linear-gradient(transparent, #182b25f5 42%); color: #fbf4dd; font: 700 10px var(--serif); padding: 7px 0 2px; white-space: nowrap}
 .bs-person[data-mode=walk]::after, .bs-person[data-mode=work]::after {content: ''; position: absolute; width: 7px; height: 7px; border-radius: 50%; right: 3px; top: 3px; border: 1px solid #fcf3df; background: #4d816b}
 .bs-person[data-mode=work]::after {background: #ac672e}
-.bs-btn {display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; min-height: 44px; padding: 4px 8px; border: 1px solid #b7ae97; border-radius: 3px; background: #f1ead9; color: var(--ink)}
+.bs-btn {display: inline-flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: 0 4px; min-width: 52px; min-height: 48px; padding: 4px 8px; border: 1px solid #b7ae97; border-radius: 3px; background: #f1ead9; color: var(--ink)}
 .bs-btn .glyph {width: 22px; height: 22px}
+.bs-cap {order: 3; flex: 0 0 100%; font: 700 10px/1.1 var(--serif); font-style: normal; text-align: center}
+.bs-stat i {font: 600 12px var(--serif); font-style: normal; color: #4d5246}
+.bs-name {font: 700 12px var(--serif); font-style: normal}
 .bs-btn b {font: 700 14px Georgia, var(--serif); font-variant-numeric: tabular-nums}
 .bs-btn[aria-disabled="true"] {color: #8c887b; background: #eee9da; opacity: .75}
 .bs-btn[aria-pressed="true"] {background: var(--pine); color: #fff8e2; border-color: var(--pine)}
@@ -48,8 +51,9 @@
 .bl-card[data-status=noInput] .bl-dot {background: #b04a3a}
 @media (orientation: landscape) and (max-height: 500px) {
   .bs {gap: 5px}
-  .bs-btn {min-width: 38px; min-height: 38px; padding: 2px 6px}
-  .bs-btn .glyph {width: 20px; height: 20px}
+  .bs-btn {min-width: 46px; min-height: 40px; padding: 2px 6px}
+  .bs-btn .glyph {width: 18px; height: 18px}
+  .bs-cap {font-size: 9px}
   .bs-person {width: 38px; height: 44px}
   .bs-person span {font-size: 9px; padding-top: 5px}
   .bs-head h3 {font-size: 14px}

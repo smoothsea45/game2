@@ -1,12 +1,18 @@
 /* 3.6-3 시장 시트 */
 .ms {display: grid; gap: 8px; color: var(--ink)}
 .ms-towns {display: flex; gap: 6px}
-.ms-town {display: inline-grid; place-items: center; min-width: 48px; min-height: 44px; padding: 4px 10px; border: 1px solid #b7ae97; border-radius: 3px; background: #f1ead9; color: var(--ink)}
-.ms-town .glyph {width: 26px; height: 26px}
+.ms-town {display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 56px; min-height: 48px; padding: 3px 10px; border: 1px solid #b7ae97; border-radius: 3px; background: #f1ead9; color: var(--ink)}
+.ms-town .glyph {width: 24px; height: 24px}
+.ms-cap {font: 700 10px/1.1 var(--serif); font-style: normal}
+.ms-legend {display: flex; gap: 12px; font-size: 11px; color: #4d5246}
+.ms-legend span {display: inline-flex; align-items: center; gap: 3px}
+.ms-legend .glyph {width: 14px; height: 14px; color: #6a795d}
+.ms-legend i {font-style: normal; font-weight: 700}
+.ms-name {font: 700 13px var(--serif); white-space: nowrap}
 .ms-town[aria-pressed="true"] {background: var(--pine); color: #fff8e2; border-color: var(--pine)}
 .ms-title {margin: 0; font: 700 14px var(--serif)}
 .ms-grid {display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 6px}
-.ms-item {display: grid; gap: 4px; justify-items: stretch; padding: 6px; border: 1px solid #b7ae97; border-radius: 3px; background: #f1ead9; color: var(--ink); text-align: left}
+.ms-item {display: grid; gap: 2px; justify-items: stretch; padding: 6px; border: 1px solid #b7ae97; border-radius: 3px; background: #f1ead9; color: var(--ink); text-align: left}
 .ms-item[aria-pressed="true"] {border-color: var(--pine); box-shadow: inset 0 0 0 2px var(--pine)}
 .ms-top {display: flex; align-items: center; gap: 4px; min-height: 26px}
 .ms-top .glyph {width: 24px; height: 24px; color: var(--pine)}
@@ -17,13 +23,14 @@
 .ms-stat .glyph {width: 14px; height: 14px; color: #6a795d; flex: none}
 .ms-stat b {font: 700 13px Georgia, var(--serif); font-variant-numeric: tabular-nums}
 .ms-trade {display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line)}
-.ms-btn {display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 52px; min-height: 44px; padding: 4px 10px; border: 1px solid #b7ae97; border-radius: 3px; background: #f1ead9; color: var(--ink)}
+.ms-btn {display: inline-flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: 0 4px; min-width: 60px; min-height: 48px; padding: 3px 10px; border: 1px solid #b7ae97; border-radius: 3px; background: #f1ead9; color: var(--ink)}
 .ms-btn .glyph {width: 22px; height: 22px}
+.ms-btn .ms-cap {order: 3; flex: 0 0 100%; text-align: center}
 .ms-btn b {font: 700 14px Georgia, var(--serif); font-variant-numeric: tabular-nums}
 .ms-btn[aria-disabled="true"] {color: #8c887b; background: #eee9da; opacity: .75}
 .ms-btn:focus-visible, .ms-town:focus-visible, .ms-item:focus-visible {outline: 2px solid var(--copper); outline-offset: 1px}
 @media (orientation: landscape) and (max-height: 500px) {
   .ms {gap: 5px}
-  .ms-town, .ms-btn {min-height: 38px}
+  .ms-town, .ms-btn {min-height: 42px}
   .ms-grid {grid-template-columns: repeat(auto-fill, minmax(92px, 1fr))}
 }

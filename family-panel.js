@@ -3,7 +3,10 @@ import {familyView, headOf, options} from './simulation.mjs';
 import {josa} from './engine/steps.mjs';
 import {icon, abilityIcons} from './icons.js';
 
-export const abilityNames = {craft: '손재주', trade: '셈', vigor: '기력', charm: '말솜씨'};
+export const abilityNames = {craft: '손재주', trade: '셈', vigor: '체질', charm: '말솜씨'};
+// 능력이 하는 일(툴팁)
+export const abilityEffects = {craft: '작업 속도', trade: '거래 값', vigor: '걷는 속도 · 수명', charm: '혼담'};
+export const roleChips = {head: '가주', heir: '후계', next: '예정', spouse: '배우자', expecting: '임신', school: '서당', trade: '도제'};
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
   if (cls) n.className = cls;
@@ -21,18 +24,18 @@ export function familySignature(game, family = 'player') {
 
 const abilityGlyph = {craft: abilityIcons.skill, trade: abilityIcons.calc, vigor: abilityIcons.stamina, charm: abilityIcons.speech};
 const portraitOf = p => p.portrait ?? p.look;
-function chip(glyph, tip, extra) {
-  const n = el('span', 'family-chip'); n.append(icon(glyph)); n.dataset.tip = tip; n.setAttribute('role', 'img'); n.setAttribute('aria-label', tip);
+function chip(glyph, tip, extra, text) {
+  const n = el('span', 'family-chip'); n.append(icon(glyph)); if (text) n.append(el('i', null, text)); n.dataset.tip = tip; n.setAttribute('role', 'img'); n.setAttribute('aria-label', tip);
   if (extra) n.dataset.kind = extra;
   return n;
 }
-function stat(glyph, tip, value, cls) {
-  const n = el('span', cls); n.append(icon(glyph), el('b', null, String(value)));
+function stat(glyph, tip, value, cls, name) {
+  const n = el('span', cls); n.append(icon(glyph)); if (name) n.append(el('i', null, name)); n.append(el('b', null, String(value)));
   n.dataset.tip = tip; n.setAttribute('role', 'group'); n.setAttribute('aria-label', tip);
   return n;
 }
-function iconButton(glyph, label, tip, enabled, order) {
-  const b = el('button', 'family-btn'); b.type = 'button'; b.append(icon(glyph));
+function iconButton(glyph, label, tip, enabled, order, cap) {
+  const b = el('button', 'family-btn'); b.type = 'button'; b.append(icon(glyph), el('i', null, cap));
   b.dataset.order = order; b.dataset.tip = tip; b.setAttribute('aria-label', label); b.setAttribute('aria-disabled', String(!enabled));
   return b;
 }
@@ -45,7 +48,7 @@ export function renderFamilyPanel(container, game, act, select, family = 'player
   const root = el('section', 'family-panel');
   const next = v.members.find(m => m.id === v.nextHeir);
   const top = el('div', 'family-summary');
-  top.append(stat('scroll', game.year + '년', game.year, 'family-stat'), stat('grain', '가산 ' + game.families[family].purse + '말', game.families[family].purse, 'family-stat'));
+  top.append(stat('scroll', game.year + '년', game.year, 'family-stat'), stat('grain', '가산 ' + game.families[family].purse + '말', game.families[family].purse, 'family-stat', '가산'));
   const heirTip = '지금 가주가 세상을 떠나면 ' + (next ? next.name + josa(next.name, '이/가') + ' 잇습니다.' : '이을 성인 가족이 없습니다.');
   const heirChip = chip('family', heirTip, 'next'); heirChip.append(el('b', null, next ? next.name : '-'));
   top.append(heirChip);
@@ -62,27 +65,27 @@ export function renderFamilyPanel(container, game, act, select, family = 'player
     name.onclick = () => select(m.id);
     const meta = el('span', 'family-meta', String(m.age)); meta.dataset.tip = m.age + '세 · ' + sexName(m.sex) + (m.adult ? '' : ' · 아이'); meta.setAttribute('aria-label', meta.dataset.tip);
     const tags = el('div', 'family-tags');
-    if (m.head) tags.append(chip('flag', '가주'));
-    if (m.heir) tags.append(chip('scroll', '후계'));
-    else if (m.id === v.nextHeir && !m.head) tags.append(chip('scroll', '예정 후계', 'next'));
-    if (m.spouse) tags.append(chip('wedding', '배우자 ' + m.spouse));
-    if (m.job) tags.append(chip('hire', '직무 ' + m.role));
-    if (m.expecting) tags.append(chip('family', '임신'));
-    if (m.school) tags.append(chip('teach', '서당'));
-    if (m.trade) tags.append(chip('make', '도제 ' + abilityNames[m.trade]));
+    if (m.head) tags.append(chip('flag', '가주', null, roleChips.head));
+    if (m.heir) tags.append(chip('scroll', '후계', null, roleChips.heir));
+    else if (m.id === v.nextHeir && !m.head) tags.append(chip('scroll', '예정 후계', 'next', roleChips.next));
+    if (m.spouse) tags.append(chip('wedding', '배우자 ' + m.spouse, null, roleChips.spouse));
+    if (m.job) tags.append(chip('hire', '직무 ' + m.role, null, m.role));
+    if (m.expecting) tags.append(chip('family', '임신', null, roleChips.expecting));
+    if (m.school) tags.append(chip('teach', '서당', null, roleChips.school));
+    if (m.trade) tags.append(chip('make', '도제 ' + abilityNames[m.trade], null, roleChips.trade));
     const abilities = el('div', 'family-abilities');
-    for (const [k, label] of Object.entries(abilityNames)) abilities.append(stat(abilityGlyph[k], label + ' ' + m.abilities[k], m.abilities[k], 'family-ability'));
+    for (const [k, label] of Object.entries(abilityNames)) abilities.append(stat(abilityGlyph[k], label + ' ' + m.abilities[k] + ' · ' + abilityEffects[k], m.abilities[k], 'family-ability', label));
     const buttons = el('div', 'family-actions');
     const designate = orders.find(o => o.id === 'designateHeir' && o.target?.person === m.id);
     if (designate && !m.head) {
-      const b = iconButton('scroll', designate.label, designate.label + ' · ' + designate.detail, designate.enabled && !m.heir, 'designateHeir');
+      const b = iconButton('scroll', designate.label, designate.label + ' · ' + designate.detail, designate.enabled && !m.heir, 'designateHeir', '후계');
       b.dataset.tip = m.heir ? '후계로 지명됨' : designate.label + ' · ' + designate.detail;
       b.setAttribute('aria-pressed', String(m.heir));
       b.onclick = () => { if (b.getAttribute('aria-disabled') === 'true') notify(b.dataset.tip, true); else act('designateHeir', designate.target); };
       buttons.append(b);
     }
     for (const o of orders.filter(o => o.id === 'educate' && o.target.child === m.id)) {
-      const b = iconButton('teach', o.label, o.label + ' · ' + o.detail, o.enabled, 'educate');
+      const b = iconButton('teach', o.label, o.label + ' · ' + o.detail, o.enabled, 'educate', '교육');
       b.onclick = () => { if (b.getAttribute('aria-disabled') === 'true') notify(o.detail, true); else act('educate', o.target); };
       buttons.append(b);
     }

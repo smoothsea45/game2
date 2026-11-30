@@ -24,20 +24,24 @@ function build() {
   const title = el('p', 'ms-title');
   const grid = el('div', 'ms-grid'); grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', '물품');
   const trade = el('div', 'ms-trade'); trade.setAttribute('role', 'group'); trade.hidden = true;
-  root.append(townRow, title, trade, grid);
+  // 격자 머리 한 줄: 칸의 세 숫자가 무엇인지(사는 값 · 파는 값 · 재고).
+  const legend = el('div', 'ms-legend'); legend.setAttribute('aria-hidden', 'true');
+  for (const [glyph, text] of [['buy', '사는 값'], ['sell', '파는 값'], ['sheet', '재고']]) { const n = el('span'); n.append(icon(glyph), el('i', null, text)); legend.append(n); }
+  root.append(townRow, title, trade, legend, grid);
   return {root, towns: townRow, title, grid, trade, item: null};
 }
 function makeItem(item) {
   const b = el('button', 'ms-item'); b.type = 'button'; b.dataset.act = 'item'; b.dataset.item = item;
-  const top = el('span', 'ms-top'); top.append(icon(itemIcon(item)), el('em', 'ms-arrow'), el('i', 'ms-mult'));
+  const top = el('span', 'ms-top'); top.append(icon(itemIcon(item)), el('strong', 'ms-name'), el('em', 'ms-arrow'), el('i', 'ms-mult'));
   const nums = el('span', 'ms-nums'); nums.append(stat('buy'), stat('sell'), stat('sheet'));
   b.append(top, nums);
   return b;
 }
 function fillItem(b, row, selected) {
   const [top, nums] = b.children, [ask, bid, stock] = nums.children;
-  setText(top.children[1], arrows[row.price]);
-  setText(top.children[2], row.multiplier > 1 ? '×' + row.multiplier : '');
+  setText(top.children[1], row.name);
+  setText(top.children[2], arrows[row.price]);
+  setText(top.children[3], row.multiplier > 1 ? '×' + row.multiplier : '');
   setText(ask.lastChild, String(row.ask)); setText(bid.lastChild, String(row.bid)); setText(stock.lastChild, String(row.stock));
   setData(ask, 'tip', '사는 값 · 한 ' + row.unit + '에 ' + row.ask + '말');
   setData(bid, 'tip', '파는 값 · 한 ' + row.unit + '에 ' + row.bid + '말');
@@ -48,13 +52,13 @@ function fillItem(b, row, selected) {
 }
 function makeTown(market) {
   const b = el('button', 'ms-town'); b.type = 'button'; b.dataset.act = 'town'; b.dataset.market = market;
-  b.append(icon(buildingIcon(places[market].initialType)));
+  b.append(icon(buildingIcon(places[market].initialType)), el('i', 'ms-cap'));
   return b;
 }
 function makeTrade(key) {
   const kind = key.split(':')[0];
   const b = el('button', 'ms-btn'); b.type = 'button'; b.dataset.act = 'trade'; b.dataset.kind = kind;
-  b.append(icon(kind), el('b'));
+  b.append(icon(kind), el('i', 'ms-cap', kind === 'buy' ? '사기' : '팔기'), el('b'));
   return b;
 }
 
@@ -88,6 +92,7 @@ export function renderMarketSheet(container, game, market, selectedId, ctx) {
   const view = marketView(game, market);
   sync(panel.towns, marketIds(), makeTown).forEach(b => {
     const m = b.dataset.market, name = townOf(m).name + ' ' + places[m].name;
+    setText(b.lastChild, townOf(m).name);
     setButton(b, {tip: name, label: name, pressed: m === market});
   });
   setText(panel.title, view.name);
