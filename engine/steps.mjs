@@ -80,9 +80,10 @@ export function personView(s, p) {
   };
 }
 export function carried(s, p) {
-  const out = {};
+  const out = {}, held = s.ledger.heldBy(p.family, p.id);
+  if (!held) return out;
   for (const item of Object.keys(items)) {
-    const n = s.ledger.get(carryAddress(p, item));
+    const n = held.get(item);
     if (n) out[item] = n;
   }
   return out;

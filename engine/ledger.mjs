@@ -39,6 +39,7 @@ export class Ledger {
   // validate(parsedAddress) -> boolean, 생략하면 형식만 검사
   constructor({validate = null} = {}) {
     this.rows = new Map();
+    this.held = new Map();   // 인물 짐 색인 'owner::personId' -> Map(item -> 수량). rows와 같이 바뀐다(carried가 매 단계 부른다).
     this.validate = validate;
   }
 
@@ -48,7 +49,8 @@ export class Ledger {
     return key;
   }
 
-  get(text) { return this.rows.get(canon(text)) ?? 0; }
+  // 정식 표기는 입력과 같으므로(canon은 형식 검사만 한다) 있는 칸은 바로 찾는다. 없을 때만 형식을 검사한다.
+  get(text) { return this.rows.get(text) ?? this.rows.get(canon(text)) ?? 0; }
 
   // from/to 가 null이면 생산·소비. 검사를 모두 마친 뒤에만 바꾼다.
   move(from, to, count) {
@@ -77,7 +79,24 @@ export class Ledger {
 
   #set(key, qty) {
     if (qty === 0) this.rows.delete(key); else this.rows.set(key, qty);
+    this.#index(key, qty);
   }
+
+  // 짐 칸('owner::personId:item', tag 없음)만 색인한다.
+  #index(key, qty) {
+    const i = key.indexOf(':');
+    if (key[i + 1] !== ':') return;
+    const j = key.indexOf(':', i + 2);
+    if (key.indexOf(':', j + 1) !== -1) return;
+    const holder = key.slice(0, j), item = key.slice(j + 1);
+    let m = this.held.get(holder);
+    if (qty === 0) { if (m) { m.delete(item); if (!m.size) this.held.delete(holder); } return; }
+    if (!m) this.held.set(holder, m = new Map());
+    m.set(item, qty);
+  }
+
+  // 인물이 든 짐 {item -> 수량}(읽기 전용, 없으면 undefined).
+  heldBy(owner, person) { return this.held.get(owner + '::' + person); }
 
   // 조건에 맞는 칸의 [주소 객체, 수량] 목록
   entries(filter = null) {
@@ -111,6 +130,7 @@ export class Ledger {
       if (canon(key) !== key) throw new Error('Invalid address');
       ledger.check(key);
       ledger.rows.set(key, qty);
+      ledger.#index(key, qty);
     }
     return ledger;
   }
@@ -118,6 +138,7 @@ export class Ledger {
   clone() {
     const c = new Ledger({validate: this.validate});
     c.rows = new Map(this.rows);
+    for (const [key, qty] of c.rows) c.#index(key, qty);
     return c;
   }
 }

@@ -79,7 +79,7 @@ test('a full pack turns buy and pickUp off with the reason', () => {
   assert.equal(pick.enabled, false);
   assert.ok(pick.detail.includes('짐 칸이 찼습니다'), pick.detail);
   // 이미 든 물품의 덜 찬 칸에는 더 담을 수 있다
-  s.ledger.rows.set('player::master:cotton', slotsOf(person(s, 'master')) * pack.stack - 1);
+  s.ledger.consume('player::master:cotton', 1);
   assert.equal(room(s, person(s, 'master'), 'cotton'), 1);
 });
 

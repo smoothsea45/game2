@@ -129,3 +129,17 @@ test('직렬화 왕복과 복제', () => {
   assert.throws(() => Ledger.fromObject({'player:workshop:shelf:bark:': 1}), /Invalid address/);
   assert.throws(() => Ledger.fromObject([]), /Invalid stock/);
 });
+
+test('heldBy indexes carried stock and follows every change, clone and load', () => {
+  const l = new Ledger();
+  l.produce('player::master:paper', 3);
+  l.produce('player:workshop:shelf:paper', 5);
+  l.move('player::master:paper', 'player::porter:paper', 1);
+  assert.deepEqual([...l.heldBy('player', 'master')], [['paper', 2]]);
+  assert.deepEqual([...l.heldBy('player', 'porter')], [['paper', 1]]);
+  l.consume('player::porter:paper', 1);
+  assert.equal(l.heldBy('player', 'porter'), undefined, '빈 짐은 색인에서 지운다');
+  assert.equal(l.heldBy('player', 'workshop'), undefined, '장소 칸은 색인하지 않는다');
+  assert.deepEqual([...l.clone().heldBy('player', 'master')], [['paper', 2]]);
+  assert.deepEqual([...Ledger.fromObject(l.toObject()).heldBy('player', 'master')], [['paper', 2]]);
+});
