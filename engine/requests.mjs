@@ -1,20 +1,20 @@
 // 부탁(이웃의 기한 납품)과 약속: 새 날에 내고(requestDay), 기한이 지나면 닫고(expireRequests), 행동 promise·deliver, 읽기 requestsAt.
 // 상태 s.requests: {id:'req-N', from:'nb-N', town, item, qty, reward, issued, due, taker:null|가문}. 끝난 부탁(납품·어김·만료)은 지운다.
-// 일지: 내는 부탁은 모든 고을 것을 한 줄씩 남긴다(짧고 하루 최대 고을 수).
-import {relations as rules, words} from '../data/relations.mjs';
+// 일지: 부탁을 낼 때는 줄을 남기지 않는다(일지 40줄과 3-2 성장 기록 시험을 아끼려고, 화면은 requestsAt이 보여 준다). 약속·납품·어김은 한 줄씩.
+import {relations as rules} from '../data/relations.mjs';
 import {markets} from '../data/markets.mjs';
 import {items} from '../data/items.mjs';
 import {towns} from '../data/towns.mjs';
 import {neighbors} from '../data/neighbors.mjs';
-import {places} from '../world.mjs';
+import {activeScenario} from '../world.mjs';
 import {address} from './ledger.mjs';
-import {carryAddress, fillText, josa, note} from './steps.mjs';
+import {carryAddress, josa, note} from './steps.mjs';
 import {ageOf} from './kin.mjs';
 import {kin as kinRules} from '../data/kin.mjs';
 import {registerAction, parked} from './actions.mjs';
 import {addOpinion, neighborOf, opinionOf, townOfMarket} from './relations.mjs';
 import {spread} from './rumors.mjs';
-import {pick} from './random.mjs';
+import {pick, seedOf} from './random.mjs';
 
 const marketOfTown = town => towns[town].markets[0];
 const giver = p => p.head === true;
@@ -27,13 +27,14 @@ export function requestDay(s) {
   if (s.time < rules.request.from) return;
   for (const town of Object.keys(towns)) {
     if (s.requests.some(r => r.town === town)) continue;
-    const nb = pick(s, neighbors.filter(n => n.town === town));
-    const [item, qty] = pick(s, rules.request.goods[town]);
+    // 부탁 난수는 s.rng를 쓰지 않는다(생애 난수 순서를 흔들지 않도록): 시나리오 씨앗 + 부탁 순번으로 만든 일회용 상태에서 뽑는다.
+    const draw = {rng: (seedOf(activeScenario) + Math.imul(s.counters.requests + 1, 0x9E3779B1)) >>> 0};
+    const nb = pick(draw, neighbors.filter(n => n.town === town));
+    const [item, qty] = pick(draw, rules.request.goods[town]);
     const market = marketOfTown(town);
     const req = {id: 'req-' + s.counters.requests++, from: nb.id, town, item, qty, reward: markets[market][item].base * qty + rules.request.bonus,
       issued: s.time, due: s.time + rules.request.due, taker: null};
     s.requests.push(req);
-    note(s, fillText(words.request, {neighbor: nb.name, market: places[market].name, item: items[item].name, qty, unit: items[item].unit}));
   }
 }
 // 기한이 지난 부탁을 닫는다. 받은 가문이 있으면 어김: 그 이웃 호감 −25, 소문 promiseBroken.

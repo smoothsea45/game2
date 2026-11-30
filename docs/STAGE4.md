@@ -207,3 +207,23 @@ holder ≈ 인물 ≤ 25 + 후보 8 + 이웃 8 ≈ 41, 가문 3 → 호감 칸 �
 - **감쇠 순서**: `tick`은 새 날에 `payDay` → `lifeDay` → `decayDay`.
 - **`relationsView`**: `{reputation:{고을:값}, holders:[{id, kind:'neighbor'|'suitor'|'head', name, town, opinion}], rumors:[]}`. `neighborsAt(s, market, family=플레이어 가문)`은 `[{id, name, opinion, here}]`.
 - **불러오기**: 소문·부탁은 4-1에서 빈 배열만 받는다(4-2가 검사를 넓힌다). 장소의 `town`은 시나리오 `places`에서 `places[id].town`으로 나온다.
+
+## 구현 중 정한 것 (4-2)
+- **소문 문서**: 4절 형식에 두 칸을 더했다. `seen` = wave 0에서 본 사람 수(화면용), `heard` = 들은 사람에게 줄 호감 변화(0 아닌 정수, 만들 때 계산해 저장 → 헐뜯은 사람이 죽어도 결정적). `town = places[place].town`, `about`은 헐뜯기만 가문·나머지는 null. 키는 정확히 11개.
+- **wave 값**: 저장 상태에는 0(본 사람만)·1(같은 고을까지)·3(끝)만 생긴다. wave 2는 처리하는 순간 바로 3이 된다. 시각이 한 번에 많이 건너뛰어도 한 tick에 0→1→3이 이어진다. 끝난 소문은 최근 16개만 남기고(오래된 것부터), 열린 소문은 건드리지 않는다.
+- **holder 순서**: 사람(`s.people`) → 후보(`s.residents`) → 이웃(`neighbors`). 사람의 고을은 `townOfPerson`(`at`, 없으면 `target`)이고 null이면 wave 2에서만 듣는다. 들은 사람은 이미 `known`인 holder를 빼고, 자기 가문 칸은 `addOpinion`이 무시하나 `known`에는 들어간다. `forgetHolder`가 모든 소문의 `known`에서도 그 id를 지운다(relations.mjs는 `s.rumors`만 만진다).
+- **헐뜯기 값**: 들은 효과 = −8 − 2(말솜씨−3)를 −1 이하로 자른 값(`slanderHeard`). 본 효과는 −12 고정. 같은 가문 하루 한 번은 `s.rumors`에서 그날(소문 시각의 `clock.day`) actor인 slander를 찾아 판정한다(`slandered`). 20초 작업을 끝내는 순간 소문이 생긴다. 작업 중 취소하면 소문도 비용도 없다.
+- **단계 `rumor`**: 계획 단계의 종류 이름이 `kind`라 소문 종류 칸은 `what`이다(`{kind:'rumor', what:'slander', about}`). 같은 날 이미 했으면 헛걸음. `slander` 행동은 `actions.mjs`, 단계는 `steps.mjs`(순환 방지로 `rumors.mjs`는 등록하지 않고 함수만 둔다).
+- **원인 갈고리**: `marry`가 후보 정리 뒤 `spread('wedding')`(장소 = 신부 고을의 첫 시장), `leaveUnpaid`가 사람 제거·정리 뒤 `spread('wageFlight')`. 체불 이탈 장소는 건물 직무면 그 건물, 수레꾼(`job.route`)이면 노선 출발 장소(`routes[route].from`), 직무가 없으면 `at ?? target`, 장소를 못 구하면 소문 생략. `engine/rumors.mjs`는 `steps`·`relations`만 부르므로 순환이 없다.
+- **AI 가문 혼례도 소문이 된다**: 100일 무인에서 박·최 가문 혼례가 `wedding` 소문을 낳는다(골든 대본 ≤ 580초에는 없다). 4-3이 AI 규칙을 만들 때 이 소문이 AI 호감에 주는 영향을 균형에 넣는다.
+- **일지(플레이어 가문이 actor 또는 about인 소문만)**: 문구는 `data/relations.mjs`의 `words`. wave 0은 플레이어 가문 인물 중 본 사람이 있을 때 그 첫 인물 하나("분이가 종로 시전에서 박 가문이 우리 집안을 헐뜯는 것을 보았다."). 본 문장은 플레이어 가문을 "우리 집안", 다른 가문은 가문 이름, 들은 문장은 실제 가문 이름("한성에 '박 가문이 윤 가문을 헐뜯었다'는 소문이 돈다."). wave 1은 소문 고을, wave 2는 그 밖의 고을이 플레이어 가주가 있는 고을일 때만 한 줄. 가주가 없거나 고을이 없으면 생략.
+- **부탁 난수**: `s.rng`를 쓰지 않는다. 시나리오 씨앗 + 부탁 순번(`counters.requests`)으로 만든 일회용 상태에서 `pick`을 뽑는다(이웃 → 물품). 이유: 부탁이 `s.rng`를 쓰면 3일째부터 출생·혼례 난수 순서가 바뀌어 기존 생애 시험(3-2 성장 기록)이 흔들린다. 같은 시나리오 같은 순번이면 같은 부탁이다.
+- **부탁 순서**: 새 날 `payDay → lifeDay → decayDay → requestDay`. `requestDay`는 먼저 기한 처리(`expireRequests`), 그다음 `time ≥ 615`이면 고을 순서(한성 → 양주)로 열린 부탁이 없는 고을에 하나 낸다. 끝난 부탁(납품·어김·만료)은 `s.requests`에서 지운다. 기한 = 낸 시각 + 360이라 다음 새 날 시작 tick에 만료되고 같은 tick에 새 부탁이 난다. 6-b에서도 `expireRequests`를 한 번 더 부른다.
+- **부탁 일지**: 부탁을 낼 때는 일지를 남기지 않는다(일지 40줄과 3-2 성장 기록 시험을 아끼려고, 화면은 `requestsAt`이 보여 준다). 약속·납품·어김은 각각 한 줄.
+- **`promise`**: 가주(`head === true`)만, 그 부탁 고을 시장에 서 있을 때, 받은 가문이 없고 그 이웃의 그 가문 호감 ≥ −20. 즉시(`exec`). 이유 문구: "이미 약속했습니다."·"…이/가 믿지 않습니다."
+- **`deliver`**: 가주와 성인 가족, 받은 가문 사람, 그 시장에 서 있을 때, 든 짐 + 그 가문 그 시장 매대 ≥ 수량. 즉시(`exec`): 든 짐부터, 모자라면 매대에서 `consume`. 보상은 가문 지갑, 이웃 호감 +20, `promiseKept`. 기한을 넘기면 부탁이 지워져 선택지도 사라진다.
+- **어김**: 받은 가문이 있고 `time ≥ due`면 이웃 호감 −25(직접), `promiseBroken`(소문 장소 = 그 시장). 직접 효과가 소문 크기(지킴 들은 +5, 어김 들은 −15)보다 크고, 어김이 지킴보다 크다.
+- **읽기**: `requestsAt(s, market)` = `{id, from, neighbor, item, itemName, qty, reward, due, left, taker}[]`(`simulation.mjs`에서 export). `relationsView(s, family).rumors` = 그 가문이 actor 또는 about인 소문, 최근 순, `{id, kind, actor, about, place, at, wave, seen, heard}`(`heard` = `known` − `seen`, 최소 0).
+- **불러오기 검사**: 소문 키 정확히 11개·id `rum-N`(N < counters.rumors, 중복 없음)·kind·actor·about(slander만 actor 아닌 가문)·장소·`town === places[place].town`·`0 ≤ at ≤ time`·wave ∈ {0,1,3}·`known` 중복 없음·모두 현재 holder·`seen` 정수 ≥ 0·`heard` 0 아닌 정수 |값| ≤ 100·끝난 소문 ≤ 16. 부탁 키 정확히 9개·id `req-N`·고을당 ≤ 1·`from`이 그 고을 이웃·`[item, qty]`가 `goods[town]`의 한 쌍·`reward` 0 이상 정수·`issued ≤ time`·`due > issued`·`taker` null 또는 존재 가문.
+- **임시 아이콘·짧은 이름**(전용은 4-4): `slander` 손(`hand`) · 헐뜯기, `promise` 책(`book`) · 약속, `deliver` 내리기(`unload`) · 납품. 짧은 이름 `납품`은 기존 `contract`(납품)와 같은 글자다(4-4에서 구분).
+- **시간 K**: 100일 무인 51.0초(4-1 때 37.6초는 다른 기계, 같은 기계의 4-1 기준선은 46.9초 → +4초, 대부분 AI 혼례 소문과 소문 파동 순회).
