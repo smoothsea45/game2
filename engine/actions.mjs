@@ -13,7 +13,7 @@ import * as payroll from './payroll.mjs';
 import {isTrader, room, sources, dropTarget, lotOf, marketHere, tradedAt} from './pack.mjs';
 import {assign, bindPlanner, carryAddress, josa, kinds, carried, cargoCount, clock, currentStep, fillText, interruptible, makePlan,
   note, premiumOf, runUndo} from './steps.mjs';
-import {sick} from './body.mjs';
+import {exiled, sick} from './body.mjs';
 import {quoteBuy, quoteSell, stockOf} from './market.mjs';
 import {seatsUsed, ageOf, breakOff, courtOf, craftSeconds, fertileAge, heirBlock, isRepeat, isSuitor, marry, marryPerson, personTargets, personWeddingBlock, residentsAt, spouseOf, tradeTotal} from './kin.mjs';
 import {abilityKeys, callings, openCallings, kin as kinRules, traitRules, traits as traitData} from '../data/kin.mjs';
@@ -41,7 +41,7 @@ export function buildPlan(name, s, p, args = {}) {
 bindPlanner(buildPlan);
 // 병든 인물은 이동 외 새 계획을 받지 않는다. 거부하면 false.
 export function startAction(s, p, name, args = {}) {
-  if (name !== 'move' && sick(p)) return false;
+  if (serving(p) || (name !== 'move' && sick(p))) return false;
   assign(s, p, buildPlan(name, s, p, args));
   return true;
 }
@@ -724,7 +724,7 @@ const giver = (p, s) => Boolean(p.kin) && ageOf(s, p) >= kinRules.adult;
 const presentTargets = (s, p) => {
   const town = townOfMarket(p.at), here = [];
   if (town) for (const n of neighborsOfTown(town)) if (neighborHere(s, n)) here.push({holder: n.id, name: n.name, taste: n.taste});
-  for (const q of s.people) if (q !== p && q.family !== p.family && q.at === p.at && q.path.length === 0) here.push({holder: q.id, name: q.name, taste: null});
+  for (const q of s.people) if (q !== p && q.family !== p.family && q.at === p.at && q.path.length === 0 && !exiled(q)) here.push({holder: q.id, name: q.name, taste: null});
   return here;
 };
 registerAction('present', {

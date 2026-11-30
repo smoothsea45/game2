@@ -6,6 +6,7 @@ import {neighbors} from '../data/neighbors.mjs';
 import {towns} from '../data/towns.mjs';
 import {places} from '../world.mjs';
 import {nearMarket} from '../walkers.mjs';
+import {exiled} from './body.mjs';
 
 export const neighborOf = id => neighbors.find(n => n.id === id) ?? null;
 export const neighborsOfTown = town => neighbors.filter(n => n.town === town);
@@ -70,7 +71,7 @@ export function reputation(s, town, family) {
 // place에 서 있는 인물(at === place, 걷지 않음) + 그 장소가 고을 시장이면 그 고을 혼처 후보 전원 + 장터 문 가까이 있는 이웃.
 // 행동한 가문의 인물도 뺄 수 없다(자기 가문 칸이 없어 효과가 없을 뿐). exclude: 뺄 holder id 목록. 결정적: 시각과 상태만으로 정해진다.
 export function witnesses(s, place, exclude = []) {
-  const out = s.people.filter(p => p.at === place && p.path.length === 0).map(p => p.id);
+  const out = s.people.filter(p => p.at === place && p.path.length === 0 && !exiled(p)).map(p => p.id);
   const town = townOfMarket(place);
   if (town) {
     for (const r of s.residents) if (r.town === town) out.push(r.id);

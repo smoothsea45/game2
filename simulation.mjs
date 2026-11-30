@@ -19,8 +19,9 @@ import {counterTurn} from './engine/counter.mjs';
 import {ask, bid, dailyDemand, marketTurn, stockOf} from './engine/market.mjs';
 import {demandMultiplier} from './screen.mjs';
 import {isAiPerson, runAi} from './engine/ai.mjs';
-import {guardTick, pruneCases} from './engine/crime.mjs';
-import {grades, crimes} from './data/law.mjs';
+import {guardTick, pruneCases, serving} from './engine/crime.mjs';
+import {courtTick} from './engine/court.mjs';
+import {grades, crimes, words as lawWords} from './data/law.mjs';
 import {chooseHeir, fillResidents, lifeDay, ageOf} from './engine/kin.mjs';
 import {bodyStep, freshBody, sick, validBody} from './engine/body.mjs';
 import {seedOf} from './engine/random.mjs';
@@ -40,6 +41,7 @@ export {relationsView, neighborsAt} from './engine/relations.mjs';
 export {requestsAt} from './engine/requests.mjs';
 export {rankView} from './engine/rank.mjs';
 export {officesView, edictsAt} from './engine/offices.mjs';
+export {casesView, courtView} from './engine/court.mjs';
 
 export const price = (s, market = 'market') => bid(s, market, 'paper');
 const SIMULATION_STEP = 1 / 64;
@@ -375,7 +377,11 @@ function validRelations(s) {
 const validSentence = (s, v) => exactKeys(v, ['grade', 'until', 'place']) && grades.some(g => g.key === v.grade) && Number.isFinite(v.until) && v.until > s.time && knownPlace(v.place);
 // 사건(6단계): 구조 검사. 사람은 나중에 빠질 수 있어 culprit·victim·seen·found는 문자열만 본다(found만 아직 있는 사람이면 seen이거나 피해 가문).
 const CASE_KEYS = ['id', 'crime', 'at', 'town', 'place', 'pos', 'culprit', 'family', 'victim', 'victimFamily', 'building', 'harm', 'loot', 'ruined', 'caught',
-  'seen', 'found', 'inspected', 'suit', 'verdict'];
+  'seen', 'found', 'inspected', 'asked', 'stay', 'suit', 'verdict'];
+const VERDICT_KEYS = ['at', 'guilty', 'dismissed', 'score', 'parts', 'grade', 'against', 'falseAccuser', 'pending', 'paid'];
+const validVerdict = v => exactKeys(v, VERDICT_KEYS) && Number.isFinite(v.at) && ['guilty', 'dismissed', 'falseAccuser', 'paid'].every(k => typeof v[k] === 'boolean')
+  && isInt(v.score) && exactKeys(v.parts, ['witness', 'caught', 'loot', 'plea']) && Object.values(v.parts).every(isInt)
+  && (v.grade === null || grades.some(g => g.key === v.grade)) && (v.against === null || str(v.against)) && (v.pending === null || Number.isFinite(v.pending));
 const stackOk = v => v === null || (exactKeys(v, ['item', 'qty']) && Object.hasOwn(items, v.item) && Number.isSafeInteger(v.qty) && v.qty > 0);
 function validCases(s) {
   if (!Array.isArray(s.cases)) return false;
@@ -391,10 +397,10 @@ function validCases(s) {
     if (!knownPlace(c.building) || !isCount(c.harm) || !stackOk(c.loot) || !stackOk(c.ruined) || typeof c.caught !== 'boolean') return false;
     const list = a => Array.isArray(a) && a.every(str) && new Set(a).size === a.length;
     if (!list(c.seen) || !list(c.found) || !c.found.every(id => c.seen.includes(id) || !byId.has(id) || byId.get(id).family === c.victimFamily)) return false;
-    if (!(c.inspected === null || isCount(c.inspected))) return false;
+    if (!(c.inspected === null || isCount(c.inspected)) || !(c.asked === null || isCount(c.asked)) || !(c.stay === null || Number.isFinite(c.stay))) return false;
     if (c.suit !== null && !(exactKeys(c.suit, ['plaintiff', 'accused', 'filed', 'trial']) && str(c.suit.plaintiff) && str(c.suit.accused)
       && isInt(c.suit.filed) && isInt(c.suit.trial) && c.suit.trial > c.suit.filed)) return false;
-    return c.verdict === null || (isObj(c.verdict) && (c.verdict.grade === null || grades.some(g => g.key === c.verdict.grade)));
+    return c.verdict === null || validVerdict(c.verdict);
   });
 }
 const validLog = log => Array.isArray(log) && log.every(v => v && Number.isFinite(v.time) && typeof v.text === 'string');
@@ -457,6 +463,7 @@ export function tick(s, seconds) {
     runRoutes(s);
     rumorTick(s); expireRequests(s);
     officeTick(s);
+    courtTick(s);
     guardTick(s);
     runAi(s, act, newDay);
     if (s.speed === 0) { s.timeRemainder = 0; break; }   // 가주를 잃어 후계를 기다린다: 이 단계까지만 돈다
@@ -501,6 +508,8 @@ function optionsFor(s, p) {
   if (p.owed > 0) for (const o of out) if (!['cancel', 'dismiss', 'assignJob'].includes(o.id)) Object.assign(o, {enabled: false, detail: '품삯이 밀려 일하지 않습니다.'});
   // 병든 인물은 중단·해고·재배정 외 새 일을 받지 않는다(이동은 act가 따로 허용).
   if (sick(p)) for (const o of out) { if (!BODY_FREE.includes(o.id)) Object.assign(o, {enabled: false, detail: '앓아누웠습니다.'}); }
+  // 형을 사는 인물은 아무 명령도 받지 않는다(6-2).
+  if (serving(p)) for (const o of out) Object.assign(o, {enabled: false, detail: lawWords.serving});
   return out;
 }
 export function workshopCommand(s, cmd, amount = 5, id = 'workshop') {
@@ -537,6 +546,7 @@ export function command(s, id, cmd, target) {
 // 내부 명령 경로: 플레이어 command와 같은 규칙(선택지 찾기 -> enabled 확인 -> exec/startAction)이고 AI 차단만 없다.
 // AI 가문은 ai.mjs가 이 함수로만 행동한다.
 function act(s, p, cmd, target) {
+  if (serving(p)) return result(false, lawWords.serving);
   if (cmd === 'move') {
     if (!interruptible(p)) return result(false, '맡은 작업을 마친 뒤 이동할 수 있습니다.');
     const named = typeof target === 'string';

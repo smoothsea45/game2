@@ -59,13 +59,15 @@ test('a filled case (inspected, suit, verdict) and a sentence on a person round-
   const s = withCase();
   const c = s.cases[0];
   Object.assign(c, {inspected: 12, suit: {plaintiff: 'rivalHauler', accused: 'master', filed: 710, trial: 1170},
-    verdict: {at: 1170, guilty: true, score: 8, parts: {witness: 2, caught: 0, loot: 0, plea: 0}, grade: 'cane30', against: 'master', falseAccuser: false}});
+    verdict: {at: 1170, guilty: true, dismissed: false, score: 8, parts: {witness: 4, caught: 0, loot: 4, plea: 0}, grade: 'cane30', against: 'master', falseAccuser: false, pending: 1200, paid: false},
+    asked: 2, stay: 1155});
   Object.assign(c, {loot: {item: 'paper', qty: 3}});
   s.counters.trials = 1;
   person(s, 'master').sentence = {grade: 'labor', until: s.time + 700, place: 'gwana'};
   roundTrip(s);
 });
 
+const okVerdict = {at: 1, guilty: true, dismissed: false, score: 4, parts: {witness: 4, caught: 0, loot: 0, plea: 0}, grade: 'cane30', against: 'master', falseAccuser: false, pending: null, paid: false};
 test('bad cases are refused: ids, counters, crime, shape, families, lists, numbers', () => {
   const s = withCase();
   assert.ok(loadGame(JSON.stringify(s)));
@@ -99,8 +101,17 @@ test('bad cases are refused: ids, counters, crime, shape, families, lists, numbe
   bad('suit trial not after filed', c => { c.suit = {plaintiff: 'a', accused: 'b', filed: 800, trial: 800}; });
   bad('suit fraction', c => { c.suit = {plaintiff: 'a', accused: 'b', filed: 800.5, trial: 900}; });
   bad('suit missing accused', c => { c.suit = {plaintiff: 'a', filed: 800, trial: 900}; });
-  bad('verdict grade', c => { c.verdict = {at: 1, guilty: true, score: 4, parts: {}, grade: 'beheaded', against: 'master', falseAccuser: false}; });
+  bad('verdict grade', c => { c.verdict = {...okVerdict, grade: 'beheaded'}; });
   bad('verdict shape', c => { c.verdict = 'guilty'; });
+  bad('verdict old shape', c => { c.verdict = {at: 1, guilty: true, score: 4, parts: {witness: 4, caught: 0, loot: 0, plea: 0}, grade: 'cane30', against: 'master', falseAccuser: false}; });
+  bad('verdict extra key', c => { c.verdict = {...okVerdict, note: 1}; });
+  bad('verdict flag type', c => { c.verdict = {...okVerdict, paid: 0}; });
+  bad('verdict parts', c => { c.verdict = {...okVerdict, parts: {witness: 4}}; });
+  bad('verdict pending', c => { c.verdict = {...okVerdict, pending: 'soon'}; });
+  bad('asked', c => { c.asked = -1; });
+  bad('stay', c => { c.stay = 'later'; });
+  assert.ok(edit(s, r => { r.cases[0].verdict = {...okVerdict, grade: null, guilty: false, against: null}; }), 'an acquittal has no grade');
+  assert.ok(edit(s, r => { Object.assign(r.cases[0], {asked: 2, stay: 1155}); }));
   assert.ok(edit(s, r => { r.cases[0].found = ['gone-person']; }), 'a witness who has left stays valid');
   assert.ok(edit(s, r => { r.cases[0].found = ['rivalCrafter']; }));
   assert.ok(edit(s, r => { r.cases[0].suit = {plaintiff: 'a', accused: 'b', filed: 701, trial: 702}; }));

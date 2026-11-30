@@ -23,6 +23,7 @@ export const law = {
   inquire: {seconds: 20, find: 2},            // 탐문 한 번에 증인 2 + trunc((눈치−3)/2)명 확보(최소 1)
   inspect: {window: 360},                     // 사건 뒤 360초 안에 피해자가 관아에 가야 검험
   sue: {window: 720, lead: 180},              // 사건 뒤 2일 안에 고소, 재판은 180초 이상 뒤 첫 09:00
+  ransom: {window: 30, reserve: 40},          // 태·장 판결 뒤 30초 안에 속전, AI는 지갑 ≥ 속전 + 40이면 바로 냄
   silence: 20,                                // 증인의 피고 가문 호감이 이 값 이상이면 침묵
   guard: {wage: 4, martial: 5}                // 호위꾼 일급, 고용 호위꾼 무예
 };
@@ -33,5 +34,17 @@ export const words = {
   guard: '{place} 지킴', escort: '{name} 수행',
   beatWon: '{name|이/가} {target|을/를} 때려 {harm}만큼 다치게 했다.', beatLost: '{name|이/가} {target|을/를} 때리려다 도리어 다쳤다.',
   robWon: '{name|이/가} {target}의 짐을 빼앗았다.', robLost: '{name|이/가} {target}의 짐을 빼앗으려다 도리어 다쳤다.',
-  wreckDone: '{name|이/가} {place}의 물건을 망쳤다.', caught: '현장에서 붙잡혔다.'
+  wreckDone: '{name|이/가} {place}의 물건을 망쳤다.', caught: '현장에서 붙잡혔다.',
+  // 송사(6-2)
+  serving: '형을 사는 중입니다.', laboring: '노역 중', exiled: '유배 중', immune: '{office|은/는} 재직 중 송사를 받지 않습니다.',
+  inquire: {work: '탐문하는 중', found: '{name|이/가} 탐문해 증인 {n}명을 알아냈다.', none: '{name|이/가} 탐문했으나 새로 알아낸 것이 없다.'},
+  inspected: '{name|이/가} 관아에서 검험을 받았다.',
+  sued: '{plaintiff|이/가} {accused|을/를} {crime} 건으로 고소했다. 재판은 {when}.',
+  trialGuilty: '{accused|이/가} {crime} 건으로 유죄 판결을 받았다({grade}).',
+  trialFalse: '{accused|이/가} 무죄가 되었고 고소한 {plaintiff|이/가} 무고로 {grade} 형을 받는다.',
+  trialClear: '{accused|이/가} 무죄 판결을 받았다.',
+  trialDismissed: '{plaintiff}의 고소가 기각되었다.',
+  ransomPaid: '{name}의 속전 곡식 {n}말을 냈다.', beaten: '{name|이/가} {grade} 형을 받았다.',
+  laborStart: '{name|이/가} 관아에서 노역을 시작했다.', exileStart: '{name|이/가} 유배를 떠났다.', served: '{name|이/가} 형을 마쳤다.',
+  removed: '{name|이/가} 유죄로 {office}에서 파직되었다.', restitution: '{name} 가문이 곡식 {n}말을 배상했다.'
 };

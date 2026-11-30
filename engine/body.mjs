@@ -3,6 +3,7 @@
 export const BODY_MAX = 100;
 export const freshBody = () => ({health: BODY_MAX});
 export const sick = p => p.health < 30;        // 중단·이동·해고·재배정 외 불가
+export const exiled = p => p.sentence?.place === null;   // 유배 중(화면 밖): 본 사람·선물·공작 대상에서 빠진다(6-2)
 export const validBody = p => Number.isFinite(p.health) && p.health >= 0 && p.health <= BODY_MAX;
 // 체력을 n만큼 줄인다(최저 1). 실제로 잃은 만큼을 돌려준다.
 export function hurt(p, n) {
