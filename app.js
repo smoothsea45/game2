@@ -10,6 +10,7 @@ import {renderMarketSheet,marketIds} from './market-sheet.js';
 import {createActionBar,slotsFor} from './action-bar.js';
 import {logLine, yearText, appearance} from './screen.mjs';
 import {renderFamilyPanel, familySignature} from './family-panel.js';
+import {renderOfficePanel, officeSignature} from './office-panel.js';
 import {renderSettingsPanel} from './settings-panel.js';
 import {renderSuccession, renderExtinct, successionSignature} from './succession-panel.js';
 import {renderSchedule} from './schedule-panel.js';
@@ -251,7 +252,7 @@ const sheetContext={issue:(...a)=>issue(...a),manageWorkshop:(...a)=>manageWorks
   selected:()=>selected,selectPerson:id=>{dismissBook();selectPerson(id);},openBuilding:id=>openBuilding(id),notify:(text,error)=>notify(text,error)};
 // pick: 행동 바 "선물"이 시트로 넘어왔을 때(이웃 줄을 눌러 대상 고르기), focus: 장면에서 누른 이웃 id(시트가 한 번 읽는다)
 const marketContext={issue:(...a)=>issue(...a),notify:(text,error)=>notify(text,error),refresh:()=>renderPocket(),
-  chooseMarket:id=>{inspectedMarket=id;renderPocket();},pick:false,focus:null};
+  chooseMarket:id=>{inspectedMarket=id;renderPocket();},pick:false,focus:null,openOffices:()=>openBook('office')};
 // 장면의 이웃 장식 인물을 눌렀을 때: 그 고을 시장 시트의 그 이웃 칸을 연다.
 function openNeighbor(id,town){
   const market=marketIds().find(m=>places[m].town===town)??nearestMarket();
@@ -480,7 +481,7 @@ function renderPocketBody(){
   if(which==='place'){
     el('dialog-title').textContent=placeLabel(game,inspectedPlace);
     renderPlacePanel(content,game,inspectedPlace,selected,(order,target)=>{
-      if(order==='goal'){openBook(order);return;}
+      if(order==='goal'||order==='offices'){openBook(order==='offices'?'office':order);return;}
       if(order==='move'){dismissBook();issue('move',inspectedPlace);return;}
       issue(order,target);
     });return;
@@ -491,6 +492,13 @@ function renderPocketBody(){
     if(sig===pocketSignature)return;
     pocketSignature=sig;
     renderFamilyPanel(content,game,(id,target)=>{const head=headOf(game,'player');if(head)issue(id,target,head.id);},id=>{dismissBook();selectPerson(id);},'player',(text,error)=>notify(text,error));return;
+  }
+  if(which==='office'){
+    el('dialog-title').textContent='관직';
+    const sig='office|'+officeSignature(game);
+    if(sig===pocketSignature)return;
+    pocketSignature=sig;
+    renderOfficePanel(content,game,{issue:(id,target,person)=>issue(id,target,person),guide:id=>{dismissBook();selectPerson(id);},notify:(text,error)=>notify(text,error)});return;
   }
   if(which==='settings'){
     el('dialog-title').textContent='설정';

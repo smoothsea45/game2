@@ -87,3 +87,9 @@
 .ms-line-btns {display: inline-flex; gap: 6px}
 .ms-note {margin: 4px 0; font-size: 13px; color: #6b665a}
 .ms-grid[hidden], .ms-legend[hidden], .ms-sell[hidden], .ms-trade[hidden] {display: none}
+/* 5-4 금난전 띠·물가 고시 표시 */
+.ms-edict {padding: 0 5px; border-radius: 2px; background: #9d3f32; color: #fff3d7; font: 700 11px/16px var(--serif); font-style: normal; white-space: nowrap}
+.ms-edict[hidden] {display: none}
+.ms-item[data-ban=true] {border-color: #9d3f32; background: #f4e1d8}
+.ms-stat[data-fix=true]::after {content: '고시'; margin-left: 2px; padding: 0 3px; border-radius: 2px; background: #3f5f8a; color: #fff; font: 700 9px/13px var(--serif)}
+.ms-line-note {overflow-wrap: anywhere}

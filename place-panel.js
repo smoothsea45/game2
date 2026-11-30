@@ -27,6 +27,7 @@ function newPanel(container) {
     <div class="place-actions">
       <button type="button" data-place-order="move"></button>
       <button type="button" data-place-order="goal">가주 일정</button>
+      <button type="button" data-place-order="offices" class="of-open" hidden></button>
       <span class="place-trade" role="group" aria-label="거래"></span>
     </div>`;
   const nodes=Object.fromEntries(['owner','kind','works','sale','revenue','bins','empty','people','quiet','trade','residents','court'].map(key=>[key,root.querySelector('.place-'+key)]));
@@ -155,6 +156,9 @@ export function renderPlacePanel(container,game,id,selected,act) {
       const detail=actor.at===id?' · 현장에 있음':actor.target===id?' · 오는 중':!canMove?' · 작업 중':' 보내기';
       writeText(c,actor.name+detail);
     }else if(order==='workshop')c.hidden=!operating;
-    else if(order==='goal')c.hidden=!scheduleActive(game)||(id!=='plot'&&(id!=='market'||game.events.yangjuAppointment.startedAt===null));
+    else if(order==='offices'){
+      c.hidden=id!=='gwana';
+      if(!c.firstChild){c.append(icon('seal'),document.createTextNode('관직 보기'));}
+    }else if(order==='goal')c.hidden=!scheduleActive(game)||(id!=='plot'&&(id!=='market'||game.events.yangjuAppointment.startedAt===null));
   }
 }

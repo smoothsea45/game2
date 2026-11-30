@@ -7,6 +7,7 @@ import {josa} from './engine/steps.mjs';
 import {icon, itemIcon, buildingIcon} from './icons.js';
 import {el, setButton, setData, setText, sync} from './building-panel.js';
 import {neighborRows, requestCard} from './social-view.mjs';
+import {banTip, edictBadges} from './office-view.mjs';
 
 const panels = new WeakMap();
 export const marketIds = () => Object.values(towns).flatMap(t => t.markets);
@@ -38,8 +39,9 @@ function build() {
   const folks = el('div', 'ms-folks'); folks.setAttribute('role', 'group'); folks.setAttribute('aria-label', '이웃');
   const gift = el('div', 'ms-gift'); gift.hidden = true;
   const card = buildCard();
-  root.append(townRow, title, folks, gift, card.root, tabs, sell, trade, legend, grid);
-  return {root, towns: townRow, title, grid, legend, trade, tabs, sell, tab: 'buy', item: null, folks, gift, card, neighbor: null};
+  const offices = el('button', 'of-open'); offices.type = 'button'; offices.dataset.act = 'offices'; offices.append(icon('seal'), el('i', null, '관직 보기')); offices.hidden = true;
+  root.append(townRow, title, offices, folks, gift, card.root, tabs, sell, trade, legend, grid);
+  return {root, towns: townRow, title, offices, grid, legend, trade, tabs, sell, tab: 'buy', item: null, folks, gift, card, neighbor: null};
 }
 // ---- 이웃 줄·부탁 카드 -------------------------------------------------------------
 function makeFolk(id) {
@@ -110,21 +112,25 @@ function giftLine(panel, row) {
 
 function makeItem(item) {
   const b = el('button', 'ms-item'); b.type = 'button'; b.dataset.act = 'item'; b.dataset.item = item;
-  const top = el('span', 'ms-top'); top.append(icon(itemIcon(item)), el('strong', 'ms-name'), el('em', 'ms-arrow'), el('i', 'ms-mult'));
+  const top = el('span', 'ms-top'); top.append(icon(itemIcon(item)), el('strong', 'ms-name'), el('em', 'ms-arrow'), el('i', 'ms-mult'), el('span', 'ms-edict'));
   const nums = el('span', 'ms-nums'); nums.append(stat('buy'), stat('sell'), stat('sheet'));
   b.append(top, nums);
   return b;
 }
-function fillItem(b, row, selected) {
+function fillItem(b, row, selected, edict = {}, tipBan = '') {
   const [top, nums] = b.children, [ask, bid, stock] = nums.children;
   setText(top.children[1], row.name);
   setText(top.children[2], arrows[row.price]);
   setText(top.children[3], row.multiplier > 1 ? '×' + row.multiplier : '');
+  const band = top.children[4];
+  setText(band, edict.ban ? '금난' : ''); band.hidden = !edict.ban; setData(band, 'tip', edict.ban ? tipBan : '');
+  setData(b, 'ban', String(Boolean(edict.ban)));
   setText(ask.lastChild, String(row.ask)); setText(bid.lastChild, String(row.bid)); setText(stock.lastChild, String(row.stock));
   setData(ask, 'tip', '사는 값 · 한 ' + row.unit + '에 ' + row.ask + '말');
-  setData(bid, 'tip', '파는 값 · 한 ' + row.unit + '에 ' + row.bid + '말');
+  setData(bid, 'tip', '파는 값 · 한 ' + row.unit + '에 ' + row.bid + '말' + (edict.fix ? ' · 물가 고시(오늘만)' : ''));
+  setData(bid, 'fix', String(Boolean(edict.fix)));
   setData(stock, 'tip', '시장 재고 · ' + row.stock + row.unit);
-  const tip = row.name + ' · 사는 값 ' + row.ask + '말 · 파는 값 ' + row.bid + '말 · 재고 ' + row.stock + row.unit
+  const tip = (edict.ban ? '금난 · ' : '') + (edict.fix ? '고시 · ' : '') + row.name + ' · 사는 값 ' + row.ask + '말 · 파는 값 ' + row.bid + '말 · 재고 ' + row.stock + row.unit
     + ' · 하루 수요 ' + (row.daily ? row.daily + row.unit + (row.multiplier > 1 ? ' ×' + row.multiplier : '') : '없음') + ' · ' + arrowTip[row.price];
   setButton(b, {tip, label: row.name + ' 시세 ' + row.ask + '/' + row.bid, pressed: selected});
 }
@@ -185,7 +191,7 @@ export function sellRows(game, market, personId) {
     const item = down.target.item, sell = choices.find(c => c.id === 'sell' && c.target?.item === item);
     const total = sell?.detail.match(/곡식 (\d+)말/)?.[1];
     return {key: 'pack:' + item, item, name: items[item].name, qty: down.qty, total: total === undefined ? null : Number(total),
-      sell: sell ? button(sell) : null, putDown: button(down)};
+      sell: sell ? button(sell) : null, putDown: button(down), banned: sell && !sell.enabled && sell.detail.startsWith('금난전') ? sell.detail : null};
   });
   const stock = choices.filter(c => c.id === 'pickUp').map(c => {
     const {holder, item, tag} = c.target;
@@ -208,6 +214,7 @@ export function renderMarketSheet(container, game, market, selectedId, ctx) {
     setButton(b, {tip: name, label: name, pressed: m === market});
   });
   setText(panel.title, view.name);
+  panel.offices.hidden = market !== 'market' || !ctx.openOffices;
   const person = game.people.find(p => p.id === selectedId), choices = person?.family === 'player' ? options(game, selectedId) : [];
   if (ctx.focus) { panel.neighbor = ctx.focus; ctx.focus = null; }
   const folks = neighborRows(neighborsAt(game, market), choices, {atMarket: person?.at === market, giver: choices.some(c => c.id === 'present') || Boolean(person?.kin)});
@@ -219,7 +226,8 @@ export function renderMarketSheet(container, game, market, selectedId, ctx) {
   panel.card.root.hidden = !request;
   if (request) fillCard(panel.card, requestCard(request, choices, f => game.families[f].name));
   if (!view.rows.some(r => r.item === panel.item)) panel.item = null;
-  sync(panel.grid, view.rows.map(r => r.item), makeItem).forEach((b, i) => fillItem(b, view.rows[i], b.dataset.item === panel.item));
+  const edicts = edictBadges(game, market);
+  sync(panel.grid, view.rows.map(r => r.item), makeItem).forEach((b, i) => { const it = view.rows[i].item, e = edicts[it] ?? {}; fillItem(b, view.rows[i], b.dataset.item === panel.item, e, e.ban ? banTip(game, market, it, e.ban) : ''); });
   panel.tabs.querySelectorAll('.ms-tab').forEach(b => setButton(b, {tip: b.dataset.tab === 'buy' ? '사기 · 이 시장이 파는 물품' : '팔기 · 짐의 물품을 팔고 매대에서 집기',
     label: b.dataset.tab === 'buy' ? '사기' : '팔기', pressed: b.dataset.tab === panel.tab}));
   const selling = panel.tab === 'sell';
@@ -269,7 +277,7 @@ function fillSell(panel, view) {
   }
   const lines = [];
   for (const r of view.pack) lines.push({row: r, buttons: [r.sell && {kind: 'sell', button: r.sell}, {kind: 'putDown', button: r.putDown}].filter(Boolean),
-    note: r.total === null ? '' : '받을 값 ' + r.total + '말'});
+    note: r.banned ?? (r.total === null ? '' : '받을 값 ' + r.total + '말')});
   const stock = view.stock;
   keys.push(...lines.map(l => l.row.key), ...(view.empty ? ['empty'] : []), ...(stock.length ? ['stock-head'] : []), ...stock.map(s => s.key));
   const nodes = sync(box, keys, key => key === 'empty' || key === 'stock-head' ? el('p', 'ms-note') : makeSellLine(key));
@@ -292,6 +300,7 @@ function listen(panel) {
       if (panel.ctx.pick && button.dataset.hint === 'true') { panel.ctx.pick = false; panel.neighbor = id; panel.ctx.issue('present', {holder: id}); return; }
       panel.neighbor = panel.neighbor === id ? null : id; panel.ctx.refresh(); return;
     }
+    if (act === 'offices') { panel.ctx.openOffices(); return; }
     if (act === 'tab') { panel.tab = button.dataset.tab; panel.ctx.refresh(); return; }
     if (act === 'item') { panel.item = panel.item === button.dataset.item ? null : button.dataset.item; panel.ctx.refresh(); return; }
     if (button.getAttribute('aria-disabled') === 'true') { if (button.dataset.tip) panel.ctx.notify(button.dataset.tip, true); return; }

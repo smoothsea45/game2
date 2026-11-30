@@ -5,6 +5,8 @@
   box-shadow: 0 2px 6px #33291240; font: 700 14px/1.2 Georgia, var(--serif); font-variant-numeric: tabular-nums; animation: float-up 1.2s ease-out forwards}
 .float-chip .glyph {width: 17px; height: 17px}
 .float-chip[data-kind=rumor] {background: #f1f0f7f2; border-color: #7d8aa5; font-family: var(--serif)}
+.float-chip[data-kind=appoint] {background: #fbf0cdf5; border-color: #b8923f; color: #5a3d10; font-family: var(--serif)}
+.float-chip[data-kind=appoint][data-outsider=true] {background: #e9e8e4f2; border-color: #9a9a92; color: #5d5d58}
 .float-chip[data-sign=up] {color: #1f6b43}
 .float-chip[data-sign=down] {color: #a3392a}
 @keyframes float-up {
