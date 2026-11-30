@@ -52,7 +52,7 @@ function pay(s, from, to, amount) {
 const crimeName = c => crimes[c.crime].name;
 
 // ---- 탐문(피해 가문 조작 성인 가족) --------------------------------------------------
-const askLeft = c => c.seen.filter(id => !c.found.includes(id));
+export const askLeft = c => c.seen.filter(id => !c.found.includes(id));
 const askBar = (s, p, c) => {
   if (!p.at || p.path.length) return '사건 장소나 그 고을 시장에 서 있어야 합니다.';
   if (p.at !== c.place && townOfMarket(p.at) !== c.town) return '사건 장소나 그 고을 시장에서 물어야 합니다.';

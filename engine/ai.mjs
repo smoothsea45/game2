@@ -9,13 +9,21 @@
 //   생애 규칙(t >= 615, goal이 비었을 때, 정수 초를 넘는 step에서만): 4 교육 → 1 구혼 → 2 자녀. 구혼·자녀는 goal에 {…, person}을 적고 그 가족이 걸어가 행동한다.
 //     3 빈 직무 자리는 고용 전에 놀고 있는 미혼 성인 가족을 무급 배정한다(ruleHire).
 //   관직 규칙(5-3, t >= 615, 관계 규칙 다음·생애 규칙 앞): 출석 복구 → 1 납속 → 2 지원·출석 → 3 금난전 → 4 물가 고시(officeRules).
+//   공작·송사 규칙(6-3, t >= 615): 1 출석(매 tick, 재판 120초 전 원고·피고를 관아로, goal을 덮어씀) · 관직 규칙 다음, goal이 비었을 때 정수 초에 한 번:
+//     2 고소(피해 사건, 먼저 탐문 → 예상 점수 ≥ 4면 가주가 관아에서 sue) · 3 회유(피고로 잡힌 재판의 증인에게 선물, 재판 날까지 침묵 문턱에 닿을 수 있을 때만)
+//     4 호위(당한 사건이 있으면 그 건물 guard 또는 당한 사람 escort 1명, 가문당 1) · 5 공작(하루 한 번, 상대 호감 ≤ -30 또는 순자산 2배·지갑 ≥ 60:
+//     본 사람 없는 길 위 수레꾼이면 rob, 아니면 지킴 없는 건물 wreck). 형 집행 중인 사람은 모든 규칙에서 건너뛴다(ableHead, 각 pursue에서 goal을 버림).
 //   시나리오 가문의 aiFrom(초) 전에는 위 모두를 하지 않는다.
-import {places, activeScenario} from '../world.mjs';
+import {places, activeScenario, distance} from '../world.mjs';
 import {items} from '../data/items.mjs';
 import {markets} from '../data/markets.mjs';
 import {labor} from '../data/labor.mjs';
 import {capacityOf} from '../data/vehicles.mjs';
 import {operationOf, ownerOf, askingOf, parked} from './actions.mjs';
+import {scoreParts, sueBar, askLeft} from './court.mjs';
+import {deadlineOf, guardOf, seenAt, serving, wreckable} from './crime.mjs';
+import {exiled} from './body.mjs';
+import {evidence, law} from '../data/law.mjs';
 import {changeMandate} from './manager.mjs';
 import {address} from './ledger.mjs';
 import {changeRoute} from './trade.mjs';
@@ -23,21 +31,23 @@ import {bid, quoteBuy, quoteSell, stockOf} from './market.mjs';
 import {isHired, vacancies} from './payroll.mjs';
 import {ageOf, courtPoints, fertileAge, isSuitor, marketOf, nextHeir, residentOf, spouseOf} from './kin.mjs';
 import {courtWays, kin as kinRules, openCallings} from '../data/kin.mjs';
-import {typeOf} from './buildings.mjs';
+import {outputsOf, typeOf} from './buildings.mjs';
 import {rankBar} from './rank.mjs';
 import {setCounterOpen} from './counter.mjs';
-import {cargoCount, carryAddress, clock, headOf} from './steps.mjs';
+import {carried, cargoCount, carryAddress, clock, headOf} from './steps.mjs';
+import {room} from './pack.mjs';
 import {relations as relationRules} from '../data/relations.mjs';
 import {towns} from '../data/towns.mjs';
 import {neighbors} from '../data/neighbors.mjs';
 import {nearMarket} from '../walkers.mjs';
-import {giftedToday, opinionOf, reputation, townOfMarket, neighborHere} from './relations.mjs';
+import {giftedToday, opinionOf, presentGain, reputation, townOfMarket, neighborHere, witnesses} from './relations.mjs';
 import {slandered} from './rumors.mjs';
 import {offices as officeDefs, appoint} from '../data/offices.mjs';
 import {nextRank} from './rank.mjs';
 import {applyBar, officeOf, sponsorOf} from './offices.mjs';
 
 const PURSE_RESERVE = 10;
+const evidenceVerdict = evidence.verdict;
 const JUDGE_FROM = 615;          // 3일째 아침(골든 대본 시간 밖)
 const isMarket = id => typeof id === 'string' && Object.hasOwn(markets, id);
 
@@ -46,6 +56,8 @@ let trace = null;
 export const setAiTrace = fn => { trace = fn; };
 const say = (s, family, rule, text) => trace?.({time: s.time, day: clock(s).day, family, rule, text});
 
+// 형 집행 중이 아닌 가주(AI 규칙이 행동시킬 사람). 없으면 null.
+const ableHead = (s, family) => { const h = headOf(s, family); return h && !serving(h) ? h : null; };
 const awake = (s, family) => s.time >= (activeScenario.families[family]?.aiFrom ?? 0);
 const shopsOf = (s, family) => Object.keys(s.buildings).filter(id => ownerOf(s, id) === family && operationOf(s, id));
 const routesOf = (s, family) => Object.entries(s.routes).filter(([, r]) => r.family === family);
@@ -103,7 +115,7 @@ function ruleDismiss(s, family, act) {
 // 놀고 있는 가족: 미혼 성인·가주 아님·후계감 아님·직무·계획·짐 없음
 const spareKin = (s, family) => {
   const heir = nextHeir(s, family);
-  return s.people.filter(p => p.family === family && p.kin && isSuitor(s, p) && !p.head && p.id !== heir && !p.job && !p.plans.length && !cargoCount(s, p));
+  return s.people.filter(p => p.family === family && p.kin && isSuitor(s, p) && !p.head && !serving(p) && p.id !== heir && !p.job && !p.plans.length && !cargoCount(s, p));
 };
 // 2. 빈 장인·짐꾼 자리가 있으면 먼저 놀고 있는 가족을 무급 배정(규칙 3). 그다음 지갑이 일급 x 4 + 예비 이상이면 고용 goal.
 function ruleHire(s, family, act) {
@@ -221,11 +233,13 @@ function pursue(s, family, act) {
   if (goal && LIFE_GOALS.includes(goal.action)) { pursueLife(s, family, act); return; }
   if (goal && RELATION_GOALS.includes(goal.action)) { pursueRelation(s, family, act); return; }
   if (goal && (OFFICE_GOALS.includes(goal.action) || goal.action === 'napsok')) { pursueOffice(s, family, act); return; }
+  if (goal && CRIME_GOALS.includes(goal.action)) { pursueCrime(s, family, act); return; }
+  if (goal && head && serving(head)) { fam.goal = null; return; }
   if (!goal || !head || head.plans.length) return;
   if (head.at !== goal.at) { act(s, head, 'move', goal.at); return; }
   const result = act(s, head, goal.action);
   fam.goal = null;
-  if (result.ok && goal.action === 'hire') assignNew(s, family, goal.target, act);
+  if (result.ok && (goal.action === 'hire' || goal.action === 'hireGuard')) assignNew(s, family, goal.target, act);
   say(s, family, 0, 'goal ' + goal.action + (result.ok ? ' 성공' : ' 실패: ' + result.message));
 }
 
@@ -239,7 +253,7 @@ const setLifeGoal = (s, family, action, target, at, person) => { s.families[fami
 
 // 규칙 4. 서당·도제 나이 아이를 가르친다(즉시, goal 없음).
 function lifeEducate(s, family, act) {
-  const head = headOf(s, family), purse = s.families[family].purse;
+  const head = ableHead(s, family), purse = s.families[family].purse;
   if (!head || head.plans.length) return null;
   for (const c of kinOf(s, family)) {
     if (c.head) continue;
@@ -256,13 +270,13 @@ function lifeEducate(s, family, act) {
 }
 // 규칙 1. 구혼자(미혼 가주, 아니면 직무 없는 미혼 후계감)가 후보의 고을 시장으로 가서 마음을 얻고 혼례를 올린다.
 function lifeCourt(s, family) {
-  const fam = s.families[family], head = headOf(s, family), members = kinOf(s, family);
+  const fam = s.families[family], head = ableHead(s, family), members = kinOf(s, family);
   // 혼인으로 한 명이 더 들어오므로 태어날 아이(expecting)까지 세어 상한을 넘지 않게 한다.
   if (!head || fam.purse < kinRules.wedding.cost + 2 * kinRules.court.ways.gift.cost + PURSE_RESERVE || members.length + members.filter(p => p.kin.expecting).length > kinRules.ai.familyCap - 1) return null;
   let suitor = isSuitor(s, head) ? head : null;
   if (!suitor) {
     const heir = s.people.find(p => p.id === nextHeir(s, family));
-    if (heir && isSuitor(s, heir) && !heir.job) suitor = heir;
+    if (heir && isSuitor(s, heir) && !heir.job && !serving(heir)) suitor = heir;
   }
   if (!suitor) return null;
   const mate = r => r.sex !== suitor.kin.sex;
@@ -278,6 +292,7 @@ function lifeChild(s, family) {
   for (const wife of members) {
     if (wife.kin.sex !== 'f' || wife.kin.spouse === null || wife.kin.expecting || !fertileAge(ageOf(s, wife)) || wife.kin.triedDay === clock(s).day) continue;
     const husband = spouseOf(s, wife);
+    if (serving(wife) || (husband && serving(husband))) continue;
     const kids = members.filter(c => c.kin.parents[1] === wife.name && c.kin.born > wife.kin.born).length;
     if (!husband || kids >= kinRules.ai.children) continue;
     setLifeGoal(s, family, 'seekChild', null, fam.home, husband.id);
@@ -291,10 +306,10 @@ function life(s, family, act) {
 }
 function pursueLife(s, family, act) {
   const fam = s.families[family], goal = fam.goal, person = s.people.find(p => p.id === goal.person && p.family === family && p.kin);
-  if (!person) { fam.goal = null; return; }
+  if (!person || serving(person)) { fam.goal = null; return; }
   if (goal.action === 'seekChild') {
     const mate = spouseOf(s, person);
-    if (!mate) { fam.goal = null; return; }
+    if (!mate || serving(mate)) { fam.goal = null; return; }
     if (person.plans.length || mate.plans.length) return;
     let moved = false;
     for (const q of [person, mate]) if (q.at !== goal.at) { act(s, q, 'move', goal.at); moved = true; }
@@ -349,7 +364,7 @@ function holdings(s, family, req, head) {
 const setRelationGoal = (s, family, action, target, at) => setGoal(s, family, action, target, at);
 
 function relate(s, family, act) {
-  const head = headOf(s, family);
+  const head = ableHead(s, family);
   if (!head || head.plans.length) return;
   const fam = s.families[family], day = clock(s).day;
   // 복구: 이 가문이 받은 열린 부탁이 있는데 goal이 없으면 납품을 다시 건다.
@@ -398,7 +413,7 @@ function relate(s, family, act) {
 }
 
 function pursueRelation(s, family, act) {
-  const fam = s.families[family], goal = fam.goal, head = headOf(s, family), day = clock(s).day;
+  const fam = s.families[family], goal = fam.goal, head = ableHead(s, family), day = clock(s).day;
   const drop = () => { fam.goal = null; };
   if (!head) { drop(); return; }
   const target = goal.target;
@@ -410,6 +425,20 @@ function pursueRelation(s, family, act) {
     if (goal.action === 'deliver' && s.time >= req.due - 5) { say(s, family, 'relation', '납품 포기(기한 임박): ' + req.id); drop(); return; }
   } else if (goal.action === 'present') {
     if (giftedToday(s, target.holder, family, day) || fam.purse < relationRules.present.cost) { drop(); return; }
+    // 회유(6-3): holder가 인물이면 그 사람이 선 장소로 가서 같은 장소에 서 있을 때만 건넨다.
+    if (!neighbors.some(n => n.id === target.holder)) {
+      const q = s.people.find(x => x.id === target.holder);
+      if (!q || q.family === family || exiled(q) || serving(q)) { drop(); return; }
+      if (head.plans.length) return;
+      if (head.at !== goal.at) { act(s, head, 'move', goal.at); return; }
+      if (!parked(head, goal.at)) return;
+      if (q.at === head.at && q.path.length === 0) {
+        const r = act(s, head, 'present', {holder: q.id});
+        say(s, family, 'crime', '회유 선물 ' + (r.ok ? '성공: ' : '실패: ') + q.name);
+      }
+      drop();
+      return;
+    }
   } else if (slandered(s, family, day) || slandered(s, family, day - 1) || Number.isFinite(s.families[target.family]?.extinct) || !s.families[target.family]) { drop(); return; }
   if (head.plans.length) return;
   if (head.at !== goal.at) { act(s, head, 'move', goal.at); return; }
@@ -458,10 +487,10 @@ const todayUsed = (s, id) => s.offices[id].used === clock(s).day;
 // 지원할 사람: 가주가 되면 가주, 아니면 직무·계획 없는 성인 가족 중 학식이 가장 높은 사람(동점은 인물 순서).
 function applicantFor(s, family, id) {
   const head = headOf(s, family);
-  if (head && adultKin(s, head) && applyBar(s, head, id) === null) return head;
+  if (head && !serving(head) && adultKin(s, head) && applyBar(s, head, id) === null) return head;
   let best = null;
   for (const p of kinOf(s, family)) {
-    if (p.head || p.job || p.plans.length || !adultKin(s, p) || applyBar(s, p, id) !== null) continue;
+    if (p.head || serving(p) || p.job || p.plans.length || !adultKin(s, p) || applyBar(s, p, id) !== null) continue;
     if (!best || p.abilities.letters > best.abilities.letters) best = p;
   }
   return best;
@@ -493,14 +522,14 @@ function pricePick(s, family) {
   return pick && {...pick, gap};
 }
 function officeRules(s, family) {
-  const fam = s.families[family], head = headOf(s, family);
+  const fam = s.families[family], head = ableHead(s, family);
   if (!head) return null;
   // 복구: 이 가문 지원자가 있으면 그 사람을 낙점 자리에 세운다.
   for (const id of Object.keys(officeDefs)) {
     const r = s.offices[id];
     if (!vacant(r)) continue;
     const a = r.applicants.find(x => s.people.find(p => p.id === x.person)?.family === family);
-    if (a) { setOfficeGoal(s, family, 'attend', {office: id}, officeDefs[id].place, a.person); return '출석 goal: ' + officeDefs[id].name; }
+    if (a && !serving(s.people.find(p => p.id === a.person))) { setOfficeGoal(s, family, 'attend', {office: id}, officeDefs[id].place, a.person); return '출석 goal: ' + officeDefs[id].name; }
   }
   // 1 납속: 다음 칸이 명성 조건 없고 지갑 ≥ 값 + 80
   const next = nextRank(s, family);
@@ -518,7 +547,7 @@ function officeRules(s, family) {
   // 3 금난전 · 4 물가 고시: 재직 가족이 오늘 안 썼으면
   for (const id of Object.keys(officeDefs)) {
     const r = s.offices[id], def = officeDefs[id], holder = r.holder && s.people.find(p => p.id === r.holder && p.family === family);
-    if (!holder || todayUsed(s, id)) continue;
+    if (!holder || serving(holder) || todayUsed(s, id)) continue;
     if (def.power === 'ban') {
       const item = banPick(s, family);
       if (item) { setOfficeGoal(s, family, 'ban', {item}, 'market', holder.id); return '금난전 goal: ' + items[item].name; }
@@ -531,9 +560,9 @@ function officeRules(s, family) {
 }
 function pursueOffice(s, family, act) {
   const fam = s.families[family], goal = fam.goal;
-  const person = goal.person ? s.people.find(p => p.id === goal.person && p.family === family && p.kin) : headOf(s, family);
+  const person = goal.person ? s.people.find(p => p.id === goal.person && p.family === family && p.kin) : ableHead(s, family);
   const drop = text => { fam.goal = null; if (text) say(s, family, 'office', text); };
-  if (!person) { drop(); return; }
+  if (!person || serving(person)) { drop(); return; }
   if (goal.action === 'attend' || goal.action === 'apply') {
     const r = s.offices[goal.target.office];
     if (!vacant(r)) { drop('출석 끝: ' + officeDefs[goal.target.office].name); return; }
@@ -554,15 +583,190 @@ function office(s, family) {
   if (text) say(s, family, 'office', text);
 }
 
+// ---- 공작·송사 규칙(6-3) -------------------------------------------------------------
+// 615초 이후. 1 출석은 매 tick(goal을 덮어씀), 2~5는 관직 규칙 다음 자리(goal이 비었을 때, 정수 초에 한 번).
+// goal {action, target, at, person}: appear {case} 'gwana' · inquire {case} 사건 고을 시장 · sue {case, accused} 'gwana' ·
+// rob {person, until} 대상 노선 도착지 · wreck {place, until} 그 건물. hireGuard {place, as:'guard'}|{person, as:'escort'}는 person 없이 고용 장소(3키).
+const CRIME_GOALS = ['appear', 'inquire', 'sue', 'rob', 'wreck'];
+const HARM = ['beat', 'rob', 'wreck'];
+const personOf = (s, id) => s.people.find(p => p.id === id);
+const livingFamily = (s, id) => Object.hasOwn(s.families, id) && !Number.isFinite(s.families[id].extinct);
+const setCrimeGoal = (s, family, action, target, at, person) => { s.families[family].goal = {action, target, at, person}; };
+const stands = p => p.at !== null && p.path.length === 0;
+
+// 규칙 1. 열린 재판의 원고·피고가 이 가문 사람이면 재판 lead초 전부터 관아로.
+function appear(s, family) {
+  for (const c of s.cases) {
+    if (!c.suit || c.verdict !== null || c.suit.trial - law.ai.lead > s.time) continue;
+    const mine = [c.suit.plaintiff, c.suit.accused].map(id => personOf(s, id)).filter(p => p && p.family === family && !serving(p));
+    const who = mine.find(p => !(p.at === 'gwana' && p.path.length === 0)) ?? mine[0];
+    if (!who) continue;
+    const g = s.families[family].goal;
+    if (g?.action === 'appear' && g.target.case === c.id && g.person === who.id) return;
+    setCrimeGoal(s, family, 'appear', {case: c.id}, 'gwana', who.id);
+    say(s, family, 'crime', '출석 goal: ' + who.name + ' → 관아 (' + c.id + ')');
+    return;
+  }
+}
+// 규칙 2. 고소: 먼저 탐문, 그다음 예상 점수 ≥ 판결 문턱이면 가주가 관아에서 진범을 고소.
+function crimeSue(s, family, head) {
+  const day = clock(s).day;
+  for (const c of s.cases) {
+    if (c.victimFamily !== family || c.suit !== null || c.verdict !== null || s.time > deadlineOf(c) - law.ai.sueMargin) continue;
+    if (askLeft(c).length && c.asked !== day) {
+      setCrimeGoal(s, family, 'inquire', {case: c.id}, marketOfTown(c.town), head.id);
+      return '탐문 goal: ' + c.id;
+    }
+    const culprit = personOf(s, c.culprit);
+    if (!culprit || !livingFamily(s, culprit.family) || culprit.family === family || exiled(culprit) || (!c.found.length && !c.caught)) continue;
+    if (sueBar(s, c, culprit) !== null) continue;
+    const parts = scoreParts(s, c, head, culprit, true), score = parts.witness + parts.caught + parts.loot + parts.plea;
+    if (score < evidenceVerdict) continue;
+    setCrimeGoal(s, family, 'sue', {case: c.id, accused: culprit.id}, 'gwana', head.id);
+    return '고소 goal: ' + culprit.name + ' (' + c.id + ', 예상 ' + score + ')';
+  }
+  return null;
+}
+// 규칙 3. 회유: 피고로 잡힌 재판의 증인에게, 재판 날까지 침묵 문턱에 닿을 수 있을 때만 선물.
+function crimeSoothe(s, family, head) {
+  const day = clock(s).day, cost = relationRules.present.cost;
+  if (s.families[family].purse < cost + PURSE_RESERVE) return null;
+  for (const c of s.cases) {
+    if (!c.suit || c.verdict !== null || c.suit.accused !== c.culprit || personOf(s, c.suit.accused)?.family !== family) continue;
+    const left = clock({time: c.suit.trial}).day - day + 1;
+    for (const id of c.found) {
+      const q = personOf(s, id), nb = neighbors.find(n => n.id === id);
+      if ((!q && !nb) || (q && (q.family === family || exiled(q) || serving(q))) || giftedToday(s, id, family, day)) continue;
+      const op = opinionOf(s, id, family);
+      if (op >= law.silence || op + presentGain(head, nb?.taste ?? null) * left < law.silence) continue;
+      if (nb) {
+        if (!soon(s, t => nearMarket(nb.town, nb.walker, t), 120)) continue;
+        setRelationGoal(s, family, 'present', {holder: id}, marketOfTown(nb.town));
+      } else {
+        if (!stands(q)) continue;
+        setRelationGoal(s, family, 'present', {holder: id}, q.at);
+      }
+      return '회유 goal: ' + (q ?? nb).name + ' (' + c.id + ')';
+    }
+  }
+  return null;
+}
+// 규칙 4. 호위: 당한 사건이 있고 호위꾼이 없으면 훼방은 그 건물 guard, 구타·강탈은 당한 사람 escort 1명.
+function crimeGuard(s, family) {
+  const fam = s.families[family];
+  if (s.people.some(p => p.family === family && ['guard', 'escort'].includes(p.job?.as)) || fam.purse < law.guard.wage * 4 + PURSE_RESERVE) return null;
+  const c = s.cases.findLast(x => x.victimFamily === family && HARM.includes(x.crime));
+  if (!c) return null;
+  let target = null;
+  if (c.crime === 'wreck') {
+    if (c.building && ownerOf(s, c.building) === family && !guardOf(s, c.building)) target = {place: c.building, as: 'guard'};
+  } else {
+    const v = personOf(s, c.victim);
+    if (v && v.family === family && !serving(v)) target = {person: v.id, as: 'escort'};
+  }
+  if (!target) return null;
+  setGoal(s, family, 'hireGuard', target, labor.hireAt);
+  return '호위 goal: ' + (target.place ? places[target.place].name + ' 지킴' : personOf(s, target.person).name + ' 수행');
+}
+// 규칙 5. 공작: 하루 한 번.
+function crimeSabotage(s, family, head) {
+  const fam = s.families[family], day = clock(s).day;
+  if (fam.purse < law.ai.purse) return null;
+  if (s.cases.some(c => c.family === family && HARM.includes(c.crime) && clock({time: c.at}).day === day)) return null;
+  const others = Object.keys(s.families).filter(f => f !== family && livingFamily(s, f)).sort((a, b) => opinionOf(s, head.id, a) - opinionOf(s, head.id, b));
+  let mine = null;
+  const own = s.people.filter(p => p.family === family).map(p => p.id);
+  for (const f of others) {
+    if (opinionOf(s, head.id, f) > law.ai.opinion) {
+      if (Math.floor(s.time) % 4 !== 0) continue;      // 순자산 계산이 비싸므로 시기 판정은 4초에 한 번만
+      mine ??= netWorth(s, family);
+      if (netWorth(s, f) < law.ai.envy * mine) continue;
+    }
+    const exclude = [...own, ...s.people.filter(p => p.family === f).map(p => p.id)];
+    for (const q of s.people) {
+      if (q.family !== f || !q.job?.route || q.at !== null || !q.path.length || exiled(q) || serving(q)) continue;
+      const item = Object.keys(carried(s, q))[0], r = s.routes[q.job.route], end = r?.to ?? r?.from;
+      if (!item || room(s, head, item) <= 0 || !end || !Object.hasOwn(places, end) || seenAt(s, {place: null, pos: q}, exclude).length) continue;
+      setCrimeGoal(s, family, 'rob', {person: q.id, until: Math.floor(s.time) + law.ai.chase}, end, head.id);
+      return '강탈 goal: ' + q.name + ' (' + s.families[f].name + ')';
+    }
+    let best = null, most = 0;
+    for (const id of Object.keys(s.buildings)) {
+      if (ownerOf(s, id) !== f || !wreckable(s, head, id) || guardOf(s, id)) continue;
+      const stock = outputsOf(s, id).reduce((a, item) => a + s.ledger.get(address(f, id, 'shelf', item)), 0);
+      if (stock > most) { best = id; most = stock; }
+    }
+    if (best) {
+      setCrimeGoal(s, family, 'wreck', {place: best, until: Math.floor(s.time) + law.ai.wait}, best, head.id);
+      return '훼방 goal: ' + places[best].name + ' (' + s.families[f].name + ')';
+    }
+  }
+  return null;
+}
+function crime(s, family) {
+  const head = ableHead(s, family);
+  if (!head || head.plans.length) return;
+  const text = crimeSue(s, family, head) ?? crimeSoothe(s, family, head) ?? crimeGuard(s, family) ?? crimeSabotage(s, family, head);
+  if (text) say(s, family, 'crime', text);
+}
+function pursueCrime(s, family, act) {
+  const fam = s.families[family], goal = fam.goal, person = personOf(s, goal.person);
+  const drop = text => { fam.goal = null; if (text) say(s, family, 'crime', text); };
+  if (!person || person.family !== family || serving(person)) { drop(); return; }
+  const c = goal.target.case ? s.cases.find(x => x.id === goal.target.case) : null;
+  let q = null;
+  if (goal.action === 'appear') {
+    if (!c || !c.suit || c.verdict !== null) { drop(); return; }
+  } else if (goal.action === 'inquire') {
+    if (!c || c.verdict !== null || c.victimFamily !== family) { drop(); return; }
+  } else if (goal.action === 'sue') {
+    if (!c || c.suit !== null || c.verdict !== null || c.victimFamily !== family) { drop(); return; }
+  } else if (s.time > goal.target.until) { drop('공작 포기(시간 초과): ' + goal.action); return; }
+  else if (goal.action === 'rob') {
+    q = personOf(s, goal.target.person);
+    if (!q || q.family === family || q.at !== null || exiled(q) || serving(q)) { drop('강탈 포기'); return; }
+  } else if (!wreckable(s, person, goal.target.place) || guardOf(s, goal.target.place)) { drop('훼방 포기'); return; }
+  if (goal.action === 'rob') {
+    if (distance(person, q) > law.ai.near) {
+      if (crossesSecond(s)) act(s, person, 'move', {x: q.x, z: q.z});
+      return;
+    }
+    const own = s.people.filter(p => p.family === family || p.family === q.family).map(p => p.id);
+    if (seenAt(s, {place: null, pos: q}, own).length) return;
+    const r = act(s, person, 'rob', {person: q.id});
+    drop('강탈 ' + (r.ok ? '시도: ' : '실패: ') + q.name + (r.ok ? '' : ' ' + r.message));
+    return;
+  }
+  if (goal.action === 'appear') {
+    if (person.at === goal.at && person.path.length === 0) return;      // 판결까지 머문다
+    if (!person.plans.some(pl => pl.action === 'move')) act(s, person, 'move', goal.at);
+    return;
+  }
+  if (person.plans.length) return;
+  if (person.at !== goal.at) { act(s, person, 'move', goal.at); return; }
+  if (goal.action === 'wreck') {
+    const own = s.people.filter(p => p.family === family).map(p => p.id);
+    if (witnesses(s, goal.at).some(id => !own.includes(id))) return;     // 다른 가문 사람이 서 있으면 기다린다
+    const r = act(s, person, 'wreck');
+    drop('훼방 ' + (r.ok ? '시도: ' : '실패: ') + places[goal.at].name);
+    return;
+  }
+  if (!parked(person, goal.at)) return;
+  const r = goal.action === 'sue' ? act(s, person, 'sue', {case: goal.target.case, accused: goal.target.accused}) : act(s, person, 'inquire', {case: goal.target.case});
+  drop('goal ' + goal.action + (r.ok ? ' 성공' : ' 실패: ' + r.message));
+}
+
 export const ai = {
   merchant(s, family, act, newDay) {
     if (!awake(s, family)) return;
     standing(s, family);
     if (newDay && s.time >= JUDGE_FROM) judge(s, family, act);
+    if (s.time >= JUDGE_FROM) appear(s, family);
     pursue(s, family, act);
     if (s.time >= JUDGE_FROM && s.families[family].goal === null && crossesSecond(s)) {
       relate(s, family, act);
       if (s.families[family].goal === null) office(s, family);
+      if (s.families[family].goal === null) crime(s, family);
       if (s.families[family].goal === null) life(s, family, act);
     }
   }

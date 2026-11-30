@@ -98,6 +98,31 @@ export function runUnattended(days = 100) {
     }
     for (const e of s.edicts) { const key = e.day + '|' + e.office; if (!seenEdict.has(key)) { seenEdict.add(key); if (office.byFamily[e.family]) office.byFamily[e.family].powers++; } }
   };
+  // 공작·송사 표본(6-3): 사건 id를 처음 볼 때·suit/verdict가 처음 생길 때 센다.
+  const crime = {byFamily: Object.fromEntries(Object.keys(s.families).map(f => [f, {ops: 0, won: 0, harmed: 0, slander: 0, sued: 0, guilty: 0, false: 0}])), trials: 0, rob: {tries: 0, won: 0}};
+  const seenCase = new Set(), seenSuit = new Set(), seenVerdict = new Set();
+  const familyOf = id => s.people.find(p => p.id === id)?.family;
+  const watchCrime = () => {
+    for (const c of s.cases) {
+      const row = crime.byFamily[c.family], victim = crime.byFamily[c.victimFamily];
+      if (!seenCase.has(c.id)) {
+        seenCase.add(c.id);
+        if (c.crime === 'slander') { if (row) row.slander++; } else {
+          const won = c.crime === 'wreck' || c.harm > 0 || c.loot !== null || c.ruined !== null;
+          if (row) { row.ops++; if (won) row.won++; }
+          if (victim) victim.harmed++;
+          if (c.crime === 'rob') { crime.rob.tries++; if (won) crime.rob.won++; }
+        }
+      }
+      if (c.suit && !seenSuit.has(c.id)) { seenSuit.add(c.id); const f = familyOf(c.suit.plaintiff); if (crime.byFamily[f]) crime.byFamily[f].sued++; }
+      if (c.verdict && !seenVerdict.has(c.id)) {
+        seenVerdict.add(c.id);
+        crime.trials++;
+        const f = familyOf(c.verdict.against);
+        if (crime.byFamily[f]) { if (c.verdict.falseAccuser) crime.byFamily[f].false++; else if (c.verdict.guilty) crime.byFamily[f].guilty++; }
+      }
+    }
+  };
   const start = performance.now();
   let samples = 0, marked = new Set();
   mark('0');
@@ -108,6 +133,7 @@ export function runUnattended(days = 100) {
     watch();
     watchRelations();
     watchOffices();
+    watchCrime();
     for (const [m, i] of priced) if (bid(s, m, i) === markets[m][i].min) atMin[m + ':' + i]++;
     for (const f of aiFamilies) low[f] = Math.min(low[f], liquid(f));
     const d = clock(s).day - 1;               // 끝난 날 수
@@ -141,7 +167,7 @@ export function runUnattended(days = 100) {
   if (maxClosedExtra > relRules.rumor.keep) errors.push({rumorsKept: maxClosedExtra, keep: relRules.rumor.keep});
   for (const f of Object.keys(s.families)) if (!Number.isSafeInteger(s.families[f].purse) || s.families[f].purse < 0) errors.push({family: f, purse: s.families[f].purse});
   for (const f of Object.keys(office.byFamily)) Object.assign(office.byFamily[f], {rank: s.families[f].rank, fame: s.families[f].fame});
-  return {office, relations: {byFamily: rel, maxRumors, maxClosedExtra, towns: townIds}, lives, worth, low, atMin: Object.fromEntries(Object.entries(atMin).map(([k, n]) => [k, n / samples])), errors, ms,
+  return {office, crime, relations: {byFamily: rel, maxRumors, maxClosedExtra, towns: townIds}, lives, worth, low, atMin: Object.fromEntries(Object.entries(atMin).map(([k, n]) => [k, n / samples])), errors, ms,
     people: s.people.length, routes: Object.keys(s.routes).length, aiFamilies, names: Object.fromEntries(Object.keys(s.families).map(f => [f, s.families[f].name]))};
 }
 
@@ -180,6 +206,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const o = r.office;
   console.log('낙점 ' + o.total + '번, 바깥 후보 ' + o.outsiders + '번(' + (o.total ? Math.round(100 * o.outsiders / o.total) : 0) + '%), 자리별 AI/바깥/플레이어: '
     + Object.entries(o.seats).map(([id, x]) => offices[id].short + ' ' + x.ai + '/' + x.outsider + '/' + x.player).join(', '));
+  console.log('가문별 공작(성공)·피해·매리·고소(원고)·유죄(벌받음)·무고(반좌)');
+  console.log('가문'.padEnd(12) + '공작(성공)  피해  매리  고소  유죄  무고');
+  for (const [f, v] of Object.entries(r.crime.byFamily)) {
+    console.log(r.names[f].padEnd(14) + (v.ops + '(' + v.won + ')').padStart(8) + String(v.harmed).padStart(6) + String(v.slander).padStart(6) + String(v.sued).padStart(6) + String(v.guilty).padStart(6) + String(v.false).padStart(6));
+  }
+  console.log('재판 ' + r.crime.trials + '번, 강탈 성공률 ' + (r.crime.rob.tries ? Math.round(100 * r.crime.rob.won / r.crime.rob.tries) + '% (' + r.crime.rob.won + '/' + r.crime.rob.tries + ')' : '- (강탈 없음)'));
   console.log('소문 목록 길이 최댓값 ' + r.relations.maxRumors + ', 끝난 소문 최댓값 ' + r.relations.maxClosedExtra + ' (상한 ' + relRules.rumor.keep + ')');
   console.log('시장 x 물품: bid가 min에 붙은 시간 비율(%)');
   for (const [m, rules] of Object.entries(markets)) {
