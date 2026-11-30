@@ -160,3 +160,101 @@
 - 가문 계열은 가문 필드로 둔다(후계 선택 화면 승계에는 죽은 가주 객체가 없어서). 도제를 안 배운 새 가주는 가업을 잇는다.
 - 타고난 계열은 rng를 쓰지 않고 출생 능력에서 정한다(골든 보존, 부모 능력이 이어짐).
 - 선비·무뢰는 이름·대표 능력만 두고 업종이 없어 도제로 고를 수 없다(5·6단계에서 업종을 붙임).
+
+## 5. 4.6-4 상세 (건물 3등급·등급별 생산품, 저장 v11 필드 추가)
+원작 구조(대부분 3등급·차액을 내고 한 등급씩 증축·공사 시간·등급마다 새 생산품)를 따르고 이름·수치는 새로 정한다.
+
+### 생산품 (`data/items.mjs`, `data/recipes.mjs`)
+한 건물의 생산품은 **모두 같은 재료**(그 건물의 `buy.item`)를 쓰고 **같은 거래 시장**(`places[id].trade`)에서 판다. 재료 매입·인수·운반 규칙은 바뀌지 않는다.
+
+| 건물 | 규모 | 생산법 키 | 생산품(물품 키·이름·단위) | 재료 → 산출 | 초 | 작업 문구(`action`) |
+| --- | --- | --- | --- | --- | --- | --- |
+| paperShop | 1 | hanji | paper 한지 장 | 닥 1 → 4 | 9 | (그대로) |
+| | 2 | jangji | thickPaper 장지 장 | 닥 2 → 3 | 24 | 두꺼운 장지를 뜨는 중 |
+| | 3 | neunghwa | patternPaper 능화지 장 | 닥 3 → 2 | 40 | 능화판으로 무늬를 박는 중 |
+| clothShop | 1 | weave | cloth 무명 필 | 목화 1 → 1 | 60 | (그대로) |
+| | 2 | fineWeave | fineCloth 세목 필 | 목화 2 → 1 | 90 | 가는 실로 세목을 짜는 중 |
+| | 3 | dyeWeave | dyedCloth 색무명 필 | 목화 3 → 1 | 120 | 쪽물 들인 실로 무명을 짜는 중 |
+| brewery | 1 | brew | liquor 탁주 동이 | 쌀 1 → 2 | 45 | (그대로) |
+| | 2 | clearBrew | clearWine 약주 병 | 쌀 2 → 2 | 60 | 술독 위 맑은 약주를 거르는 중 |
+| | 3 | distill | soju 소주 병 | 쌀 3 → 1 | 90 | 소줏고리로 소주를 내리는 중 |
+
+- 생산법 `name`: 장지 뜨기·능화지 뜨기·세목 짜기·색무명 짜기·약주 거르기·소주 내리기.
+- 아이콘(`icons.js` `itemIcons`): thickPaper·patternPaper → `paper`, fineCloth·dyedCloth → `cloth`, clearWine·soju → `liquor`(새 그림 없음).
+
+### 시세 (`data/markets.mjs`) — 새 물품은 입고(restockDaily) 없음
+| 물품 | 종로 market {base, perUnits, min, max, need} | 양주 yangju {base, perUnits, min, max, need} |
+| --- | --- | --- |
+| thickPaper | 16, 3, 5, 16, 2 | 18, 2, 6, 18, 1 |
+| patternPaper | 26, 2, 8, 26, 1 | 28, 2, 9, 28, 1 |
+| fineCloth | 14, 2, 6, 14, 1 | 16, 2, 7, 16, 1 |
+| dyedCloth | 22, 2, 9, 22, 1 | 24, 2, 10, 24, 1 |
+| clearWine | 10, 3, 4, 10, 2 | 8, 3, 3, 8, 4 |
+| soju | 18, 2, 7, 18, 1 | 16, 2, 6, 16, 2 |
+
+spread는 모두 1. 시장마다 물품 수요가 따로라 같은 건물이 생산품을 바꿔 가며 팔면 수요를 더 쓴다(증축의 이득). 새 물품은 손 장사(두 고을 차익)에도 쓰인다.
+
+### 건물 데이터 (`data/buildings.mjs`)
+운영 유형의 `operation`을 다음 모양으로 바꾼다.
+```js
+operation:{
+  buy:{item:'bark', lot:3, restockBelow:1},
+  carry:{paper:4, thickPaper:3, patternPaper:2, bark:3},
+  products:{
+    hanji:{level:1, sell:{item:'paper', role:'stall', batch:4}},
+    jangji:{level:2, sell:{item:'thickPaper', role:'stall', batch:3}, words:{optionCraft:'장지 뜨기', doneCrafted:'장지 완성'}},
+    neunghwa:{level:3, sell:{item:'patternPaper', role:'stall', batch:2}, words:{optionCraft:'능화지 뜨기', doneCrafted:'능화지 완성'}}
+  }
+}
+```
+- products 키 = 생산법 키, 순서 = 규모 순서. 규모 1 생산품은 `words`가 없다(유형 words 그대로).
+- clothShop carry `{cloth:3, fineCloth:2, dyedCloth:2, cotton:4}`, batch 세목 2·색무명 1, words 세목 짜기/세목 한 필 완성·색무명 짜기/색무명 한 필 완성.
+- brewery carry `{liquor:6, clearWine:4, soju:3, rice:3}`, batch 약주 4·소주 3, words 약주 거르기/약주 완성·소주 내리기/소주 완성.
+- `levels`에 3등급을 더한다: `{staff:{crafter:3, hauler:1}, cost, labor:150}`, cost paperShop 80·clothShop 90·brewery 70. 2등급은 그대로(40·45·35, 90초). 차액 = 그 등급 cost(지금 구조 그대로).
+- **유형 words의 생산품 이름을 변수로 바꾼다**: 생산품을 말하는 문구의 물품 이름 → `{out}`, 단위 → `{unit}`(조사는 `{out|을/를}`, `{unit|을/를}`). 규모 1 생산품으로 채우면 **지금 문장과 한 글자도 다르지 않아야 한다**(골든 보존). 재료(닥·목화·쌀) 문구는 그대로 둔다.
+  - 예: `toPickup:'공방으로 {out|을/를} 받으러 가는 중'`, `noteCrafted:'{name|이/가} {out} {made}{unit|을/를} 공방 선반에 올렸다.'`, `noteSold:'종로 시전에서 {out} {qty}{unit|을/를} 팔아 곡식 {total}말을 받았다.'`.
+
+### 건물 상태: 생산품 선택 (`engine/buildings.mjs`)
+- `s.buildings[id]`에 필드 **`product`**: 운영 유형이면 그 유형 products 키(그 키의 level ≤ b.level), 아니면 `null`. 키 순서 `{type, level, invested, works, product}`.
+- `freshBuildings`: 운영 유형이면 규모 1 생산품 키, 아니면 null. `finishWorks`: 신축이면 새 유형의 규모 1 생산품(운영 없으면 null), 증축이면 그대로 두고 기록 끝에 새로 열린 생산품을 적는다: "…증축을 마쳤다(규모 2). 이제 장지도 만들 수 있다."
+- 새 도우미(여기 한 곳에 두고 `actions`·`manager`·`pack`·`ai`·`simulation`·`building-panel`이 같이 쓴다. `pack.mjs`의 자체 `operationOf`는 지운다):
+  - `operationOf(s, id)` → 고른 생산품으로 편 운영 `{recipe: b.product, buy, sell, carry}`(유형·생산품마다 한 번 만들어 재사용). 운영 없으면 null. 지금 소비자(`op.recipe`·`op.buy`·`op.sell`·`op.carry`)는 그대로 돈다.
+  - `productsOf(type)` → `[[키, def], …]`(규모 순서), `baseProduct(type)` → 규모 1 키 또는 null.
+  - `outputsOf(s, id)` → 이 건물 유형 생산품의 물품 키 목록, **지금 생산품 먼저**.
+  - `wordsOf(s, id, key, vars = {}, item = 지금 생산품 물품)` → `fillText({...유형 words, ...생산품 words}[key], {out: items[item].name, unit: items[item].unit, ...vars})`. `actions.mjs`·`manager.mjs`의 `words`, `simulation.mjs`의 `.words.mandateManual`이 이것을 쓴다.
+- 검증(`validBuilding`): 다섯 키 정확히, `product`는 위 규칙(운영 유형이 아니면 null, 공사 중인 빈터도 null).
+
+### 규칙
+- **생산품 바꾸기** 새 행동 `setProduct` (`who: isHead`, `management: true`, 시트 전용 — `action-bar.js` `sheetOnly`에 넣음).
+  - 선택지: 가문 소유·운영 유형이고 products가 2개 이상인 건물마다, 그 유형 생산품마다 하나. target `{place, product}`, label "한지 공방 · 장지", detail 열려 있으면 "장지 3장 · 닥 2묶음 · 작업 24초", 꺼진 이유 "규모 2에서 만들 수 있습니다." · "지금 만드는 생산품입니다." 가주 위치·공사 여부와 무관.
+  - exec: `b.product = product`, 일지 "한지 공방에서 이제 장지를 만든다."(장소 이름), 메시지 같은 문장. 하던 계획은 끊지 않는다(계획 단계에 이미 물품·수량이 들어 있어 옛 생산품으로 끝난다).
+  - 계열 밖 건물도 열린 생산품끼리는 바꿀 수 있다(운영으로 봄).
+- **옛 생산품 재고가 남지 않게** 운반·판매를 생산품 목록 전체로 넓힌다(바꾼 뒤 선반·매대·짐꾼 짐에 남은 옛 물건도 위임이 판다).
+  - `haul`: plan args `{item}`(없으면 고른다: 짐꾼이 진 생산품 → 선반에 지금 생산품이 있으면 그것 → 선반에 있는 다른 생산품(outputsOf 순서) → 지금 생산품). 문구는 그 물품으로 채운다(`wordsOf(..., item)`). `deliverSteps`·`waitFor`·move 모두 그 item.
+  - `haul`·`haulBark` 꺼짐 판정의 "생산품을 지고 있음"은 생산품 목록 중 하나라도.
+  - `stallSell`: 매대에 있는 생산품마다 sell 단계 하나(지금 생산품 먼저, 계획을 만들 때 매대 수량 > 0인 것만, 하나도 없으면 지금 생산품 하나). batch는 각 생산품의 batch, 플레이어 판매 기록은 그 물품으로 채운 `noteSold`.
+  - 위임(`runMandate`): 짐꾼이 진 생산품이 있으면 haul, `stallAt` = 매대 생산품 합, "기다림 끊기"(`waitingForPaper`)는 선반에 생산품이 하나도 없을 때, 선반 운반은 노선이 싣지 않는 생산품 중 선반에 있는 첫 물품으로 `haul {item}`.
+  - 재료 보충 기준: `shelf ≤ max(buy.restockBelow, need − 1)`(need = 지금 생산법 재료 수). 규모 1 생산품은 need 1이라 지금과 같다. `canBuy`·`workshopStatus`의 `statusNoBudget`·`statusNoSupply` 판정이 같은 기준을 쓴다.
+  - `pack.mjs` `sources`의 매대(stall) 출처: 그 건물 생산품 목록 전체.
+- **증축** (`commissions`): detail에 새 생산품을 덧붙인다 "규모 1 → 2 · 곡식 40말 · 공사 90초 · 새 생산품 장지". 계열 밖 증축 꺼짐 규칙 그대로. 3등급 공사는 2등급과 같은 공사(목수·직접 공사) 경로.
+- **AI**: 증축하지 않는다(7단계 균형). AI 건물의 생산품은 규모 1 그대로. 플레이어가 판 2·3등급 건물을 AI가 사면 생산품도 그대로 쓴다.
+
+### 저장 v11 (`simulation.mjs`)
+- `version` 11 그대로. 건물 `product` 필드 검증(위). 4.6-3 때 만든 v11 저장(product 없음)은 읽지 않는다. 가문 `premiums`는 새 물품까지 시장 물품 전부(지금 규칙 그대로 따라감).
+
+### 화면
+- `building-panel.js` 건물 시트: 운영 건물이면 생산과 위임 줄 위에 **생산품 줄**(`bs-products`, role group "생산품"). 유형 생산품마다 칩 버튼(물품 아이콘 + 이름), 지금 생산품 `aria-pressed=true`, 잠긴 것은 꺼짐 + 툴팁 "규모 3에서 만들 수 있습니다". 누르면 가주에게 `setProduct {place, product}`. 생산품이 하나뿐인 유형은 줄을 숨긴다.
+- 시트의 `op`는 `operationOf(game, id)`로 읽는다(생산 버튼 숫자·운송 라벨이 고른 생산품을 따른다). 규모 표시 `b.level/3`은 levels 길이 그대로.
+- 시장 시트 물품 격자가 6 → 12개로 는다. 세로·가로 화면 Playwright 스크린샷으로 넘침 확인.
+- 3D 모델은 규모를 쓰지 않으므로 그대로.
+
+### 테스트·골든
+- 새 `tests/stage4-6-grade.test.mjs`: 세 유형 levels 3개·3등급 cost/staff, products 규모 순서·같은 재료·시세 행 있음, 1→2→3 증축(차액·공사 초·기록 문구에 새 생산품), 규모 3 이후 증축 선택지 없음, `setProduct` 선택지(잠김·지금 것 꺼짐 이유)·exec·일지, 바꾼 뒤 생산이 새 물품을 만들고 재료를 need만큼 씀, 위임이 옛 생산품(선반·매대)을 팔고 새 생산품도 만든다, 재료 보충 기준(need 3이면 선반 2에서 매입), `wordsOf` 규모 1 문구가 바꾸기 전 문장과 같음(유형마다 몇 키 문자열 비교), v11 저장 왕복·잘못된 product(없는 키·규모 넘은 키·비운영 유형에 값) 거부.
+- 기존 테스트의 건물 객체 deepEqual에 `product`를 더한다. `tests/stage1-data.test.mjs`·`stage1-engine`의 operation 모양 가정을 새 모양으로 고친다. `bench/unattended.mjs` 총량 검사는 생산법별이 아니라 **재료 물품별**(같은 재료 생산법들의 산출 합)로 바꾼다.
+- 골든: AI가 증축하지 않고 rng·대본·문구가 그대로라 **그대로여야 한다**. 바뀌면 원인을 찾아 고친다(재생성하지 않는다).
+
+### 정한 선택
+- 한 건물은 한 번에 생산품 하나(건물 필드 `product`). 장인마다 다른 것을 만들게 하지 않는다. 바꾸기는 위치 제한 없는 관리 행동.
+- 생산품마다 재료를 달리하지 않는다(재료 매입·인수·운반·노선 규칙을 그대로 쓰려고). 상위 생산품은 재료를 더 먹고 시간이 더 들지만 값이 높고 **수요가 따로**라서 바꿔 가며 팔면 이득이다.
+- 원작의 등급별 생산품이 다른 재료를 요구하는지는 **확실하지 않음**. 다른 재료가 필요하면 R2·R3(판매 칸·수레) 뒤에 다시 본다.
+- AI 증축은 7단계 균형으로 미룬다.
