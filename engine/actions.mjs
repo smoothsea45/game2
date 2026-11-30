@@ -12,6 +12,7 @@ import {labor} from '../data/labor.mjs';
 import * as payroll from './payroll.mjs';
 import {assign, bindPlanner, josa, kinds, carried, cargoCount, clock, currentStep, fillText, interruptible, makePlan,
   note, premiumOf, runUndo} from './steps.mjs';
+import {sick} from './body.mjs';
 import {quoteBuy, quoteSell, stockOf} from './market.mjs';
 import {ageOf, craftSeconds, fertileAge, isSuitor, marry, residentsAt, spouseOf, tradeTotal} from './kin.mjs';
 import {kin as kinRules} from '../data/kin.mjs';
@@ -26,8 +27,11 @@ export function buildPlan(name, s, p, args = {}) {
   return actions[name].plan(s, p, args);
 }
 bindPlanner(buildPlan);
+// 병든 인물은 이동 외 새 계획을 받지 않는다. 거부하면 false.
 export function startAction(s, p, name, args = {}) {
+  if (name !== 'move' && sick(p)) return false;
   assign(s, p, buildPlan(name, s, p, args));
+  return true;
 }
 
 // ---- 건물·장부 도우미 ------------------------------------------------------

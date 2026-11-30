@@ -17,6 +17,7 @@ import {ask, bid, dailyDemand, marketTurn, stockOf} from './engine/market.mjs';
 import {demandMultiplier} from './screen.mjs';
 import {isAiPerson, runAi} from './engine/ai.mjs';
 import {chooseHeir, fillResidents, lifeDay, ageOf} from './engine/kin.mjs';
+import {bodyStep, freshBody, sick, validBody} from './engine/body.mjs';
 import {seedOf} from './engine/random.mjs';
 import {recipes} from './data/recipes.mjs';
 import {abilityKeys, defaultAbilities, kin as kinRules} from './data/kin.mjs';
@@ -112,7 +113,7 @@ export const workshopStatus = (s, id = 'workshop') => mandateStatus(s, id);
 
 // ---- 새 게임 ----------------------------------------------------------------
 function freshPerson(def) {
-  const p = {id: def.id, name: def.name, role: def.role, family: def.family, look: def.look};
+  const p = {id: def.id, name: def.name, role: def.role, family: def.family, look: def.look, ...freshBody()};
   for (const key of ['portrait', 'head', 'job', 'carry', 'doorOffset']) if (def[key] !== undefined) p[key] = structuredClone(def[key]);
   p.abilities = def.abilities ? {...def.abilities} : defaultAbilities();
   if (def.kin) p.kin = {spouse: null, parents: [], expecting: false, triedDay: 0, school: false, trade: null, ...structuredClone(def.kin)};
@@ -133,7 +134,7 @@ function freshFamilies() {
 export function fresh(scn = hanji) {
   registerScenario(scn);
   useScenario(scn);
-  const s = {version: 8, scenario: scn.id, time: 0, timeRemainder: 0, speed: 1, year: 1600, settings: {yearsPerDay: 4}, rng: seedOf(scn), residents: [],
+  const s = {version: 9, scenario: scn.id, time: 0, timeRemainder: 0, speed: 1, year: 1600, settings: {yearsPerDay: 4}, rng: seedOf(scn), residents: [],
     families: freshFamilies(), buildings: freshBuildings(), mandates: null,
     properties: freshProperties(), ledger: null, people: scenario.people.map(freshPerson),
     routes: {}, counters: {sold: 0, crafted: 0, delivered: 0, contractDay: 0, hired: 0, routes: 0, kin: 0, residents: 0}, events: {},
@@ -224,6 +225,7 @@ function validPerson(s, p) {
     if (n === null || !isCount(s.counters?.hired) || n >= s.counters.hired || !Object.hasOwn(s.families, p.family) || p.head !== undefined || p.kin !== undefined) return false;
     if (!Number.isSafeInteger(p.wage) || p.wage <= 0 || !isCount(p.owed)) return false;
   }
+  if (!validBody(p)) return false;
   if (![p.name, p.role, p.look].every(str) || !Object.hasOwn(s.families, p.family)) return false;
   if (p.portrait !== undefined && !str(p.portrait)) return false;
   if (p.doorOffset !== undefined && !Number.isFinite(p.doorOffset)) return false;
@@ -284,7 +286,7 @@ export function loadGame(text) {
     if (!scn) return null;
     useScenario(scn);
     s.scenario = scn.id;
-    if (s?.version !== 8 || !Number.isFinite(s.time) || s.time < 0 || ![0, 1, 2, 4].includes(s.speed)
+    if (s?.version !== 9 || !Number.isFinite(s.time) || s.time < 0 || ![0, 1, 2, 4].includes(s.speed)
       || !Number.isFinite(s.timeRemainder) || s.timeRemainder < 0 || s.timeRemainder >= SIMULATION_STEP
       || !validLog(s.log) || !Number.isSafeInteger(s.year) || !isObj(s.settings) || Object.keys(s.settings).length !== 1
       || ![1, 2, 4].includes(s.settings.yearsPerDay) || !Number.isSafeInteger(s.rng) || s.rng < 0 || s.rng > 0xFFFFFFFF
@@ -328,7 +330,7 @@ export function tick(s, seconds) {
     if (newDay) { payDay(s); lifeDay(s); }
     for (const name of Object.keys(s.events)) eventHooks[name]?.tick?.(s);
     settlePlotRent(s, note);
-    for (const p of s.people) progress(s, p, SIMULATION_STEP);
+    for (const p of s.people) { bodyStep(s, p, SIMULATION_STEP); progress(s, p, SIMULATION_STEP); }
     runMandates(s);
     runRoutes(s);
     runAi(s, act, newDay);
@@ -355,6 +357,7 @@ export function options(s, id) {
   return optionsFor(s, p);
 }
 // 규칙 본문. AI 가주도 같은 선택지를 본다(공정성) — 공개 options만 AI 인물을 막는다.
+const BODY_FREE = ['cancel', 'dismiss', 'assignJob'];
 function optionsFor(s, p) {
   // 행동의 option은 선택지 하나 또는 배열(각 원소 {target?, label, detail, enabled})을 돌려줄 수 있다.
   const make = (name, choice) => (Array.isArray(choice) ? choice : [choice]).map(c => ({id: name, ...c}));
@@ -369,6 +372,8 @@ function optionsFor(s, p) {
   }
   // 품삯이 밀린 인물은 새 일을 받지 않는다(중단·해고·재배정·이동은 허용).
   if (p.owed > 0) for (const o of out) if (!['cancel', 'dismiss', 'assignJob'].includes(o.id)) Object.assign(o, {enabled: false, detail: '품삯이 밀려 일하지 않습니다.'});
+  // 병든 인물은 중단·해고·재배정 외 새 일을 받지 않는다(이동은 act가 따로 허용).
+  if (sick(p)) for (const o of out) { if (!BODY_FREE.includes(o.id)) Object.assign(o, {enabled: false, detail: '앓아누웠습니다.'}); }
   return out;
 }
 export function workshopCommand(s, cmd, amount = 5, id = 'workshop') {
@@ -412,6 +417,7 @@ function act(s, p, cmd, target) {
     startAction(s, p, 'move', {target: named ? target : {x: target.x, z: target.z}});
     return result(true, named ? places[target].name + ' 이동 지시' : '이동 지시');
   }
+  if (sick(p) && !BODY_FREE.includes(cmd)) return result(false, '앓아누웠습니다.');
   for (const name of Object.keys(s.events)) {
     const response = eventHooks[name]?.command?.(s, p, cmd, target);
     if (response) return response;
@@ -424,7 +430,7 @@ function act(s, p, cmd, target) {
   const action = actions[cmd];
   if (!action.management) manualControl(s, p);
   if (action.exec) return action.exec(s, p, target ?? {});
-  startAction(s, p, cmd, target ?? {});
+  if (!startAction(s, p, cmd, target ?? {})) return result(false, option.detail);
   return result(true, option.label + ' · ' + (viewOf(s, p).mode === 'idle' ? '완료' : '지시함'));
 }
 

@@ -13,6 +13,7 @@ import {address} from './ledger.mjs';
 import {affordable, bid, stockOf} from './market.mjs';
 import {buildingOf, finishWorks, startWorks} from './buildings.mjs';
 import {applyCourt, tryConceive, tradeTotal, walkPace} from './kin.mjs';
+import {sick} from './body.mjs';
 
 const EPS = 0.000001;
 export const isCount = n => Number.isSafeInteger(n) && n >= 0;
@@ -67,6 +68,7 @@ export function personView(s, p) {
     duration: working ? plan.duration : 0,
     cargo: cargoCount(s, p),
     cargoItem: Object.keys(carried(s, p))[0] ?? null,
+    health: Math.floor(p.health), sick: sick(p),
     // 남은 제작 횟수: 진행 중 1회 포함. 제작자가 아니면 0.
     batchesLeft: plan ? plan.steps.slice(plan.i).filter(x => x.kind === 'work' && x.tag === 'craft').length : 0
   };

@@ -1,0 +1,10 @@
+/* 3.7-2 체력(붉음) 가로 막대. 30 미만이면 진하게. */
+.vitals {display: flex; flex-direction: column; justify-content: center; flex: none; width: 36px}
+.vital {display: block; height: 4px; border-radius: 2px; background: #ffffff2e; overflow: hidden}
+.vital i {display: block; height: 100%; width: 100%; border-radius: 2px; background: #e0846f}
+.vital[data-low=true] i {background: #b0281a}
+.vital[data-low=true] {box-shadow: 0 0 0 1px #ffffff55}
+.family-member .vitals {grid-area: vit; width: auto; margin-top: 3px}
+.family-member .vital {background: #cfc9b7}
+.family-member .vital i {background: #c9695a}
+.family-member .vital[data-low=true] i {background: #8e1d12}

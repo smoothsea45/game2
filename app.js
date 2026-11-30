@@ -310,6 +310,16 @@ const cameras={
   right:()=>visual?.rotate(Math.PI/8),zoomIn:()=>visual?.zoom(1.18),zoomOut:()=>visual?.zoom(1/1.18)
 };
 document.querySelectorAll('[data-camera]').forEach(b=>b.onclick=()=>{setCameraMenu(false);cameras[b.dataset.camera]();});
+// 시점 조작 열은 접어 둔다: 아이콘 하나만 보이고, 누르면 펼쳐지며 바깥을 누르면(또는 Esc) 접힌다.
+function setCameraTools(open){
+  el('camera-buttons').hidden=!open;
+  el('camera-toggle').setAttribute('aria-expanded',String(open));
+}
+el('camera-toggle').onclick=()=>setCameraTools(el('camera-toggle').getAttribute('aria-expanded')!=='true');
+document.addEventListener('pointerdown',event=>{
+  if(el('camera-toggle').getAttribute('aria-expanded')==='true'&&!el('camera-tools').contains(event.target))setCameraTools(false);
+},true);
+document.addEventListener('keydown',event=>{if(event.key==='Escape')setCameraTools(false);});
 function renderBar(){
   if(!barOpen())return;
   const a=actor(selected),av=view(selected),place=a.at?places[a.at].name:districtName(a.x);
@@ -326,7 +336,7 @@ function renderBar(){
     name:a.name,role:a.role,portrait:'./portraits/'+portraitOf(a)+'.webp',
     status:pendingMove?'→ '+places[pendingMove].name:short,statusTip:pendingMove?'→ '+places[pendingMove].name:full,
     progress:av.mode==='work'&&av.duration?1-av.remaining/av.duration:null,following:following===selected,
-    options:choices,note:pendingMove?null:note,slots:slotsFor(!landscape.matches),hints:currentStep?.acts??[],
+    body:{health:av.health},options:choices,note:pendingMove?null:note,slots:slotsFor(!landscape.matches),hints:currentStep?.acts??[],
     pending:pendingMove?{id:pendingMove,name:places[pendingMove].name,canMove:['idle','waitPaper','move'].includes(av.task)}:null
   });
 }

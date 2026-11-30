@@ -57,9 +57,9 @@ function runConserved(s, seconds) {
 }
 
 // ---- 새 게임 ---------------------------------------------------------------------
-test('fresh: every place has a building in its starting type; version 8; hire counter; mandate ledgers', () => {
+test('fresh: every place has a building in its starting type; version 9; hire counter; mandate ledgers', () => {
   const s = fresh();
-  assert.equal(s.version, 8);
+  assert.equal(s.version, 9);
   assert.deepEqual(s.routes, {});
   assert.equal(s.counters.hired, 0);
   assert.deepEqual(Object.keys(s.buildings), Object.keys(hanji.places));
@@ -95,7 +95,7 @@ for (const [name, build] of Object.entries(roundTrips)) {
 test('a version 5 or 6 save is not read', () => {
   assert.equal(edit(fresh(), r => { r.version = 5; }), null);
   assert.equal(edit(fresh(), r => { r.version = 6; }), null);
-  assert.equal(edit(fresh(), r => { r.version = 9; }), null);
+  assert.equal(edit(fresh(), r => { r.version = 10; }), null);
   assert.equal(edit(fresh(), r => { r.version = 7; }), null);
 });
 

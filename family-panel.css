@@ -7,7 +7,7 @@
 .family-stat b,.family-ability b {font:700 14px Georgia,var(--serif);font-variant-numeric:tabular-nums}
 .family-members {list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 @media (orientation:portrait) {.family-members {grid-template-columns:repeat(2,minmax(0,1fr))}}
-#dialog-content .family-member {position:relative;display:grid;grid-template-columns:48px minmax(0,1fr);grid-template-areas:'pic name' 'pic meta' 'tags tags' 'abil abil' 'act act';
+#dialog-content .family-member {position:relative;display:grid;grid-template-columns:48px minmax(0,1fr);grid-template-areas:'pic name' 'pic meta' 'tags tags' 'abil abil' 'vit vit' 'act act';
   gap:2px 8px;align-items:center;border:1px solid var(--line);padding:6px 8px;background:#f4f0df;margin:0}
 .family-portrait {grid-area:pic;width:48px;height:56px;object-fit:cover;object-position:50% 29%;border:1px solid #7a795c;border-radius:2px;background:#263d32}
 .family-name {grid-area:name;justify-self:start;max-width:100%;min-height:28px;border:0;background:none;font:700 15px var(--serif);color:#914f37;padding:0;text-decoration:underline dotted;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
