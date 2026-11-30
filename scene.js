@@ -241,6 +241,21 @@ export function createScene(container,{onPick,onPan}={}) {
     if(screen.z < -1 || screen.z > 1 || head.x<0 || head.x>width || head.y<0 || head.y>height)return null;
     return head;
   }
+  // 장소 머리 위(표찰 높이) 화면 좌표. 화면 밖이면 null. 떠오름 칩(3.7-1)이 쓴다.
+  function projectPlace(id) {
+    const fp=places[id]?.footprint;
+    if(!fp)return null;
+    const p=projected(fp.x,4.25,fp.z);
+    if(screen.z < -1 || screen.z > 1 || p.x<0 || p.x>width || p.y<0 || p.y>height)return null;
+    return p;
+  }
+  // 할 일 강조: 이 장소 표찰에 맥박 테두리(CSS .hint).
+  function hintPlaces(ids) {
+    for(const [id,{node}] of Object.entries(signs)){
+      const on=ids.includes(id);
+      if(node.classList.contains('hint')!==on)node.classList.toggle('hint',on);
+    }
+  }
   function overlaps(a,b) {
     return Math.abs(a.x-b.x)<(a.w+b.w)*.5+3 && Math.abs(a.y-b.y)<(a.h+b.h)*.5+2;
   }
@@ -396,6 +411,6 @@ export function createScene(container,{onPick,onPan}={}) {
     }
     positionLabels();renderer.render(scene,camera);
   }
-  return {render,info:()=>({...renderer.info.render,pixelRatio:renderer.getPixelRatio(),quality}),rotate,zoom,projectActor,focusPlace,getFocusX:()=>target.x,reset(){target.set(0,0,-.5);angle=.30;zoomLevel=homeZoom();updateCamera();},
+  return {render,info:()=>({...renderer.info.render,pixelRatio:renderer.getPixelRatio(),quality}),rotate,zoom,projectActor,projectPlace,hintPlaces,focusPlace,getFocusX:()=>target.x,reset(){target.set(0,0,-.5);angle=.30;zoomLevel=homeZoom();updateCamera();},
     dispose(){observer.disconnect();flag.geometry.dispose();flag.material.dispose();renderer.dispose();canvas.remove();labels.remove();}};
 }

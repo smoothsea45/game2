@@ -33,15 +33,19 @@ export function setButton(node, {tip, label, enabled = true, pressed}) {
   setAttr(node, 'aria-disabled', String(!enabled));
   if (pressed !== undefined) setAttr(node, 'aria-pressed', String(pressed));
 }
-function iconButton(act, glyph, withNumber = true) {
+// cap = 아이콘 아래 짧은 이름(3.7-1, 4자 이하). 숫자 칸(b)은 늘 마지막 자식이다.
+function iconButton(act, glyph, withNumber = true, cap = '') {
   const b = el('button', 'bs-btn'); b.type = 'button'; b.dataset.act = act;
   b.append(icon(glyph));
+  if (cap) b.append(el('i', 'bs-cap', cap));
   if (withNumber) b.append(el('b'));
   return b;
 }
-function stat(glyph) {
+function stat(glyph, name = '') {
   const node = el('span', 'bs-stat'); node.setAttribute('role', 'group');
-  node.append(icon(glyph), el('b'));
+  node.append(icon(glyph));
+  if (name) node.append(el('i', null, name));
+  node.append(el('b'));
   return node;
 }
 // keys 순서대로 parent의 자식을 맞춘다. 없으면 make(key)로 만들고 있으면 그대로 둔다. 노드 배열을 돌려준다.
@@ -119,15 +123,15 @@ function buildBuilding(id, ctx) {
   const panel = {}; head(panel, 'bs-building');
   panel.staff = el('div', 'bs-row bs-staff'); panel.staff.setAttribute('role', 'group'); panel.staff.setAttribute('aria-label', '직원');
   panel.acts = el('div', 'bs-row bs-acts'); panel.acts.setAttribute('role', 'group'); panel.acts.setAttribute('aria-label', '생산과 위임');
-  panel.make = iconButton('produce', 'make'); panel.makeMax = iconButton('produceMax', 'make');
-  panel.haul = iconButton('haul', 'load', false);
-  panel.delegate = iconButton('delegate', 'delegate', false); panel.expand = iconButton('expand', 'expand');
+  panel.make = iconButton('produce', 'make', true, '뜨기'); panel.makeMax = iconButton('produceMax', 'make', true, '최대');
+  panel.haul = iconButton('haul', 'load', false, '운송');
+  panel.delegate = iconButton('delegate', 'delegate', false, '위임'); panel.expand = iconButton('expand', 'expand', true, '증축');
   panel.acts.append(panel.make, panel.makeMax, panel.haul, panel.delegate, panel.expand);
   panel.status = el('p', 'bs-status'); panel.status.setAttribute('role', 'status');
   panel.ops = el('div', 'bs-row bs-ops'); panel.ops.setAttribute('role', 'group'); panel.ops.setAttribute('aria-label', '운영');
-  panel.fund = iconButton('fund', 'plus'); panel.withdraw = iconButton('withdraw', 'minus');
-  panel.budget = stat('coin'); panel.budget.classList.add('bs-budget');
-  panel.income = stat('sell'); panel.spent = stat('buy'); panel.wages = stat('hand'); panel.profit = stat('coin'); panel.profit.classList.add('bs-profit');
+  panel.fund = iconButton('fund', 'plus', true, '넣기'); panel.withdraw = iconButton('withdraw', 'minus', true, '빼기');
+  panel.budget = stat('coin', '예산'); panel.budget.classList.add('bs-budget');
+  panel.income = stat('sell', '수입'); panel.spent = stat('buy', '재료'); panel.wages = stat('hand', '임금'); panel.profit = stat('coin', '이익'); panel.profit.classList.add('bs-profit');
   panel.ops.append(panel.budget, panel.fund, panel.withdraw, panel.income, panel.spent, panel.wages, panel.profit);
   panel.stock = el('div', 'bs-row bs-stock'); panel.stock.setAttribute('role', 'group'); panel.stock.setAttribute('aria-label', '선반 재고');
   panel.empty = el('span', 'bs-empty', '선반이 비었습니다.');
@@ -232,7 +236,7 @@ export function renderBuildingSheet(container, game, id, ctx) {
     .sort((x, y) => (x.item === y.item ? x.holder.localeCompare(y.holder) : x.item.localeCompare(y.item)));
   const cells = sync(panel.stock, rows.map(r => r.holder + ':' + r.item), key => {
     const [holder, item] = key.split(':'), cell = el('span', 'bs-item');
-    cell.setAttribute('role', 'group'); cell.append(icon(itemIcon(item)), el('b'));
+    cell.setAttribute('role', 'group'); cell.append(icon(itemIcon(item)), el('i', 'bs-name', items[item].name), el('b'));
     cell.dataset.holder = holder; return cell;
   });
   cells.forEach((cell, i) => {
@@ -251,9 +255,9 @@ export function renderBuildingSheet(container, game, id, ctx) {
 // ---- 본가 시트 ----------------------------------------------------------------
 function buildHome(id, ctx) {
   const panel = {}; head(panel, 'bs-home');
-  panel.purse = el('div', 'bs-row bs-purse'); panel.purseStat = stat('grain'); panel.purse.append(panel.purseStat);
+  panel.purse = el('div', 'bs-row bs-purse'); panel.purseStat = stat('grain', '금고'); panel.purse.append(panel.purseStat);
   panel.family = el('div', 'bs-row bs-staff'); panel.family.setAttribute('role', 'group'); panel.family.setAttribute('aria-label', '가족');
-  panel.cartRow = el('div', 'bs-row'); panel.newCart = iconButton('newCart', 'haul'); panel.cartRow.append(panel.newCart);
+  panel.cartRow = el('div', 'bs-row'); panel.newCart = iconButton('newCart', 'haul', true, '수레'); panel.cartRow.append(panel.newCart);
   panel.routes = el('div', 'bs-routes');
   panel.root.append(panel.purse, panel.family, panel.cartRow, panel.routes);
   panel.ctx = ctx;
