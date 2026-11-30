@@ -4,7 +4,7 @@ import {places, fresh, tick, command, options, price, clock, loadGame, districtN
 
 import {renderBuildingSheet, renderHomeSheet, renderBuildingList} from './building-panel.js';
 import {typeOf} from './engine/buildings.mjs';
-import {renderMarketPanel} from './market-panel.js';
+import {renderMarketSheet,marketIds} from './market-sheet.js';
 import {logLine, yearText, appearance} from './screen.mjs';
 import {renderFamilyPanel, familySignature} from './family-panel.js';
 import {renderSettingsPanel} from './settings-panel.js';
@@ -52,7 +52,7 @@ let lastSpeed=game.speed||1, visual, toastTimer;
 const landscape=matchMedia('(orientation: landscape)');
 const card=el('command-card'),dialog=el('book-dialog');
 const pocketButtons=[...document.querySelectorAll('[data-pocket]')];
-let openPocket=null,pocketSignature='',portraitId=null, inspectedPlace=null;
+let openPocket=null,pocketSignature='',portraitId=null, inspectedPlace=null, inspectedMarket=null;
 const rosterNodes = {}, resourceValues = {}, actionNodes = new Map();
 // 명단은 가족(p.kin)만. 직원은 건물 시트, 경쟁 상인은 장면에서 눌러 고른다. 가족이 바뀌면 다시 만든다.
 const isFamily=p=>p.family==='player'&&Boolean(p.kin);
@@ -242,8 +242,9 @@ el('menu-open').onclick=()=>{
   const open=el('menu-open').getAttribute('aria-expanded')!=='true';
   dismissCard();dismissBook();setCameraMenu(open);
 };
-// 장면에서 건물을 누르면: 내 본가 -> 본가 시트, 내 생산 건물·공사 중인 건물 -> 건물 시트, 그 밖 -> 장소 패널
+// 장면에서 건물을 누르면: 시장 -> 시장 시트, 내 본가 -> 본가 시트, 내 생산 건물·공사 중인 건물 -> 건물 시트, 그 밖 -> 장소 패널
 function sheetKind(id){
+  if(marketIds().includes(id))return 'market';
   const b=game.buildings[id];
   if(!b||game.properties[id]?.owner!=='player')return 'place';
   if(b.type==='home')return 'home';
@@ -257,13 +258,21 @@ function openBuilding(id){
 }
 const sheetContext={issue:(...a)=>issue(...a),manageWorkshop:(...a)=>manageWorkshop(...a),manageRoute:(...a)=>manageRoute(...a),
   selectPerson:id=>{dismissBook();selectPerson(id);},openBuilding:id=>openBuilding(id),notify:(text,error)=>notify(text,error)};
+const marketContext={issue:(...a)=>issue(...a),notify:(text,error)=>notify(text,error),refresh:()=>renderPocket(),
+  chooseMarket:id=>{inspectedMarket=id;renderPocket();}};
+// 하단 시장 버튼: 선택 인물에게 가장 가까운 시장(없으면 첫 시장)
+function nearestMarket(){
+  const a=actor(selected),ids=marketIds();
+  if(!a||!Number.isFinite(a.x))return ids[0];
+  return ids.reduce((best,id)=>Math.abs(places[id].x-a.x)<Math.abs(places[best].x-a.x)?id:best,ids[0]);
+}
 function pick(hit,button){
   if(!hit)return;
   setCameraMenu(false);
   if(hit.type==='place'&&button!==2){
     const kind=sheetKind(hit.id);
     const same=openPocket===kind&&inspectedPlace===hit.id;
-    inspectedPlace=hit.id;
+    inspectedPlace=hit.id;if(kind==='market')inspectedMarket=hit.id;
     if(same||openPocket!==kind)openBook(kind);
     else renderPocket();
     return;
@@ -459,8 +468,8 @@ function renderPocket(){
     renderBuildingList(content,game,sheetContext);return;
   }
   if(which==='market'){
-    el('dialog-title').textContent='시세판';
-    renderMarketPanel(content,game);return;
+    el('dialog-title').textContent='시장';
+    renderMarketSheet(content,game,inspectedMarket,selected,marketContext);return;
   }
   if(which==='goal'){
     el('dialog-title').textContent=mainSession?'가주 일정 · 다른 선택 체험':'가주 일정';
@@ -502,7 +511,7 @@ function openBook(which){
   for(const b of pocketButtons)b.setAttribute('aria-expanded',String(b.dataset.pocket===which));
   if(!dialog.open)dialog.show();
 }
-pocketButtons.forEach(b=>b.onclick=()=>{setCameraMenu(false);openBook(b.dataset.pocket);});
+pocketButtons.forEach(b=>b.onclick=()=>{setCameraMenu(false);if(b.dataset.pocket==='market'&&!(openPocket==='market'&&dialog.open))inspectedMarket=nearestMarket();openBook(b.dataset.pocket);});
 el('help').onclick=()=>openBook('help');el('journal-open').onclick=()=>openBook('log');el('close').onclick=dismissBook;
 dialog.addEventListener('close',()=>{if(!dialog.open)dismissBook();});
 landscape.addEventListener('change',()=>{

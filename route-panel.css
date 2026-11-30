@@ -1,8 +1,8 @@
-.route-panel, .market-panel {display: grid; gap: 10px; color: var(--ink)}
+.route-panel {display: grid; gap: 10px; color: var(--ink)}
 .route-card {display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 4px; background: #f6f0df}
-.route-title, .market-sub {margin: 0; font: 700 14px var(--serif)}
-.route-status, .route-compare, .market-note, .route-empty {margin: 0; font-size: 12px; line-height: 1.5}
-.route-compare, .market-note {color: var(--muted)}
+.route-title {margin: 0; font: 700 14px var(--serif)}
+.route-status, .route-compare, .route-empty {margin: 0; font-size: 12px; line-height: 1.5}
+.route-compare {color: var(--muted)}
 .route-driver, .route-goods {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; align-items: end}
 .route-driver .route-field {grid-column: 1 / -1}
 .route-field {display: grid; gap: 2px; font-size: 11px; color: var(--muted); min-width: 0}
@@ -16,11 +16,3 @@
 .route-rows div {display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 9px; padding: 4px 0; border-bottom: 1px solid var(--line)}
 .route-rows dt {color: var(--muted); font-size: 11px}
 .route-rows dd {margin: 0; text-align: right; font-size: 12px; overflow-wrap: anywhere}
-.market-table {width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums}
-.market-table caption {text-align: left; font: 700 13px var(--serif); padding: 4px 0}
-.market-table th {color: var(--muted); font-size: 11px; font-weight: 600; text-align: right; padding: 3px 4px; border-bottom: 1px solid var(--line)}
-.market-table td {text-align: right; padding: 4px; border-bottom: 1px solid var(--line)}
-.market-table th:first-child, .market-table td:first-child {text-align: left}
-.market-compare {display: grid; gap: 2px; padding: 8px; border: 1px solid var(--line); border-radius: 4px; background: #f6f0df}
-.market-compare p {margin: 0; font-size: 12px}
-.market-verdict {font-weight: 700}

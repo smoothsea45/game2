@@ -18,17 +18,17 @@ const keeperNames = {shelf: '선반', reserved: '작업용'};
 const statusText = {works: '공사 중', working: '일하는 중', noInput: '재료 없음', idle: '쉬는 중'};
 const portraitOf = p => p.portrait ?? p.look;
 
-function el(tag, className, text) {
+export function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
 }
-const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
-const setData = (node, key, value) => { if (node.dataset[key] !== value) node.dataset[key] = value; };
-function setAttr(node, key, value) { if (node.getAttribute(key) !== value) node.setAttribute(key, value); }
+export const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+export const setData = (node, key, value) => { if (node.dataset[key] !== value) node.dataset[key] = value; };
+export function setAttr(node, key, value) { if (node.getAttribute(key) !== value) node.setAttribute(key, value); }
 // 아이콘 버튼: tip(길게 누르기 설명)과 aria-label(첫 마디)을 함께 맞추고 비활성은 aria-disabled로 둔다(눌러 이유를 알리게).
-function setButton(node, {tip, label, enabled = true, pressed}) {
+export function setButton(node, {tip, label, enabled = true, pressed}) {
   setData(node, 'tip', tip); setAttr(node, 'aria-label', label ?? tip.split(' · ')[0]);
   setAttr(node, 'aria-disabled', String(!enabled));
   if (pressed !== undefined) setAttr(node, 'aria-pressed', String(pressed));
@@ -45,7 +45,7 @@ function stat(glyph) {
   return node;
 }
 // keys 순서대로 parent의 자식을 맞춘다. 없으면 make(key)로 만들고 있으면 그대로 둔다. 노드 배열을 돌려준다.
-function sync(parent, keys, make) {
+export function sync(parent, keys, make) {
   const have = new Map([...parent.children].map(n => [n.dataset.key, n]));
   const nodes = [];
   let prev = null;

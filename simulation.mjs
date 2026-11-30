@@ -13,7 +13,8 @@ import {actions, startAction, operationOf, ownerOf} from './engine/actions.mjs';
 import {changeMandate, freshMandates, runMandates, validMandates, workshopStatus as mandateStatus} from './engine/manager.mjs';
 import {payDay} from './engine/payroll.mjs';
 import {changeRoute, runRoutes, validRoutes} from './engine/trade.mjs';
-import {bid, marketTurn} from './engine/market.mjs';
+import {ask, bid, dailyDemand, marketTurn, stockOf} from './engine/market.mjs';
+import {demandMultiplier} from './screen.mjs';
 import {isAiPerson, runAi} from './engine/ai.mjs';
 import {chooseHeir, fillResidents, lifeDay, ageOf} from './engine/kin.mjs';
 import {seedOf} from './engine/random.mjs';
@@ -79,6 +80,18 @@ export function holdingsAtPlace(s, placeId) {
 // 건물에 묶인 직원(가문 무관, 사람 순서 유지). 수레꾼은 건물이 아니라 노선에 묶여 빠진다.
 export const staffOf = (s, place) => s.people.filter(p => p.job?.place === place);
 // 그 가문 소유 건물 목록. status: works(공사 중) · working(직원이 일함) · noInput(선반에 생산 재료 없음) · idle
+// 시장 시트가 읽는 한 시장의 시세(상태를 바꾸지 않는다). price = 평소 값(base) 대비 판 값 방향: high(비쌈) | low(쌈) | even.
+export function marketView(s, market) {
+  const rules = markets[market];
+  if (!rules) return null;
+  const town = Object.keys(towns).find(id => towns[id].markets.includes(market));
+  return {market, town, name: places[market].name,
+    rows: Object.keys(rules).filter(item => rules[item]?.base !== undefined).map(item => {
+      const b = bid(s, market, item), base = rules[item].base;
+      return {item, name: items[item].name, unit: items[item].unit, bid: b, ask: ask(s, market, item), stock: stockOf(s, market, item),
+        daily: dailyDemand(market, item), multiplier: demandMultiplier(s, market, item), price: b > base ? 'high' : b < base ? 'low' : 'even'};
+    })};
+}
 export function buildingsOf(s, family) {
   const out = [];
   for (const id of Object.keys(s.buildings)) {
