@@ -4,6 +4,8 @@ import {places, fresh, tick, command, options, price, clock, loadGame, districtN
 
 import {renderBuildingSheet, renderHomeSheet, renderBuildingList} from './building-panel.js';
 import {typeOf} from './engine/buildings.mjs';
+import {carried} from './engine/steps.mjs';
+import {items} from './data/items.mjs';
 import {renderMarketSheet,marketIds} from './market-sheet.js';
 import {createActionBar,slotsFor} from './action-bar.js';
 import {logLine, yearText, appearance} from './screen.mjs';
@@ -280,8 +282,8 @@ function pick(hit,button){
   setCameraMenu(false);
   if(hit.type==='neighbor'&&button!==2){openNeighbor(hit.id,hit.town);return;}
   if(hit.type==='place'&&button!==2){
-    // 행동 바가 열려 있고 명령할 수 있는 내 인물이면 시트 대신 "여기로 / 살펴보기"를 바에 올린다.
-    if(barOpen()&&commandable()&&pendingMove!==hit.id){pendingMove=hit.id;renderHUD();return;}
+    // 행동 바가 열려 있고 명령할 수 있는 내 인물이면 시트 대신 "여기로 이동 / 건물 보기 / 취소"만 바에 올린다.
+    if(barOpen()&&commandable()){pendingMove=hit.id;renderHUD();return;}
     pendingMove=null;
     showPlace(hit.id);
     return;
@@ -307,6 +309,7 @@ const actionBar=createActionBar(el('action-bar'),{
   pickGift:()=>pickGift(),
   moveHere:()=>{const id=pendingMove;pendingMove=null;if(id)issue('move',id);},
   look:()=>{const id=pendingMove;pendingMove=null;if(id){dismissBar();showPlace(id);}},
+  unpend:()=>{pendingMove=null;renderHUD();},
   follow:()=>{following=following===selected?null:selected;notify(following?actor(selected).name+' 따라가기':'인물 따라가기 해제');renderHUD();},
   close:()=>{dismissBar();rosterNodes[selected]?.focus({preventScroll:true});}
 });
@@ -355,6 +358,7 @@ function renderBar(){
     status:pendingMove?'→ '+places[pendingMove].name:short,statusTip:pendingMove?'→ '+places[pendingMove].name:full,
     progress:av.mode==='work'&&av.duration?1-av.remaining/av.duration:null,following:following===selected,
     body:{health:av.health},options:choices,note:pendingMove?null:note,slots:slotsFor(!landscape.matches),hints:currentStep?.acts??[],
+    pack:Object.entries(carried(game,a)).filter(([,q])=>q>0).map(([k,q])=>({glyph:itemIcon(k),name:items[k].name,unit:items[k].unit,qty:q})),
     pending:pendingMove?{id:pendingMove,name:places[pendingMove].name,canMove:['idle','waitPaper','move'].includes(av.task)}:null
   });
 }

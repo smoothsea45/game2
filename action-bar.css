@@ -41,3 +41,8 @@
   .ab-more {left: auto}
   .world-toast {bottom: calc(var(--edge-bottom) + var(--dock-height) + 62px)}
 }
+
+.ab-pack {display: inline-flex; align-items: center; gap: 2px; flex: none; font-size: 11px; color: #f2e6c4; padding: 1px 5px; border: 1px solid #6d5f3f; border-radius: 9px}
+.ab-pack svg {width: 13px; height: 13px}
+.ab-pack i {font-style: normal; margin-right: 3px}
+.ab-pack .ab-pack-empty {color: #a89c7c; margin: 0}

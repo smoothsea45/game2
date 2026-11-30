@@ -61,7 +61,7 @@ function iconBtn(glyph, cls) {
   const b = el('button', cls); b.type = 'button'; b.append(icon(glyph)); return b;
 }
 
-// ctx: {issue(id,target), notify(text,error), moveHere(), look(), follow(), close(), pickGift()}
+// ctx: {issue(id,target), notify(text,error), moveHere(), look(), unpend(), follow(), close(), pickGift()}
 export function createActionBar(root, ctx) {
   root.replaceChildren();
   const strip = el('div', 'ab-strip'), portrait = el('img', 'ab-portrait'), name = el('b', 'ab-name'), status = el('span', 'ab-status');
@@ -72,7 +72,8 @@ export function createActionBar(root, ctx) {
   setAttr(close, 'aria-label', '인물 행동 닫기'); setData(close, 'tip', '닫기 (Esc)');
   const meter = el('div', 'ab-meter'); meter.append(el('i')); meter.hidden = true;
   const vitals = createVitals();
-  strip.append(portrait, name, status, vitals, follow, close, meter);
+  const pack = el('span', 'ab-pack');   // 이 인물이 지닌 짐(인물별 인벤토리)
+  strip.append(portrait, name, status, pack, vitals, follow, close, meter);
   const row = el('div', 'ab-row'); row.setAttribute('role', 'group'); row.setAttribute('aria-label', '행동');
   const more = el('div', 'ab-more'); more.setAttribute('role', 'group'); more.setAttribute('aria-label', '더 보기'); more.hidden = true;
   root.append(strip, row, more);
@@ -105,6 +106,7 @@ export function createActionBar(root, ctx) {
     bar.moreOpen = false; more.hidden = true; bar.slanderStep = false;
     if (item.run === 'here') ctx.moveHere();
     else if (item.run === 'look') ctx.look();
+    else if (item.run === 'unpend') ctx.unpend();
     else if (item.run === 'pickGift') { bar.moreOpen = false; more.hidden = true; ctx.pickGift(); }
     else if (item.run === 'pickSlander' || item.run === 'back') { bar.slanderStep = item.run === 'pickSlander'; bar.moreOpen = false; more.hidden = true; bar.render(bar.last); }
     else ctx.issue(item.run.id, item.run.target);
@@ -118,6 +120,14 @@ export function createActionBar(root, ctx) {
     if (bar.portraitSrc !== state.portrait) { portrait.src = state.portrait; bar.portraitSrc = state.portrait; }
     setText(name, state.name); setData(name, 'tip', state.name + ' · ' + state.role);
     setText(status, state.note ?? state.status); setData(status, 'tip', state.note ?? state.statusTip ?? state.status);
+    const packKey = JSON.stringify(state.pack ?? []);
+    if (bar.packKey !== packKey) {
+      bar.packKey = packKey;
+      const list = state.pack ?? [];
+      pack.replaceChildren(...(list.length ? list.flatMap(i => [icon(i.glyph), el('i', null, String(i.qty))]) : [el('i', 'ab-pack-empty', '빈손')]));
+      setData(pack, 'tip', '짐 · ' + (list.length ? list.map(i => i.name + ' ' + i.qty + i.unit).join(', ') : '지닌 물건 없음'));
+      setAttr(pack, 'aria-label', pack.dataset.tip);
+    }
     vitals.hidden = !state.body;
     if (state.body) setVitals(vitals, state.body.health);
     setButton(follow, {tip: state.following ? '따라가기 끄기' : '따라가기 · 화면이 이 인물을 따라갑니다', label: '따라가기', pressed: state.following});
@@ -126,14 +136,16 @@ export function createActionBar(root, ctx) {
     const items = [];
     if (state.pending) {
       const p = state.pending;
-      items.push({key: '@here', glyph: 'move', short: '여기로', label: '여기로: ' + p.name, detail: p.canMove ? p.name + '로 보냅니다.' : '맡은 일을 마치면 이동할 수 있습니다.',
+      items.push({key: '@here', glyph: 'move', short: '여기로', label: '여기로 이동: ' + p.name, detail: p.canMove ? p.name + ' 안으로 보냅니다.' : '맡은 일을 마치면 이동할 수 있습니다.',
         enabled: p.canMove, primary: true, badge: '', run: 'here'});
-      items.push({key: '@look', glyph: 'sheet', short: '보기', label: '살펴보기: ' + p.name, detail: p.name + ' 시트를 엽니다.', enabled: true, badge: '', run: 'look'});
+      items.push({key: '@look', glyph: 'sheet', short: '건물보기', label: '건물 보기: ' + p.name, detail: p.name + ' 시트를 엽니다.', enabled: true, badge: '', run: 'look'});
+      items.push({key: '@back', glyph: 'close', short: '취소', label: '취소', detail: '행동 줄로 돌아갑니다.', enabled: true, badge: '', run: 'unpend'});
       for (const i of items) i.tip = i.label + ' · ' + i.detail;
     }
     const sorted = state.note ? [] : state.options;
     if (!sorted.some(c => c.id === 'slander')) bar.slanderStep = false;
-    if (bar.slanderStep) {
+    if (state.pending) bar.slanderStep = false;   // 건물을 눌렀을 때는 "여기로 이동 / 건물 보기 / 취소"만 보인다
+    else if (bar.slanderStep) {
       items.length = 0;
       items.push(...slanderItems(sorted), {key: '@back', glyph: 'close', short: '뒤로', label: '헐뜯기 그만두기', detail: '다른 행동으로 돌아갑니다.', enabled: true, badge: '', tip: '뒤로 · 다른 행동으로 돌아갑니다.', run: 'back'});
     } else items.push(...orderOptions(collapseSocial(sorted)).map(optionItem));
