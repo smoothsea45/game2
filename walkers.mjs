@@ -49,13 +49,20 @@ export function walkerList(count = Infinity) {
   return out;
 }
 
+// 이웃 장식 주민 i(고을 안 번호)의 시각 time 위치 {x, z}. 위상은 scene.js와 같이 모든 고을을 이은 번호(고을 순서)를 쓴다. 없으면 null.
+export function walkerPoint(town, i, time) {
+  const list = walkers[town];
+  if (!list?.[i]) return null;
+  let flat = i;
+  for (const t of Object.keys(walkers)) { if (t === town) break; flat += walkers[t].length; }
+  const w = walkerAt(list[i], time, flat);
+  return {x: w.x, z: w.z};
+}
 // 이웃 장식 주민 i(고을 안 번호)가 시각 time에 그 고을 장터 문에서 radius(m) 안인가. 순수 함수: 상태·난수를 쓰지 않는다.
 // 위상은 scene.js와 같이 모든 고을을 이은 번호(고을 순서)를 쓰므로 화면의 주민과 같은 사람이다(낮은 화질 장면은 일부만 그린다).
 export function nearMarket(town, i, time, radius = relations.witnessRadius) {
-  const list = walkers[town];
-  if (!list?.[i]) return false;
-  let flat = i;
-  for (const t of Object.keys(walkers)) { if (t === town) break; flat += walkers[t].length; }
-  const door = places[towns[town].markets[0]], w = walkerAt(list[i], time, flat);
+  const w = walkerPoint(town, i, time);
+  if (!w) return false;
+  const door = places[towns[town].markets[0]];
   return Math.hypot(w.x - door.x, w.z - door.z) <= radius;
 }

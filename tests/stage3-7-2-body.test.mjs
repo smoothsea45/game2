@@ -134,7 +134,7 @@ test('save v10 round trip keeps fractional health; bad body fields are rejected'
   const s = fresh();
   advance(s, 10);
   person(s, 'porter').health = 41.25;
-  assert.equal(s.version, 12);
+  assert.equal(s.version, 13);
   const text = JSON.stringify(s);
   const loaded = loadGame(text);
   assert.ok(loaded);

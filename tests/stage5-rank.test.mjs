@@ -54,7 +54,7 @@ test('fresh: player 0, rival 1, choe 0, fame 0 in every scenario; rankView reads
     const s = fresh(scn);
     assert.deepEqual(Object.fromEntries(Object.entries(s.families).map(([id, f]) => [id, [f.rank, f.fame]])),
       {player: [0, 0], rival: [1, 0], choe: [0, 0]}, scn.id);
-    assert.equal(s.version, 12);
+    assert.equal(s.version, 13);
   }
   fresh(hanji);
   const s = fresh();

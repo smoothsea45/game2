@@ -17,7 +17,9 @@ export const relations = {
     wedding: {seen: {actor: 6}, heard: {actor: 3}},
     wageFlight: {seen: {actor: -8}, heard: {actor: -6}},
     appointed: {seen: {actor: 6}, heard: {actor: 3}},
-    ban: {seen: {actor: -3}, heard: {actor: -2}}   // 시전 횡포는 미움을 산다(5단계)
+    ban: {seen: {actor: -3}, heard: {actor: -2}},   // 시전 횡포는 미움을 산다(5단계)
+    crime: {seen: {actor: -6}, heard: {actor: -3}},   // 공작(6단계): 범인 가문에 대한 호감
+    verdict: {seen: {actor: -4}, heard: {actor: -4}}   // 유죄 판결(6-2)
   },
   request: {from: 615, due: 360, bonus: 4, direct: {kept: 20, broken: -25}, minOpinion: -20,
     goods: {hanseong: [['paper', 4], ['cloth', 2]], yangju: [['liquor', 3], ['paper', 3]]}},
@@ -30,12 +32,14 @@ export const words = {
   seen: {
     slander: '{actor|이/가} {about|을/를} 헐뜯는', promiseKept: '{actor|이/가} 약속을 지키는', promiseBroken: '{actor|이/가} 약속을 어기는',
     wedding: '{actor|이/가} 혼례를 올리는', wageFlight: '{actor}의 일꾼이 품삯을 못 받고 떠나는',
-    appointed: '{actor}에서 관직에 낙점되는', ban: '{actor|이/가} 난전을 금하는'
+    appointed: '{actor}에서 관직에 낙점되는', ban: '{actor|이/가} 난전을 금하는',
+    crime: '{actor|이/가} {about|을/를} 해치는', verdict: '{actor|이/가} 죄를 받는'
   },
   heard: {
     slander: '{actor|이/가} {about|을/를} 헐뜯었다', promiseKept: '{actor|이/가} 약속을 지켰다', promiseBroken: '{actor|이/가} 약속을 어겼다',
     wedding: '{actor|이/가} 혼례를 올렸다', wageFlight: '{actor|이/가} 품삯을 떼먹었다',
-    appointed: '{actor}에서 관직이 났다', ban: '{actor|이/가} 시전에서 난전을 금했다'
+    appointed: '{actor}에서 관직이 났다', ban: '{actor|이/가} 시전에서 난전을 금했다',
+    crime: '{actor|이/가} {about|을/를} 해쳤다', verdict: '{actor|이/가} 죄를 받았다'
   },
   ownFamily: '우리 집안'
 };

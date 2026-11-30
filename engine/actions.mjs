@@ -1,7 +1,7 @@
 // 행동 등록부. 플레이어 명령도, 관리인·AI의 배정도 같은 행동이다.
 //   registerAction(이름, {who(p,s), option(s,p) -> {label,detail,enabled}|null, plan(s,p,args) -> plan, exec(s,p) -> 결과})
 // plan이 있으면 명령은 그 계획으로 현재 계획을 교체하고 첫 대기 단계까지 즉시 실행한다.
-import {places} from '../world.mjs';
+import {places, distance} from '../world.mjs';
 import {items} from '../data/items.mjs';
 import {markets} from '../data/markets.mjs';
 import {recipes} from '../data/recipes.mjs';
@@ -25,6 +25,8 @@ import {napsok, napsokChoice, rankBar, schoolFame, seatsOf} from './rank.mjs';
 import {applyChoices, applyFor, banBar, officeOf, powerChoices, powerRefusal, resign, resignChoices, usePower} from './offices.mjs';
 import {relations as relationRules} from '../data/relations.mjs';
 import {slandered} from './rumors.mjs';
+import {assaultOdds, guardOf, serving, wreckable} from './crime.mjs';
+import {law, words as lawWords} from '../data/law.mjs';
 import {giftedToday, neighborHere, neighborsOfTown, presentGain, townOfMarket} from './relations.mjs';
 
 export const actions = {};
@@ -575,7 +577,25 @@ registerAction('hire', {
     return payroll.hire(s, p);
   }
 });
-const staffable = (s, p, target) => payroll.vacancies(s, target?.place).some(v => v.as === target.as) && ownerOf(s, target.place) === p.family;
+// 직무 배정 대상이 맞는가: 건물 직무(빈자리), 호위 지킴(자기 가문 건물, 정원 1), 호위 수행(같은 가문 다른 인물).
+const staffable = (s, p, target) => {
+  if (target?.as === 'escort') return typeof target.person === 'string' && target.person !== p.id && s.people.some(q => q.id === target.person && q.family === p.family);
+  if (target?.as === 'guard') return ownerOf(s, target.place) === p.family && Object.hasOwn(s.buildings, target.place)
+    && !s.people.some(q => q.job?.as === 'guard' && q.job.place === target.place && q !== p);
+  return payroll.vacancies(s, target?.place).some(v => v.as === target.as) && ownerOf(s, target.place) === p.family;
+};
+registerAction('hireGuard', {
+  who: isHead, management: true,
+  option(s, p) {
+    if (p.at !== labor.hireAt || s.time < law.from) return null;
+    return {label: '호위꾼 고용', detail: fillText(lawWords.hire.detail, law.guard) + ' · ' + places[labor.hireAt].name,
+      enabled: parked(p, labor.hireAt) && s.families[p.family].purse >= law.guard.wage};
+  },
+  exec(s, p) {
+    if (!parked(p, labor.hireAt)) return {ok: false, message: '가주가 ' + places[labor.hireAt].name + '에 서 있어야 합니다.'};
+    return payroll.hire(s, p, true);
+  }
+});
 registerAction('assignJob', {
   who: p => !p.head,
   management: true,
@@ -590,6 +610,19 @@ registerAction('assignJob', {
           enabled: interruptible(p) && cargoCount(s, p) === 0});
       }
     }
+    if (s.time >= law.from) {   // 호위 직무(6단계, 615초 뒤): 지킴(건물) · 수행(사람)
+      for (const place of Object.keys(s.buildings)) {
+        if (ownerOf(s, place) !== p.family || (p.job?.as === 'guard' && p.job.place === place)) continue;
+        const taken = s.people.some(q => q.job?.as === 'guard' && q.job.place === place);
+        out.push({target: {place, as: 'guard'}, label: places[place].name + ' ' + labor.roles.guard + ' 배정',
+          detail: taken ? '이미 지키는 사람이 있습니다.' : p.name + ' · 건물 지킴 · 하던 일은 취소', enabled: !taken && interruptible(p) && cargoCount(s, p) === 0});
+      }
+      for (const q of s.people) {
+        if (q.family !== p.family || q === p || (p.job?.as === 'escort' && p.job.person === q.id)) continue;
+        out.push({target: {person: q.id, as: 'escort'}, label: q.name + ' ' + labor.roles.escort + ' 배정',
+          detail: p.name + ' · ' + q.name + ' 뒤를 따라다님 · 하던 일은 취소', enabled: interruptible(p) && cargoCount(s, p) === 0});
+      }
+    }
     return out;
   },
   exec(s, p, target) {
@@ -602,9 +635,9 @@ registerAction('dismiss', {
   management: true,
   option(s, p) {
     const purse = s.families[p.family].purse;
-    return {label: '해고', detail: p.plans.length || cargoCount(s, p) ? '하던 일을 마치거나 취소한 뒤 내보낼 수 있습니다.'
+    return {label: '해고', detail: !payroll.idleDuty(p) || cargoCount(s, p) ? '하던 일을 마치거나 취소한 뒤 내보낼 수 있습니다.'
         : p.owed ? '밀린 품삯 곡식 ' + p.owed + '말을 치르고 내보냅니다.' : '내보냅니다.',
-      enabled: p.plans.length === 0 && cargoCount(s, p) === 0 && purse >= p.owed};
+      enabled: payroll.idleDuty(p) && cargoCount(s, p) === 0 && purse >= p.owed};
   },
   exec: (s, p) => payroll.dismiss(s, p)
 });
@@ -735,6 +768,44 @@ registerAction('slander', {
     {kind: 'work', tag: 'slander', at: p.at, seconds: relationRules.slander.seconds, label: '헐뜯는 중'},
     {kind: 'rumor', what: 'slander', about: family}
   ], {args: {family}, done: '헐뜯기를 마침', cancel: {detail: '헐뜯기를 멈춥니다.'}})
+});
+
+// ---- 공작: 구타·강탈·훼방(6단계, 가주·성인 가족, 615초 뒤) ---------------------------------------
+// 구타·강탈: 반경 5m 안 다른 가문 사람 하나를 고르면 4초 다툼 뒤 단계 assault(습격 판정·사건 기록). 훼방: 다른 가문 운영 건물 문 앞에서 15초.
+const brawlTargets = (s, p) => s.people.filter(q => q.family !== p.family && livingFamily(s, q.family) && !serving(q) && distance(p, q) <= law.fight.radius);
+const livingFamily = (s, id) => Object.hasOwn(s.families, id) && !Number.isFinite(s.families[id].extinct);
+const brawlOption = crime => (s, p) => {
+  if (s.time < law.from) return null;
+  return brawlTargets(s, p).map(q => {
+    const held = Object.keys(carried(s, q))[0];
+    let why = null;
+    if (!interruptible(p)) why = '하던 일을 마친 뒤 할 수 있습니다.';
+    else if (crime === 'rob' && !held) why = '빼앗을 짐이 없습니다.';
+    else if (crime === 'rob' && room(s, p, held) <= 0) why = '짐을 더 들 수 없습니다.';
+    const name = crime === 'beat' ? '구타' : '강탈';
+    return {target: {person: q.id}, label: q.name + ' ' + name, enabled: why === null,
+      detail: why ?? q.name + ' · ' + law.fight.seconds + '초 다툼 · 성공 확률 ' + Math.round(assaultOdds(s, p, q).chance * 100) + '%'};
+  });
+};
+const brawlPlan = crime => (s, p, {person}) => makePlan(crime, [
+  {kind: 'work', tag: 'brawl', ...(p.at ? {at: p.at} : {}), seconds: law.fight.seconds, label: lawWords.fighting},
+  {kind: 'assault', person, crime}
+], {args: {person}, done: '다툼을 마침', cancel: {detail: '다툼을 멈춥니다.'}});
+registerAction('beat', {who: giver, option: brawlOption('beat'), plan: brawlPlan('beat')});
+registerAction('rob', {who: giver, option: brawlOption('rob'), plan: brawlPlan('rob')});
+registerAction('wreck', {
+  who: giver,
+  option(s, p) {
+    if (s.time < law.from || !wreckable(s, p, p.at) || p.path.length) return null;
+    const guard = guardOf(s, p.at);
+    const why = guard ? '호위꾼이 지킵니다.' : !interruptible(p) ? '하던 일을 마친 뒤 할 수 있습니다.' : null;
+    return {label: places[p.at].name + ' 훼방', enabled: why === null,
+      detail: why ?? '문 앞에서 ' + law.wreck.seconds + '초 · 선반의 물건 최대 ' + law.wreck.qty + '개를 망칩니다'};
+  },
+  plan: (s, p) => makePlan('wreck', [
+    {kind: 'work', tag: 'wreck', at: p.at, seconds: law.wreck.seconds, label: lawWords.wrecking},
+    {kind: 'wreck', place: p.at}
+  ], {done: '훼방을 마침', cancel: {detail: '훼방을 멈춥니다.'}})
 });
 
 // ---- 자녀 갖기(부부가 집에서) ------------------------------------------------------

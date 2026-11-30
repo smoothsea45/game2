@@ -11,7 +11,7 @@ export const hanjiRecipe = {inItem: 'bark', outItem: 'paper', inQty: 1, outQty: 
 const otherRecipes = [{inItem: 'rice', outItem: 'liquor', inQty: 1, outQty: 2}, {inItem: 'cotton', outItem: 'cloth', inQty: 1, outQty: 1}];
 // 돌려주는 값: {made, demanded, restocked} (이번 단계의 제작 횟수, 수요 소모량 합, 입고량 합)
 export function conservedTick(s, seconds = 1 / 64, {inItem, outItem, inQty, outQty} = hanjiRecipe) {
-  const before = s.ledger.totals(), oldTime = s.time, day = clock(s).day;
+  const before = s.ledger.totals(), oldTime = s.time, day = clock(s).day, casesBefore = s.counters.cases;
   const stocks = {};
   for (const [market, rules] of Object.entries(markets)) for (const item of Object.keys(rules)) stocks[market + ':' + item] = s.ledger.get(`market:${market}:seller:${item}`);
   // 손님 소비(판매 칸에서 장부 밖으로)는 장부 소비를 가로채 센다.
@@ -24,6 +24,8 @@ export function conservedTick(s, seconds = 1 / 64, {inItem, outItem, inQty, outQ
   const expected = {}, add = (item, n) => { expected[item] = (expected[item] ?? 0) + n; };
   let demanded = 0, restocked = 0;
   for (const [item, n] of Object.entries(sold)) add(item, -n);
+  // 훼방으로 장부 밖으로 나간 물건(6단계): 이번 단계에 새로 생긴 사건의 ruined가 소모다.
+  for (const c of s.cases) if (Number(c.id.slice(5)) >= casesBefore && c.ruined) add(c.ruined.item, -c.ruined.qty);
   const newDay = clock(s).day !== day;
   for (const [market, rules] of Object.entries(markets)) {
     for (const [item, rule] of Object.entries(rules)) {

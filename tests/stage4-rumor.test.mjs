@@ -385,6 +385,6 @@ test('loadGame accepts a good rumors document and rejects broken ones', () => {
 });
 
 test('rules are tied to the data: kinds, near and far, keep, words', () => {
-  assert.deepEqual(Object.keys(rules.kinds).sort(), ['appointed', 'ban', 'promiseBroken', 'promiseKept', 'slander', 'wageFlight', 'wedding']);
+  assert.deepEqual(Object.keys(rules.kinds).sort(), ['appointed', 'ban', 'crime', 'promiseBroken', 'promiseKept', 'slander', 'verdict', 'wageFlight', 'wedding']);
   assert.equal(rules.rumor.near, 60); assert.equal(rules.rumor.far, 240); assert.equal(rules.rumor.keep, 16);
 });

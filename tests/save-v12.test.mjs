@@ -30,6 +30,7 @@ test('a fresh game and a mid-craft game load; version and clock ranges are check
   assert.equal(edit(base, r => { r.version = 8; }), null);       // v8 문서는 읽지 않는다(몸 상태 필드가 없다)
   assert.equal(edit(base, r => { r.version = 9; }), null);        // v9 문서는 읽지 않는다(관계 필드가 없다)
   assert.equal(edit(base, r => { r.version = 11; }), null);       // v11 문서는 읽지 않는다(신분·관직 필드가 없다)
+  assert.equal(edit(base, r => { r.version = 12; }), null);       // v12 문서는 읽지 않는다(사건 필드가 없다)
   assert.equal(edit(base, r => { delete r.version; }), null);
   assert.equal(edit(base, r => { r.time = -1; }), null);
   assert.equal(edit(base, r => { r.time = 'x'; }), null);
@@ -40,11 +41,11 @@ test('a fresh game and a mid-craft game load; version and clock ranges are check
   assert.equal(loadGame('null'), null);
 });
 
-test('v12 frame: free carts and empty relations, counter keys sold crafted delivered contractDay hired routes kin residents rumors requests appointments', () => {
+test('v13 frame: free carts and empty relations, counter keys sold crafted delivered contractDay hired routes kin residents rumors requests appointments cases trials', () => {
   const base = fresh();
-  assert.equal(base.version, 12);
+  assert.equal(base.version, 13);
   assert.deepEqual(Object.keys(base.routes), ['route-0', 'route-1', 'route-2', 'route-3']);
-  assert.deepEqual(Object.keys(base.counters).sort(), ['appointments', 'contractDay', 'crafted', 'delivered', 'hired', 'kin', 'requests', 'residents', 'routes', 'rumors', 'sold']);
+  assert.deepEqual(Object.keys(base.counters).sort(), ['appointments', 'cases', 'contractDay', 'crafted', 'delivered', 'hired', 'kin', 'requests', 'residents', 'routes', 'rumors', 'sold', 'trials']);
   assert.ok(loadGame(JSON.stringify(base)));
   assert.equal(edit(base, r => { delete r.routes; }), null);
   assert.equal(edit(base, r => { r.routes = {'route-0': {}}; }), null);       // 키가 모자라거나 모양이 틀림
@@ -572,7 +573,7 @@ test('opinions and gifted: holders must exist, family keys must exist and not be
 // ---- v12: 신분·명성·관직·고시 -----------------------------------------------------------
 test('v12: rank, fame, offices and edicts round trip; bad values are refused', () => {
   const base = fresh();
-  assert.equal(base.version, 12);
+  assert.equal(base.version, 13);
   assert.deepEqual(Object.keys(base.offices), ['haengsu', 'pyeongsi']);
   assert.deepEqual(base.offices.haengsu, {holder: null, outsider: null, since: null, until: null, next: 795, applicants: [], used: null, last: null});
   assert.equal(base.offices.pyeongsi.next, 1155);

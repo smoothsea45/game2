@@ -227,6 +227,39 @@ registerStep('walk', {
   }
 });
 
+// 호위꾼이 사람을 따라간다(6단계). 스스로 끝나지 않는 대기 단계: 대상이 s.people에서 사라지면 끝난다.
+// 매 progress마다 대상 뒤 2m까지 걷기 속도 × 1.2 이하로 길을 따라 걷는다(길 위 좌표를 지키려고 길찾기 지점 plan.vars.way를 쓴다).
+// 대상이 장소에 서 있으면(경로 없음, at 있음) 자기 문 앞까지 걸어가 그 at으로 맞춘다.
+const FOLLOW = {gap: 2, pace: 1.2, redo: 0.5};
+registerStep('follow', {
+  wait: true,
+  validate: step => text(step.tag) && text(step.label) && text(step.person) && optionalBool(step.interruptible),
+  run(s, p, step, plan, left) {
+    const t = s.people.find(q => q.id === step.person);
+    if (!t) return {left, done: true};
+    const standing = t.at !== null && t.path.length === 0;
+    const goal = standing ? doorstep(p.id, t.at) : {x: t.x, z: t.z};
+    const stopAt = standing ? 0 : FOLLOW.gap;
+    const vars = plan.vars;
+    if (!vars.way || !vars.goal || distance(vars.goal, goal) > FOLLOW.redo) {
+      if (distance(p, goal) <= stopAt + 0.0001 && (!standing || distance(p, goal) < 0.0005)) vars.way = [];
+      else vars.way = route(p, goal);
+      vars.goal = {x: goal.x, z: goal.z};
+    }
+    const remaining = () => vars.way.reduce((sum, pt, i) => sum + distance(i ? vars.way[i - 1] : p, pt), 0);
+    let reach = walkPace(p, 2.55) * FOLLOW.pace * left;
+    while (reach > EPS && vars.way.length && remaining() > stopAt + 0.0001) {
+      if (p.at !== null) { p.at = null; p.target = null; }
+      const next = vars.way[0], length = distance(p, next), room = Math.min(reach, remaining() - stopAt);
+      if (length > 0.0001) p.heading = Math.atan2(next.x - p.x, next.z - p.z);
+      if (length <= room) { p.x = next.x; p.z = next.z; vars.way.shift(); reach -= length; }
+      else { p.x += (next.x - p.x) * room / length; p.z += (next.z - p.z) * room / length; reach = 0; }
+    }
+    if (standing && vars.way.length === 0 && distance(p, goal) < 0.0005 && p.at !== t.at) Object.assign(p, {at: t.at, target: null, path: []});
+    return {left: 0, done: false};
+  }
+});
+
 registerStep('work', {
   wait: true,
   validate: step => text(step.tag) && text(step.label) && Number.isFinite(step.seconds) && step.seconds > 0
@@ -276,7 +309,7 @@ registerStep('waitFor', {
 // 스스로 끝나지 않는다. 사건 코드가 계획을 걷어낼 때까지 기다린다.
 registerStep('hold', {
   wait: true,
-  validate: step => text(step.tag) && text(step.label) && (step.at === undefined || knownPlace(step.at)),
+  validate: step => text(step.tag) && text(step.label) && (step.at === undefined || knownPlace(step.at)) && optionalBool(step.interruptible),
   run: (s, p, step, plan, left) => ({left, done: false}),
   holds: (step, p) => step.at === undefined || p.at === step.at
 });

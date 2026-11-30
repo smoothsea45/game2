@@ -1,6 +1,7 @@
 // 고용·임금·배정. 사람을 만들고 지우므로 행동의 exec가 여기를 부른다.
 import {places, doorstep, distance} from '../world.mjs';
 import {labor} from '../data/labor.mjs';
+import {law} from '../data/law.mjs';
 import {buildingOf, typeOf} from './buildings.mjs';
 import {address} from './ledger.mjs';
 import {freshBody} from './body.mjs';
@@ -10,6 +11,8 @@ import {forgetHolder} from './relations.mjs';
 import {spread} from './rumors.mjs';
 
 export const isHired = p => p?.wage !== undefined;
+// 호위 직무의 서기·따라가기 계획만 있는 인물은 쉬는 것으로 본다(해고 가능).
+export const idleDuty = p => p.plans.every(plan => ['guard', 'escort'].includes(plan.action));
 const purseOf = (s, p) => s.families[p.family];
 
 // 이 건물에서 직무(as)마다 남은 자리. 운영 건물은 현재 규모 정원, 공사 중이면 목수 정원도 더한다.
@@ -23,16 +26,18 @@ export function vacancies(s, place) {
     .filter(v => v.free > 0);
 }
 
-// 고용: 선불 일급(첫날)은 건물 임금 장부에 넣지 않는다(아직 job이 없다).
-export function hire(s, head) {
-  const purse = purseOf(s, head);
-  if (purse.purse < labor.wage) return {ok: false, message: '곡식이 모자라 일꾼을 들일 수 없습니다.'};
+// 고용: 선불 일급(첫날)은 건물 임금 장부에 넣지 않는다(아직 job이 없다). guard = true면 호위꾼(일급·무예가 다르다, 6단계).
+export function hire(s, head, guard = false) {
+  const purse = purseOf(s, head), wage = guard ? law.guard.wage : labor.wage;
+  if (purse.purse < wage) return {ok: false, message: guard ? '곡식이 모자라 호위꾼을 들일 수 없습니다.' : '곡식이 모자라 일꾼을 들일 수 없습니다.'};
   const n = s.counters.hired++, name = labor.names[n % labor.names.length];
-  purse.purse -= labor.wage;
-  s.people.push({id: 'hire-' + n, name, role: '일꾼', family: head.family, look: labor.looks[n % labor.looks.length],
+  purse.purse -= wage;
+  const abilities = defaultAbilities();
+  if (guard) abilities.martial = law.guard.martial;
+  s.people.push({id: 'hire-' + n, name, role: guard ? labor.roles.guard : '일꾼', family: head.family, look: labor.looks[n % labor.looks.length],
     ...freshBody(), ...doorstep('hire-' + n, labor.hireAt), at: labor.hireAt, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: [],
-    wage: labor.wage, owed: 0, abilities: defaultAbilities(), traits: [], growth: defaultGrowth()});
-  note(s, places[labor.hireAt].name + '에서 일꾼 ' + name + josa(name, '을/를') + ' 들였다. 일급 곡식 ' + labor.wage + '말.');
+    wage, owed: 0, abilities, traits: [], growth: defaultGrowth()});
+  note(s, places[labor.hireAt].name + '에서 ' + (guard ? '호위꾼 ' : '일꾼 ') + name + josa(name, '을/를') + ' 들였다. 일급 곡식 ' + wage + '말.');
   return {ok: true, message: name + josa(name, '을/를') + ' 들였습니다.'};
 }
 
@@ -41,22 +46,31 @@ export function hire(s, head) {
 export function releaseCarter(s, p) {
   if (p.job?.route && s.routes[p.job.route]?.driver === p.id) s.routes[p.job.route].driver = null;
 }
-export function assignJob(s, p, {place, as}) {
+// 직무 배정. 건물 직무는 {place, as}, 호위 수행은 {person, as:'escort'}(건물이 없다).
+export function assignJob(s, p, target) {
+  const {as} = target;
   releaseCarter(s, p);
   for (const plan of p.plans) runUndo(s, p, plan);
   p.plans = [];
-  Object.assign(p, {path: [], target: null, status: '명령 대기', job: {place, as}, role: labor.roles[as]});
-  note(s, p.name + ' · ' + places[place].name + '의 ' + labor.roles[as] + '로 배정되었다.');
-  return {ok: true, message: p.name + ' · ' + places[place].name + ' ' + labor.roles[as] + ' 배정'};
+  const job = as === 'escort' ? {as, person: target.person} : {place: target.place, as};
+  Object.assign(p, {path: [], target: null, status: '명령 대기', job, role: labor.roles[as]});
+  if (as === 'escort') {
+    const who = s.people.find(q => q.id === target.person);
+    note(s, p.name + ' · ' + (who?.name ?? '') + '의 ' + labor.roles[as] + '로 배정되었다.');
+    return {ok: true, message: p.name + ' · ' + (who?.name ?? '') + ' ' + labor.roles[as] + ' 배정'};
+  }
+  note(s, p.name + ' · ' + places[target.place].name + '의 ' + labor.roles[as] + '로 배정되었다.');
+  return {ok: true, message: p.name + ' · ' + places[target.place].name + ' ' + labor.roles[as] + ' 배정'};
 }
 
 // 해고: 밀린 품삯을 치르고 명단에서 뺀다.
 export function dismiss(s, p) {
   const purse = purseOf(s, p);
-  if (!isHired(p) || p.plans.length || cargoCount(s, p) || purse.purse < p.owed) {
+  if (!isHired(p) || !idleDuty(p) || cargoCount(s, p) || purse.purse < p.owed) {
     return {ok: false, message: '일을 마치고 짐이 없으며, 밀린 품삯을 치를 곡식이 있어야 합니다.'};
   }
   purse.purse -= p.owed;
+  p.plans = [];
   releaseCarter(s, p);
   s.people.splice(s.people.indexOf(p), 1);
   forgetHolder(s, p.id);
