@@ -167,6 +167,19 @@ v12에 더해:
 4. **호위**: 그 가문이 당한 사건이 있으면 그 건물에 지킴 호위꾼 1명 고용(가문당 1명).
 5. **공작**: 하루 한 번, 상대 가문 가주에 대한 자기 가주 호감 ≤ −30이고 지갑 ≥ 60일 때, 상대 수레꾼이 본 사람 없는 길에 있으면 강탈, 아니면 건물 훼방(지킴 없을 때).
 
+### 6-3 세부 (메인 결정, 2026-11-30)
+- **측정 근거**: 무인 30일 동안 AI 가주끼리 호감은 −5~+41(헐뜯기는 이웃 호감만 깎음) → "호감 ≤ −30"만으로는 공작이 한 번도 안 일어난다. 그래서 공작 조건에 **시기**를 더한다.
+- **수치(`data/law.mjs`)**: `fight.step` 0.1 → **0.05**(같은 무예 50%, 무예 5 호위꾼 붙으면 25%). `evidence.witness` 2 → **3**(증인 둘 = 6 → 변론 −2여도 유죄, 증인 하나 = 3 → 말솜씨 차 ≥ 1이면 유죄, 증인 없음 → 변론 최대 2라 무죄). 새 `law.ai = {opinion:-30, envy:2, purse:60, chase:90, wait:120, near:2, sueMargin:60, lead:120}`.
+- **자리**: `merchant()`에서 `standing` → (새 날) `judge` → **`appear`(규칙 1, 매 tick, goal을 덮어씀)** → `pursue` → (615초 뒤, goal 없음, 정수 초) `relate` → `office` → **`crime`(규칙 2~5)** → `life`.
+- **형 집행 중 건너뛰기**: AI 규칙이 쓰는 가주는 `ableHead`(가주가 `serving`이면 null). `pursue`·`pursueRelation`·`pursueOffice`·`pursueLife`·`pursueCrime`은 행동할 사람이 `serving`이면 goal을 버린다(act 헛호출 없음). `spareKin`·`applicantFor`·`lifeChild`·`lifeCourt`의 후보에서도 뺀다.
+- **새 goal(저장 검사 `validGoal`)**: `appear {case}` at 'gwana' + person(등록 행동 아님, attend처럼 허용) · `inquire {case}` at 사건 고을 시장 + person · `sue {case, accused}` at 'gwana' + person · `hireGuard {place, as:'guard'}|{person, as:'escort'}` at 고용 장소(3키) · `rob {person, until}` at 대상 노선 도착지 + person · `wreck {place, until}` at 그 건물 + person. 회유는 기존 `present {holder}`(3키)를 쓴다(at = 이웃이면 고을 시장, 인물이면 그 사람이 선 장소).
+1. **출석 `appear`**: 열린 재판(suit 있고 verdict 없음)의 원고·피고가 이 가문 사람이고 `serving` 아니며 `trial − lead ≤ 지금`이면, 관아에 서 있지 않은 첫 사람에게 goal을 건다(기존 goal 덮어씀). 그 사람이 관아에 서면 판결까지 머문다. verdict가 생기면 goal을 버린다.
+2. **고소**: 이 가문이 피해인 사건 중 suit·verdict 없고 `지금 ≤ 고소 기한 − sueMargin`인 것(오래된 순). 본 사람 중 아직 found 아닌 사람이 있고 오늘 안 물었으면 가주가 그 고을 시장에서 `inquire`. 아니면 범인을 알고(found 있음 또는 caught) 범인이 있고 면책 재직이 아니며 **예상 점수**(`court.mjs` export `scoreParts(s, c, plaintiff, accused, here=true)` 합, 판결과 같은 계산)가 4 이상이면 가주가 관아에서 `sue {case, accused: 범인}`.
+3. **회유**: 이 가문 사람이 피고인 열린 재판의 found 증인 중 아직 말할 사람(판결과 같은 조건)에게, 선물로 재판 날까지 호감이 침묵 문턱에 닿을 수 있을 때만(`호감 + presentGain × 남은 날 수(재판 날 − 오늘 + 1) ≥ silence`, 오늘 안 줌) 가주가 `present`. 이웃은 그 고을 시장에서(기존 present goal 처리), 인물은 그 사람이 서 있는 장소에서(가서 같은 장소에 서 있으면 준다, 아니면 버림). 혼처 후보는 대상 아님.
+4. **호위**: 이 가문에 호위꾼(job.as guard·escort)이 없고, 피해 사건(beat·rob·wreck)이 s.cases에 있으면 가장 최근 것으로: 훼방이면 그 건물(아직 소유) `guard`, 구타·강탈이면 당한 사람(아직 이 가문) `escort`. 지갑 ≥ 일급 × 4 + 10이면 가주가 고용 장소에서 `hireGuard` 후 새 고용인을 `assignJob`(실패하면 해고, 기존 assignNew와 같음). 가문당 1명.
+5. **공작**: 하루 한 번(오늘 이 가문이 범인인 beat·rob·wreck 사건이 있으면 안 함), 4초에 한 번만 판단(순자산 계산). 대상 가문 = 다른 산 가문 중 `가주 호감 ≤ opinion` 또는 `순자산 ≥ envy × 내 순자산`인 것(호감 낮은 순), 지갑 ≥ purse. (가) 대상 노선 수레꾼이 길 위(at 없음·경로 있음)에 짐을 지고 있고 그 자리에 본 사람(두 가문 뺀 `seenAt`)이 없으면 `rob` goal(until = 지금 + chase): 가주가 매초 수레꾼 위치로 걸어가고, near(2m) 안에 들고 본 사람이 없으면 `rob`. 수레꾼이 장소에 닿거나 until이 지나면 버림. (나) 아니면 대상 가문 운영 건물 중 지킴 호위꾼이 없는 것(선반 재고 많은 순)에 `wreck` goal(until = 지금 + wait): 도착해 그 건물에 다른 가문 사람이 아무도 서 있지 않으면 `wreck`, until이 지나면 버림.
+- **무인 표(`bench/unattended.mjs`)**: 가문별 공작(beat·rob·wreck 범인 수, 성공 수)·피해·매리·고소(원고)·유죄(벌받음)·무고(반좌) 수, 재판 수, 강탈 성공률. 사건 id를 처음 볼 때·suit/verdict가 처음 생길 때 센다.
+
 ### 균형 기준 (6-3)
 1. 호위꾼 없는 수레꾼 강탈 성공률 50% 안팎, 무예 5 호위꾼이 붙으면 25% 안팎.
 2. 증인 둘 + 검험이면 유죄, 증인 하나면 말솜씨에 따라 갈림, 증인 없으면 현행범·장물 없이는 무죄.

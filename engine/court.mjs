@@ -52,7 +52,7 @@ function pay(s, from, to, amount) {
 const crimeName = c => crimes[c.crime].name;
 
 // ---- 탐문(피해 가문 조작 성인 가족) --------------------------------------------------
-const askLeft = c => c.seen.filter(id => !c.found.includes(id));
+export const askLeft = c => c.seen.filter(id => !c.found.includes(id));
 const askBar = (s, p, c) => {
   if (!p.at || p.path.length) return '사건 장소나 그 고을 시장에 서 있어야 합니다.';
   if (p.at !== c.place && townOfMarket(p.at) !== c.town) return '사건 장소나 그 고을 시장에서 물어야 합니다.';
@@ -120,7 +120,7 @@ registerAction('inspect', {
 
 // ---- 고소(피해 가문 가주·조작 성인 가족, 관아, 즉시) ------------------------------------------
 // 꺼진 이유(없으면 null). q = 피고.
-function sueBar(s, c, q) {
+export function sueBar(s, c, q) {
   if (c.suit !== null) return '이미 고소했습니다.';
   if (s.time < law.from) return '아직 고소할 수 없습니다.';
   if (s.time > deadlineOf(c)) return '고소 기한이 지났습니다.';
@@ -243,6 +243,16 @@ function punish(s, p, key, v) {
   }
   spread(s, 'verdict', {actor: p.family, place: 'gwana'});
 }
+// 판결 점수 네 부분(증인·현행범·장물·변론). 판결과 AI 예상 점수가 같이 쓴다. here: 피고가 관아에 설 것인가(안 서면 변론 최대).
+export function scoreParts(s, c, plaintiff, accused, here = true) {
+  const truth = accused.id === c.culprit;
+  return {
+    witness: truth ? witnessCount(s, c, accused.family) * evidence.witness : 0,
+    caught: truth && c.caught ? evidence.caught : 0,
+    loot: c.loot && (carried(s, accused)[c.loot.item] ?? 0) > 0 ? evidence.loot : 0,
+    plea: here ? clamp(charmOf(plaintiff) - charmOf(accused), -evidence.plea, evidence.plea) : evidence.plea
+  };
+}
 function judge(s, c) {
   const plaintiff = personOf(s, c.suit.plaintiff), accused = personOf(s, c.suit.accused);
   s.counters.trials += 1;
@@ -254,11 +264,8 @@ function judge(s, c) {
     if (plaintiff && involves(s, plaintiff.family)) note(s, fillText(words.trialDismissed, {plaintiff: plaintiff.name}));
     return;
   }
-  const truth = accused.id === c.culprit, here = attends(accused);
-  v.parts.witness = truth ? witnessCount(s, c, accused.family) * evidence.witness : 0;
-  v.parts.caught = truth && c.caught ? evidence.caught : 0;
-  v.parts.loot = c.loot && (carried(s, accused)[c.loot.item] ?? 0) > 0 ? evidence.loot : 0;
-  v.parts.plea = here ? clamp(charmOf(plaintiff) - charmOf(accused), -evidence.plea, evidence.plea) : evidence.plea;
+  const truth = accused.id === c.culprit;
+  v.parts = scoreParts(s, c, plaintiff, accused, attends(accused));
   v.score = v.parts.witness + v.parts.caught + v.parts.loot + v.parts.plea;
   v.guilty = v.score >= evidence.verdict;
   const key = gradeFor(c), players = [plaintiff.family, accused.family];

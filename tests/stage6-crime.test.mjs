@@ -81,9 +81,12 @@ test('odds: 0.5 with equal martial and no guards; guards within 6 m add to defen
   const thief = person(s, 'master'), target = person(s, 'rivalHauler');
   assert.equal(assaultOdds(s, thief, target).chance, 0.5);
   thief.abilities.martial = 10;
+  assert.ok(Math.abs(assaultOdds(s, thief, target).chance - 0.85) < 1e-9);
+  target.abilities.martial = 1;                                       // 공 10 방 1 = 0.95 → 위로 자른다
   assert.equal(assaultOdds(s, thief, target).chance, 0.9);
+  target.abilities.martial = 3;
   thief.abilities.martial = 5;
-  assert.ok(Math.abs(assaultOdds(s, thief, target).chance - 0.7) < 1e-9);
+  assert.ok(Math.abs(assaultOdds(s, thief, target).chance - 0.6) < 1e-9);
   thief.abilities.martial = 7;
   const guard = person(s, 'rivalCrafter');
   guard.job = {as: 'escort', person: 'rivalHauler'};
@@ -91,9 +94,12 @@ test('odds: 0.5 with equal martial and no guards; guards within 6 m add to defen
   stand(s, 'rivalCrafter', 'market', 0.1);
   const guarded = assaultOdds(s, thief, target);
   assert.deepEqual([guarded.attack, guarded.defense, guarded.guards.length], [7, 8, 1]);
-  assert.ok(Math.abs(guarded.chance - 0.4) < 1e-9);
+  assert.ok(Math.abs(guarded.chance - 0.45) < 1e-9);
+  guard.abilities.martial = 10;
+  thief.abilities.martial = 1;                                        // 공 1 방 13 = 0.5 - 0.6 → 아래로 자른다
+  assert.equal(assaultOdds(s, thief, target).chance, 0.1);
+  guard.abilities.martial = 5;
   thief.abilities.martial = 3;
-  assert.equal(assaultOdds(s, thief, target).chance, 0.1);          // 아래로 자른다
   Object.assign(guard, {x: target.x + 7, at: null});                  // 6m 밖이면 더하지 않는다
   assert.equal(assaultOdds(s, thief, target).chance, 0.5);
   guard.health = 20;                                                  // 앓는 호위꾼은 더하지 않는다
@@ -137,7 +143,7 @@ test('beat won: target loses 15 + 5 x max(0, attack - defense); case recorded wi
   // 공이 방보다 높으면 더 다친다
   const t = arena();
   person(t, 'master').abilities.martial = 6;
-  rollFor(t, 0.8, true);
+  rollFor(t, 0.65, true);
   assert.equal(fight(t, 'beat').harm, 30);                                   // 15 + 5 x 3
 });
 

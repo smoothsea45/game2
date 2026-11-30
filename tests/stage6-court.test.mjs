@@ -213,7 +213,7 @@ test('attendance: plaintiff absent = dismissed without punishment; accused absen
   assert.equal(judged(x, n).parts.plea, -2);
 });
 
-test('score: witness 2 each, silenced by opinion >= 20 or an own-family witness; caught 6; loot 4; guilty at 4; evidence only against the real culprit', () => {
+test('score: witness 3 each, silenced by opinion >= 20 or an own-family witness; caught 6; loot 4; guilty at 4; evidence only against the real culprit', () => {
   const trial = (setup, accused = 'rival', over = {}) => {
     const s = bench();
     const c = mk(s, {found: ['choeHauler', 'choeCrafter'], ...over});
@@ -223,17 +223,19 @@ test('score: witness 2 each, silenced by opinion >= 20 or an own-family witness;
     return judged(s, c);
   };
   const two = trial();
-  assert.deepEqual([two.parts.witness, two.parts.plea, two.score, two.guilty], [4, 1, 5, true]);
+  assert.deepEqual([two.parts.witness, two.parts.plea, two.score, two.guilty], [6, 1, 7, true]);
   const one = trial(s => addOpinion(s, 'choeHauler', 'rival', 20));
-  assert.deepEqual([one.parts.witness, one.score, one.guilty], [2, 3, false]);
+  assert.deepEqual([one.parts.witness, one.score, one.guilty], [3, 4, true]);          // 증인 하나 + 변론 +1 = 문턱
+  const oneWeak = trial(s => { addOpinion(s, 'choeHauler', 'rival', 20); person(s, 'master').abilities.charm = person(s, 'rival').abilities.charm; });
+  assert.deepEqual([oneWeak.parts.plea, oneWeak.score, oneWeak.guilty], [0, 3, false], 'one witness is decided by the plea');
   const kept = trial(s => addOpinion(s, 'choeHauler', 'rival', 19));
-  assert.equal(kept.parts.witness, 4, '19 is not enough to silence');
+  assert.equal(kept.parts.witness, 6, '19 is not enough to silence');
   const none = trial(s => { addOpinion(s, 'choeHauler', 'rival', 25); addOpinion(s, 'choeCrafter', 'rival', 20); });
   assert.deepEqual([none.parts.witness, none.score, none.guilty, none.falseAccuser, none.against, none.dismissed], [0, 1, false, false, null, false]);
   const own = trial(null, 'rival', {found: ['rivalCrafter', 'rivalHauler']});
   assert.equal(own.parts.witness, 0, 'accused family cannot testify against itself');
   const gone = trial(null, 'rival', {found: ['nobody', 'choeHauler']});
-  assert.equal(gone.parts.witness, 2, 'a witness who has left does not count');
+  assert.equal(gone.parts.witness, 3, 'a witness who has left does not count');
   const caught = trial(null, 'rival', {found: [], caught: true});
   assert.deepEqual([caught.parts.caught, caught.score, caught.guilty], [6, 7, true]);
   const loot = trial(s => { s.ledger.produce(carryAddress(person(s, 'rival'), 'paper'), 3); }, 'rival', {found: [], loot: {item: 'paper', qty: 3}});
@@ -367,7 +369,7 @@ test('false accusation: not guilty and not the culprit = the plaintiff gets the 
 
 test('guilty real culprit acquitted: no counter-punishment, just the dismissal of the claim', () => {
   const s = bench();
-  const c = mk(s, {found: ['choeHauler']});
+  const c = mk(s, {found: []});                                              // 증인 없음 = 변론만으로는 무죄
   filed(s, c);
   stand(s, 'master', 'gwana'); stand(s, 'rival', 'gwana');
   const v = judged(s, c);
@@ -507,7 +509,7 @@ test('casesView and courtView: roles, hidden culprit until found or caught, evid
   person(s, 'master').abilities.charm = 3;
   judged(s, c);
   const line = casesView(s, 'player')[0].verdict.line;
-  assert.equal(line, '도 2일 · 박만길 · 증인 2 + 장물 = 8');
+  assert.equal(line, '도 2일 · 박만길 · 증인 2 + 장물 = 10');
   assert.equal(casesView(s, 'player')[0].deadline, null);
   assert.equal(courtView(s).trials.length, 0);
 });

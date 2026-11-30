@@ -175,12 +175,13 @@ const str = v => typeof v === 'string' && v.length > 0;
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const LIFE_GOALS = ['court', 'letter', 'gift', 'feast', 'wedding', 'seekChild'];
 const OFFICE_GOALS = ['apply', 'attend', 'ban', 'fixPrice'];
+const CRIME_GOALS = ['appear', 'inquire', 'sue', 'rob', 'wreck'];
 function validGoal(g) {
   if (g === null) return true;
   if (!isObj(g) || !['action', 'target', 'at'].every(k => Object.hasOwn(g, k))) return false;
-  const keys = Object.keys(g).length, life = LIFE_GOALS.includes(g.action), office = OFFICE_GOALS.includes(g.action);
-  if (keys !== 3 && !(keys === 4 && (life || office) && str(g.person))) return false;
-  if (typeof g.action !== 'string' || !(g.action === 'attend' || Object.hasOwn(actions, g.action)) || !knownPlace(g.at) || g.at === null) return false;
+  const keys = Object.keys(g).length, life = LIFE_GOALS.includes(g.action), office = OFFICE_GOALS.includes(g.action), crime = CRIME_GOALS.includes(g.action);
+  if (keys !== 3 && !(keys === 4 && (life || office || crime) && str(g.person))) return false;
+  if (typeof g.action !== 'string' || !(g.action === 'attend' || g.action === 'appear' || Object.hasOwn(actions, g.action)) || !knownPlace(g.at) || g.at === null) return false;
   // 관직 goal(5-3): apply·attend {office} · ban {item} · fixPrice {market, item}은 person(행동할 가족)이 있다. napsok은 가주, target null.
   if (office) {
     const t = g.target, tk = isObj(t) ? Object.keys(t).sort().join() : '';
@@ -189,15 +190,26 @@ function validGoal(g) {
     if (g.action === 'ban') return tk === 'item' && Object.hasOwn(items, t.item);
     return tk === 'item,market' && Object.hasOwn(markets, t.market) && Object.hasOwn(items, t.item);
   }
+  // 공작·송사 goal(6-3): person(행동할 사람)이 있다. appear·inquire {case} · sue {case, accused} · rob {person, until} · wreck {place, until}
+  if (crime) {
+    const t = g.target, tk = isObj(t) ? Object.keys(t).sort().join() : '';
+    if (keys !== 4) return false;
+    if (g.action === 'appear' || g.action === 'inquire') return tk === 'case' && str(t.case);
+    if (g.action === 'sue') return tk === 'accused,case' && str(t.case) && str(t.accused);
+    if (g.action === 'rob') return tk === 'person,until' && str(t.person) && isCount(t.until);
+    return tk === 'place,until' && str(t.place) && Object.hasOwn(places, t.place) && isCount(t.until);
+  }
   if (['court', 'letter', 'gift', 'feast', 'wedding'].includes(g.action)) return isObj(g.target) && Object.keys(g.target).length === 1 && str(g.target.resident);
   if (['promise', 'deliver'].includes(g.action)) return isObj(g.target) && Object.keys(g.target).length === 1 && str(g.target.request);
   if (g.action === 'present') return isObj(g.target) && Object.keys(g.target).length === 1 && str(g.target.holder);
   if (g.action === 'slander') return isObj(g.target) && Object.keys(g.target).length === 1 && str(g.target.family);
-  if (g.action !== 'hire') return g.target === null;
+  if (g.action !== 'hire' && g.action !== 'hireGuard') return g.target === null;
   const t = g.target;
-  if (t === null) return true;
+  if (t === null) return g.action === 'hire';
   if (!isObj(t)) return false;
   const tk = Object.keys(t);
+  if (g.action === 'hireGuard') return (tk.length === 2 && tk.includes('place') && tk.includes('as') && t.as === 'guard' && str(t.place) && Object.hasOwn(places, t.place))
+    || (tk.length === 2 && tk.includes('person') && tk.includes('as') && t.as === 'escort' && str(t.person));
   return (tk.length === 1 && tk[0] === 'route' && str(t.route)) || (tk.length === 2 && str(t.place) && str(t.as) && Object.hasOwn(places, t.place));
 }
 function validFamilies(s) {
