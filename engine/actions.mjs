@@ -16,6 +16,8 @@ import {sick} from './body.mjs';
 import {quoteBuy, quoteSell, stockOf} from './market.mjs';
 import {ageOf, craftSeconds, fertileAge, isSuitor, marry, residentsAt, spouseOf, tradeTotal} from './kin.mjs';
 import {kin as kinRules} from '../data/kin.mjs';
+import {relations as relationRules} from '../data/relations.mjs';
+import {giftedToday, neighborHere, neighborsOfTown, presentGain, townOfMarket} from './relations.mjs';
 
 export const actions = {};
 export function registerAction(name, def) {
@@ -468,6 +470,40 @@ registerAction('wedding', {
     target: {resident: r.id}, label: r.name + ' 혼례', detail: r.name + ' · 곡식 ' + kinRules.wedding.cost + '말',
     enabled: parked(p, p.at) && s.families[p.family].purse >= kinRules.wedding.cost})),
   exec: (s, p, {resident}) => marry(s, p, resident)
+});
+
+// ---- 선물(가주·성인 가족) ----------------------------------------------------------
+// 대상: 같은 고을 시장에서 장터 문 가까이 있는 이웃, 또는 같은 장소에 선 다른 가문 인물. 혼처 후보는 3단계 혼담 행동만.
+// 같은 holder에게 같은 가문은 하루 한 번(s.gifted). 호감은 단계 opinion이 올린다. 소문 없음.
+const giver = (p, s) => Boolean(p.kin) && ageOf(s, p) >= kinRules.adult;
+const presentTargets = (s, p) => {
+  const town = townOfMarket(p.at), here = [];
+  if (town) for (const n of neighborsOfTown(town)) if (neighborHere(s, n)) here.push({holder: n.id, name: n.name, taste: n.taste});
+  for (const q of s.people) if (q !== p && q.family !== p.family && q.at === p.at && q.path.length === 0) here.push({holder: q.id, name: q.name, taste: null});
+  return here;
+};
+registerAction('present', {
+  who: giver,
+  option(s, p) {
+    if (!p.at) return null;
+    const rule = relationRules.present, poor = s.families[p.family].purse < rule.cost, day = clock(s).day;
+    return presentTargets(s, p).map(t => {
+      const done = giftedToday(s, t.holder, p.family, day);
+      return {target: {holder: t.holder}, label: t.name + ' 선물하기',
+        detail: done ? '오늘은 이미 선물했습니다.' : poor ? '곡식이 모자랍니다.' : t.name + ' · 선물 ' + rule.seconds + '초 · 곡식 ' + rule.cost + '말',
+        enabled: !done && !poor && parked(p, p.at)};
+    });
+  },
+  plan(s, p, {holder}) {
+    const rule = relationRules.present, purse = 'purse:' + p.family;
+    const taste = neighborsOfTown(townOfMarket(p.at) ?? '').find(n => n.id === holder)?.taste ?? null;
+    return makePlan('present', [
+      {kind: 'pay', from: purse, to: null, amount: rule.cost},
+      {kind: 'work', tag: 'present', at: p.at, seconds: rule.seconds, label: '선물을 건네는 중'},
+      {kind: 'opinion', holder, gain: presentGain(p, taste)}
+    ], {args: {holder}, undo: [{kind: 'pay', from: null, to: purse, amount: rule.cost}], done: '선물을 건넴',
+      cancel: {detail: '선물을 멈춥니다. 곡식은 되돌려 받습니다.'}});
+  }
 });
 
 // ---- 자녀 갖기(부부가 집에서) ------------------------------------------------------

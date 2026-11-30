@@ -300,7 +300,7 @@ function pursueLife(s, family, act) {
     say(s, family, 0, 'goal wedding ' + (result.ok ? '성공' : '실패: ' + result.message));
     return;
   }
-  const talk = courtPoints(person, r, 'talk'), gift = courtPoints(person, r, 'gift');
+  const talk = courtPoints(person, r, 'talk', s), gift = courtPoints(person, r, 'gift', s);
   const giftOk = fam.purse >= kinRules.court.gift.cost + kinRules.wedding.cost + PURSE_RESERVE;
   const result = act(s, person, gift > talk && giftOk ? 'gift' : 'court', {resident: r.id});
   if (!result.ok) fam.goal = null;

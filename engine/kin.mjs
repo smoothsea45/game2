@@ -7,6 +7,8 @@ import {freshBody} from './body.mjs';
 import {assign, clock, josa, makePlan, note, runUndo} from './steps.mjs';
 import {releaseCarter, shelveCargo} from './payroll.mjs';
 import {int, next, pick} from './random.mjs';
+import {addOpinion, forgetHolder, opinionOf} from './relations.mjs';
+import {relations as relationRules} from '../data/relations.mjs';
 
 export const ageOf = (s, p) => s.year - p.kin.born;
 export const ability = (p, key) => p?.abilities?.[key] ?? 3;
@@ -60,24 +62,28 @@ export function fillResidents(s) {
 }
 // 새 날: 나이 든 후보는 떠난다(구혼 중이면 남는다). 빈자리는 새 후보로 채운다. 기록은 남기지 않는다.
 function refreshResidents(s) {
+  for (const r of s.residents) if (r.court === null && s.year - r.born >= rules.residents.leaveAt) forgetHolder(s, r.id);
   s.residents = s.residents.filter(r => r.court !== null || s.year - r.born < rules.residents.leaveAt);
   fillResidents(s);
 }
 
 // ---- 구혼과 혼례 -----------------------------------------------------------------
 export const residentOf = (s, id) => s.residents.find(r => r.id === id) ?? null;
-export function courtPoints(p, r, how) {
+export function courtPoints(p, r, how, s) {
   let gain = courtGain(rules.court[how].gain, ability(p, 'charm'));
   if (r.taste === how) gain *= rules.court.taste;
   if (r.court?.last === how) gain = Math.floor(gain * rules.court.repeat);
+  const liking = s ? Math.trunc(opinionOf(s, r.id, p.family) / relationRules.courtBonus) : 0;   // 후보 호감 보정(0이면 생략)
+  if (liking !== 0) gain += liking;
   return Math.max(1, gain);
 }
 // 단계 courtGain: 즉시, rng 없음. 같은 후보를 두 사람이 동시에 시작했으면 나중 사람은 헛걸음.
 export function applyCourt(s, p, {resident, how}) {
   const r = residentOf(s, resident);
   if (!r || !isSuitor(s, p) || r.sex === p.kin.sex || (r.court && r.court.by !== p.id)) return;
-  const gain = courtPoints(p, r, how);
+  const gain = courtPoints(p, r, how, s);
   r.court = {by: p.id, progress: (r.court?.progress ?? 0) + gain, last: how};
+  if (how === 'gift') addOpinion(s, r.id, p.family, relationRules.courtGift);   // 혼담 선물은 호감도 조금 올린다
   note(s, p.name + josa(p.name, '이/가') + ' ' + r.name + '에게 ' + (how === 'talk' ? '덕담을 건넸다.' : '선물을 건넸다.'));
 }
 // 행동 wedding(즉시). 후보가 가족(kin-N)이 되어 가문 집으로 걷는다.
@@ -96,6 +102,7 @@ export function marry(s, p, id) {
   s.people.push(bride);
   p.kin.spouse = kid;
   s.residents = s.residents.filter(x => x !== r);
+  forgetHolder(s, r.id);
   for (const x of s.residents) if (x.court?.by === p.id) x.court = null;   // 혼인했으니 다른 구혼은 접힌다
   note(s, p.name + josa(p.name, '와/과') + ' ' + r.name + josa(r.name, '이/가') + ' 혼례를 올렸다. 곡식 ' + rules.wedding.cost + '말.');
   assign(s, bride, makePlan('move', [{kind: 'walk', to: fam.home, tag: 'move', interruptible: true, label: '새 집으로 가는 중'}], {done: '{arrival}'}));
@@ -201,6 +208,7 @@ function die(s, p) {
   releaseCarter(s, p);
   shelveCargo(s, p);
   s.people.splice(s.people.indexOf(p), 1);
+  forgetHolder(s, p.id);
   const fam = s.families[p.family], mate = p.kin.spouse && s.people.find(q => q.id === p.kin.spouse);
   if (mate) mate.kin.spouse = null;
   for (const r of s.residents) if (r.court?.by === p.id) r.court = null;

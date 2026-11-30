@@ -226,7 +226,7 @@ test('the fresh seed is the default or the scenario seed; draws survive save and
 // ---- 새 필드 ------------------------------------------------------------------
 test('fresh state: abilities, family fields and counters', () => {
   const s = fresh();
-  assert.equal(s.version, 9);
+  assert.equal(s.version, 10);
   assert.equal(s.residents.length, 8);                 // 고을 2곳 × perTown(4), 3-2부터 fresh가 채운다
   assert.equal(s.counters.kin, 0);
   assert.equal(s.counters.residents, 8);

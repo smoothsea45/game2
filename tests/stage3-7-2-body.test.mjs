@@ -1,4 +1,4 @@
-// 3.7-2 몸 상태(체력만): 회복·상한, 병(health < 30) 거부 규칙, 위임·AI, 저장 v9, 새 게임 첫 거래.
+// 3.7-2 몸 상태(체력만): 회복·상한, 병(health < 30) 거부 규칙, 위임·AI, 저장 v10, 새 게임 첫 거래.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {command, fresh, held, loadGame, options, personView, spots, tick} from '../simulation.mjs';
@@ -130,11 +130,11 @@ test('0 health does not kill; the person lives on and recovers by resting', () =
   near(a.health, 1);
 });
 
-test('save v9 round trip keeps fractional health; bad body fields are rejected', () => {
+test('save v10 round trip keeps fractional health; bad body fields are rejected', () => {
   const s = fresh();
   advance(s, 10);
   person(s, 'porter').health = 41.25;
-  assert.equal(s.version, 9);
+  assert.equal(s.version, 10);
   const text = JSON.stringify(s);
   const loaded = loadGame(text);
   assert.ok(loaded);

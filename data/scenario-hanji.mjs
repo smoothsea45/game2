@@ -9,17 +9,17 @@ export const scenario = {
   },
   // owner 키가 있으면 소유권 이전이 가능한 터(null = 매각 전). 없으면 공용.
   places:{
-    home:{name:'본가', type:'home', owner:'player', door:[0,-5], model:[4.9,-5.15,6.5,4.3,-quarterTurn]},
-    workshop:{name:'한지 공방', type:'paperShop', owner:'player', trade:'market', door:[-16,-4], model:[-20.8,-5,6.2,4.5,quarterTurn]},
-    market:{name:'종로 시전', type:'market', door:[16,4], model:[21.3,4.5,7.4,4.4,-quarterTurn]},
+    home:{name:'본가', type:'home', town:'hanseong', owner:'player', door:[0,-5], model:[4.9,-5.15,6.5,4.3,-quarterTurn]},
+    workshop:{name:'한지 공방', type:'paperShop', town:'hanseong', owner:'player', trade:'market', door:[-16,-4], model:[-20.8,-5,6.2,4.5,quarterTurn]},
+    market:{name:'종로 시전', type:'market', town:'hanseong', door:[16,4], model:[21.3,4.5,7.4,4.4,-quarterTurn]},
     // look: 건물 모델을 유형 대신 이 이름으로(박 가문 지물전은 한지 공방과 다른 외형).
-    rival:{name:'경쟁 지물전', type:'paperShop', owner:'rival', trade:'market', look:'rival', door:[-16,5], model:[-21,5,5.7,4.5,quarterTurn]},
-    yangju:{name:'양주 장터', type:'countryMarket', door:[79,4], model:[85,5.7,6.4,4.4,-quarterTurn]},
-    plot:{name:'양주 빈터', type:'lot', owner:null, trade:'yangju', door:[79,-5], site:[75.3,-6.4,5.2,4.0,quarterTurn],
+    rival:{name:'경쟁 지물전', type:'paperShop', town:'hanseong', owner:'rival', trade:'market', look:'rival', door:[-16,5], model:[-21,5,5.7,4.5,quarterTurn]},
+    yangju:{name:'양주 장터', type:'countryMarket', town:'yangju', door:[79,4], model:[85,5.7,6.4,4.4,-quarterTurn]},
+    plot:{name:'양주 빈터', type:'lot', town:'yangju', owner:null, trade:'yangju', door:[79,-5], site:[75.3,-6.4,5.2,4.0,quarterTurn],
           footprint:{x:75.1,z:-6.7,w:5.1,d:6.7,h:.86,signX:77.5,signZ:-6.3}},
     // 양주 길(x=79) 옆 서쪽. 빈터 문 [79,-5]·장터 문 [79,4]와 겹치지 않는다.
-    tavern:{name:'최가 술도가', type:'brewery', owner:'choe', look:'tavern', trade:'yangju', door:[79,7.5], model:[74.2,6.8,6.2,4.5,quarterTurn]},
-    weaver:{name:'베 짜는 집', type:'clothShop', owner:null, forSale:70, trade:'market', door:[9.1,0], model:[9.1,5,6.4,3.2,Math.PI]}
+    tavern:{name:'최가 술도가', type:'brewery', town:'yangju', owner:'choe', look:'tavern', trade:'yangju', door:[79,7.5], model:[74.2,6.8,6.2,4.5,quarterTurn]},
+    weaver:{name:'베 짜는 집', type:'clothShop', town:'hanseong', owner:null, forSale:70, trade:'market', door:[9.1,0], model:[9.1,5,6.4,3.2,Math.PI]}
   },
   people:[
     {id:'master', name:'윤서진', role:'가주', family:'player', start:'home', look:'master', portrait:'head', head:true, doorOffset:0,

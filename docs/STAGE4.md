@@ -194,3 +194,16 @@ holder ≈ 인물 ≤ 25 + 후보 8 + 이웃 8 ≈ 41, 가문 3 → 호감 칸 �
 - 이웃의 나이·교체, 이웃을 혼처 후보와 잇기: 5단계(유권자) 또는 7단계.
 - 협박·뇌물 같은 강한 사교 행동: 6단계 공작.
 - 3.6·3.7에서 넘어온 것(양주에 내 거래 건물 없음 → 양주 시장 시트 사기·팔기 비활성, `marketView.price` 'high' 안 나옴, 해고 확인 단계 없음, 시점 열을 펼치면 시전 표찰 일부 가림): 4-4에서 부탁 카드 배치와 함께 시점 열 위치만 손보고 나머지는 7단계.
+
+## 구현 중 정한 것 (4-1)
+- **이웃**: 한성 억쇠(선물)·간난이(덕담)·막돌(덕담)·갑순(선물), 양주 칠복(덕담)·순덕(선물)·돌쇠(선물)·달래(덕담). id `nb-0`~`nb-7`, `walkers` 순서와 짝.
+- **취향 판정**: 이웃의 `taste`가 `gift`면 선물 호감 ×2, `talk`이면 그대로(덕담 행동은 4단계에 없음). 다른 가문 인물은 취향이 없어 ×2 없음. 취향은 화면에 드러내지 않는다(후보와 같음). 호감은 gain 계산 뒤 최소 1.
+- **`nearMarket` 위상**: 장면(`scene.js`)이 모든 고을을 이은 번호로 `walkerAt`을 부르므로 같은 번호(고을 순서 + 고을 안 번호)를 쓴다. 낮은 화질 장면은 일부 주민만 그려도 판정은 8명 전부.
+- **`present` 등록 위치**: `engine/relations.mjs`가 `kin.mjs`·`steps.mjs`에서 불려 순환을 피하려고 그 모듈은 순수 함수만 두고, 행동 `present`는 `actions.mjs`, 단계 `opinion`은 `steps.mjs`에 등록했다. 행동 바는 임시로 `gift` 아이콘·`선물`을 쓴다(전용 아이콘은 4-4).
+- **선물 하루 한 번**: `gifted`는 단계 `opinion`이 실행될 때 적는다. 같은 날 두 번째 단계는 곡식만 쓰고 호감은 안 오르는 헛걸음(옵션은 미리 막는다). 선물 이름이 일지에 한 줄 남는다.
+- **구혼 보정**: `courtPoints(p, r, how, s)`에 `s`를 마지막 인자로 더했다(없으면 호감 보정 생략). AI도 같은 값을 본다. 혼담 선물의 후보 호감 +4는 마음이 오른 다음에 더해 그 선물 자체에는 안 붙는다.
+- **판매 평판**: 시장 → 고을은 `townOfMarket`, 평판은 파는 가문(`step.family`) 기준.
+- **holder 정리 지점**: 사망(`die`), 체불 이탈(`leaveUnpaid`)·해고(`dismiss`), 후보 퇴장(`refreshResidents`), 혼례(`marry`)에서 `forgetHolder`. 소문 `known` 정리는 4-2에서 같은 함수에 더한다.
+- **감쇠 순서**: `tick`은 새 날에 `payDay` → `lifeDay` → `decayDay`.
+- **`relationsView`**: `{reputation:{고을:값}, holders:[{id, kind:'neighbor'|'suitor'|'head', name, town, opinion}], rumors:[]}`. `neighborsAt(s, market, family=플레이어 가문)`은 `[{id, name, opinion, here}]`.
+- **불러오기**: 소문·부탁은 4-1에서 빈 배열만 받는다(4-2가 검사를 넓힌다). 장소의 `town`은 시나리오 `places`에서 `places[id].town`으로 나온다.
