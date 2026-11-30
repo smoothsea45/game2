@@ -11,8 +11,8 @@
 .of-head h3 {margin: 0; font: 700 16px var(--serif); flex: 1; min-width: 0}
 .of-where {font: 700 11px var(--serif); padding: 1px 7px; border-radius: 10px; background: var(--pine); color: #fff3d7; white-space: nowrap}
 .of-power, .of-need, .of-none {margin: 0; font: 600 12px/1.35 var(--serif); color: #4d5246}
-.of-line, .of-holder {display: flex; align-items: center; gap: 6px; font: 700 14px var(--serif)}
-.of-line .glyph, .of-holder .glyph {width: 20px; height: 20px; flex: none; color: var(--pine)}
+.of-line, .of-vacant, .of-holder {display: flex; align-items: center; gap: 6px; font: 700 14px var(--serif)}
+.of-line .glyph, .of-vacant .glyph, .of-holder .glyph {width: 20px; height: 20px; flex: none; color: var(--pine)}
 .of-holder i {font: 600 12px var(--serif); font-style: normal; color: #4d5246}
 .of-holder[data-outsider=true] {color: #6d6d66}
 .of-bar {height: 8px; border: 1px solid #b7ae97; border-radius: 4px; background: #e8e0cb; overflow: hidden}

@@ -85,7 +85,7 @@ export function fixMarkets(choices) {
   }
   return [...map.values()];
 }
-export const fixMarketItems = choices => fixMarkets(choices).map(g => ({key: '@f:' + g.market, glyph: buildingIcon(places[g.market].initialType), short: [...places[g.market].name].slice(0, 4).join(''),
+export const fixMarketItems = choices => fixMarkets(choices).map(g => ({key: '@f:' + g.market, glyph: buildingIcon(places[g.market].initialType), short: [...places[g.market].name.replace(/ /g, '')].slice(0, 4).join(''),
   label: places[g.market].name, detail: g.enabled ? places[g.market].name + ' 물가를 고시할 물품을 고릅니다.' : g.detail, enabled: g.enabled, badge: '',
   tip: places[g.market].name + ' · ' + (g.enabled ? '물품을 고릅니다.' : g.detail), run: 'fix:' + g.market}));
 export const fixItems = (choices, market) => choices.filter(c => c.id === 'fixPrice' && c.target.market === market).map(c => powerItem(c, itemIcon(c.target.item), itemData[c.target.item].name));

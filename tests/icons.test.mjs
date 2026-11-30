@@ -23,6 +23,6 @@ test('index.html의 data-icon과 하단 도구 aria-label', () => {
   for (const [, name] of html.matchAll(/data-icon="(\w+)"/g)) assert.ok(glyphs[name], name);
   const bar = html.match(/<nav class="pocket-bar".*?<\/nav>/s)[0];
   const buttons = [...bar.matchAll(/<button[^>]*>/g)].map(m => m[0]);
-  assert.equal(buttons.length, 5);
+  assert.equal(buttons.length, 6);   // 5-4: 관직 버튼 추가
   for (const b of buttons) assert.match(b, /aria-label="[^"]+"/);
 });
