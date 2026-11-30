@@ -9,9 +9,12 @@ const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const DAY = 360;   // 수요 계산의 하루(초)
 
 export const stockOf = (s, market, item) => s.ledger.get(address('market', market, 'seller', item));
-// 파는 값(시장이 사 주는 값). stock이 몇 개일 때의 값인지 지정할 수 있다.
+// 그날의 권한 효과(5단계 edicts) 중 kind·시장·물품이 맞는 것(없으면 null). edicts가 비면 바로 null.
+export const edictOn = (s, kind, market, item) => (s.edicts?.length ? s.edicts.find(e => e.kind === kind && e.market === market && e.item === item) ?? null : null);
+// 파는 값(시장이 사 주는 값). stock이 몇 개일 때의 값인지 지정할 수 있다. 물가 고시(fixPrice)가 있으면 그날 base.
 export function bid(s, market, item, stock = stockOf(s, market, item)) {
   const rule = markets[market][item];
+  if (edictOn(s, 'fixPrice', market, item)) return rule.base;
   return clamp(rule.base - Math.floor(stock / rule.perUnits), rule.min, rule.max);
 }
 // 사는 값(시장이 파는 값) = bid + spread

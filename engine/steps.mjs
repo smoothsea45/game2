@@ -19,6 +19,7 @@ import {courtWays, kin as kinRules} from '../data/kin.mjs';
 import {slandered, slanderHeard, spread} from './rumors.mjs';
 import {addOpinion, giftedToday, markGifted, neighborOf, reputation, townOfMarket} from './relations.mjs';
 import {relations as relationRules} from '../data/relations.mjs';
+import {banBar} from './offices.mjs';
 
 const EPS = 0.000001;
 export const isCount = n => Number.isSafeInteger(n) && n >= 0;
@@ -337,6 +338,13 @@ registerStep('sell', {
     && (step.shop === undefined || Object.hasOwn(s.mandates, step.shop))
     && (step.route === undefined || Object.hasOwn(s.routes, step.route)) && text(step.text),
   run(s, p, step, plan) {
+    // 금난전(5단계): 다른 가문이 금한 시장·물품이면 팔지 않는다(재고 그대로, 일지 한 줄). AI 가문은 기록하지 않는다.
+    const banned = banBar(s, step.family, step.market, step.item);
+    if (banned) {
+      Object.assign(plan.vars, {qty: 0, unit: 0, total: 0, oldPrice: bid(s, step.market, step.item), price: bid(s, step.market, step.item)});
+      if (!s.families[step.family].ai) note(s, banned.replace('팔 수 없습니다.', '팔지 못했다.'));
+      return;
+    }
     const have = s.ledger.get(step.from);
     const count = step.all ? have : Math.min(step.max, have);
     const oldPrice = bid(s, step.market, step.item);

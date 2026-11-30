@@ -12,6 +12,7 @@ import {spread} from './rumors.mjs';
 import {gainXp, raiseAbility, raiseBlock} from './growth.mjs';
 import {relations as relationRules} from '../data/relations.mjs';
 import {marriageRise, seatsOf} from './rank.mjs';
+import {dropApplicant, officeOf, vacatePerson} from './offices.mjs';
 
 export const ageOf = (s, p) => s.year - p.kin.born;
 export const ability = (p, key) => p?.abilities?.[key] ?? 3;
@@ -168,6 +169,7 @@ export function marry(s, p, id) {
 }
 // 다른 가문 인물 q와의 혼례가 꺼지는 까닭(없으면 null). 선택지와 실행이 같이 쓴다. 순서: 허락·가주·후계·직무·짐·멈출 수 있음.
 export function personWeddingBlock(s, p, q) {
+  if (officeOf(s, q.id)) return '관직을 내려놓아야 합니다.';   // 관직에 있는 사람은 다른 가문으로 혼인해 갈 수 없다(5-2)
   const head = headOfFamily(s, q.family);
   if (!head || opinionOf(s, head.id, p.family) < relationRules.consent) return '그 집안 가주가 허락하지 않습니다.';
   const heir = heirBlock(s, q);
@@ -194,6 +196,7 @@ export function marryPerson(s, p, id) {
   q.plans = [];
   Object.assign(q, {path: [], target: null, status: '명령 대기'});
   if (s.families[old].goal?.person === q.id) s.families[old].goal = null;
+  dropApplicant(s, q.id);   // 관직 지원은 가문 단위라 가문이 바뀌면 지운다
   q.family = p.family;
   q.kin.from = old;
   q.kin.court = null;
@@ -347,6 +350,7 @@ function die(s, p) {
   shelveCargo(s, p);
   s.people.splice(s.people.indexOf(p), 1);
   forgetHolder(s, p.id);
+  vacatePerson(s, p.id);   // 관직은 빈자리로(명성 없음), 지원자 명단에서도 지운다
   const fam = s.families[p.family], mate = p.kin.spouse && s.people.find(q => q.id === p.kin.spouse);
   if (mate) mate.kin.spouse = null;
   for (const r of s.residents) if (r.court?.by === p.id) r.court = null;

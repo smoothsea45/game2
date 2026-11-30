@@ -22,7 +22,7 @@ import {isAiPerson, runAi} from './engine/ai.mjs';
 import {chooseHeir, fillResidents, lifeDay, ageOf} from './engine/kin.mjs';
 import {bodyStep, freshBody, sick, validBody} from './engine/body.mjs';
 import {seedOf} from './engine/random.mjs';
-import {freshOffices, officeTick, validEdicts, validOffices} from './engine/offices.mjs';
+import {edictDay, freshOffices, officeTick, validEdicts, validOffices} from './engine/offices.mjs';
 import {ranks} from './data/ranks.mjs';
 import {decayDay, neighborOf} from './engine/relations.mjs';
 import {relations as relationRules} from './data/relations.mjs';
@@ -36,6 +36,7 @@ export {familyView, residentsView as residentsAt} from './engine/kin.mjs';
 export {relationsView, neighborsAt} from './engine/relations.mjs';
 export {requestsAt} from './engine/requests.mjs';
 export {rankView} from './engine/rank.mjs';
+export {officesView, edictsAt} from './engine/offices.mjs';
 
 export const price = (s, market = 'market') => bid(s, market, 'paper');
 const SIMULATION_STEP = 1 / 64;
@@ -408,7 +409,7 @@ export function tick(s, seconds) {
     const newDay = clock(s).day !== oldDay;
     marketTurn(s, oldTime, newDay);
     counterTurn(s, oldTime);
-    if (newDay) { payDay(s); lifeDay(s); decayDay(s); requestDay(s); }
+    if (newDay) { payDay(s); lifeDay(s); decayDay(s); requestDay(s); edictDay(s); }
     for (const name of Object.keys(s.events)) eventHooks[name]?.tick?.(s);
     settlePlotRent(s, note);
     for (const p of s.people) { bodyStep(s, p, SIMULATION_STEP); progress(s, p, SIMULATION_STEP); }
@@ -512,7 +513,7 @@ function act(s, p, cmd, target) {
   // target 없이 부르면 같은 행동의 선택지가 하나뿐일 때 그것을 쓴다(가주 거래 {shop} 등).
   if (target === undefined && list.length === 1) target = list[0].target;
   const option = list.find(o => canonical(o.target) === canonical(target));
-  if (!option?.enabled) return result(false, option ? option.detail : '이 인물에게 맞는 명령을 선택하세요.');
+  if (!option?.enabled) return result(false, option ? option.detail : actions[cmd]?.refuse?.(s, p) ?? '이 인물에게 맞는 명령을 선택하세요.');
   const action = actions[cmd];
   if (!action.management) manualControl(s, p);
   if (action.exec) return action.exec(s, p, target ?? {});
