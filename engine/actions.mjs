@@ -1,5 +1,5 @@
 // 행동 등록부. 플레이어 명령도, 관리인·AI의 배정도 같은 행동이다.
-//   registerAction(이름, {labor?(work·construct 단계가 들 수 있는 행동이면 true), who(p,s), option(s,p) -> {label,detail,enabled}|null, plan(s,p,args) -> plan, exec(s,p) -> 결과})
+//   registerAction(이름, {who(p,s), option(s,p) -> {label,detail,enabled}|null, plan(s,p,args) -> plan, exec(s,p) -> 결과})
 // plan이 있으면 명령은 그 계획으로 현재 계획을 교체하고 첫 대기 단계까지 즉시 실행한다.
 import {places} from '../world.mjs';
 import {items} from '../data/items.mjs';
@@ -12,7 +12,7 @@ import {labor} from '../data/labor.mjs';
 import * as payroll from './payroll.mjs';
 import {assign, bindPlanner, josa, kinds, carried, cargoCount, clock, currentStep, fillText, interruptible, makePlan,
   note, premiumOf, runUndo} from './steps.mjs';
-import {exhausted, sick} from './body.mjs';
+import {sick} from './body.mjs';
 import {quoteBuy, quoteSell, stockOf} from './market.mjs';
 import {ageOf, craftSeconds, fertileAge, isSuitor, marry, residentsAt, spouseOf, tradeTotal} from './kin.mjs';
 import {kin as kinRules} from '../data/kin.mjs';
@@ -27,9 +27,9 @@ export function buildPlan(name, s, p, args = {}) {
   return actions[name].plan(s, p, args);
 }
 bindPlanner(buildPlan);
-// 병든 인물은 이동 외 새 계획을 받지 않고, 기력이 다한 인물은 노동 행동(labor: true)을 받지 않는다. 거부하면 false.
+// 병든 인물은 이동 외 새 계획을 받지 않는다. 거부하면 false.
 export function startAction(s, p, name, args = {}) {
-  if (name !== 'move' && (sick(p) || (exhausted(p) && actions[name]?.labor))) return false;
+  if (name !== 'move' && sick(p)) return false;
   assign(s, p, buildPlan(name, s, p, args));
   return true;
 }
@@ -132,9 +132,8 @@ function craftOption(max) {
       detail: words(s, shop, 'optionCraftMaxDetail', {have, total: Math.floor(have / inQty) * outQty}), enabled: ready};
   };
 }
-registerAction('produce', {labor: true, who: isCrafter, option: craftOption(false), plan: (s, p) => craftPlan(s, p, 1)});
+registerAction('produce', {who: isCrafter, option: craftOption(false), plan: (s, p) => craftPlan(s, p, 1)});
 registerAction('produceMax', {
-  labor: true,
   who: isCrafter, option: craftOption(true),
   plan(s, p) {
     const shop = p.job.place, [inItem, inQty] = Object.entries(recipes[operationOf(s, shop).recipe].inputs)[0];
@@ -270,7 +269,6 @@ registerAction('buy', {
   }
 });
 registerAction('labor', {
-  labor: true,
   who: isHead,
   option(s, p) {
     const labor = markets[MARKET].labor;
@@ -376,7 +374,6 @@ const constructPlan = (place, walk) => makePlan('construct', [
   {kind: 'construct', at: place, tag: 'construct', label: walk ? '공사 현장에서 일하는 중' : '직접 공사하는 중'}
 ], {done: '공사 일을 마침', cancel: {detail: '공사를 중단하고 이 자리에서 기다립니다. 한 만큼의 공사는 남습니다.'}});
 registerAction('helpBuild', {
-  labor: true,
   who: isHead,
   option(s, p) {
     const b = p.at && buildingOf(s, p.at);
@@ -388,7 +385,6 @@ registerAction('helpBuild', {
 });
 // 관리인용: 목수(job.as === 'builder')가 배정된 터로 가서 공사한다.
 registerAction('construct', {
-  labor: true,
   who: p => p.job?.as === 'builder',
   plan: (s, p) => constructPlan(p.job.place, true)
 });
@@ -464,8 +460,8 @@ function courtPlan(how) {
       cancel: {detail: gift ? '구혼을 멈춥니다. 선물은 되돌려 받습니다.' : '구혼을 멈춥니다.'}});
   };
 }
-registerAction('court', {labor: true, who: suitor, option: courtOption('talk'), plan: courtPlan('talk')});
-registerAction('gift', {labor: true, who: suitor, option: courtOption('gift'), plan: courtPlan('gift')});
+registerAction('court', {who: suitor, option: courtOption('talk'), plan: courtPlan('talk')});
+registerAction('gift', {who: suitor, option: courtOption('gift'), plan: courtPlan('gift')});
 registerAction('wedding', {
   who: suitor,
   option: (s, p) => residentsAt(s, p.at).filter(r => r.court?.by === p.id && r.court.progress >= kinRules.court.need).map(r => ({
@@ -476,7 +472,6 @@ registerAction('wedding', {
 
 // ---- 자녀 갖기(부부가 집에서) ------------------------------------------------------
 registerAction('seekChild', {
-  labor: true,
   who: (p, s) => Boolean(p.kin) && p.kin.spouse !== null && ageOf(s, p) >= kinRules.adult,
   option(s, p) {
     const mate = spouseOf(s, p), home = s.families[p.family].home;

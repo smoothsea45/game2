@@ -20,7 +20,7 @@ const sexName = sex => sex === 'f' ? '여' : '남';
 // 화면을 다시 그릴지 가르는 서명(바뀐 값이 없으면 DOM을 건드리지 않는다).
 export function familySignature(game, family = 'player') {
   const v = familyView(game, family), head = headOf(game, family);
-  return JSON.stringify([v, game.year, game.families[family].purse, game.people.filter(p => p.family === family && p.kin).map(p => [Math.floor(p.energy), Math.floor(p.health)]), head && options(game, head.id).filter(o => o.id === 'educate' || o.id === 'designateHeir').map(o => [o.target, o.enabled])]);
+  return JSON.stringify([v, game.year, game.families[family].purse, game.people.filter(p => p.family === family && p.kin).map(p => Math.floor(p.health)), head && options(game, head.id).filter(o => o.id === 'educate' || o.id === 'designateHeir').map(o => [o.target, o.enabled])]);
 }
 
 const abilityGlyph = {craft: abilityIcons.skill, trade: abilityIcons.calc, vigor: abilityIcons.stamina, charm: abilityIcons.speech};
@@ -77,7 +77,7 @@ export function renderFamilyPanel(container, game, act, select, family = 'player
     const abilities = el('div', 'family-abilities');
     for (const [k, label] of Object.entries(abilityNames)) abilities.append(stat(abilityGlyph[k], label + ' ' + m.abilities[k] + ' · ' + abilityEffects[k], m.abilities[k], 'family-ability', label));
     const vitals = createVitals();
-    if (person) setVitals(vitals, Math.floor(person.energy), Math.floor(person.health));
+    if (person) setVitals(vitals, Math.floor(person.health));
     const buttons = el('div', 'family-actions');
     const designate = orders.find(o => o.id === 'designateHeir' && o.target?.person === m.id);
     if (designate && !m.head) {

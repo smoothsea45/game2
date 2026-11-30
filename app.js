@@ -336,7 +336,7 @@ function renderBar(){
     name:a.name,role:a.role,portrait:'./portraits/'+portraitOf(a)+'.webp',
     status:pendingMove?'→ '+places[pendingMove].name:short,statusTip:pendingMove?'→ '+places[pendingMove].name:full,
     progress:av.mode==='work'&&av.duration?1-av.remaining/av.duration:null,following:following===selected,
-    body:{energy:av.energy,health:av.health},options:choices,note:pendingMove?null:note,slots:slotsFor(!landscape.matches),hints:currentStep?.acts??[],
+    body:{health:av.health},options:choices,note:pendingMove?null:note,slots:slotsFor(!landscape.matches),hints:currentStep?.acts??[],
     pending:pendingMove?{id:pendingMove,name:places[pendingMove].name,canMove:['idle','waitPaper','move'].includes(av.task)}:null
   });
 }

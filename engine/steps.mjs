@@ -13,7 +13,7 @@ import {address} from './ledger.mjs';
 import {affordable, bid, stockOf} from './market.mjs';
 import {buildingOf, finishWorks, startWorks} from './buildings.mjs';
 import {applyCourt, tryConceive, tradeTotal, walkPace} from './kin.mjs';
-import {tired, exhausted, sick} from './body.mjs';
+import {sick} from './body.mjs';
 
 const EPS = 0.000001;
 export const isCount = n => Number.isSafeInteger(n) && n >= 0;
@@ -68,7 +68,7 @@ export function personView(s, p) {
     duration: working ? plan.duration : 0,
     cargo: cargoCount(s, p),
     cargoItem: Object.keys(carried(s, p))[0] ?? null,
-    energy: Math.floor(p.energy), health: Math.floor(p.health), tired: tired(p), exhausted: exhausted(p), sick: sick(p),
+    health: Math.floor(p.health), sick: sick(p),
     // 남은 제작 횟수: 진행 중 1회 포함. 제작자가 아니면 0.
     batchesLeft: plan ? plan.steps.slice(plan.i).filter(x => x.kind === 'work' && x.tag === 'craft').length : 0
   };
@@ -232,9 +232,8 @@ registerStep('work', {
     return false;
   },
   run(s, p, step, plan, left) {
-    const rate = tired(p) ? 2 / 3 : 1;   // 지침: 작업 시간 x1.5
-    const used = Math.min(left * rate, plan.remaining);
-    plan.remaining -= used; left -= used / rate;
+    const used = Math.min(left, plan.remaining);
+    plan.remaining -= used; left -= used;
     if (plan.remaining <= EPS) { plan.remaining = 0; return {left, done: true}; }
     return {left, done: false};
   },
@@ -250,11 +249,10 @@ registerStep('construct', {
   run(s, p, step, plan, left) {
     const b = buildingOf(s, step.at);
     if (!b?.works) return {left, done: true};
-    const rate = tired(p) ? 2 / 3 : 1;
-    const used = Math.min(left * rate, b.works.left);
+    const used = Math.min(left, b.works.left);
     b.works.left -= used;
     if (b.works.left <= EPS) finishWorks(s, step.at);
-    return {left: left - used / rate, done: !b.works};
+    return {left: left - used, done: !b.works};
   },
   holds: (step, p) => p.at === step.at
 });

@@ -17,7 +17,7 @@ import {ask, bid, dailyDemand, marketTurn, stockOf} from './engine/market.mjs';
 import {demandMultiplier} from './screen.mjs';
 import {isAiPerson, runAi} from './engine/ai.mjs';
 import {chooseHeir, fillResidents, lifeDay, ageOf} from './engine/kin.mjs';
-import {bodyStep, exhausted, freshBody, sick, validBody} from './engine/body.mjs';
+import {bodyStep, freshBody, sick, validBody} from './engine/body.mjs';
 import {seedOf} from './engine/random.mjs';
 import {recipes} from './data/recipes.mjs';
 import {abilityKeys, defaultAbilities, kin as kinRules} from './data/kin.mjs';
@@ -372,9 +372,8 @@ function optionsFor(s, p) {
   }
   // 품삯이 밀린 인물은 새 일을 받지 않는다(중단·해고·재배정·이동은 허용).
   if (p.owed > 0) for (const o of out) if (!['cancel', 'dismiss', 'assignJob'].includes(o.id)) Object.assign(o, {enabled: false, detail: '품삯이 밀려 일하지 않습니다.'});
-  // 병든 인물은 중단·해고·재배정 외 새 일을 받지 않고(이동은 act가 따로 허용), 기력이 다한 인물은 노동 행동을 받지 않는다.
+  // 병든 인물은 중단·해고·재배정 외 새 일을 받지 않는다(이동은 act가 따로 허용).
   if (sick(p)) for (const o of out) { if (!BODY_FREE.includes(o.id)) Object.assign(o, {enabled: false, detail: '앓아누웠습니다.'}); }
-  else if (exhausted(p)) for (const o of out) if (actions[o.id]?.labor) Object.assign(o, {enabled: false, detail: '기력이 다했습니다. 쉬어야 합니다.'});
   return out;
 }
 export function workshopCommand(s, cmd, amount = 5, id = 'workshop') {

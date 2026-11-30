@@ -14,7 +14,7 @@ export function prepare(s) {
     s.people.push({id, name: (female ? '가족녀' : '가족남') + i, role: child ? '자녀' : '가족', family: 'player', look: female ? 'apprentice' : 'porter',
       abilities: defaultAbilities(),
       kin: {born: s.year - (child ? 4 + i : 20 + i), sex: female ? 'f' : 'm', lifespan: 70, spouse: null, parents: child ? ['윤서진', '가족녀'] : [], expecting: false, triedDay: 0, school: false, trade: null},
-      energy: 100, health: 100, ...doorstep(id, home), at: home, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: []});
+      health: 100, ...doorstep(id, home), at: home, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: []});
   }
   return s;
 }
