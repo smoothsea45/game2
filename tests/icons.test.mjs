@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {items} from '../data/items.mjs';
+import {buildingTypes} from '../data/buildings.mjs';
+import {glyphs, itemIcons, buildingIcons, abilityIcons} from '../icons.js';
+
+test('모든 물품·건물 유형에 아이콘이 있다', () => {
+  for (const key of Object.keys(items)) assert.ok(glyphs[itemIcons[key]], '물품 ' + key);
+  for (const key of Object.keys(buildingTypes)) assert.ok(glyphs[buildingIcons[key]], '건물 ' + key);
+  for (const name of Object.values(abilityIcons)) assert.ok(glyphs[name], name);
+});
+
+test('요구한 행동·도구 아이콘이 모두 정의되어 있다', () => {
+  for (const name of ['family','hanok','stall','scroll','menu','make','load','unload','buy','sell','move','hire','fire','expand','delegate','propose','gift','wedding','teach','village'])
+    assert.match(glyphs[name] ?? '', /^[Mm]/, name);
+});
+
+test('index.html의 data-icon과 하단 도구 aria-label', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const [, name] of html.matchAll(/data-icon="(\w+)"/g)) assert.ok(glyphs[name], name);
+  const bar = html.match(/<nav class="pocket-bar".*?<\/nav>/s)[0];
+  const buttons = [...bar.matchAll(/<button[^>]*>/g)].map(m => m[0]);
+  assert.equal(buttons.length, 5);
+  for (const b of buttons) assert.match(b, /aria-label="[^"]+"/);
+});

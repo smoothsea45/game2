@@ -31,13 +31,12 @@
         <div class="map-plate"><span class="map-region" id="district-seal">漢城府</span><strong id="district-name">운종가</strong></div>
         <div id="pause-badge" hidden>시간이 멈췄습니다</div>
         <div class="camera" id="camera-tools" aria-label="지도 보기 조정">
-          <button type="button" data-view="home" class="view-place" aria-label="한성 보기">한성</button>
-          <button type="button" data-view="yangju" class="view-place" aria-label="양주 보기">양주</button>
-          <button type="button" data-camera="reset" title="기본 시점으로 복귀" aria-label="기본 시점으로 복귀"><span data-icon="frame"></span></button>
-          <button type="button" data-camera="left" title="왼쪽으로 회전" aria-label="왼쪽으로 회전"><span data-icon="rotateLeft"></span></button>
-          <button type="button" data-camera="right" title="오른쪽으로 회전" aria-label="오른쪽으로 회전"><span data-icon="rotateRight"></span></button>
-          <button type="button" data-camera="zoomIn" title="확대" aria-label="지도 확대"><span data-icon="plus"></span></button>
-          <button type="button" data-camera="zoomOut" title="축소" aria-label="지도 축소"><span data-icon="minus"></span></button>
+          <button type="button" data-view="home" class="view-place" aria-label="한성 보기"><span data-icon="hanok"></span></button>
+          <button type="button" data-view="yangju" class="view-place" aria-label="양주 보기"><span data-icon="village"></span></button>
+          <button type="button" data-camera="left" aria-label="왼쪽으로 회전"><span data-icon="rotateLeft"></span></button>
+          <button type="button" data-camera="right" aria-label="오른쪽으로 회전"><span data-icon="rotateRight"></span></button>
+          <button type="button" data-camera="zoomIn" aria-label="지도 확대"><span data-icon="plus"></span></button>
+          <button type="button" data-camera="zoomOut" aria-label="지도 축소"><span data-icon="minus"></span></button>
         </div>
         <div id="save-notice" role="status" hidden><span id="save-notice-text"></span><button type="button" id="save-notice-action">닫기</button></div>
         <div class="world-toast" role="status" aria-live="polite" id="toast" hidden></div>
@@ -48,7 +47,6 @@
     <aside class="desk" aria-label="가문 지휘">
       <section class="mission" id="goal-chip" role="button" tabindex="0" aria-label="첫 거래 목표, 가주 일정 열기">
         <div class="mission-head"><h2><span data-icon="flag"></span> 첫 거래</h2><span id="goal-count"></span></div>
-        <div class="mission-tools"><button type="button" data-pocket="goal" aria-controls="book-dialog" aria-expanded="false">가주 일정</button><button type="button" data-pocket="workshop" aria-controls="book-dialog" aria-expanded="false">공방 운영</button><button type="button" data-pocket="market" aria-controls="book-dialog" aria-expanded="false">시세</button><button type="button" data-pocket="family" aria-controls="book-dialog" aria-expanded="false">가문</button><button type="button" data-pocket="settings" aria-controls="book-dialog" aria-expanded="false">설정</button><button type="button" data-pocket="routes" aria-controls="book-dialog" aria-expanded="false" hidden>수레 장부</button></div>
         <p id="goal-text"></p><div class="goal-track" id="goal-track" aria-hidden="true"><i></i><i></i><i></i></div>
       </section>
       <section class="people">
@@ -65,18 +63,21 @@
       </div></section>
     </aside>
   </div>
-  <nav class="pocket-bar" aria-label="지도 도구">
-    <button type="button" data-pocket="goal" aria-label="가주 일정 열기" aria-expanded="false" aria-controls="book-dialog"><span data-icon="flag"></span><span>일정</span></button>
-    <button type="button" data-pocket="workshop" aria-label="공방 운영 열기" aria-expanded="false" aria-controls="book-dialog"><span data-icon="sheet"></span><span>공방</span></button>
-    <button type="button" data-pocket="market" aria-label="시세판 열기" aria-expanded="false" aria-controls="book-dialog"><span data-icon="price"></span><span>시세</span></button>
-    <button type="button" data-pocket="routes" aria-label="수레 장부 열기" aria-expanded="false" aria-controls="book-dialog" hidden><span data-icon="haul"></span><span>수레</span></button>
-    <button type="button" data-pocket="family" aria-label="가문 열기" aria-expanded="false" aria-controls="book-dialog"><span data-icon="flag"></span><span>가문</span></button>
-    <button type="button" data-pocket="settings" aria-label="설정 열기" aria-expanded="false" aria-controls="book-dialog"><span data-icon="sun"></span><span>설정</span></button>
-    <button type="button" data-pocket="stock" aria-label="재고 열기" aria-expanded="false" aria-controls="book-dialog"><span data-icon="stall"></span><span>재고</span></button>
-    <button type="button" data-pocket="log" aria-label="일지 열기" aria-expanded="false" aria-controls="book-dialog"><span data-icon="feather"></span><span>일지</span></button>
-    <button type="button" id="camera-open" aria-label="시점 조절" aria-expanded="false" aria-controls="camera-tools"><span data-icon="frame"></span><span>시점</span></button>
-    <button type="button" data-pocket="help" aria-label="도움말 열기" aria-expanded="false" aria-controls="book-dialog"><span data-icon="book"></span><span>도움</span></button>
+  <nav class="pocket-bar" aria-label="하단 도구">
+    <button type="button" data-pocket="family" aria-label="가문" aria-expanded="false" aria-controls="book-dialog"><span data-icon="family"></span></button>
+    <button type="button" data-pocket="workshop" aria-label="내 건물" aria-expanded="false" aria-controls="book-dialog"><span data-icon="hanok"></span></button>
+    <button type="button" data-pocket="market" aria-label="시장" aria-expanded="false" aria-controls="book-dialog"><span data-icon="stall"></span></button>
+    <button type="button" data-pocket="log" aria-label="일지" aria-expanded="false" aria-controls="book-dialog"><span data-icon="scroll"></span></button>
+    <button type="button" id="menu-open" aria-label="메뉴" aria-expanded="false" aria-controls="menu-pop"><span data-icon="menu"></span></button>
   </nav>
+  <div class="menu-pop" id="menu-pop" role="menu" aria-label="메뉴" hidden>
+    <button type="button" role="menuitem" data-pocket="goal" id="menu-goal" aria-label="일정" aria-expanded="false" aria-controls="book-dialog" hidden><span data-icon="flag"></span><span>일정</span></button>
+    <button type="button" role="menuitem" data-pocket="settings" aria-label="설정" aria-expanded="false" aria-controls="book-dialog"><span data-icon="sun"></span><span>설정</span></button>
+    <button type="button" role="menuitem" data-pocket="help" aria-label="도움" aria-expanded="false" aria-controls="book-dialog"><span data-icon="book"></span><span>도움</span></button>
+    <button type="button" role="menuitem" data-camera="reset" aria-label="시점 초기화"><span data-icon="frame"></span><span>시점 초기화</span></button>
+    <button type="button" role="menuitem" data-pocket="stock" aria-label="재고 장부" aria-expanded="false" aria-controls="book-dialog"><span data-icon="sheet"></span><span>재고 장부</span></button>
+    <button type="button" role="menuitem" data-pocket="routes" aria-label="수레 장부" aria-expanded="false" aria-controls="book-dialog" hidden><span data-icon="haul"></span><span>수레 장부</span></button>
+  </div>
   <div class="footnote"><span><span data-icon="pointer"></span> <span id="map-hint">건물을 누르면 현장을 살피고, 길을 누르면 이동합니다.</span></span><button id="ledger-open" type="button" aria-controls="book-dialog">재고 장부</button><span id="save-state"></span></div>
 </main>
 <dialog id="book-dialog" aria-labelledby="dialog-title"><button type="button" class="sheet-handle" id="book-handle" aria-label="시트 닫기"></button><div class="dialog-head"><h2 id="dialog-title"></h2><button type="button" id="close" aria-label="닫기"><span data-icon="close"></span></button></div><div id="dialog-content"></div></dialog>

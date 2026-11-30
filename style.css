@@ -168,7 +168,7 @@ main {height:100dvh}
 .masthead .timebar {pointer-events:auto;padding:5px 7px 5px 12px;gap:12px;margin-left:auto}
 .calendar {font-size:11px;gap:5px}.hour strong{font-size:18px}
 .speeds {border-color:#65745f}.speeds button{min-height:27px;min-width:29px;padding:4px}
-.masthead .help-button,.map-plate,.news,.footnote,.mission-tools,.goal-track,.mission h2 .glyph,.people>.section-title {display:none}
+.masthead .help-button,.map-plate,.news,.footnote,.goal-track,.mission h2 .glyph,.people>.section-title {display:none}
 #pause-badge {top:calc(var(--edge-top) + 46px);right:var(--edge-right)}
 .people {position:fixed;z-index:8;left:var(--edge-left);bottom:var(--edge-bottom);padding:4px}
 #roster {display:flex;gap:3px}
@@ -179,13 +179,13 @@ main {height:100dvh}
 .person[aria-pressed=true] span {color:#ffde94}
 .person:focus-visible {outline-offset:-3px}
 .pocket-bar {display:flex;position:fixed;z-index:8;bottom:var(--edge-bottom);right:var(--edge-right);padding:3px;align-items:stretch}
-.pocket-bar button {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:0;color:var(--cream);height:42px;min-width:41px;font:600 10px var(--serif);padding:3px 6px}
+.pocket-bar button {display:flex;flex-direction:column;align-items:center;justify-content:center;background:none;border:0;color:var(--cream);height:44px;min-width:44px;padding:3px 6px;-webkit-touch-callout:none;user-select:none}
 .pocket-bar button+button {border-left:1px solid #78846566}
 .pocket-bar button[aria-expanded=true],.pocket-bar button:hover {color:#ffe3a3;background:#4a5c45}
-.pocket-bar button svg {width:17px;height:17px;color:#e4cc95}
-.camera {display:none;bottom:calc(var(--edge-bottom) + var(--dock-height));right:var(--edge-right);z-index:5}
-.camera.open {display:flex}
-.camera button {width:34px;height:32px}
+.pocket-bar button svg {width:24px;height:24px;color:#e4cc95}
+.camera {display:flex;flex-direction:column;top:50%;bottom:auto;transform:translateY(-50%);right:var(--edge-right);z-index:5;opacity:.88}
+.camera button+button {border-left:0;border-top:1px solid #ffffff35}
+.camera button {width:34px;height:34px}
 .world-toast {bottom:calc(var(--edge-bottom) + var(--dock-height) + 10px);z-index:6}
 .command {display:none}
 .command.open {
@@ -227,20 +227,18 @@ main {height:100dvh}
   .brand{padding:6px 8px;gap:7px}.brand h1{font-size:15px}.brand-place{font-size:9px;margin-top:2px}.seal{font-size:9px}
   .masthead .timebar{padding:3px 4px 3px 8px;gap:7px}.calendar{font-size:10px}.hour{gap:3px}.hour svg{width:13px;height:13px}.hour strong{font-size:15px}
   .speeds button{min-height:25px;min-width:25px;font-size:11px}.people{padding:3px}.person{width:35px;height:40px}
-  .person span{font-size:9px}.pocket-bar{padding:2px}.pocket-bar button{height:38px;min-width:37px;gap:1px;font-size:9px}.pocket-bar button svg{width:14px;height:14px}
+  .person span{font-size:9px}.pocket-bar{padding:2px}.pocket-bar button{height:42px;min-width:42px}.pocket-bar button svg{width:22px;height:22px}
   .command.open{width:205px}.command-body{padding:7px;max-height:calc(100dvh - var(--edge-top) - var(--edge-bottom) - 87px)}
   .action{min-height:29px;padding:3px 4px}.action strong{font-size:12px}.action small{font-size:9px}
   .identity h2{font-size:16px}#active-portrait{width:28px;height:28px}
-  .world-toast {padding:5px 9px;font-size:11px}.camera button {width:29px;height:29px}
+  .world-toast {padding:5px 9px;font-size:11px}.camera button,.camera .view-place {width:29px;height:29px}
 }
 
-.camera .view-place {width:auto;min-width:38px;padding-inline:7px;font:700 12px var(--serif)}
+.camera .view-place {width:34px}
 .camera .view-place[aria-pressed=true] {background:#50694f;color:#ffe5a9}
 
 #ledger-open {color:var(--pine);background:none;border:1px solid var(--line);border-radius:2px;padding:3px 7px;font:inherit;cursor:pointer}
 
-.mission-tools {display:flex;gap:6px;margin-top:8px}
-.mission-tools button {border:1px solid #a69e79;background:transparent;color:#f2e7c9;border-radius:2px;padding:4px 10px;font:600 12px var(--serif)}
 .schedule-window {display:grid;gap:8px}
 #dialog-content .schedule-window p {margin:0}
 .schedule-time {font-weight:700;color:var(--pine);font-variant-numeric:tabular-nums}
@@ -311,13 +309,13 @@ main {height:100dvh}
   .hour strong {font-size:16px}.hour svg {width:14px;height:14px}
   .speeds button {min-height:32px;min-width:31px;padding:2px}
   .map-shell>.inventory {display:flex;position:fixed;z-index:7;left:var(--edge-left);right:var(--edge-right);top:calc(var(--edge-top) + 46px);
-    padding:0;gap:0;overflow-x:auto;scrollbar-width:none;border:1px solid #b8a16f;border-radius:3px;background:#183b33ee;color:var(--cream);box-shadow:0 2px 8px #132b244a}
+    padding:0;gap:0;overflow:hidden;border:1px solid #b8a16f;border-radius:3px;background:#183b33ee;color:var(--cream);box-shadow:0 2px 8px #132b244a}
   .map-shell>.inventory::-webkit-scrollbar {display:none}
-  .resource {flex:1 0 auto;gap:4px;padding:3px 7px;justify-content:flex-start;white-space:nowrap}
+  .resource {flex:1 1 0;min-width:0;gap:5px;padding:4px 4px;justify-content:center;white-space:nowrap}
   .resource+.resource {border-left:1px solid #78846566}
-  .resource svg {width:13px;height:13px;color:#e4cc95}
+  .resource svg {width:18px;height:18px;color:#e4cc95}
   .resource small {display:inline;font-size:10px;color:#cdd3bd}
-  .resource b {display:inline;font:700 12px Georgia,var(--serif);line-height:1.2;color:#fff3d7}
+  .resource b {display:inline;font:700 13px Georgia,var(--serif);line-height:1.2;color:#fff3d7}
   .resource em {font-size:9px;color:#cdd3bd;margin-left:1px}
   .resource>div {display:flex;align-items:baseline;gap:4px}
   .mission {top:calc(var(--edge-top) + 80px);width:auto;right:var(--edge-right);max-width:none}
@@ -329,9 +327,8 @@ main {height:100dvh}
   #roster::-webkit-scrollbar {display:none}
   .person {flex:none;height:var(--roster-h);width:48px}
   .pocket-bar {left:0;right:0;bottom:0;padding:2px var(--edge-left) var(--edge-bottom);border-radius:0;border-width:1px 0 0;justify-content:space-between;height:calc(var(--tools-h) + var(--edge-bottom))}
-  .pocket-bar button {flex:1 1 0;min-width:36px;height:var(--tools-h);padding:3px 0;font-size:10px}
-  .camera {bottom:calc(var(--stack) + 4px);right:var(--edge-right)}
-  .camera button {width:36px;height:36px}.camera .view-place {min-width:40px}
+  .pocket-bar button {flex:1 1 0;min-width:40px;height:var(--tools-h);padding:3px 0}
+  .camera button {width:36px;height:36px}.camera .view-place {width:36px}
   .command.open {left:0;right:0;top:auto;bottom:calc(var(--edge-bottom) + var(--tools-h) + var(--roster-h) + 14px);width:auto;transform:none!important;filter:none}
   .command.open::before {display:none}
   .command-body {max-height:min(55dvh,calc(100dvh - var(--stack) - 130px));border-width:1px 0 0;border-radius:10px 10px 0 0;padding:6px 12px 12px}
@@ -345,4 +342,20 @@ main {height:100dvh}
     width:100%;max-width:none;max-height:min(55dvh,calc(100dvh - var(--stack) - 130px));border-width:1px 0 0;border-radius:10px 10px 0 0;padding:6px 14px 14px}
   #dialog-content p,#dialog-content li {font-size:13px}
 }
-.mission .mission-tools,.mission .goal-track {display:none}
+.mission .goal-track {display:none}
+
+/* 3.6-1: 툴팁·메뉴 팝업·아이콘 전용 재산 줄 */
+#tip {position:fixed;left:0;top:0;z-index:30;max-width:min(260px,calc(100vw - 12px));padding:6px 10px;border-radius:3px;background:#102d29f5;color:#fff3d7;border:1px solid #b8a16f;
+  font:600 12px/1.4 var(--sans);pointer-events:none;box-shadow:0 2px 10px #0d1f1a66;word-break:keep-all}
+button,.resource,.person {-webkit-touch-callout:none}
+.resource {user-select:none}
+.resource b {font-variant-numeric:tabular-nums}
+.menu-pop {position:fixed;z-index:11;right:var(--edge-right);bottom:calc(var(--edge-bottom) + var(--dock-height));display:flex;flex-direction:column;min-width:180px;
+  border:1px solid #b8a16f;border-radius:3px;background:linear-gradient(145deg,#2c5346f8,#122f2af8);box-shadow:0 4px 16px #132b2466;padding:3px}
+.menu-pop button {display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 12px;background:none;border:0;color:var(--cream);font:600 13px var(--serif);text-align:left}
+.menu-pop button+button {border-top:1px solid #78846566}
+.menu-pop button svg {width:20px;height:20px;color:#e4cc95}
+.menu-pop button:hover,.menu-pop button[aria-expanded=true] {background:#4a5c45;color:#ffe3a3}
+@media (orientation:portrait) {
+  .menu-pop {bottom:calc(var(--edge-bottom) + var(--tools-h) + 4px)}
+}
