@@ -1,12 +1,13 @@
 // 시장 시트(마을별 시세 + 선택 인물의 사기·팔기). 3.6-3.
 // 글은 숫자만, 설명은 data-tip(길게 누르기). 노드를 만들어 두고 바뀐 값만 쓴다(HUD 재그림에도 길게 누르는 버튼 유지).
-import {marketView, options, places} from './simulation.mjs';
+import {marketView, neighborsAt, options, places, requestsAt} from './simulation.mjs';
 import {items} from './data/items.mjs';
 import {towns} from './data/towns.mjs';
 import {operationOf} from './engine/actions.mjs';
 import {address} from './engine/ledger.mjs';
 import {icon, itemIcon, buildingIcon} from './icons.js';
 import {el, setButton, setData, setText, sync} from './building-panel.js';
+import {neighborRows, requestCard} from './social-view.mjs';
 
 const panels = new WeakMap();
 export const marketIds = () => Object.values(towns).flatMap(t => t.markets);
@@ -27,9 +28,80 @@ function build() {
   // 격자 머리 한 줄: 칸의 세 숫자가 무엇인지(사는 값 · 파는 값 · 재고).
   const legend = el('div', 'ms-legend'); legend.setAttribute('aria-hidden', 'true');
   for (const [glyph, text] of [['buy', '사는 값'], ['sell', '파는 값'], ['sheet', '재고']]) { const n = el('span'); n.append(icon(glyph), el('i', null, text)); legend.append(n); }
-  root.append(townRow, title, trade, legend, grid);
-  return {root, towns: townRow, title, grid, trade, item: null};
+  // 4-4: 이웃 줄(초상 원 4 + 이름 + 얼굴·호감), 고른 이웃 선물 줄, 부탁 카드 한 장.
+  const folks = el('div', 'ms-folks'); folks.setAttribute('role', 'group'); folks.setAttribute('aria-label', '이웃');
+  const gift = el('div', 'ms-gift'); gift.hidden = true;
+  const card = buildCard();
+  root.append(townRow, title, folks, gift, card.root, trade, legend, grid);
+  return {root, towns: townRow, title, grid, trade, item: null, folks, gift, card, neighbor: null};
 }
+// ---- 이웃 줄·부탁 카드 -------------------------------------------------------------
+function makeFolk(id) {
+  const b = el('button', 'ms-folk'); b.type = 'button'; b.dataset.act = 'folk'; b.dataset.folk = id;
+  const face = el('span', 'ms-face'); face.append(icon('faceMid'), el('b'));
+  b.append(el('span', 'ms-circle'), el('strong', 'ms-fname'), face);
+  return b;
+}
+function fillFolk(b, row, selected, hint) {
+  setText(b.children[0], row.initial); setText(b.children[1], row.name);
+  const face = b.children[2];
+  if (face.dataset.face !== row.face) { face.dataset.face = row.face; face.firstChild.replaceWith(icon(row.glyph)); }
+  setText(face.lastChild, row.text);
+  setData(b, 'here', String(row.here)); setData(b, 'hint', String(hint));
+  setButton(b, {tip: row.tip, label: row.name + ' ' + row.text, pressed: selected});
+}
+function buildCard() {
+  const root = el('div', 'ms-card'); root.hidden = true;
+  const head = el('div', 'ms-card-head'), who = el('span', 'ms-circle'), what = el('span', 'ms-card-what');
+  what.append(icon('paper'), el('strong'), el('i'));
+  const pay = el('span', 'ms-card-pay'); pay.append(icon('grain'), el('b'));
+  head.append(who, what, pay);
+  const bar = el('div', 'ms-bar'); bar.append(el('i')); bar.setAttribute('role', 'img');
+  const foot = el('div', 'ms-card-foot'), left = el('span', 'ms-left'), taker = el('span', 'ms-taker'), info = el('span', 'ms-card-info');
+  info.append(left, taker);
+  const buttons = el('div', 'ms-card-btns');
+  for (const [order, glyph, cap] of [['promise', 'pinky', '약속'], ['deliver', 'jige', '납품']]) {
+    const b = el('button', 'ms-btn'); b.type = 'button'; b.dataset.act = 'trade'; b.dataset.kind = order; b.append(icon(glyph), el('i', 'ms-cap', cap)); buttons.append(b);
+  }
+  foot.append(info, buttons);
+  root.append(head, bar, foot);
+  return {root, who, what, pay, bar, left, taker, buttons, icon: null};
+}
+function fillCard(card, c) {
+  setText(card.who, c.initial);
+  const [glyph, name, qty] = card.what.children;
+  if (card.icon !== c.item) { card.icon = c.item; glyph.replaceWith(icon(itemIcon(c.item))); }
+  setText(name, c.itemName); setText(qty, '×' + c.qty);
+  setText(card.pay.lastChild, String(c.reward));
+  setData(card.pay, 'tip', '보상 · 곡식 ' + c.reward + '말');
+  const w = Math.round(100 * c.fraction) + '%';
+  if (card.bar.firstChild.style.width !== w) card.bar.firstChild.style.width = w;
+  card.bar.setAttribute('aria-label', '남은 시간 ' + c.seconds + '초');
+  setData(card.bar, 'tip', '남은 시간 ' + c.seconds + '초');
+  setText(card.left, c.seconds + '초'); setText(card.taker, c.taker ?? '아직 약속 없음');
+  setData(card.root, 'mine', String(c.mine)); setData(card.root, 'taken', String(c.taker !== null));
+  setData(card.root, 'tip', c.tip);
+  c.buttons.forEach((r, i) => {
+    const b = card.buttons.children[i];
+    setData(b, 'target', JSON.stringify(r.target)); setData(b, 'order', r.order);
+    setButton(b, {tip: r.label + ' · ' + c.neighbor + ' · ' + r.detail, label: c.neighbor + ' ' + r.label, enabled: r.enabled});
+  });
+}
+function giftLine(panel, row) {
+  const g = panel.gift;
+  g.hidden = !row;
+  if (!row) return;
+  if (!g.firstChild) {
+    const b = el('button', 'ms-btn'); b.type = 'button'; b.dataset.act = 'trade'; b.dataset.order = 'present'; b.dataset.kind = 'present';
+    b.append(icon('bojagi'), el('i', 'ms-cap', '선물'));
+    g.append(el('span', 'ms-gift-who'), b);
+  }
+  setText(g.firstChild, row.name + ' · ' + row.text);
+  const b = g.lastChild;
+  setData(b, 'target', JSON.stringify(row.gift.target));
+  setButton(b, {tip: '선물 · ' + row.name + ' · ' + row.gift.detail, label: row.name + ' 선물', enabled: row.gift.enabled});
+}
+
 function makeItem(item) {
   const b = el('button', 'ms-item'); b.type = 'button'; b.dataset.act = 'item'; b.dataset.item = item;
   const top = el('span', 'ms-top'); top.append(icon(itemIcon(item)), el('strong', 'ms-name'), el('em', 'ms-arrow'), el('i', 'ms-mult'));
@@ -96,6 +168,16 @@ export function renderMarketSheet(container, game, market, selectedId, ctx) {
     setButton(b, {tip: name, label: name, pressed: m === market});
   });
   setText(panel.title, view.name);
+  const person = game.people.find(p => p.id === selectedId), choices = person?.family === 'player' ? options(game, selectedId) : [];
+  if (ctx.focus) { panel.neighbor = ctx.focus; ctx.focus = null; }
+  const folks = neighborRows(neighborsAt(game, market), choices, {atMarket: person?.at === market, giver: choices.some(c => c.id === 'present') || Boolean(person?.kin)});
+  if (!folks.some(f => f.id === panel.neighbor)) panel.neighbor = null;
+  panel.folks.hidden = folks.length === 0;
+  sync(panel.folks, folks.map(f => f.id), makeFolk).forEach((b, i) => fillFolk(b, folks[i], folks[i].id === panel.neighbor, Boolean(ctx.pick) && folks[i].gift.enabled));
+  giftLine(panel, folks.find(f => f.id === panel.neighbor) ?? null);
+  const request = requestsAt(game, market)[0];
+  panel.card.root.hidden = !request;
+  if (request) fillCard(panel.card, requestCard(request, choices, f => game.families[f].name));
   if (!view.rows.some(r => r.item === panel.item)) panel.item = null;
   sync(panel.grid, view.rows.map(r => r.item), makeItem).forEach((b, i) => fillItem(b, view.rows[i], b.dataset.item === panel.item));
   panel.trade.hidden = !panel.item;
@@ -115,8 +197,14 @@ function listen(panel) {
     if (!button || !panel.root.contains(button)) return;
     const act = button.dataset.act;
     if (act === 'town') { panel.item = null; panel.ctx.chooseMarket(button.dataset.market); return; }
+    if (act === 'folk') {
+      const id = button.dataset.folk;
+      if (panel.ctx.pick && button.dataset.hint === 'true') { panel.ctx.pick = false; panel.neighbor = id; panel.ctx.issue('present', {holder: id}); return; }
+      panel.neighbor = panel.neighbor === id ? null : id; panel.ctx.refresh(); return;
+    }
     if (act === 'item') { panel.item = panel.item === button.dataset.item ? null : button.dataset.item; panel.ctx.refresh(); return; }
     if (button.getAttribute('aria-disabled') === 'true') { if (button.dataset.tip) panel.ctx.notify(button.dataset.tip, true); return; }
+    if (button.dataset.order === 'present') panel.ctx.pick = false;
     panel.ctx.issue(button.dataset.order, JSON.parse(button.dataset.target));
   });
 }

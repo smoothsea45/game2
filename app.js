@@ -16,8 +16,10 @@ import {renderPlacePanel,placeLabel} from './place-panel.js';
 import {icon,installIcons,itemIcon} from './icons.js';
 import {installTooltips} from './tooltip.js';
 import {createFloaters} from './floats.js';
+import {neighbors} from './data/neighbors.mjs';
 
 const el = id => document.getElementById(id);
+const neighborTown = id => neighbors.find(n => n.id === id)?.town ?? null;
 installIcons();installTooltips();
 
 const familyStore = openFamilyStore(() => globalThis.localStorage, browserSaveLock());
@@ -210,7 +212,7 @@ function setCameraMenu(open){
 }
 function dismissBook(){
   if(dialog.open)dialog.close();
-  openPocket=null;pocketSignature='';
+  openPocket=null;pocketSignature='';marketContext.pick=false;
   for(const button of pocketButtons)button.setAttribute('aria-expanded','false');
 }
 function selectPerson(id){
@@ -244,8 +246,22 @@ function openBuilding(id){
 }
 const sheetContext={issue:(...a)=>issue(...a),manageWorkshop:(...a)=>manageWorkshop(...a),manageRoute:(...a)=>manageRoute(...a),
   selectPerson:id=>{dismissBook();selectPerson(id);},openBuilding:id=>openBuilding(id),notify:(text,error)=>notify(text,error)};
+// pick: 행동 바 "선물"이 시트로 넘어왔을 때(이웃 줄을 눌러 대상 고르기), focus: 장면에서 누른 이웃 id(시트가 한 번 읽는다)
 const marketContext={issue:(...a)=>issue(...a),notify:(text,error)=>notify(text,error),refresh:()=>renderPocket(),
-  chooseMarket:id=>{inspectedMarket=id;renderPocket();}};
+  chooseMarket:id=>{inspectedMarket=id;renderPocket();},pick:false,focus:null};
+// 장면의 이웃 장식 인물을 눌렀을 때: 그 고을 시장 시트의 그 이웃 칸을 연다.
+function openNeighbor(id,town){
+  const market=marketIds().find(m=>places[m].town===town)??nearestMarket();
+  pendingMove=null;marketContext.pick=false;marketContext.focus=id;inspectedMarket=market;
+  if(openPocket==='market'&&dialog.open)renderPocket();else openBook('market');
+}
+function pickGift(){
+  const a=actor(selected);
+  marketContext.pick=true;marketContext.focus=null;
+  inspectedMarket=a&&marketIds().includes(a.at)?a.at:nearestMarket();
+  dismissBar();
+  if(openPocket==='market'&&dialog.open)renderPocket();else openBook('market');
+}
 // 하단 시장 버튼: 선택 인물에게 가장 가까운 시장(없으면 첫 시장)
 function nearestMarket(){
   const a=actor(selected),ids=marketIds();
@@ -262,6 +278,7 @@ function showPlace(id){
 function pick(hit,button){
   if(!hit)return;
   setCameraMenu(false);
+  if(hit.type==='neighbor'&&button!==2){openNeighbor(hit.id,hit.town);return;}
   if(hit.type==='place'&&button!==2){
     // 행동 바가 열려 있고 명령할 수 있는 내 인물이면 시트 대신 "여기로 / 살펴보기"를 바에 올린다.
     if(barOpen()&&commandable()&&pendingMove!==hit.id){pendingMove=hit.id;renderHUD();return;}
@@ -287,6 +304,7 @@ function commandable(){
 }
 const actionBar=createActionBar(el('action-bar'),{
   issue:(id,target)=>issue(id,target),notify:(text,error)=>notify(text,error),
+  pickGift:()=>pickGift(),
   moveHere:()=>{const id=pendingMove;pendingMove=null;if(id)issue('move',id);},
   look:()=>{const id=pendingMove;pendingMove=null;if(id){dismissBar();showPlace(id);}},
   follow:()=>{following=following===selected?null:selected;notify(following?actor(selected).name+' 따라가기':'인물 따라가기 해제');renderHUD();},
@@ -563,6 +581,12 @@ try {
   const layer=document.createElement('div');layer.className='float-layer';layer.setAttribute('aria-hidden','true');el('scene').append(layer);
   floaters=createFloaters(layer,anchor=>{
     const i=anchor.indexOf(':'),kind=anchor.slice(0,i),id=anchor.slice(i+1);
+    if(kind==='nb'){
+      const nb=visual.projectNeighbor?.(id)??null;
+      if(nb)return {x:nb.x,y:nb.y-8};
+      const town=neighborTown(id),sign=town&&visual.projectPlace?.(marketIds().find(m=>places[m].town===town));
+      return sign?{x:sign.x,y:sign.y-30}:null;
+    }
     const at=kind==='place'?visual.projectPlace?.(id):visual.projectActor?.(id);
     return at?{x:at.x,y:at.y-(kind==='place'?30:8)}:null;
   });

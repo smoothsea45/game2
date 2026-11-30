@@ -1,5 +1,6 @@
 // 가문 패널(3.6-4): 가족 초상 카드 격자, 후계 지명·교육 아이콘 버튼, 족보(접힘). 상태는 읽기만 하고 명령은 act로 보낸다.
-import {familyView, headOf, options} from './simulation.mjs';
+import {familyView, headOf, options, relationsView} from './simulation.mjs';
+import {reputationFace, faceGlyphs, reputationText, reputationTip, rumorLine} from './social-view.mjs';
 import {josa} from './engine/steps.mjs';
 import {icon, abilityIcons} from './icons.js';
 import {createVitals, setVitals} from './vitals.js';
@@ -19,10 +20,11 @@ const sexName = sex => sex === 'f' ? '여' : '남';
 
 // 화면을 다시 그릴지 가르는 서명(바뀐 값이 없으면 DOM을 건드리지 않는다).
 export function familySignature(game, family = 'player') {
-  const v = familyView(game, family), head = headOf(game, family);
-  return JSON.stringify([v, game.year, game.families[family].purse, game.people.filter(p => p.family === family && p.kin).map(p => Math.floor(p.health)), head && options(game, head.id).filter(o => o.id === 'educate' || o.id === 'designateHeir').map(o => [o.target, o.enabled])]);
+  const v = familyView(game, family), head = headOf(game, family), rel = relationsView(game, family);
+  return JSON.stringify([v, rel.reputation, rel.rumors.slice(0, RUMORS), game.year, game.families[family].purse, game.people.filter(p => p.family === family && p.kin).map(p => Math.floor(p.health)), head && options(game, head.id).filter(o => o.id === 'educate' || o.id === 'designateHeir').map(o => [o.target, o.enabled])]);
 }
 
+const RUMORS = 5;
 const abilityGlyph = {craft: abilityIcons.skill, trade: abilityIcons.calc, vigor: abilityIcons.stamina, charm: abilityIcons.speech};
 const portraitOf = p => p.portrait ?? p.look;
 function chip(glyph, tip, extra, text) {
@@ -48,6 +50,12 @@ export function renderFamilyPanel(container, game, act, select, family = 'player
   container.replaceChildren();
   const root = el('section', 'family-panel');
   const next = v.members.find(m => m.id === v.nextHeir);
+  // 4-4: 맨 위 평판 줄(고을별 평판 + 얼굴, 길게 누르면 효과 한 줄)
+  const rel = relationsView(game, family);
+  const rep = el('div', 'family-rep'); rep.dataset.tip = reputationTip; rep.setAttribute('role', 'group'); rep.setAttribute('aria-label', '평판 ' + reputationText(rel.reputation) + ' · ' + reputationTip);
+  rep.dataset.face = reputationFace(rel.reputation);
+  rep.append(icon(faceGlyphs[reputationFace(rel.reputation)]), el('strong', null, '평판'), el('b', null, reputationText(rel.reputation)));
+  root.append(rep);
   const top = el('div', 'family-summary');
   top.append(stat('scroll', game.year + '년', game.year, 'family-stat'), stat('grain', '가산 ' + game.families[family].purse + '말', game.families[family].purse, 'family-stat', '가산'));
   const heirTip = '지금 가주가 세상을 떠나면 ' + (next ? next.name + josa(next.name, '이/가') + ' 잇습니다.' : '이을 성인 가족이 없습니다.');
@@ -96,6 +104,19 @@ export function renderFamilyPanel(container, game, act, select, family = 'player
     list.append(li);
   }
   root.append(list);
+  const rumors = rel.rumors.slice(0, RUMORS);
+  const news = el('section', 'family-rumors'); news.setAttribute('aria-label', '최근 소문');
+  news.append(el('h3', null, '최근 소문'));
+  if (!rumors.length) news.append(el('p', 'family-note', '아직 이 가문을 두고 도는 소문이 없습니다.'));
+  const rows = el('ul');
+  for (const r of rumors) {
+    const line = rumorLine(r, id => game.families[id].name, family), li = el('li', 'family-rumor');
+    li.dataset.open = String(line.open); li.dataset.tip = line.text + ' · ' + line.counts;
+    li.append(icon('rumor'), el('span', null, line.text), el('i', null, line.counts));
+    rows.append(li);
+  }
+  if (rumors.length) news.append(rows);
+  root.append(news);
   const tree = el('details', 'family-lineage');
   tree.append(el('summary', null, '족보 ' + v.lineage.length));
   if (!v.lineage.length) tree.append(el('p', 'family-note', '아직 세상을 떠난 가족이 없습니다.'));

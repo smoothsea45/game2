@@ -9,15 +9,15 @@ export const actionIcon = {
   produce: 'make', produceMax: 'make', haul: 'load', haulBark: 'load', tradeRun: 'load', buyCart: 'load',
   sell: 'sell', buy: 'buy', marketErrand: 'buy', labor: 'hand', contract: 'book', cancel: 'close', move: 'move',
   startOpportunity: 'book', claimPlot: 'flag', meetClient: 'hand', buyBuilding: 'lot',
-  hire: 'hire', assignJob: 'hire', dismiss: 'fire', court: 'propose', gift: 'gift', present: 'gift', slander: 'hand', promise: 'book', deliver: 'unload', wedding: 'wedding',
+  hire: 'hire', assignJob: 'hire', dismiss: 'fire', court: 'propose', gift: 'gift', present: 'bojagi', slander: 'thorn', promise: 'pinky', deliver: 'jige', wedding: 'wedding',
   educate: 'teach', commission: 'expand', helpBuild: 'expand', construct: 'expand', designateHeir: 'family', seekChild: 'family'
 };
 // 버튼 아래 짧은 이름(3.7-1, 4자 이하). 새 행동은 tests/action-bar.test.mjs가 빠짐을 잡는다.
 export const actionShort = {
   move: '이동', cancel: '중단', produce: '뜨기', produceMax: '최대', haul: '운송', haulBark: '닥운송', marketErrand: '심부름', sell: '팔기', buy: '사기',
-  labor: '품일', contract: '납품', buyBuilding: '매입', commission: '건축', helpBuild: '거들기', construct: '공사', hire: '고용', assignJob: '배치',
-  dismiss: '해고', court: '덕담', gift: '선물', present: '선물', slander: '헐뜯기', promise: '약속', deliver: '납품', wedding: '혼례', seekChild: '아이', educate: '교육', designateHeir: '후계', buyCart: '수레', tradeRun: '장사',
-  startOpportunity: '약속', claimPlot: '빈터', meetClient: '면담'
+  labor: '품일', contract: '관납', buyBuilding: '매입', commission: '건축', helpBuild: '거들기', construct: '공사', hire: '고용', assignJob: '배치',
+  dismiss: '해고', court: '덕담', gift: '예물', present: '선물', slander: '헐뜯기', promise: '약속', deliver: '납품', wedding: '혼례', seekChild: '아이', educate: '교육', designateHeir: '후계', buyCart: '수레', tradeRun: '장사',
+  startOpportunity: '일정', claimPlot: '빈터', meetClient: '면담'
 };
 const badgeOf = {produceMax: '∞'};
 export const actionKey = c => c.id + (c.target === undefined ? '' : JSON.stringify(c.target));
@@ -30,7 +30,29 @@ export function splitSlots(items, slots) {
   if (items.length <= slots) return {shown: items, more: []};
   return {shown: items.slice(0, slots - 1), more: items.slice(slots - 1)};
 }
-export const optionItem = c => ({
+// 4단계 사교(선물·헐뜯기): 대상마다 버튼이 늘지 않게 한 칸으로 접는다.
+// 선물 = 시장 시트 이웃 줄에서 대상을 고르고, 헐뜯기 = 다음 단계에서 가문 아이콘을 고른다. 약속·납품은 부탁 하나라 그대로 둔다.
+export function collapseSocial(choices) {
+  const out = [], seen = new Set();
+  for (const c of choices) {
+    if (c.id !== 'present' && c.id !== 'slander') { out.push(c); continue; }
+    if (seen.has(c.id)) continue;
+    seen.add(c.id);
+    const group = choices.filter(x => x.id === c.id), live = group.find(x => x.enabled);
+    const gift = c.id === 'present';
+    out.push({social: gift ? 'pickGift' : 'pickSlander', id: c.id, enabled: Boolean(live), count: group.length,
+      label: gift ? '선물하기' : '헐뜯기', detail: live ? (gift ? '시장 시트에서 선물할 이웃을 고릅니다.' : '다음에 헐뜯을 가문을 고릅니다.') : group[0].detail});
+  }
+  return out;
+}
+// 헐뜯기 둘째 단계: 가문 아이콘 한 줄 + 뒤로.
+export const slanderItems = choices => choices.filter(c => c.id === 'slander').map(c => {
+  const name = c.label.replace(/ 헐뜯기$/, '');
+  return {key: actionKey(c), glyph: 'family', short: [...name].slice(0, 4).join(''), label: c.label, detail: c.detail, enabled: c.enabled, badge: '', tip: c.label + ' · ' + c.detail, run: {id: c.id, target: c.target}};
+});
+export const optionItem = c => c.social ? ({
+  key: '@' + c.social, glyph: actionIcon[c.id], short: actionShort[c.id], label: c.label, detail: c.detail, enabled: c.enabled, badge: '', tip: c.label + ' · ' + c.detail, run: c.social
+}) : ({
   key: actionKey(c), glyph: actionIcon[c.id] || 'flag', short: actionShort[c.id] ?? c.label.slice(0, 4), label: c.label, detail: c.detail, enabled: c.enabled, badge: badgeOf[c.id] ?? '',
   tip: c.label + ' · ' + c.detail, run: {id: c.id, target: c.target}
 });
@@ -39,7 +61,7 @@ function iconBtn(glyph, cls) {
   const b = el('button', cls); b.type = 'button'; b.append(icon(glyph)); return b;
 }
 
-// ctx: {issue(id,target), notify(text,error), moveHere(), look(), follow(), close()}
+// ctx: {issue(id,target), notify(text,error), moveHere(), look(), follow(), close(), pickGift()}
 export function createActionBar(root, ctx) {
   root.replaceChildren();
   const strip = el('div', 'ab-strip'), portrait = el('img', 'ab-portrait'), name = el('b', 'ab-name'), status = el('span', 'ab-status');
@@ -54,7 +76,7 @@ export function createActionBar(root, ctx) {
   const row = el('div', 'ab-row'); row.setAttribute('role', 'group'); row.setAttribute('aria-label', '행동');
   const more = el('div', 'ab-more'); more.setAttribute('role', 'group'); more.setAttribute('aria-label', '더 보기'); more.hidden = true;
   root.append(strip, row, more);
-  const bar = {root, items: new Map(), moreOpen: false, portraitSrc: '', hints: new Set()};
+  const bar = {root, items: new Map(), moreOpen: false, portraitSrc: '', hints: new Set(), slanderStep: false, last: null, lastName: null};
 
   const make = key => {
     const item = bar.items.get(key);
@@ -80,15 +102,19 @@ export function createActionBar(root, ctx) {
     if (!item) return;
     if (item.key === MORE) { bar.moreOpen = !bar.moreOpen; more.hidden = !bar.moreOpen; setAttr(target, 'aria-pressed', String(bar.moreOpen)); return; }
     if (target.getAttribute('aria-disabled') === 'true') { ctx.notify(item.detail, true); return; }
-    bar.moreOpen = false; more.hidden = true;
+    bar.moreOpen = false; more.hidden = true; bar.slanderStep = false;
     if (item.run === 'here') ctx.moveHere();
     else if (item.run === 'look') ctx.look();
+    else if (item.run === 'pickGift') { bar.moreOpen = false; more.hidden = true; ctx.pickGift(); }
+    else if (item.run === 'pickSlander' || item.run === 'back') { bar.slanderStep = item.run === 'pickSlander'; bar.moreOpen = false; more.hidden = true; bar.render(bar.last); }
     else ctx.issue(item.run.id, item.run.target);
   });
 
   // state: {body?: {health}, name, role, portrait, status, statusTip, progress|null, following, options, pending|null, note, slots}
   bar.render = state => {
+    bar.last = state;
     bar.hints = new Set(state.hints ?? []);
+    if (bar.lastName !== state.name) { bar.slanderStep = false; bar.lastName = state.name; }
     if (bar.portraitSrc !== state.portrait) { portrait.src = state.portrait; bar.portraitSrc = state.portrait; }
     setText(name, state.name); setData(name, 'tip', state.name + ' · ' + state.role);
     setText(status, state.note ?? state.status); setData(status, 'tip', state.note ?? state.statusTip ?? state.status);
@@ -105,8 +131,12 @@ export function createActionBar(root, ctx) {
       items.push({key: '@look', glyph: 'sheet', short: '보기', label: '살펴보기: ' + p.name, detail: p.name + ' 시트를 엽니다.', enabled: true, badge: '', run: 'look'});
       for (const i of items) i.tip = i.label + ' · ' + i.detail;
     }
-    const choices = state.note ? [] : orderOptions(state.options).map(optionItem);
-    items.push(...choices);
+    const sorted = state.note ? [] : state.options;
+    if (!sorted.some(c => c.id === 'slander')) bar.slanderStep = false;
+    if (bar.slanderStep) {
+      items.length = 0;
+      items.push(...slanderItems(sorted), {key: '@back', glyph: 'close', short: '뒤로', label: '헐뜯기 그만두기', detail: '다른 행동으로 돌아갑니다.', enabled: true, badge: '', tip: '뒤로 · 다른 행동으로 돌아갑니다.', run: 'back'});
+    } else items.push(...orderOptions(collapseSocial(sorted)).map(optionItem));
     const {shown, more: rest} = splitSlots(items, state.slots);
     if (rest.length) shown.push({key: MORE, glyph: 'menu', short: '더', label: '더 보기', detail: '행동 ' + rest.length + '개', enabled: true, badge: '', tip: '더 보기 · 행동 ' + rest.length + '개'});
     bar.items = new Map([...shown, ...rest].map(i => [i.key, i]));

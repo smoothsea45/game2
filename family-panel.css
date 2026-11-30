@@ -51,7 +51,27 @@
 .place-court button {font-size:12px}
 .place-residents {list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .place-resident {display:grid;gap:3px;font-size:12px}
-.place-resident .resident-line {display:flex;justify-content:space-between;gap:8px}
+.place-resident .resident-line {display:flex;justify-content:space-between;align-items:center;gap:8px}
+.place-resident .ms-face {display:inline-flex;align-items:center;gap:2px;margin-left:auto}
+.place-resident .ms-face .glyph {width:16px;height:16px}
+.place-resident .ms-face b {font:700 12px Georgia,var(--serif)}
+.place-resident .ms-face[data-face=smile] {color:#1f6b43}.place-resident .ms-face[data-face=frown] {color:#a3392a}.place-resident .ms-face[data-face=plain] {color:#5d5a46}
 .place-resident .resident-bar {height:5px;background:#d7d3bd;border-radius:3px;overflow:hidden}
 .place-resident .resident-bar i {display:block;height:100%;background:#b0603f}
 .place-resident[data-courted=true] .resident-bar i {background:#b0603f}
+
+/* 4-4 평판 줄·최근 소문 */
+.family-rep {display:flex;align-items:center;gap:6px;min-height:34px;padding:4px 8px;border:1px solid var(--line);background:#f4f0df;border-radius:3px;user-select:none}
+.family-rep .glyph {width:22px;height:22px}
+.family-rep strong {font:700 13px var(--serif);color:#4d5246}
+.family-rep b {font:700 14px Georgia,var(--serif);font-variant-numeric:tabular-nums}
+.family-rep[data-face=smile] {color:#1f6b43}.family-rep[data-face=frown] {color:#a3392a}.family-rep[data-face=plain] {color:#5d5a46}
+.family-rep strong {color:#4d5246}
+.family-rumors h3 {margin:0 0 4px;font:700 14px var(--serif);color:var(--pine)}
+.family-rumors ul {list-style:none;margin:0;padding:0;display:grid;gap:4px}
+#dialog-content .family-rumor {display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:start;gap:2px 6px;margin:0;padding:3px 0;border-top:1px solid var(--line)}
+.family-rumor .glyph {width:16px;height:16px;color:#6a795d;margin-top:2px}
+.family-rumor[data-open=true] .glyph {color:#ac672e}
+.family-rumor span {font:600 12px/1.35 var(--serif)}
+.family-rumor i {font:700 11px Georgia,var(--serif);font-style:normal;color:#5d5a46;white-space:nowrap}
+@media (orientation:portrait) {.family-rumor {grid-template-columns:18px minmax(0,1fr)}.family-rumor i {grid-column:2}}
