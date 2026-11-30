@@ -19,6 +19,8 @@ import {isAiPerson, runAi} from './engine/ai.mjs';
 import {chooseHeir, fillResidents, lifeDay, ageOf} from './engine/kin.mjs';
 import {bodyStep, freshBody, sick, validBody} from './engine/body.mjs';
 import {seedOf} from './engine/random.mjs';
+import {decayDay, neighborOf} from './engine/relations.mjs';
+import {relations as relationRules} from './data/relations.mjs';
 import {recipes} from './data/recipes.mjs';
 import {abilityKeys, defaultAbilities, kin as kinRules} from './data/kin.mjs';
 import {towns} from './data/towns.mjs';
@@ -26,6 +28,7 @@ import './opportunity.mjs';
 export {places, roads, districtName} from './world.mjs';
 export {clock, headOf};
 export {familyView, residentsView as residentsAt} from './engine/kin.mjs';
+export {relationsView, neighborsAt} from './engine/relations.mjs';
 
 export const price = (s, market = 'market') => bid(s, market, 'paper');
 const SIMULATION_STEP = 1 / 64;
@@ -134,10 +137,11 @@ function freshFamilies() {
 export function fresh(scn = hanji) {
   registerScenario(scn);
   useScenario(scn);
-  const s = {version: 9, scenario: scn.id, time: 0, timeRemainder: 0, speed: 1, year: 1600, settings: {yearsPerDay: 4}, rng: seedOf(scn), residents: [],
+  const s = {version: 10, scenario: scn.id, time: 0, timeRemainder: 0, speed: 1, year: 1600, settings: {yearsPerDay: 4}, rng: seedOf(scn), residents: [],
     families: freshFamilies(), buildings: freshBuildings(), mandates: null,
     properties: freshProperties(), ledger: null, people: scenario.people.map(freshPerson),
-    routes: {}, counters: {sold: 0, crafted: 0, delivered: 0, contractDay: 0, hired: 0, routes: 0, kin: 0, residents: 0}, events: {},
+    routes: {}, opinions: {}, gifted: {}, rumors: [], requests: [],
+    counters: {sold: 0, crafted: 0, delivered: 0, contractDay: 0, hired: 0, routes: 0, kin: 0, residents: 0, rumors: 0, requests: 0}, events: {},
     log: [{time: 0, text: '한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자.'}]};
   fillResidents(s);
   s.mandates = freshMandates(s);
@@ -276,6 +280,18 @@ function validKin(s) {
       && isCount(r.court.progress) && [null, 'talk', 'gift'].includes(r.court.last);
   });
 }
+// 관계(4-1): holder는 존재하는 사람·혼처 후보·이웃, 가문 키는 존재하고 holder 자신의 가문이 아님.
+// 호감은 0이 아닌 범위 안 정수, 선물일은 0 이상 정수, 빈 holder 칸은 없다. 소문·부탁 문서는 4-2가 채우므로 지금은 빈 목록만 받는다.
+function validRelations(s) {
+  const familyOf = new Map(s.people.map(p => [p.id, p.family]));
+  const residents = new Set(s.residents.map(r => r.id));
+  const holder = id => familyOf.has(id) || residents.has(id) || neighborOf(id) !== null;
+  const table = (t, valueOk) => isObj(t) && Object.entries(t).every(([id, row]) => holder(id) && isObj(row) && Object.keys(row).length > 0
+    && Object.entries(row).every(([family, v]) => Object.hasOwn(s.families, family) && familyOf.get(id) !== family && valueOk(v)));
+  return table(s.opinions, v => isInt(v) && v !== 0 && Math.abs(v) <= relationRules.opinion.max)
+    && table(s.gifted, v => isCount(v))
+    && Array.isArray(s.rumors) && s.rumors.length === 0 && Array.isArray(s.requests) && s.requests.length === 0;
+}
 const validLog = log => Array.isArray(log) && log.every(v => v && Number.isFinite(v.time) && typeof v.text === 'string');
 export function loadGame(text) {
   try {
@@ -286,7 +302,7 @@ export function loadGame(text) {
     if (!scn) return null;
     useScenario(scn);
     s.scenario = scn.id;
-    if (s?.version !== 9 || !Number.isFinite(s.time) || s.time < 0 || ![0, 1, 2, 4].includes(s.speed)
+    if (s?.version !== 10 || !Number.isFinite(s.time) || s.time < 0 || ![0, 1, 2, 4].includes(s.speed)
       || !Number.isFinite(s.timeRemainder) || s.timeRemainder < 0 || s.timeRemainder >= SIMULATION_STEP
       || !validLog(s.log) || !Number.isSafeInteger(s.year) || !isObj(s.settings) || Object.keys(s.settings).length !== 1
       || ![1, 2, 4].includes(s.settings.yearsPerDay) || !Number.isSafeInteger(s.rng) || s.rng < 0 || s.rng > 0xFFFFFFFF
@@ -297,9 +313,9 @@ export function loadGame(text) {
       || !scenario.people.every(d => d.kin !== undefined || s.people.some(p => p.id === d.id))) return null;
     s.people.sort((a, b) => personRank(a.id) - personRank(b.id));
     s.ledger = makeLedger(s, s.ledger);
-    const counterKeys = ['sold', 'crafted', 'delivered', 'contractDay', 'hired', 'routes', 'kin', 'residents'];
+    const counterKeys = ['sold', 'crafted', 'delivered', 'contractDay', 'hired', 'routes', 'kin', 'residents', 'rumors', 'requests'];
     if (!s.counters || Object.keys(s.counters).length !== counterKeys.length || !counterKeys.every(k => isCount(s.counters[k]))) return null;
-    if (!validKin(s)) return null;
+    if (!validKin(s) || !validRelations(s)) return null;
     if (!validRoutes(s)) return null;
     if (!validMandates(s) || !validProperties(s)) return null;
     if (!s.people.every(p => p.plans.every(plan => validPlan(plan, s)))) return null;
@@ -311,7 +327,7 @@ export function loadGame(text) {
 }
 
 // ---- tick -------------------------------------------------------------------
-// 한 단계마다: 시장(수요·입고) -> 새 날이면 일급·생애(연도·나이) -> 사건 -> 토지 사용료 -> 인물(시나리오 순서) -> 관리인 -> 수레 노선 -> AI
+// 한 단계마다: 시장(수요·입고) -> 새 날이면 일급·생애(연도·나이)·호감 감쇠 -> 사건 -> 토지 사용료 -> 인물(시나리오 순서) -> 관리인 -> 수레 노선 -> AI
 export function tick(s, seconds) {
   if (!Number.isFinite(seconds) || seconds <= 0 || s.speed === 0) return;
   // Browser frames supply scaled seconds. Bank the partial step so a slower
@@ -327,7 +343,7 @@ export function tick(s, seconds) {
     s.time += SIMULATION_STEP;
     const newDay = clock(s).day !== oldDay;
     marketTurn(s, oldTime, newDay);
-    if (newDay) { payDay(s); lifeDay(s); }
+    if (newDay) { payDay(s); lifeDay(s); decayDay(s); }
     for (const name of Object.keys(s.events)) eventHooks[name]?.tick?.(s);
     settlePlotRent(s, note);
     for (const p of s.people) { bodyStep(s, p, SIMULATION_STEP); progress(s, p, SIMULATION_STEP); }

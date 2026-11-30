@@ -28,7 +28,8 @@ test('a fresh game and a mid-craft game load; version and clock ranges are check
   assert.equal(edit(base, r => { r.version = 6; }), null);
   assert.equal(edit(base, r => { r.version = 7; }), null);
   assert.equal(edit(base, r => { r.version = 8; }), null);       // v8 문서는 읽지 않는다(몸 상태 필드가 없다)
-  assert.equal(edit(base, r => { r.version = 10; }), null);
+  assert.equal(edit(base, r => { r.version = 9; }), null);        // v9 문서는 읽지 않는다(관계 필드가 없다)
+  assert.equal(edit(base, r => { r.version = 11; }), null);
   assert.equal(edit(base, r => { delete r.version; }), null);
   assert.equal(edit(base, r => { r.time = -1; }), null);
   assert.equal(edit(base, r => { r.time = 'x'; }), null);
@@ -39,11 +40,11 @@ test('a fresh game and a mid-craft game load; version and clock ranges are check
   assert.equal(loadGame('null'), null);
 });
 
-test('v9 frame: empty routes and counter keys sold crafted delivered contractDay hired routes kin residents', () => {
+test('v10 frame: empty routes and relations, counter keys sold crafted delivered contractDay hired routes kin residents rumors requests', () => {
   const base = fresh();
-  assert.equal(base.version, 9);
+  assert.equal(base.version, 10);
   assert.deepEqual(base.routes, {});
-  assert.deepEqual(Object.keys(base.counters).sort(), ['contractDay', 'crafted', 'delivered', 'hired', 'kin', 'residents', 'routes', 'sold']);
+  assert.deepEqual(Object.keys(base.counters).sort(), ['contractDay', 'crafted', 'delivered', 'hired', 'kin', 'requests', 'residents', 'routes', 'rumors', 'sold']);
   assert.ok(loadGame(JSON.stringify(base)));
   assert.equal(edit(base, r => { delete r.routes; }), null);
   assert.equal(edit(base, r => { r.routes = {'route-0': {}}; }), null);       // 2-1은 빈 객체만
@@ -489,4 +490,54 @@ test('residents: res-N entries below the counter, court by an unmarried adult ki
     kinAdd(r, 'kin-0', {}, {sex: 'f', spouse: 'master'}); person(r, 'master').kin.spouse = 'kin-0';
     add({court: {by: 'master', progress: 0, last: null}})(r);
   }), null);
+});
+
+// ---- v10: 호감·선물·소문·부탁 틀 (4-1) ---------------------------------------------------
+test('v10 relations frame: empty opinions, gifted, rumors, requests on a new game; a filled one round-trips identically', () => {
+  const base = fresh();
+  assert.deepEqual([base.opinions, base.gifted, base.rumors, base.requests], [{}, {}, [], []]);
+  assert.equal(base.counters.rumors, 0);
+  assert.equal(base.counters.requests, 0);
+  const s = fresh();
+  s.opinions = {'nb-0': {player: 22, rival: -5}, 'res-1': {choe: 4}, rival: {player: 3}};
+  s.gifted = {'nb-0': {player: 1}, rival: {player: 2}};
+  const text = JSON.stringify(s);
+  const loaded = loadGame(text);
+  assert.ok(loaded);
+  assert.equal(JSON.stringify(loaded), text);
+  for (let t = 0; t < 40; t += 0.5) { tick(s, 0.5); tick(loaded, 0.5); }
+  assert.equal(JSON.stringify(loaded), JSON.stringify(s));
+});
+
+test('opinions and gifted: holders must exist, family keys must exist and not be the holder\'s own, values in range and whole', () => {
+  const base = fresh();
+  const good = r => { r.opinions = {'nb-0': {player: 5}}; };
+  assert.ok(edit(base, good));
+  for (const [name, fn] of Object.entries({
+    'unknown holder': r => { r.opinions = {stranger: {player: 5}}; },
+    'unknown family': r => { r.opinions = {'nb-0': {nobody: 5}}; },
+    'own family': r => { r.opinions = {rival: {rival: 5}}; },
+    'zero cell': r => { r.opinions = {'nb-0': {player: 0}}; },
+    'empty row': r => { r.opinions = {'nb-0': {}}; },
+    'too high': r => { r.opinions = {'nb-0': {player: 101}}; },
+    'too low': r => { r.opinions = {'nb-0': {player: -101}}; },
+    'fraction': r => { r.opinions = {'nb-0': {player: 1.5}}; },
+    'string': r => { r.opinions = {'nb-0': {player: '5'}}; },
+    'array': r => { r.opinions = []; },
+    'missing': r => { delete r.opinions; },
+    'gifted unknown holder': r => { r.gifted = {stranger: {player: 1}}; },
+    'gifted own family': r => { r.gifted = {master: {player: 1}}; },
+    'gifted negative': r => { r.gifted = {'nb-0': {player: -1}}; },
+    'gifted fraction': r => { r.gifted = {'nb-0': {player: 1.5}}; },
+    'gifted missing': r => { delete r.gifted; },
+    'rumors not empty': r => { r.rumors = [{id: 'rum-0'}]; },
+    'rumors missing': r => { delete r.rumors; },
+    'requests not empty': r => { r.requests = [{id: 'req-0'}]; },
+    'requests object': r => { r.requests = {}; },
+    'counter missing': r => { delete r.counters.rumors; },
+    'counter negative': r => { r.counters.requests = -1; }
+  })) assert.equal(edit(base, fn), null, name);
+  assert.ok(edit(base, r => { r.opinions = {'nb-0': {player: 100}, 'nb-4': {player: -100}}; }));
+  assert.ok(edit(base, r => { r.opinions = {'res-0': {player: 5}}; }));
+  assert.equal(edit(base, r => { r.opinions = {'res-99': {player: 5}}; }), null);
 });

@@ -18,7 +18,7 @@ stress.families.player.purse = 18 + shops.length * 9;
 stress.stock = stress.stock.map(([addr, qty]) => [addr, addr === 'market:market:seller:bark' ? 12 + shops.length * 3 : qty]);
 shops.forEach(([x, z, side], i) => {
   const id = 'ws' + String(i + 1).padStart(2, '0');
-  stress.places[id] = {name: '한지 공방 ' + (i + 1), type: 'paperShop', owner: 'player', trade: 'market',
+  stress.places[id] = {name: '한지 공방 ' + (i + 1), type: 'paperShop', owner: 'player', town: 'hanseong', trade: 'market',
     door: [x, z], model: [x, z + side * back, 6.2, 4.5, side < 0 ? 0 : Math.PI]};
   stress.people.push(
     {id: id + 'c', name: '도제' + (i + 1), role: '도제', family: 'player', start: id, look: 'apprentice', job: {place: id, as: 'crafter'}},

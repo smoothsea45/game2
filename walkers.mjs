@@ -1,5 +1,8 @@
 // 장식 주민: 고을마다 집 ↔ 장터 왕복. 위치는 게임 시각만으로 정해지고 상태에는 없다(저장 안 함, 클릭 안 됨).
 import {walkers} from './data/walkers.mjs';
+import {towns} from './data/towns.mjs';
+import {relations} from './data/relations.mjs';
+import {places} from './world.mjs';
 
 const SPEED = 1.1;   // m/s
 const REST = 8;      // 양 끝에서 쉬는 초
@@ -32,4 +35,15 @@ export function walkerPaths(count = Infinity) {
   const perTown = Object.values(walkers);
   const per = Number.isFinite(count) ? Math.floor(count / perTown.length) : Infinity;
   return perTown.flatMap(list => list.slice(0, per));
+}
+
+// 이웃 장식 주민 i(고을 안 번호)가 시각 time에 그 고을 장터 문에서 radius(m) 안인가. 순수 함수: 상태·난수를 쓰지 않는다.
+// 위상은 scene.js와 같이 모든 고을을 이은 번호(고을 순서)를 쓰므로 화면의 주민과 같은 사람이다(낮은 화질 장면은 일부만 그린다).
+export function nearMarket(town, i, time, radius = relations.witnessRadius) {
+  const list = walkers[town];
+  if (!list?.[i]) return false;
+  let flat = i;
+  for (const t of Object.keys(walkers)) { if (t === town) break; flat += walkers[t].length; }
+  const door = places[towns[town].markets[0]], w = walkerAt(list[i], time, flat);
+  return Math.hypot(w.x - door.x, w.z - door.z) <= radius;
 }

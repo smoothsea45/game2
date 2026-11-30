@@ -6,6 +6,7 @@ import {address} from './ledger.mjs';
 import {freshBody} from './body.mjs';
 import {defaultAbilities} from '../data/kin.mjs';
 import {carried, carryAddress, cargoCount, josa, note, runUndo} from './steps.mjs';
+import {forgetHolder} from './relations.mjs';
 
 export const isHired = p => p?.wage !== undefined;
 const purseOf = (s, p) => s.families[p.family];
@@ -57,6 +58,7 @@ export function dismiss(s, p) {
   purse.purse -= p.owed;
   releaseCarter(s, p);
   s.people.splice(s.people.indexOf(p), 1);
+  forgetHolder(s, p.id);
   note(s, p.name + josa(p.name, '을/를') + ' 내보냈다.' + (p.owed ? ' 밀린 품삯 곡식 ' + p.owed + '말을 치렀다.' : ''));
   return {ok: true, message: p.name + josa(p.name, '을/를') + ' 내보냈습니다.'};
 }
@@ -84,6 +86,7 @@ function leaveUnpaid(s, p) {
   releaseCarter(s, p);
   shelveCargo(s, p);
   s.people.splice(s.people.indexOf(p), 1);
+  forgetHolder(s, p.id);
   note(s, p.name + josa(p.name, '이/가') + ' 품삯을 받지 못해 곡식 ' + p.owed + '말을 포기하고 떠났다.');
 }
 

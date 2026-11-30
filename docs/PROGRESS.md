@@ -10,22 +10,20 @@
 | 3.5 조작 개선 | 완료 (세로 한 화면 게임 모드, `docs/STAGE3-5.md`) |
 | 3.6 건물 중심 조작 | 완료 (3.6-1~3.6-4, 테스트 302개) |
 | 3.7 알아보기 쉬움·몸 상태 | 완료 (3.7-1~3.7-2, 테스트 319개, `docs/STAGE3-7.md`) |
-| 4 관계와 평판 | 설계 완료 (`docs/STAGE4.md`), 4-1 대기 |
+| 4 관계와 평판 | 진행 중 (4-1 완료, 테스트 340개), 4-2 대기 |
 | 5–7 | 대기 |
 
-## 다음 작업
-권장 설정: 대화 모델 Opus 5.5 · 수준 medium (설계가 정해진 묶음을 implementer에 맡기고 검토)
+### 다음 작업
+권장 설정: 대화 모델 Opus 5.5 · 수준 high (소문 파동·약속 규칙이 저장·결정성과 얽힘, implementer 결과를 꼼꼼히 검토)
 
-**4-1 관계 바탕** (`docs/STAGE4.md` 10절 4-1 행, 3~6절·9절 참고). implementer에 맡긴다.
-- 새 파일 `data/relations.mjs`(3절 수치 그대로), `data/neighbors.mjs`(고을마다 4명, `data/walkers.mjs` 순서와 짝, 이름·취향 새로 짓기), `engine/relations.mjs`(opinionOf·addOpinion·감쇠·reputation·witnesses·`present` 행동).
-- 시나리오 장소마다 `town`. `walkers.mjs`에 `nearMarket(town, i, time)`(장터 문 10m, 순수 함수).
-- 혼담 선물(3단계 `gift`)이 후보 호감 +4, 구혼 마음 + trunc(호감/10), `sell` 단계 평판 보정(셈 보정 다음, 평판 0이면 생략).
-- 저장 v10: `opinions`·`gifted`·빈 `rumors`·`requests`·`counters.rumors/requests`, 불러오기 검사(4절), v9 거부. 인물 사망·이탈·후보 퇴장·혼례 때 holder 항목 정리.
-- 읽기 `relationsView`·`neighborsAt`(`simulation.mjs`).
-- 완료 확인: `tests/stage4-opinion.test.mjs`·`tests/save-v10.test.mjs`(save-v9 이름 변경), `node --test` 통과, **골든 5개 바이트 동일**(`node tests/golden/record.mjs` 후 diff 없음), K 60초 이내.
-- 끝나면 STAGE4.md에 "구현 중 정한 것 (4-1)" 절 추가, 다음 작업을 4-2(Opus · high)로.
-- 4단계 설계의 "정한 선택"(11절: 사람→가문 호감, 시간 파동 소문, 평판 효과 범위, 가문 간 혼인 제외)은 권장대로 정함. 사용자가 바꾸라고 하면 해당 절만 고친다.
-- 넘어온 것(그대로 유지): 체력(`health`)만 있고 감소 규칙 없음(6단계 전투·질병). 시점 열을 펼치면 시전 표찰 일부 가림(4-4에서 손봄). 양주 시장 시트 사기·팔기 늘 비활성, `marketView.price` 'high' 안 나옴, 해고 확인 단계 없음. K(100일 무인) 37.5초. STAGE3 "참고한 구조"의 **확실하지 않음** 행은 사용자 확인 대기(진행은 막지 않음).
+**4-2 소문과 약속** (`docs/STAGE4.md` 10절 4-2 행, 3~6절·9절, "구현 중 정한 것 (4-1)" 절 참고). implementer에 맡긴다.
+- 새 파일 `engine/rumors.mjs`: `spread(s, kind, {actor, about, place})`(wave 0 = `witnesses` 본 사람에게 `seen` 효과·`known`), `rumorTick`(tick 6-b, 노선 다음: +60초 같은 고을 wave 1, +240초 나머지 wave 2, 그다음 wave 3, 끝난 소문 최근 16개만), 일지 두 문형(5절), 행동 `slander`(가주·성인 가족, 고을 시장에 서 있을 때, 20초, 들은 효과 −8 − 2(말솜씨−3), 같은 가문 하루 한 번), 단계 `rumor`.
+- 소문 원인 갈고리: 혼례(`marry`, 장소 = 신부가 있던 시장), 체불 이탈(`leaveUnpaid`, 장소 = 직무 장소).
+- 새 파일 `engine/requests.mjs`: 새 날 부탁 내기(615초부터, 고을당 열린 부탁 ≤1, `rng`로 이웃·물품·수량, 보상 = base×수량+4, 기한 +360), 만료·어김(호감 −25, `promiseBroken`), 행동 `promise`(가주, 즉시, 호감 ≥ −20)·`deliver`(든 짐 + 그 시장 가문 매대에서 장부 소비, 보상 곡식, 호감 +20, `promiseKept`). 읽기 `requestsAt(s, market)`.
+- 불러오기 검사 넓히기(4절: rumors kind·가문·장소·wave·known 중복, requests 고을당 ≤1·from·item·due>issued, id 번호 < counters). 지금은 빈 배열만 받음(4-1).
+- 완료 확인: `tests/stage4-rumor.test.mjs`(**완료 기준 대본**: 본 이웃·후보만 헐뜯은 쪽 −12, 60초 뒤 한성 나머지 당한 쪽 −8, 240초 뒤 양주 −8, 본 사람은 들은 효과 없음, 파동 중 저장·불러오기 후 같은 결과, 길 위 인물 고을 판정), `tests/stage4-promise.test.mjs`(결정성·한 가문만·납품 장부 소비·보상·지킴/어김 크기 차이·만료), `node --test` 통과, **골든 5개 바이트 동일**, K 60초 이내.
+- 끝나면 STAGE4.md에 "구현 중 정한 것 (4-2)" 절 추가, 다음 작업을 4-3(Opus · high)으로.
+- 넘어온 것(그대로 유지): 체불 이탈·해고 holder 정리 전용 테스트 없음(4-2에서 체불 이탈 소문 테스트와 함께 넣어도 됨). `present` 행동 바 아이콘은 임시 `gift`(4-4). 낮은 화질 장면은 이웃 일부만 그리나 본 사람 판정은 8명 전부(4-4에서 정함). 체력 감소 규칙 없음(6단계). 시점 열 표찰 가림(4-4). 양주 시장 시트 사기·팔기 비활성, `marketView.price` 'high' 안 나옴, 해고 확인 없음. K 37.6초. STAGE3 "참고한 구조" **확실하지 않음** 행은 사용자 확인 대기.
 
-## 확정된 결정
+# 확정된 결정
 이전 저장 호환 버림(v8 이하 읽지 않음, 저장 v9) · 싱글 전용 · 하루 = 한 철(시장·시각) · 나이·연도는 턴(하루)마다 4년, 설정에서 1·2·4년(3단계 사용자 확정).

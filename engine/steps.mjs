@@ -14,6 +14,8 @@ import {affordable, bid, stockOf} from './market.mjs';
 import {buildingOf, finishWorks, startWorks} from './buildings.mjs';
 import {applyCourt, tryConceive, tradeTotal, walkPace} from './kin.mjs';
 import {sick} from './body.mjs';
+import {addOpinion, giftedToday, markGifted, neighborOf, reputation, townOfMarket} from './relations.mjs';
+import {relations as relationRules} from '../data/relations.mjs';
 
 const EPS = 0.000001;
 export const isCount = n => Number.isSafeInteger(n) && n >= 0;
@@ -338,6 +340,8 @@ registerStep('sell', {
     let total = 0;
     for (let i = 0; i < count; i++) total += bid(s, step.market, step.item, stock + i) + premium;
     total = tradeTotal(p, total);   // 셈 능력 보정(3이면 그대로)
+    const rep = reputation(s, townOfMarket(step.market), step.family);   // 고을 평판 보정(0이면 계산 생략)
+    if (rep !== 0) total = Math.max(0, total + Math.trunc(total * rep / relationRules.reputation.price));
     const unitPrice = count ? Math.floor(total / count) : oldPrice + premium;
     s.ledger.move(step.from, address('market', step.market, 'seller', step.item), count);
     if (step.counter) s.counters[step.counter] += count;
@@ -442,6 +446,19 @@ registerStep('courtGain', {
   wait: false,
   validate: step => text(step.resident) && ['talk', 'gift'].includes(step.how),
   run(s, p, step) { applyCourt(s, p, step); }
+});
+// 즉시: 선물 효과. holder(사람·이웃)의 호감을 gain만큼 올린다. 같은 holder에게 같은 가문은 하루 한 번(이미 했으면 헛걸음).
+registerStep('opinion', {
+  wait: false,
+  validate: (step, s) => text(step.holder) && isCount(step.gain) && step.gain > 0
+    && (neighborOf(step.holder) !== null || s.people.some(q => q.id === step.holder)),
+  run(s, p, step) {
+    const day = clock(s).day, who = neighborOf(step.holder) ?? s.people.find(q => q.id === step.holder);
+    if (!who || who.family === p.family || giftedToday(s, step.holder, p.family, day)) return;
+    markGifted(s, step.holder, p.family, day);
+    addOpinion(s, step.holder, p.family, step.gain);
+    note(s, p.name + josa(p.name, '이/가') + ' ' + who.name + '에게 선물을 건넸다.');
+  }
 });
 // 즉시: 아이 갖기 시도. rng 한 번(engine/kin.mjs).
 registerStep('conceive', {
