@@ -87,6 +87,7 @@ test('a commission is not offered away from the plot or on someone else\'s land'
 test('buy weaver -> build a brewery on the plot by hand -> rent stops -> mandate -> expand while running -> level 2', () => {
   const s = ownedPlot();
   s.families.player.purse = 200;
+  s.families.player.rank = 1;   // 시험 준비: 건물 셋(5-1 건물 수 상한)
   goTo(s, 'master', 'weaver');
   let before = s.ledger.totals();
   ok(s, 'master', 'buyBuilding');

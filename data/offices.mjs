@@ -1,0 +1,18 @@
+// 관직 2자리(처음 값, 5-3에서 조정). 로직은 engine/offices.mjs(5-2).
+// 낮 12:00 = (일−1)×360 + 75
+export const offices = {
+  haengsu:  {name: '시전 행수', short: '행수', town: 'hanseong', place: 'market', rank: 1, letters: 0,
+             appointer: '시전 도중', power: 'ban', term: 720, immune: false},
+  pyeongsi: {name: '평시서 관원', short: '평시서', town: 'hanseong', place: 'gwana', rank: 2, letters: 4,
+             appointer: '한성 판윤', power: 'fixPrice', term: 720, immune: true}
+};
+export const appoint = {
+  first: {haengsu: 795, pyeongsi: 1155},   // 3일째·4일째 12:00
+  lead: 180,          // 빈자리가 난 뒤 이 초 이상 지난 첫 12:00이 다음 낙점
+  sponsor: 20,        // 천거인: 그 고을 이웃 중 이 호감 이상
+  speak: 10,          // 발언: 호감 ≥ 10 찬, ≤ −10 반. 점수 = trunc(발언자 호감 합 / 10)
+  letters: 2,         // 점수 + 2(학식−3)
+  shortlist: 3,
+  outsider: {score: 3, names: ['한 진사', '이 생원', '정 첨지', '조 주부']}
+};
+export const powers = {ban: {name: '금난전', at: 'market'}, fixPrice: {name: '물가 고시', at: 'gwana'}};

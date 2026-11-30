@@ -13,19 +13,18 @@
 | 4 관계와 평판 | 완료 (4-1~4-4, 테스트 389개, `docs/STAGE4.md`) |
 | 4.5 인물 짐 | 완료 (4.5-1~4.5-2, 테스트 400개, `docs/STAGE4-5.md`) |
 | 4.6 원작 구조 맞춤 | 완료 (4.6-1~4.6-8, 테스트 510개, `docs/STAGE4-6.md`) |
-| 5 신분과 관직 | 설계 완료 (`docs/STAGE5.md`), 5-1 대기 |
+| 5 신분과 관직 | 진행 중 (5-1 완료, 테스트 525개, `docs/STAGE5.md`) |
 | 6–7 | 대기 |
 
 ### 다음 작업
-권장 설정: 대화 모델 Opus 5.5 · 수준 medium (설계가 정해진 묶음을 implementer에 맡기고 검토)
+권장 설정: 대화 모델 Opus 5.5 · 수준 high (낙점 난수·권한 효과 지점이 여러 엔진 경로에 걸쳐 검토 필요)
 
-**5-1 신분 바탕** — `docs/STAGE5.md` 10절 5-1 행과 3·4·5절(신분과 건물 수·정원·납속·혼인 상승·명성), 9절 테스트 정책.
-- `data/ranks.mjs`·`engine/rank.mjs` 새로, 가문 `rank`·`fame`(시나리오 박 1, 나머지 0), 저장 **v12**(offices는 두 자리 빈자리·`next = appoint.first`, edicts 빈 배열, counters.appointments 0까지 — `data/offices.mjs`는 5-1에서 데이터만 만들어도 됨).
-- 건물 수 상한: `buyBuilding`(callingBar 다음)·`commission` 신축·AI `ruleBuy`. 정원 `kin.seats` → `seatsOf`.
-- 한성 관아 장소 `gwana`(유형 `office`, 소유 없음, 모든 시나리오), 기존 길 옆 빈자리, 간단한 3D 모델. 길 그래프·`properties`·사람 문 오프셋 불변.
-- `napsok` 행동(관아, 가주, 즉시), `marryPerson` 한 칸 상승, 서당 명성 +1, `rankView` export.
-- 완료 확인: `tests/stage5-rank.test.mjs`·`tests/save-v12.test.mjs`(save-v11 대체), 기존 시험은 상한에 걸리면 준비에서 rank를 올림, **골든 5개 동일**, `node --test` 전부 통과.
-- 끝나면 STAGE5.md에 "구현 중 정한 것 (5-1)"을 덧붙이고 다음 작업을 5-2(권장 Opus · high)로.
+**5-2 관직** — `docs/STAGE5.md` 10절 5-2 행, 4절(offices·edicts 검사), 5절 "빈자리와 낙점 시각"~"소문 종류", 6절, 9절 `stage5-office`, 끝의 "구현 중 정한 것 (5-1)".
+- `engine/offices.mjs`: 5-1 임시 `officeTick`(미루기만)을 만료 → 낙점으로 교체. 지원(`apply`, 천거인)·출석·발언·점수·삼망(바깥 후보)·낙점(일회용 난수: 시나리오 씨앗 + `counters.appointments`, `s.rng` 불변)·임기 만료 명성 +3·사망(`die` → vacate, 지원자 명단에서도 지움)·사직(`resign`).
+- 권한: `ban`(행수, 종로 시전) — 손 `sell` 꺼짐·`sell` 단계(위임·노선)·수레 판매 막음, 판매 칸·사기는 안 막음. `fixPrice`(평시서, 관아) — 그날 `bid = base`. 하루 한 번(`used`), `edictDay`(requestDay 다음)에서 edicts 비움. 퇴임 뒤 선택지 없음·command 거부 "관직에 있지 않습니다."
+- 소문 `appointed`·`ban`(`data/relations.mjs`), `seatOut`·`wedding` 막기, `officesView`·`edictsAt` export.
+- 완료 확인: `tests/stage5-office.test.mjs`(완료 기준 대본 포함, 저장·불러오기 뒤 같은 결과), **골든 5개 동일**, `node --test` 전부 통과.
+- 끝나면 STAGE5.md에 "구현 중 정한 것 (5-2)", 다음 작업을 5-3(권장 Opus · high)으로.
 
 넘어온 것(5단계 밖, 그대로 유지):
 - 4.6: 혼담 묶기 대상 이름에 다른 가문 표기 없음(detail에만). 가족 패널 대기·뺌 칩과 넣기/빼기 버튼은 DOM으로만 확인. 수레 종류 3D 구분 없음·AI 수레 1대·건물 매각 없음·판매 칸 손님 3D 연출 없음·AI 증축 없음(7단계). `bench/unattended.mjs` 100일 127초.

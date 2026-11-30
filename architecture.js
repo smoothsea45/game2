@@ -236,6 +236,24 @@ function tavern(g,w,d,front){
   box(g,w*.5-.2,2.82,-d*.18,.58,.14,.58,colors.shade);
 }
 
+// 한성 관아: 앞마당 담장과 가운데 솟을대문(대청은 팔작지붕 본채가 맡는다).
+function office(g,w,d){
+  const gateZ=d/2+1.25,wallH=.95,half=w/2+.3;
+  for(const side of [-1,1]){
+    box(g,side*(half+.78)/2,wallH/2+.1,gateZ,half-.78,wallH,.22,colors.plaster);
+    box(g,side*(half+.78)/2,wallH+.17,gateZ,half-.7,.14,.32,colors.roof);
+    box(g,side*half,wallH/2+.1,gateZ-.82,.22,wallH,1.65,colors.plaster);
+    box(g,side*half,wallH+.17,gateZ-.82,.32,.14,1.75,colors.roof);
+    box(g,side*.78,.85,gateZ,.2,1.7,.2,colors.chestnut);
+  }
+  box(g,0,.1,gateZ,1.56,.2,.7,colors.stone);
+  box(g,0,1.12,gateZ,1.5,1.6,.12,colors.aged);
+  box(g,0,1.9,gateZ,2.0,.2,.8,colors.aged);
+  box(g,0,2.2,gateZ,2.3,.16,1.05,colors.roof);
+  box(g,0,2.38,gateZ,1.3,.2,.5,colors.ridge);
+  box(g,0,1.0,gateZ+.07,1.3,.07,.05,colors.brass);
+}
+
 export function makeHanok({width=6,depth=4,type='home',rotation=0}={}) {
   const w=width,d=depth;
   const g=new THREE.Group();
@@ -280,6 +298,8 @@ export function makeHanok({width=6,depth=4,type='home',rotation=0}={}) {
     weaver(g,w,d,front);
   }else if(type==='brewery'){
     brewery(g,w,d,front);
+  }else if(type==='office'){
+    office(g,w,d);
   }else if(type==='tavern'){
     tavern(g,w,d,front);
   }else{

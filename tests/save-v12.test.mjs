@@ -29,7 +29,7 @@ test('a fresh game and a mid-craft game load; version and clock ranges are check
   assert.equal(edit(base, r => { r.version = 7; }), null);
   assert.equal(edit(base, r => { r.version = 8; }), null);       // v8 문서는 읽지 않는다(몸 상태 필드가 없다)
   assert.equal(edit(base, r => { r.version = 9; }), null);        // v9 문서는 읽지 않는다(관계 필드가 없다)
-  assert.equal(edit(base, r => { r.version = 12; }), null);
+  assert.equal(edit(base, r => { r.version = 11; }), null);       // v11 문서는 읽지 않는다(신분·관직 필드가 없다)
   assert.equal(edit(base, r => { delete r.version; }), null);
   assert.equal(edit(base, r => { r.time = -1; }), null);
   assert.equal(edit(base, r => { r.time = 'x'; }), null);
@@ -40,11 +40,11 @@ test('a fresh game and a mid-craft game load; version and clock ranges are check
   assert.equal(loadGame('null'), null);
 });
 
-test('v11 frame: free carts and empty relations, counter keys sold crafted delivered contractDay hired routes kin residents rumors requests', () => {
+test('v12 frame: free carts and empty relations, counter keys sold crafted delivered contractDay hired routes kin residents rumors requests appointments', () => {
   const base = fresh();
-  assert.equal(base.version, 11);
+  assert.equal(base.version, 12);
   assert.deepEqual(Object.keys(base.routes), ['route-0', 'route-1', 'route-2', 'route-3']);
-  assert.deepEqual(Object.keys(base.counters).sort(), ['contractDay', 'crafted', 'delivered', 'hired', 'kin', 'requests', 'residents', 'routes', 'rumors', 'sold']);
+  assert.deepEqual(Object.keys(base.counters).sort(), ['appointments', 'contractDay', 'crafted', 'delivered', 'hired', 'kin', 'requests', 'residents', 'routes', 'rumors', 'sold']);
   assert.ok(loadGame(JSON.stringify(base)));
   assert.equal(edit(base, r => { delete r.routes; }), null);
   assert.equal(edit(base, r => { r.routes = {'route-0': {}}; }), null);       // 키가 모자라거나 모양이 틀림
@@ -567,4 +567,88 @@ test('opinions and gifted: holders must exist, family keys must exist and not be
   assert.ok(edit(base, r => { r.opinions = {'nb-0': {player: 100}, 'nb-4': {player: -100}}; }));
   assert.ok(edit(base, r => { r.opinions = {'res-0': {player: 5}}; }));
   assert.equal(edit(base, r => { r.opinions = {'res-99': {player: 5}}; }), null);
+});
+
+// ---- v12: 신분·명성·관직·고시 -----------------------------------------------------------
+test('v12: rank, fame, offices and edicts round trip; bad values are refused', () => {
+  const base = fresh();
+  assert.equal(base.version, 12);
+  assert.deepEqual(Object.keys(base.offices), ['haengsu', 'pyeongsi']);
+  assert.deepEqual(base.offices.haengsu, {holder: null, outsider: null, since: null, until: null, next: 795, applicants: [], used: null, last: null});
+  assert.equal(base.offices.pyeongsi.next, 1155);
+  assert.deepEqual(base.edicts, []);
+  assert.equal(base.counters.appointments, 0);
+  const mid = fresh();
+  mid.families.player.rank = 2; mid.families.player.fame = 5;
+  const back = loadGame(JSON.stringify(mid));
+  assert.deepEqual(back, mid);
+  for (const bad of [-1, 4, 1.5, '1', null]) assert.equal(edit(base, r => { r.families.player.rank = bad; }), null, 'rank ' + bad);
+  for (const bad of [-1, 1.5, '1', null]) assert.equal(edit(base, r => { r.families.player.fame = bad; }), null, 'fame ' + bad);
+  assert.equal(edit(base, r => { delete r.families.player.rank; }), null);
+  assert.equal(edit(base, r => { delete r.families.player.fame; }), null);
+  assert.equal(edit(base, r => { delete r.offices; }), null);
+  assert.equal(edit(base, r => { delete r.edicts; }), null);
+  assert.equal(edit(base, r => { delete r.counters.appointments; }), null);
+  assert.equal(edit(base, r => { delete r.offices.pyeongsi; }), null);
+  assert.equal(edit(base, r => { r.offices.extra = r.offices.haengsu; }), null);
+  assert.equal(edit(base, r => { r.offices.haengsu.next = 'x'; }), null);
+  assert.equal(edit(base, r => { r.offices.haengsu.next = 794.5; }), null);
+  assert.equal(edit(base, r => { r.offices.haengsu.next = -5; }), null, 'next must be after the clock');
+  assert.equal(edit(base, r => { r.offices.haengsu.since = 0; }), null);
+  assert.equal(edit(base, r => { r.offices.haengsu.mood = 1; }), null);
+  assert.equal(edit(base, r => { r.offices.haengsu.used = 'x'; }), null);
+});
+
+test('v12 offices: held seat shape, applicants and last are checked', () => {
+  const base = fresh();
+  const held = r => { Object.assign(r.offices.haengsu, {holder: 'master', since: 0, until: 720, next: null}); };
+  assert.ok(edit(base, held));
+  assert.ok(edit(base, r => { Object.assign(r.offices.haengsu, {outsider: '한 진사', since: 0, until: 720, next: null}); }));
+  assert.equal(edit(base, r => { held(r); r.offices.haengsu.next = 795; }), null, 'a held seat has no next');
+  assert.equal(edit(base, r => { held(r); r.offices.haengsu.outsider = '한 진사'; }), null, 'holder and outsider together');
+  assert.equal(edit(base, r => { held(r); r.offices.haengsu.until = 0; }), null, 'term already over');
+  assert.equal(edit(base, r => { held(r); r.offices.haengsu.since = null; }), null);
+  assert.equal(edit(base, r => { held(r); r.offices.haengsu.holder = 'nobody'; }), null);
+  assert.equal(edit(base, r => { held(r); r.offices.pyeongsi = {...r.offices.haengsu}; }), null, 'one person, one seat');
+  assert.equal(edit(base, r => { held(r); r.offices.haengsu.applicants = [{person: 'master', sponsor: 'nb-0'}]; }), null);
+  const apply = list => edit(base, r => { r.offices.haengsu.applicants = list; });
+  assert.ok(apply([{person: 'master', sponsor: 'nb-0'}]));
+  assert.equal(apply([{person: 'master', sponsor: 'nb-4'}]), null, 'sponsor from another town');
+  assert.equal(apply([{person: 'master', sponsor: 'nb-99'}]), null);
+  assert.equal(apply([{person: 'apprentice', sponsor: 'nb-0'}]), null, 'not a kin person');
+  assert.equal(apply([{person: 'master', sponsor: 'nb-0'}, {person: 'master', sponsor: 'nb-1'}]), null, 'duplicate person');
+  assert.equal(apply([{person: 'master', sponsor: 'nb-0', extra: 1}]), null);
+  const last = v => edit(base, r => { r.offices.haengsu.last = v; });
+  const entry = {person: null, name: '한 진사', family: null, score: 3, yes: 0, no: 1};
+  assert.ok(last(null));
+  assert.ok(last({at: 800, list: [entry], chosen: 0}));
+  assert.equal(last({at: 800, list: [entry], chosen: 1}), null);
+  assert.equal(last({at: 800, list: [entry, entry, entry, entry], chosen: 0}), null);
+  assert.equal(last({at: 800, list: [{...entry, score: 1.5}], chosen: 0}), null);
+});
+
+test('v12 edicts: kind, office, family, market, item and day are checked', () => {
+  const base = fresh();
+  const day = 1;
+  const ban = {kind: 'ban', office: 'haengsu', family: 'player', market: 'market', item: 'paper', day};
+  const withEdict = e => edit(base, r => { r.edicts = [e]; });
+  assert.ok(withEdict(ban));
+  assert.ok(withEdict({kind: 'fixPrice', office: 'pyeongsi', family: 'player', market: 'yangju', item: 'rice', day}));
+  assert.equal(withEdict({...ban, kind: 'fixPrice'}), null, 'power must match the office');
+  assert.equal(withEdict({...ban, office: 'nobody'}), null);
+  assert.equal(withEdict({...ban, family: 'nobody'}), null);
+  assert.equal(withEdict({...ban, market: 'nowhere'}), null);
+  assert.equal(withEdict({...ban, item: 'gold'}), null);
+  assert.equal(withEdict({...ban, item: 'orders'}), null, 'item must be traded in that market');
+  assert.equal(withEdict({...ban, day: 2}), null, 'only today');
+  assert.equal(withEdict({...ban, extra: 1}), null);
+  assert.equal(edit(base, r => { r.edicts = {}; }), null);
+});
+
+test('v12: an unattended day-long run keeps loading (next appointment stays ahead of the clock)', () => {
+  const s = fresh();
+  for (let t = 0; t < 900; t += 1) tick(s, 1);
+  assert.ok(s.time > 795);
+  assert.ok(loadGame(JSON.stringify(s)));
+  for (const r of Object.values(s.offices)) assert.ok(r.next > s.time - 1);
 });

@@ -21,6 +21,7 @@ import {counterAddress, counterCap, counterTotal, fillAmounts, setCounterOpen} f
 import {counter as counterRules} from '../data/counter.mjs';
 import {gainXp, raiseAbility, raiseBlock} from './growth.mjs';
 import {int} from './random.mjs';
+import {napsok, napsokChoice, rankBar, schoolFame, seatsOf} from './rank.mjs';
 import {relations as relationRules} from '../data/relations.mjs';
 import {slandered} from './rumors.mjs';
 import {giftedToday, neighborHere, neighborsOfTown, presentGain, townOfMarket} from './relations.mjs';
@@ -395,13 +396,13 @@ registerAction('buyBuilding', {
   option(s, p) {
     const id = p.at;
     if (!forSaleAt(s, id)) return null;
-    const price = askingOf(s, id), bar = callingBar(s, p.family, typeOf(s, id));
+    const price = askingOf(s, id), bar = buyBar(s, p.family, id);
     return {label: places[id].name + ' 매입', detail: bar ?? places[id].name + ' 현장 · 곡식 ' + price + '말',
       enabled: !bar && parked(p, id) && s.families[p.family].purse >= price};
   },
   exec(s, p) {
     const id = p.at, price = askingOf(s, id);
-    const bar = callingBar(s, p.family, typeOf(s, id));
+    const bar = buyBar(s, p.family, id);
     if (bar) return {ok: false, message: bar};
     if (!price || !parked(p, id) || s.families[p.family].purse < price) return {ok: false, message: '가주가 매물 터에 서 있고 곡식이 모자라지 않아야 합니다.'};
     applyNow(s, p, [{kind: 'pay', from: 'purse:' + p.family, to: null, amount: price},
@@ -411,6 +412,8 @@ registerAction('buyBuilding', {
   }
 });
 
+// 매입 제한: 계열, 그다음 건물 수 상한(운영 유형 건물만, 빈터는 건물이 아니다).
+const buyBar = (s, family, id) => callingBar(s, family, typeOf(s, id)) ?? (typeOf(s, id)?.operation ? rankBar(s, family) : null);
 // 계열 제한: 운영 유형 건물은 가문 계열 업종만 얻는다(매입·신축·증축). 막히면 이유 문구, 아니면 null.
 function callingBar(s, family, type, expand = false) {
   const own = s.families[family].calling;
@@ -431,7 +434,7 @@ function commissions(s, p) {
   if (b.type === 'lot') {
     for (const [type, def] of Object.entries(buildingTypes)) {
       if (!def.build) continue;
-      const bar = callingBar(s, p.family, def);
+      const bar = callingBar(s, p.family, def) ?? rankBar(s, p.family);
       list.push({target: {type}, to: {type, level: 1}, cost: def.build.cost, labor: def.build.labor, label: def.name + ' 신축', bar,
         detail: bar ?? places[id].name + '에 새로 짓기 · 곡식 ' + def.build.cost + '말 · 공사 ' + def.build.labor + '초'});
     }
@@ -783,7 +786,7 @@ registerAction('educate', {
     const gain = target.kind === 'apprentice' && c.kin.natural === target.choice ? 2 : 1;
     c.abilities[key] = Math.min(kinRules.abilityRange.max, c.abilities[key] + gain);
     gainXp(c, target.kind === 'school' ? kinRules.xp.school : kinRules.xp.apprentice);
-    if (target.kind === 'school') c.kin.school = true;
+    if (target.kind === 'school') { c.kin.school = true; schoolFame(s, p.family); }
     else {
       c.kin.calling = target.choice;
       const trait = callings[target.choice].trait;   // 이미 있거나 2개면 rng도 뽑지 않는다
@@ -846,14 +849,14 @@ const seated = (s, p, seat) => s.people.filter(c => c.family === p.family && c.k
 registerAction('seatIn', {
   who: isHead, management: true,
   option(s, p) {
-    const used = seatsUsed(s, p.family), full = used >= kinRules.seats;
+    const used = seatsUsed(s, p.family), seats = seatsOf(s, p.family), full = used >= seats;
     return seated(s, p, 'wait').map(c => ({target: {person: c.id}, label: c.name + ' 조작 가족에 넣기',
-      detail: full ? '정원이 찼습니다 (' + used + '/' + kinRules.seats + ').' : '조작 가족 ' + used + '/' + kinRules.seats, enabled: !full}));
+      detail: full ? '정원이 찼습니다 (' + used + '/' + seats + ').' : '조작 가족 ' + used + '/' + seats, enabled: !full}));
   },
   exec(s, p, {person}) {
     const c = seated(s, p, 'wait').find(q => q.id === person);
     if (!c) return {ok: false, message: '조작 가족에 넣을 수 있는 가족을 고르세요.'};
-    if (seatsUsed(s, p.family) >= kinRules.seats) return {ok: false, message: '정원이 찼습니다.'};
+    if (seatsUsed(s, p.family) >= seatsOf(s, p.family)) return {ok: false, message: '정원이 찼습니다.'};
     c.kin.seat = 'in';
     const text = c.name + josa(c.name, '을/를') + ' 조작 가족에 넣었습니다.';
     note(s, text);
@@ -886,5 +889,15 @@ registerAction('seatOut', {
     const text = c.name + josa(c.name, '을/를') + ' 조작 가족에서 뺐다.';
     note(s, text);
     return {ok: true, message: text};
+  }
+});
+
+// ---- 납속(가주, 한성 관아에 서 있을 때, 즉시) ---------------------------------------------
+registerAction('napsok', {
+  who: isHead, management: true,
+  option: (s, p) => (parked(p, 'gwana') ? napsokChoice(s, p.family) : null),
+  exec(s, p) {
+    if (!parked(p, 'gwana')) return {ok: false, message: '한성 관아에 서 있어야 합니다.'};
+    return napsok(s, p.family);
   }
 });

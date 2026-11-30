@@ -26,6 +26,7 @@ export function prepare(s) {
   must(s, 'claimPlot');
   tick(s, opportunityView(s).opensAt - s.time + 7);
   s.families.player.purse += 200;
+  s.families.player.rank = 1;   // 측정 준비: 건물 셋(5-1 건물 수 상한)
   s.families.player.calling = 'victualer';   // 측정 준비: 술도가는 숙수 계열만 짓는다
   must(s, 'commission', {type: 'brewery'});
   finishWorks(s, 'plot');

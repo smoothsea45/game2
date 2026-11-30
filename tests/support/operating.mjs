@@ -22,6 +22,7 @@ export const hired = s => s.people.filter(p => p.id.startsWith('hire-'));
 // 운영 건물 하나: 술도가(양주 빈터에 지은 상태) 또는 베 짜는 집(매입). 규모, 고용 인원을 정원대로 배정하고 위임한다.
 export function running(kind, level = 1, s = fresh()) {
   s.families.player.purse = 500;
+  s.families.player.rank = 1;   // 시험 준비: 건물 셋(공방·술도가·베 짜는 집)을 가진다(5-1 건물 수 상한)
   const id = kind === 'brewery' ? 'plot' : 'weaver';
   if (kind === 'brewery') {
     s.properties.plot = {owner: 'player', acquiredAt: 0, rentDays: 0, asking: null};
