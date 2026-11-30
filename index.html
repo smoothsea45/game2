@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="./family-panel.css">
   <link rel="stylesheet" href="./building-panel.css">
   <link rel="stylesheet" href="./market-sheet.css">
+  <link rel="stylesheet" href="./action-bar.css">
 </head>
 <body>
 <header class="masthead">
@@ -54,14 +55,7 @@
         <h2 class="section-title">인물 선택</h2>
         <div id="roster" aria-label="인물 선택"></div>
       </section>
-      <section class="command" id="command-card" aria-labelledby="actor-name"><div class="command-body">
-        <button type="button" class="sheet-handle" id="card-handle" aria-label="명령 시트 닫기"></button>
-        <div class="identity"><img id="active-portrait" alt=""><div><span class="person-role" id="actor-role"></span><h2 id="actor-name"></h2></div><button id="follow" type="button" class="track-button" aria-pressed="false"><span data-icon="target"></span> 따라가기</button><button type="button" id="command-close" aria-label="인물 명령 닫기"><span data-icon="close"></span></button></div>
-        <div id="state-line"><span class="status-dot"></span><span id="actor-status"></span></div>
-        <div class="work-meter" id="work-meter" hidden><i></i></div>
-        <div class="action-list" id="actions"></div>
-        <div id="travel"><label for="destination">이동 지시</label><div><select id="destination"></select><button id="go" type="button">보내기 <span aria-hidden="true">→</span></button></div></div>
-      </div></section>
+      <section class="action-bar" id="action-bar" aria-label="인물 행동" hidden></section>
     </aside>
   </div>
   <nav class="pocket-bar" aria-label="하단 도구">

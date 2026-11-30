@@ -1,0 +1,41 @@
+/* 3.6-4 인물 행동 바: 이름 띠 + 원형 아이콘 버튼 한 줄. 총 높이 <= min(64px, 화면 높이 10%). */
+.action-bar {position: fixed; z-index: 9; box-sizing: border-box; display: flex; color: var(--cream);
+  background: linear-gradient(145deg, #2c5346f8, #122f2af8); box-shadow: inset 0 0 0 1px #b8a16f, 0 -2px 8px #132b244a}
+.action-bar[hidden], .action-bar [hidden] {display: none !important}
+.ab-strip {position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0 2px}
+.ab-portrait {flex: none; width: 22px; height: 22px; object-fit: cover; object-position: 50% 29%; border: 1px solid #b8a16f; border-radius: 2px; background: #263d32}
+.ab-name {flex: none; font: 700 13px var(--serif); max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.ab-status {flex: 1 1 0; min-width: 0; font-size: 11px; color: #d9ceb0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.ab-small {flex: none; display: grid; place-items: center; width: 32px; height: 22px; padding: 0; border: 0; background: none; color: #e4cc95}
+.ab-small .glyph {width: 16px; height: 16px}
+.ab-small[aria-pressed=true] {color: #1b3a30; background: #ffde94; border-radius: 3px}
+.ab-meter {position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #ffffff26}
+.ab-meter i {display: block; height: 100%; width: 0; background: #ffde94}
+.ab-row {display: flex; align-items: center; justify-content: space-around}
+.ab-btn {position: relative; flex: none; display: grid; place-items: center; box-sizing: border-box; width: 40px; height: 40px; padding: 0;
+  border: 1px solid #b7ae97; border-radius: 50%; background: #f1ead9; color: #2c3b2b; -webkit-touch-callout: none; user-select: none}
+.ab-btn .glyph {width: 22px; height: 22px}
+.ab-btn[data-primary=true] {background: #ffde94; border-color: #fff3d7; color: #1b3a30; box-shadow: 0 0 0 2px #ffde9466}
+.ab-btn[aria-disabled=true] {opacity: .5}
+.ab-btn[aria-pressed=true] {background: #4a5c45; color: #ffe3a3}
+.ab-btn:focus-visible, .ab-small:focus-visible {outline: 2px solid #ffde94; outline-offset: 1px}
+.ab-badge {position: absolute; right: -3px; bottom: -3px; min-width: 14px; height: 14px; padding: 0 3px; box-sizing: border-box; border-radius: 7px;
+  background: #ac672e; color: #fff8e2; font: 700 10px/14px Georgia, var(--serif); text-align: center}
+.ab-more {position: absolute; left: var(--edge-left); right: var(--edge-right); bottom: calc(100% + 4px); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+  padding: 8px; border-radius: 6px; background: linear-gradient(145deg, #2c5346f8, #122f2af8); box-shadow: inset 0 0 0 1px #b8a16f, 0 3px 12px #132b2466}
+
+@media (orientation: portrait) {
+  .action-bar {left: 0; right: 0; bottom: calc(var(--edge-bottom) + var(--tools-h) + var(--roster-h) + 14px); height: 64px; flex-direction: column; padding: 2px var(--edge-left) 0}
+  .ab-strip {height: 22px}
+  .ab-row {height: 40px}
+}
+@media (orientation: landscape) {
+  .action-bar {left: var(--edge-left); bottom: calc(var(--edge-bottom) + var(--dock-height) + 4px); width: min(620px, calc(100vw - var(--edge-left) - var(--edge-right)));
+    height: 38px; flex-direction: row; align-items: center; gap: 8px; padding: 0 6px; border-radius: 3px}
+  .ab-strip {flex: 1 1 0; height: 36px; padding-bottom: 0}
+  .ab-row {flex: none; gap: 4px}
+  .ab-btn {width: 36px; height: 36px}
+  .ab-btn .glyph {width: 20px; height: 20px}
+  .ab-more {left: auto}
+  .world-toast {bottom: calc(var(--edge-bottom) + var(--dock-height) + 50px)}
+}
