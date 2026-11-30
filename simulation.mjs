@@ -120,12 +120,13 @@ export const workshopStatus = (s, id = 'workshop') => mandateStatus(s, id);
 
 // ---- 새 게임 ----------------------------------------------------------------
 function freshPerson(def) {
+  const adult = 1600 - (def.kin?.born ?? 0) >= kinRules.adult;   // fresh의 시작 해(1600)
   const p = {id: def.id, name: def.name, role: def.role, family: def.family, look: def.look, ...freshBody()};
   for (const key of ['portrait', 'head', 'job', 'carry', 'doorOffset']) if (def[key] !== undefined) p[key] = structuredClone(def[key]);
   p.abilities = def.abilities ? {...defaultAbilities(), ...def.abilities} : defaultAbilities();
   p.traits = def.traits ? [...def.traits] : [];
   p.growth = {...defaultGrowth(), xp: def.xp ?? 0};
-  if (def.kin) p.kin = {spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null, court: null, from: null, ...structuredClone(def.kin)};
+  if (def.kin) p.kin = {spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null, court: null, from: null, seat: adult ? 'in' : 'wait', ...structuredClone(def.kin)};
   return Object.assign(p, doorstep(def.id, def.start), {at: def.start, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: []});
 }
 function freshFamilies() {
@@ -145,7 +146,7 @@ export function fresh(scn = hanji) {
   useScenario(scn);
   const s = {version: 11, scenario: scn.id, time: 0, timeRemainder: 0, speed: 1, year: 1600, settings: {yearsPerDay: 4}, rng: seedOf(scn), residents: [],
     families: freshFamilies(), buildings: freshBuildings(), mandates: null,
-    properties: freshProperties(), ledger: null, people: scenario.people.map(freshPerson),
+    properties: freshProperties(), ledger: null, people: scenario.people.map(d => freshPerson(d)),
     routes: {}, opinions: {}, gifted: {}, rumors: [], requests: [],
     counters: {sold: 0, crafted: 0, delivered: 0, contractDay: 0, hired: 0, routes: 0, kin: 0, residents: 0, rumors: 0, requests: 0}, events: {},
     log: [{time: 0, text: '한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자.'}]};
@@ -214,12 +215,12 @@ function validGrowth(g) {
 }
 // 가족 형식(구조만): 쌍방 확인 같은 인물 사이의 검사는 validKin이 한다.
 function validKinFields(k) {
-  const keys = ['born', 'sex', 'lifespan', 'spouse', 'parents', 'expecting', 'triedDay', 'school', 'calling', 'natural', 'court', 'from'];
+  const keys = ['born', 'sex', 'lifespan', 'spouse', 'parents', 'expecting', 'triedDay', 'school', 'calling', 'natural', 'court', 'from', 'seat'];
   return isObj(k) && Object.keys(k).length === keys.length && keys.every(key => Object.hasOwn(k, key))
     && isInt(k.born) && ['m', 'f'].includes(k.sex) && isInt(k.lifespan) && k.lifespan > 0
     && (k.spouse === null || str(k.spouse)) && Array.isArray(k.parents) && (k.parents.length === 0 || (k.parents.length === 2 && k.parents.every(str)))
     && typeof k.expecting === 'boolean' && isCount(k.triedDay) && typeof k.school === 'boolean' && (k.calling === null || openCallings().includes(k.calling)) && (k.natural === null || callingKeys.includes(k.natural))
-    && (k.court === null || (isObj(k.court) && Object.keys(k.court).length === 3 && str(k.court.by) && isCount(k.court.progress) && [null, ...courtWays].includes(k.court.last))) && (k.from === null || str(k.from));
+    && (k.court === null || (isObj(k.court) && Object.keys(k.court).length === 3 && str(k.court.by) && isCount(k.court.progress) && [null, ...courtWays].includes(k.court.last))) && (k.from === null || str(k.from)) && ['in', 'wait', 'out'].includes(k.seat);
 }
 const kinIndex = id => { const m = typeof id === 'string' ? /^kin-(0|[1-9]\d*)$/.exec(id) : null; return m ? Number(m[1]) : null; };
 // 고용 인물 id: hire-N (N = 고용 순번). 시나리오 인물이 아니면 이 꼴이어야 한다.
@@ -273,6 +274,7 @@ function validKin(s) {
       if (!o || o.kin.spouse !== p.id || o.family !== p.family || o.kin.sex === k.sex || age(p) < kinRules.adult || age(o) < kinRules.adult) return false;
     }
     if (k.expecting && !(k.spouse !== null && k.sex === 'f')) return false;
+    if (p.head === true ? k.seat !== 'in' : age(p) < kinRules.adult && k.seat !== 'wait') return false;   // 가주는 늘 조작, 아이는 대기
     if (k.from !== null && (!Object.hasOwn(s.families, k.from) || k.from === p.family)) return false;
     if (k.court !== null) {
       const by = alive(k.court.by);
@@ -427,9 +429,11 @@ const personOf = (s, id) => s.people.find(p => p.id === id);
 // 가문이 새 가주를 기다리거나 대가 끊긴 동안은 그 가문 인물에게 공개 명령이 없다.
 const headless = (s, p) => Boolean(s.families[p.family]?.succession) || Number.isFinite(s.families[p.family]?.extinct);
 const minor = (s, p) => Boolean(p.kin) && ageOf(s, p) < kinRules.adult;
+// 플레이어 가문의 조작 가족이 아닌 성인(대기·뺌): 공개 명령을 받지 않는다. 직무는 위임으로 계속한다.
+const benched = p => Boolean(p.kin) && p.kin.seat !== 'in';
 export function options(s, id) {
   const p = personOf(s, id);
-  if (!p || isAiPerson(s, p) || minor(s, p) || headless(s, p)) return [];
+  if (!p || isAiPerson(s, p) || minor(s, p) || benched(p) || headless(s, p)) return [];
   return optionsFor(s, p);
 }
 // 규칙 본문. AI 가주도 같은 선택지를 본다(공정성) — 공개 options만 AI 인물을 막는다.
@@ -480,6 +484,7 @@ export function command(s, id, cmd, target) {
   if (!p || isAiPerson(s, p)) return result(false, '경쟁 상인은 자기 가문의 지시를 따릅니다.');
   if (headless(s, p)) return result(false, s.families[p.family].succession ? '새 가주를 정해야 합니다.' : '가문의 대가 끊겼습니다.');
   if (minor(s, p)) return result(false, '아직 어려서 지시를 내릴 수 없습니다.');
+  if (benched(p)) return result(false, '조작 가족이 아닙니다.');
   return act(s, p, cmd, target);
 }
 // 내부 명령 경로: 플레이어 command와 같은 규칙(선택지 찾기 -> enabled 확인 -> exec/startAction)이고 AI 차단만 없다.

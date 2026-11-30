@@ -18,7 +18,7 @@ const addKin = (s, id, over = {}, k = {}) => {
   delete base.job; delete base.carry; delete base.doorOffset;
   s.counters.kin = Math.max(s.counters.kin, Number(id.slice(4)) + 1);
   s.people.push(Object.assign(base, {id, name: '식구', role: '가족', ...over, growth: {xp: 0, work: 0},
-    kin: {born: 1580, sex: 'f', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null, court: null, from: null, ...k}}));
+    kin: {born: 1580, sex: 'f', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null, court: null, from: null, seat: (k?.born ?? 1580) > 1584 ? 'wait' : 'in', ...k}}));
   return person(s, id);
 };
 const raise = (s, who, ability, id = 'master') => command(s, id, 'raiseAbility', {person: who, ability});
