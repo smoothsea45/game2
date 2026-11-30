@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {clock, command, headOf, fresh, loadGame, options, tick} from '../simulation.mjs';
 import {netWorth, setAiTrace} from '../engine/ai.mjs';
-import {vehicles} from '../data/vehicles.mjs';
 import {conservedTick} from './support/conserved.mjs';
 
 const JUDGE_FROM = 615;
@@ -99,24 +98,20 @@ test('each family makes at most one judgement per day, at the first tick of the 
   assert.ok(judged.some(d => d.family === 'rival') && judged.some(d => d.family === 'choe'), 'both families judged');
 });
 
-test('a goal walks the head to goal.at, acts there once, then clears; the cart purchase and the hire really happen', () => {
+test('the AI buys no cart (free carts exist), hires one carter on its first route, and never a second while one runs', () => {
   const {goalsSeen, decisions, s} = run();
-  const cart = goalsSeen.find(g => g.family === 'rival' && g.goal.action === 'buyCart');
-  assert.ok(cart, JSON.stringify(goalsSeen));
-  assert.equal(cart.goal.at, vehicles.cart.buyAt);
-  assert.equal(cart.walked || cart.from === cart.goal.at, true, 'head walked (or was already there)');
-  assert.equal(cart.headAt, cart.goal.at);
-  assert.ok(s.routes['route-0'] && s.routes['route-0'].family === 'rival');
-  // 고용: 가주가 이미 시전에 있으면 같은 tick에 실행돼 걷는 모습은 없다. 판단 기록으로 확인하고 수레꾼이 노선 운전자로 선다.
-  const hire = decisions.find(d => d.family === 'rival' && d.rule === 2 && d.text.includes('route-0'));
+  assert.ok(!goalsSeen.some(g => g.goal.action === 'buyCart'));
+  assert.ok(!decisions.some(d => d.text === '수레 마련 goal'));
+  assert.deepEqual(Object.keys(s.routes), ['route-0', 'route-1', 'route-2', 'route-3']);   // 새로 사지 않았다
+  // 박 가문: 첫 노선(route-2)에 수레꾼 고용(규칙 2)
+  const hire = decisions.find(d => d.family === 'rival' && d.rule === 2 && d.text.includes('route-2'));
   assert.ok(hire, JSON.stringify(decisions.filter(d => d.family === 'rival')));
-  assert.equal(s.routes['route-0'].driver, 'hire-0');
-  assert.deepEqual(person(s, 'hire-0').job, {route: 'route-0', as: 'carter'});
+  assert.equal(s.routes['route-2'].driver, 'hire-0');
+  assert.deepEqual(person(s, 'hire-0').job, {route: 'route-2', as: 'carter'});
   assert.equal(person(s, 'hire-0').family, 'rival');
-  // 최 가문도 3일째 아침 이후 판단으로 수레와 수레꾼을 둔다
-  // (가주가 이미 시전에 있으면 같은 tick에 끝나 goal 관찰에 안 잡히므로 판단 기록으로 센다)
-  assert.ok(decisions.some(d => d.family === 'choe' && d.text === '수레 마련 goal'));
+  // 최 가문도 3일째 아침 이후 판단으로 수레꾼을 둔다
   assert.ok(Object.values(s.routes).some(r => r.family === 'choe' && r.driver));
+  for (const family of ['rival', 'choe']) assert.equal(Object.values(s.routes).filter(r => r.family === family && r.driver).length, 1, family);
 });
 
 test('the Choe family sells through its own mandate and keeps its tavern funded after waking', () => {
@@ -134,5 +129,5 @@ test('stock stays conserved tick by tick while both AI families judge, hire and 
   const s = fresh();
   while (s.time < 600) tick(s, 1);
   while (s.time < 1100) conservedTick(s);
-  assert.ok(s.routes['route-0'], 'the cart was bought inside the checked span');
+  assert.ok(Object.values(s.routes).some(r => r.driver), 'a carter was hired inside the checked span');
 });

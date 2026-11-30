@@ -24,7 +24,7 @@ export const actionKey = c => c.id + (c.target === undefined ? '' : JSON.stringi
 export const MORE = '@more';
 // 4.6-1: 사기·팔기·집기·내려놓기는 시장 시트·건물 시트에서만 한다. 행동 바에는 시장 시트를 여는 `장보기` 한 칸만 둔다.
 export const SHOP = '@shop';
-export const sheetOnly = new Set(['buy', 'sell', 'pickUp', 'putDown', 'raiseAbility', 'setProduct', 'setCounter', 'stock']);   // raiseAbility: 가족 패널 + 버튼, setProduct·setCounter·stock: 건물 시트 줄
+export const sheetOnly = new Set(['buy', 'sell', 'pickUp', 'putDown', 'raiseAbility', 'setProduct', 'setCounter', 'stock', 'buyCart']);   // raiseAbility: 가족 패널 + 버튼, setProduct·setCounter·stock·buyCart: 건물 시트 줄
 export const withoutTrade = choices => choices.filter(c => !sheetOnly.has(c.id));
 export const shopItem = {key: SHOP, glyph: 'sell', short: '장보기', label: '장보기', detail: '시장 시트를 열어 사고 팝니다.', enabled: true, badge: '', tip: '장보기 · 시장 시트를 열어 사고 팝니다.', run: 'shop'};
 export const slotsFor = portrait => (portrait ? 5 : 6);

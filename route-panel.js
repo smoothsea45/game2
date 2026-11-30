@@ -2,12 +2,11 @@
 import {clock, personView, places} from './simulation.mjs';
 import {items} from './data/items.mjs';
 import {markets} from './data/markets.mjs';
-import {vehicles} from './data/vehicles.mjs';
+import {carts, cartKinds, cartRules, capacityOf} from './data/vehicles.mjs';
 import {typeOf} from './engine/buildings.mjs';
 import {placeLabel} from './place-panel.js';
 import {playerRoutes, routeProfit} from './screen.mjs';
 
-const cart = vehicles.cart;
 const panels = new WeakMap();
 
 function el(tag, className, text) {
@@ -49,8 +48,8 @@ function buildCard(id) {
   const goods = el('div', 'route-goods');
   const from = select('from', '출발'), to = select('to', '도착'), item = select('item', '물품'), back = select('back', '돌아올 물품');
   const qty = el('label', 'route-field'), qtyInput = el('input');
-  qtyInput.type = 'number'; qtyInput.min = '1'; qtyInput.max = String(cart.capacity); qtyInput.inputMode = 'numeric'; qtyInput.dataset.field = 'qty';
-  qty.append(el('span', '', '수량 (최대 ' + cart.capacity + ')'), qtyInput);
+  qtyInput.type = 'number'; qtyInput.min = '1'; qtyInput.max = String(capacityOf(cartRules.free)); qtyInput.inputMode = 'numeric'; qtyInput.dataset.field = 'qty';
+  const qtyCap = el('span'); qty.append(qtyCap, qtyInput);
   const apply = el('button', '', '노선 정하기'); apply.dataset.order = 'goods';
   goods.append(from.wrap, to.wrap, item.wrap, qty, back.wrap, apply); root.append(goods);
   const balances = el('dl', 'route-rows');
@@ -67,11 +66,13 @@ function buildCard(id) {
   ledger.append(row('수입', 'income'), row('매입', 'spent'), row('수레꾼 임금', 'wages'), row('포기한 현지 판매값', 'forgone'),
     row('운송 이익', 'profit'), row('운행', 'trips'), row('마지막 운행', 'last'));
   root.append(ledger);
+  const swap = el('div', 'route-swap'), kind = select('kind', '수레 종류'), change = el('button', '', '바꾸기');
+  change.dataset.order = 'kind'; swap.append(kind.wrap, change); root.append(swap);
   const compare = el('p', 'route-compare'); compare.dataset.readout = 'compare'; root.append(compare);
-  const fields = {driver: driver.node, from: from.node, to: to.node, item: item.node, back: back.node, qty: qtyInput};
+  const fields = {kind: kind.node, driver: driver.node, from: from.node, to: to.node, item: item.node, back: back.node, qty: qtyInput};
   const values = Object.fromEntries([...root.querySelectorAll('[data-readout]')].map(n => [n.dataset.readout, n]));
   const buttons = Object.fromEntries([...root.querySelectorAll('button[data-order]')].map(n => [n.dataset.order, n]));
-  return {root, title: root.querySelector('.route-title'), fields, values, buttons, drafted: false};
+  return {root, title: root.querySelector('.route-title'), qtyCap, fields, values, buttons, drafted: false};
 }
 
 const endName = (game, id) => (Object.hasOwn(markets, id) ? places[id].name : placeLabel(game, id));
@@ -88,11 +89,13 @@ const itemOptions = Object.entries(items).map(([k, v]) => [k, v.name]);
 function fillCard(card, game, id, r) {
   const {fields, values, buttons} = card;
   const driver = r.driver ? game.people.find(p => p.id === r.driver) : null;
-  setText(card.title, '수레 ' + (Number(id.split('-')[1]) + 1) + (driver ? ' · ' + driver.name : ' · 수레꾼 없음'));
+  const spec = carts[r.kind], cap = capacityOf(r.kind);
+  setText(card.title, spec.name + (driver ? ' · ' + driver.name : ' · 수레꾼 없음'));
+  setText(card.qtyCap, '수량 (최대 ' + cap + ')'); card.fields.qty.max = String(cap);
   card.root.dataset.running = String(r.enabled);
   const goodsSet = r.from !== null;
   const nowLoad = driver ? personView(game, driver).action : '';
-  setText(values.status, (r.enabled ? '운행 중' : '멈춤') + (goodsSet ? ' · ' + endName(game, r.from) + ' → ' + endName(game, r.to) + ' · ' + items[r.item].name + ' ' + r.qty + items[r.item].unit
+  setText(values.status, spec.slots + '칸 × ' + spec.stack + ' · ' + (r.enabled ? '운행 중' : '멈춤') + (goodsSet ? ' · ' + endName(game, r.from) + ' → ' + endName(game, r.to) + ' · ' + items[r.item].name + ' ' + r.qty + items[r.item].unit
     + (r.back ? ' · 돌아올 때 ' + items[r.back].name : '') : ' · 노선을 정하세요') + (nowLoad ? ' · ' + nowLoad : ''));
   const free = game.people.filter(p => p.family === 'player' && !p.head && p.id !== r.driver && !p.plans.length && !p.owed && !p.job?.route)
     .map(p => [p.id, p.name + ' · ' + p.role]);
@@ -104,7 +107,11 @@ function fillCard(card, game, id, r) {
   if (!card.drafted && goodsSet) {
     Object.assign(fields.from, {value: r.from}); fields.to.value = r.to; fields.item.value = r.item; fields.back.value = r.back ?? ''; fields.qty.value = String(r.qty);
     card.drafted = true;
-  } else if (!card.drafted && !fields.qty.value) fields.qty.value = String(cart.capacity);
+  } else if (!card.drafted && !fields.qty.value) fields.qty.value = String(cap);
+  fill(fields.kind, cartKinds.filter(k => k !== r.kind).map(k => [k, carts[k].name + ' · ' + carts[k].slots + '칸 × ' + carts[k].stack]));
+  const to = fields.kind.value, diff = Object.hasOwn(carts, to) ? carts[to].price - Math.floor(spec.price * cartRules.refund) : 0;
+  buttons.kind.setAttribute('aria-disabled', String(Boolean(driver)));
+  buttons.kind.title = driver ? '수레꾼을 먼저 내리세요.' : diff >= 0 ? '곡식 ' + diff + '말을 냅니다.' : '곡식 ' + (-diff) + '말을 돌려받습니다.';
   setText(values.grain, game.families.player.purse + '말');
   setText(values.budget, r.budget + '말');
   for (const [order, label, balance] of [['fund', '맡기기', game.families.player.purse], ['withdraw', '거두기', r.budget]]) {
@@ -133,7 +140,7 @@ export function renderRoutePanel(container, game, act, opts = {}) {
   if (!panel) {
     const root = el('section', 'route-panel');
     root.setAttribute('aria-label', '수레');
-    root.append(el('p', 'route-empty', '수레가 없습니다. 가주를 종로 시전에 보내 수레를 마련하세요.'));
+    root.append(el('p', 'route-empty', '수레가 없습니다.'));
     panel = {root, cards: new Map(), act: null};
     root.addEventListener('click', event => {
       const button = event.target.closest('button[data-order]');
@@ -142,6 +149,7 @@ export function renderRoutePanel(container, game, act, opts = {}) {
       const id = card.dataset.route, c = panel.cards.get(id), order = button.dataset.order, f = c.fields;
       if (order === 'driverSet') panel.act(id, 'driver', {person: f.driver.value});
       else if (order === 'driverUnset') panel.act(id, 'driver', {person: null});
+      else if (order === 'kind') panel.act(id, 'kind', {kind: f.kind.value});
       else if (order === 'goods') panel.act(id, 'goods', {from: f.from.value, to: f.to.value, item: f.item.value, qty: Number(f.qty.value), back: f.back.value || null});
       else if (order === 'fund' || order === 'withdraw') panel.act(id, order, {amount: Number(button.dataset.amount)});
       else panel.act(id, order, {});

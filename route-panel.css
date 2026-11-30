@@ -16,3 +16,4 @@
 .route-rows div {display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 9px; padding: 4px 0; border-bottom: 1px solid var(--line)}
 .route-rows dt {color: var(--muted); font-size: 11px}
 .route-rows dd {margin: 0; text-align: right; font-size: 12px; overflow-wrap: anywhere}
+.route-swap {display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: end}

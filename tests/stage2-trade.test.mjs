@@ -1,7 +1,7 @@
 // 2-2 수레 무역: 수레 마련 -> 노선 -> 운행, 건물 실어 forgone, 돌아오는 짐, 취소 재개, 저장 왕복·노선 검사, 총량 보존, 수레꾼 속도.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {vehicles} from '../data/vehicles.mjs';
+import {carts, capacityOf} from '../data/vehicles.mjs';
 import {assignJob} from '../engine/payroll.mjs';
 import {quoteSell} from '../engine/market.mjs';
 import {carryAddress, cargoCount} from '../engine/steps.mjs';
@@ -22,12 +22,11 @@ function goTo(s, id, place) {
 const route = (s, cmd, args, id = 'route-0') => { const r = routeCommand(s, id, cmd, args); assert.ok(r.ok, r.message); return r; };
 const clone = s => JSON.parse(JSON.stringify(s));
 const reload = s => loadGame(JSON.stringify(s));
-// 시전에서 수레를 마련하고 일꾼 갑돌(hire-0)을 수레꾼으로 세운 게임
+// 본가의 무료 수레(route-0, 손수레)에 일꾼 갑돌(hire-0)을 수레꾼으로 세운 게임
 function withCart(purse = 300) {
   const s = fresh();
   goTo(s, 'master', 'market');
   s.families.player.purse = purse;
-  assert.ok(command(s, 'master', 'buyCart').ok);
   assert.ok(command(s, 'master', 'hire').ok);
   route(s, 'driver', {person: 'hire-0'});
   return s;
@@ -38,22 +37,11 @@ function until(s, cond, limit = 600, dt = 0.25) {
   assert.ok(cond(), 'condition not reached by ' + limit + 's');
 }
 
-test('buyCart: needs the head on the market with enough grain; makes route-0 without a driver', () => {
+test('free carts: every owned building starts with a handcart route without a driver; route-0 is the home cart', () => {
   const s = fresh();
-  s.families.player.purse = 100;
-  assert.equal(command(s, 'master', 'buyCart').ok, false);            // 본가에 서 있음
-  goTo(s, 'master', 'market');
-  s.families.player.purse = vehicles.cart.price - 1;
-  assert.equal(command(s, 'master', 'buyCart').ok, false);            // 곡식 부족
-  assert.deepEqual(s.routes, {});
-  s.families.player.purse = 100;
-  assert.ok(options(s, 'master').find(o => o.id === 'buyCart')?.enabled);
-  assert.ok(command(s, 'master', 'buyCart').ok);
-  assert.equal(s.families.player.purse, 100 - vehicles.cart.price);
-  assert.equal(s.counters.routes, 1);
-  assert.deepEqual(s.routes['route-0'], {family: 'player', driver: null, from: null, to: null, item: null, qty: 0, back: null, budget: 0,
-    enabled: false, income: 0, spent: 0, wages: 0, forgone: 0, trips: 0, lastTrip: null});
-  assert.match(s.log[0].text, /수레를 마련했다\. 곡식 30말\./);
+  assert.deepEqual(s.routes['route-0'], {family: 'player', base: 'home', kind: 'handcart', driver: null, from: null, to: null, item: null, qty: 0, back: null,
+    budget: 0, enabled: false, income: 0, spent: 0, wages: 0, forgone: 0, trips: 0, lastTrip: null});
+  assert.equal(s.counters.routes, 4);
   assert.ok(reload(s));
 });
 
@@ -297,7 +285,7 @@ test('conservation: a whole route with a building load, a return load and a canc
   assert.equal(s.ledger.get('player:workshop:shelf:paper'), 0);
 });
 
-test('carter walks at 2.1 empty and 1.5 loaded; other people keep 2.55 and 1.85', () => {
+test('carter walks at the cart kind pace; other people keep 2.55 and 1.85', () => {
   const s = withCart();
   const hauler = person(s, 'hire-0');
   const speed = (p, dest) => {
@@ -306,9 +294,9 @@ test('carter walks at 2.1 empty and 1.5 loaded; other people keep 2.55 and 1.85'
     tick(s, 0.5);
     return Math.hypot(p.x - from.x, p.z - from.z) / 0.5;
   };
-  assert.ok(Math.abs(speed(hauler, 'yangju') - vehicles.cart.pace.empty) < 1e-6);
+  assert.ok(Math.abs(speed(hauler, 'yangju') - carts.handcart.pace.empty) < 1e-6);
   s.ledger.produce(carryAddress(hauler, 'cloth'), 3);
-  assert.ok(Math.abs(speed(hauler, 'workshop') - vehicles.cart.pace.loaded) < 1e-6);
+  assert.ok(Math.abs(speed(hauler, 'workshop') - carts.handcart.pace.loaded) < 1e-6);
   const master = person(s, 'master');
   assert.ok(Math.abs(speed(master, 'yangju') - 2.55) < 1e-6);
   s.ledger.produce(carryAddress(master, 'cloth'), 3);
@@ -329,11 +317,11 @@ test('a carter leaves the route when reassigned or dismissed; a full load is the
   assert.ok(command(t, 'master', 'hire').ok);
   route(t, 'driver', {person: 'hire-1'});
   setStock(t, 'market', 'cloth', 40);
-  route(t, 'goods', goods({qty: vehicles.cart.capacity}));
+  route(t, 'goods', goods({qty: capacityOf('handcart')}));
   route(t, 'fund', {amount: 250});
   route(t, 'once');
   until(t, () => cargoCount(t, person(t, 'hire-1')) > 0);
-  assert.equal(cargoCount(t, person(t, 'hire-1')), vehicles.cart.capacity);
+  assert.equal(cargoCount(t, person(t, 'hire-1')), capacityOf('handcart'));
 });
 
 // 2-4: 건물 노선이 켜져 있으면 위임 짐꾼은 선반 생산물을 시장으로 나르지 않는다(수레 몫). 노선을 끄면 다시 나른다.

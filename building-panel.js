@@ -5,15 +5,15 @@ import {buildingsOf, clock, headOf, holdingsAtPlace, options, personView, places
 import {items} from './data/items.mjs';
 import {markets} from './data/markets.mjs';
 import {recipes} from './data/recipes.mjs';
-import {vehicles} from './data/vehicles.mjs';
+import {carts, cartKinds, cartRules} from './data/vehicles.mjs';
 import {operationOf, productsOf, typeOf} from './engine/buildings.mjs';
 import {counterCap, counterTotal} from './engine/counter.mjs';
 import {address} from './engine/ledger.mjs';
 import {icon, itemIcon, buildingIcon} from './icons.js';
 import {placeLabel} from './place-panel.js';
 import {renderRoutePanel} from './route-panel.js';
+import {cartsAt} from './engine/trade.mjs';
 
-const cart = vehicles.cart;
 const panels = new WeakMap();
 const keeperNames = {shelf: '선반', counter: '판매 칸', reserved: '작업용'};
 const statusText = {works: '공사 중', working: '일하는 중', noInput: '재료 없음', idle: '쉬는 중'};
@@ -119,6 +119,28 @@ const headOptions = game => {
   return h ? options(game, h.id) : [];
 };
 
+// ---- 수레 줄(건물 시트·본가 시트 공통): 수레 n/3 + 종류 4개 들이기 버튼 --------------
+function buildCartRow(panel) {
+  panel.cartRow = el('div', 'bs-row bs-carts'); panel.cartRow.setAttribute('role', 'group'); panel.cartRow.setAttribute('aria-label', '수레');
+  panel.cartCount = el('span', 'bs-cart-count');
+  panel.cartRow.append(panel.cartCount, ...cartKinds.map(kind => { const b = iconButton('buyCart', 'haul', true, carts[kind].name); b.dataset.kind = kind; return b; }));
+  panel.routes = el('div', 'bs-routes'); panel.routes.hidden = true;
+}
+function fillCartRow(panel, game, id) {
+  const mine = cartsAt(game, id).filter(([, r]) => r.family === 'player');
+  panel.cartRow.hidden = game.properties[id]?.owner !== 'player';
+  setText(panel.cartCount, '수레 ' + mine.length + '/' + cartRules.max);
+  const choices = headOptions(game).filter(o => o.id === 'buyCart' && o.target.place === id);
+  for (const b of panel.cartRow.querySelectorAll('button[data-kind]')) {
+    const kind = b.dataset.kind, o = choices.find(c => c.target.kind === kind);
+    setData(b, 'target', JSON.stringify({place: id, kind}));
+    setText(b.lastChild, String(carts[kind].price));
+    setButton(b, {tip: o ? o.label + ' · ' + o.detail : carts[kind].name + ' 들이기', label: carts[kind].name + ' 들이기', enabled: Boolean(o?.enabled)});
+  }
+  panel.routes.hidden = mine.length === 0;
+  if (mine.length) renderRoutePanel(panel.routes, game, panel.ctx.manageRoute, {filter: ([, r]) => r.base === id});
+}
+
 // ---- 건물 시트 ----------------------------------------------------------------
 function buildBuilding(id, ctx) {
   const panel = {}; head(panel, 'bs-building');
@@ -141,8 +163,8 @@ function buildBuilding(id, ctx) {
   panel.stock = el('div', 'bs-row bs-stock'); panel.stock.setAttribute('role', 'group'); panel.stock.setAttribute('aria-label', '선반 재고');
   panel.empty = el('span', 'bs-empty', '선반이 비었습니다.');
   panel.carry = el('div', 'bs-row bs-carry'); panel.carry.setAttribute('role', 'group'); panel.carry.setAttribute('aria-label', '선택 인물의 짐'); panel.carry.hidden = true;
-  panel.routes = el('div', 'bs-routes'); panel.routes.hidden = true;
-  panel.root.append(panel.staff, panel.products, panel.acts, panel.status, panel.counter, panel.ops, panel.stock, panel.empty, panel.carry, panel.routes);
+  buildCartRow(panel);
+  panel.root.append(panel.staff, panel.products, panel.acts, panel.status, panel.counter, panel.ops, panel.stock, panel.empty, panel.carry, panel.cartRow, panel.routes);
   panel.ctx = ctx; panel.staffNodes = new Map();
   listen(panel, ctx, (button, act) => {
     const {game} = panel, cx = panel.ctx;
@@ -155,6 +177,7 @@ function buildBuilding(id, ctx) {
     else if (act === 'setCounter') cx.issue('setCounter', JSON.parse(button.dataset.target), headOf(game, 'player').id);
     else if (act === 'stock') cx.issue('stock', undefined, button.dataset.crafter);
     else if (act === 'setProduct') cx.issue('setProduct', JSON.parse(button.dataset.target), headOf(game, 'player').id);
+    else if (act === 'buyCart') cx.issue('buyCart', JSON.parse(button.dataset.target), headOf(game, 'player').id);
     else if (act === 'expand') cx.issue('commission', {expand: true}, headOf(game, 'player').id);
   });
   return panel;
@@ -310,11 +333,7 @@ export function renderBuildingSheet(container, game, id, ctx) {
   });
   panel.stock.hidden = rows.length === 0;
   panel.empty.hidden = rows.length > 0 || !op;
-  // 수레 줄: 이 건물에서 출발하는 우리 노선
-  const mine = ([, r]) => r.from === id;
-  const any = Object.values(game.routes).some(r => r.family === 'player' && r.from === id);
-  panel.routes.hidden = !any;
-  if (any) renderRoutePanel(panel.routes, game, ctx.manageRoute, {filter: mine});
+  fillCartRow(panel, game, id);
 }
 
 // ---- 본가 시트 ----------------------------------------------------------------
@@ -322,18 +341,16 @@ function buildHome(id, ctx) {
   const panel = {}; head(panel, 'bs-home');
   panel.purse = el('div', 'bs-row bs-purse'); panel.purseStat = stat('grain', '금고'); panel.purse.append(panel.purseStat);
   panel.family = el('div', 'bs-row bs-staff'); panel.family.setAttribute('role', 'group'); panel.family.setAttribute('aria-label', '가족');
-  panel.cartRow = el('div', 'bs-row'); panel.newCart = iconButton('newCart', 'haul', true, '수레'); panel.cartRow.append(panel.newCart);
-  panel.routes = el('div', 'bs-routes');
+  buildCartRow(panel);
   panel.root.append(panel.purse, panel.family, panel.cartRow, panel.routes);
   panel.ctx = ctx;
   listen(panel, ctx, (button, act) => {
     if (act === 'person') panel.ctx.selectPerson(button.dataset.person);
-    else if (act === 'newCart') panel.ctx.issue('buyCart', undefined, headOf(panel.game, 'player').id);
+    else if (act === 'buyCart') panel.ctx.issue('buyCart', JSON.parse(button.dataset.target), headOf(panel.game, 'player').id);
   });
   return panel;
 }
 
-export const homeRoute = ([, r]) => r.from === null || Object.hasOwn(markets, r.from);
 export function renderHomeSheet(container, game, id, ctx) {
   const panel = panelFor(container, 'home', id, () => buildHome(id, ctx));
   panel.ctx = ctx; panel.game = game;
@@ -345,13 +362,7 @@ export function renderHomeSheet(container, game, id, ctx) {
   const kin = game.people.filter(p => p.family === 'player' && p.kin);
   const nodes = sync(panel.family, kin.map(p => p.id), key => personButton(kin.find(p => p.id === key)));
   nodes.forEach((wrap, i) => fillPerson(wrap, game, kin[i]));
-  const opt = headOptions(game).find(o => o.id === 'buyCart');
-  setText(panel.newCart.lastChild, String(cart.price));
-  setButton(panel.newCart, {tip: opt ? opt.label + ' · ' + opt.detail : '새 수레 · 곡식 ' + cart.price + '말 · 가주가 ' + places[cart.buyAt].name + '에 서 있어야 합니다',
-    label: '새 수레', enabled: Boolean(opt?.enabled)});
-  const any = Object.values(game.routes).some(r => r.family === 'player' && homeRoute([null, r]));
-  panel.routes.hidden = !any;
-  if (any) renderRoutePanel(panel.routes, game, ctx.manageRoute, {filter: homeRoute});
+  fillCartRow(panel, game, id);
 }
 
 // ---- 내 건물 목록 ---------------------------------------------------------------

@@ -101,7 +101,6 @@ test('a hired person owed 3 days of wages leaves: plan undone, load goes to a sh
   const s = fresh();
   s.families.player.purse = 100;
   goTo(s, 'master', 'market');
-  ok(s, 'master', 'buyCart');
   ok(s, 'master', 'hire');
   const carter = person(s, 'hire-0');
   const [route] = Object.keys(s.routes);
@@ -145,7 +144,6 @@ test('a carter who leaves mid-run on the road: the plan is undone and the load g
   const s = fresh();
   s.families.player.purse = 100;
   goTo(s, 'master', 'market');
-  ok(s, 'master', 'buyCart');
   ok(s, 'master', 'hire');
   assert.equal(routeCommand(s, 'route-0', 'driver', {person: 'hire-0'}).ok, true);
   assert.equal(routeCommand(s, 'route-0', 'goods', {from: 'market', to: 'yangju', item: 'cotton', qty: 8, back: null}).ok, true);

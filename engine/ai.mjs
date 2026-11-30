@@ -13,7 +13,7 @@ import {places, activeScenario} from '../world.mjs';
 import {items} from '../data/items.mjs';
 import {markets} from '../data/markets.mjs';
 import {labor} from '../data/labor.mjs';
-import {vehicles} from '../data/vehicles.mjs';
+import {capacityOf} from '../data/vehicles.mjs';
 import {operationOf, ownerOf, askingOf, parked} from './actions.mjs';
 import {changeMandate} from './manager.mjs';
 import {address} from './ledger.mjs';
@@ -34,7 +34,6 @@ import {slandered} from './rumors.mjs';
 
 const PURSE_RESERVE = 10;
 const JUDGE_FROM = 615;          // 3일째 아침(골든 대본 시간 밖)
-const cart = vehicles.cart;
 const isMarket = id => typeof id === 'string' && Object.hasOwn(markets, id);
 
 // 판단 기록(보고·시험용). 상태에는 넣지 않는다. setAiTrace(fn)로 받는다: fn({day, family, rule, text}).
@@ -115,17 +114,12 @@ function ruleHire(s, family, act) {
     const v = vacancies(s, id).find(x => x.as !== 'builder');
     if (v) { setGoal(s, family, 'hire', {place: id, as: v.as}, labor.hireAt); return '고용 goal: ' + places[id].name + ' ' + labor.roles[v.as]; }
   }
-  const [route] = routesOf(s, family).find(([, r]) => r.driver === null) ?? [];
+  // 수레꾼 있는 노선이 하나도 없을 때만 첫 노선(키 순서)에 수레꾼을 고용한다(AI는 수레 하나만 운행).
+  const [route] = routesOf(s, family).some(([, r]) => r.driver !== null) ? [] : routesOf(s, family)[0] ?? [];
   if (route) { setGoal(s, family, 'hire', {route}, labor.hireAt); return '고용 goal: ' + route + ' 수레꾼'; }
   return null;
 }
-// 3. 노선이 없고 지갑이 수레 값 + 20 이상이면 수레 마련 goal
-function ruleCart(s, family) {
-  if (routesOf(s, family).length || s.families[family].purse < cart.price + 20) return null;
-  setGoal(s, family, 'buyCart', null, cart.buyAt);
-  return '수레 마련 goal';
-}
-// 4. 노선 물품 고르기
+// 3. 노선 물품 고르기
 // 기대 차익 = to에서 팔 값 - (시장 출발이면 from에서 살 값, 건물 출발이면 현지 시장에 바로 팔 값) - 일급
 function appraise(s, from, to, item, qty) {
   if (!isMarket(to)) return -Infinity;
@@ -133,18 +127,18 @@ function appraise(s, from, to, item, qty) {
   return quoteSell(s, to, item, qty) - cost - labor.wage;
 }
 // 지금 실을 수 있는 양: 시장이면 재고, 건물이면 그 가문 선반. 용량의 절반 미만이면 runRoutes가 보내지 않는다.
-const HALF = Math.ceil(cart.capacity / 2);
-const ready = (s, family, from, item) => Math.min(cart.capacity,
+const halfOf = kind => Math.ceil(capacityOf(kind) / 2);
+const ready = (s, family, from, item, kind) => Math.min(capacityOf(kind),
   isMarket(from) ? stockOf(s, from, item) : s.ledger.get(address(family, from, 'shelf', item)));
-function candidates(s, family) {
-  const list = [], half = HALF;
+function candidates(s, family, kind) {
+  const list = [], half = halfOf(kind);
   const sold = (m, item) => markets[m][item]?.base !== undefined;
   for (const id of shopsOf(s, family)) {
     const item = operationOf(s, id).sell.item, here = places[id].trade;
     if (!typeOf(s, id).storage.includes('shelf') || !isMarket(here)) continue;
     for (const to of Object.keys(markets)) {
       if (to === here || !sold(to, item)) continue;
-      const qty = ready(s, family, id, item);
+      const qty = ready(s, family, id, item, kind);
       if (qty < half) continue;
       list.push({from: id, to, item, qty, profit: appraise(s, id, to, item, qty)});
     }
@@ -154,7 +148,7 @@ function candidates(s, family) {
       if (from === to) continue;
       for (const item of Object.keys(items)) {
         if (!sold(from, item) || !sold(to, item)) continue;
-        const qty = ready(s, family, from, item);
+        const qty = ready(s, family, from, item, kind);
         if (qty < half) continue;
         list.push({from, to, item, qty, profit: appraise(s, from, to, item, qty)});
       }
@@ -163,14 +157,14 @@ function candidates(s, family) {
   return list;
 }
 function ruleGoods(s, family) {
-  const list = candidates(s, family);
-  if (!list.length) return null;
-  const best = list.reduce((a, b) => (b.profit > a.profit ? b : a));
   for (const [id, r] of routesOf(s, family)) {
     if (r.driver === null) continue;
+    const list = candidates(s, family, r.kind);
+    if (!list.length) continue;
+    const best = list.reduce((a, b) => (b.profit > a.profit ? b : a));
     const set = r.from !== null;
     // 지금 노선이 실을 짐이 없어 못 달리면 미정과 같이 본다(마진 없이 교체).
-    const now = set && ready(s, family, r.from, r.item) >= HALF ? appraise(s, r.from, r.to, r.item, r.qty) : null;
+    const now = set && ready(s, family, r.from, r.item, r.kind) >= halfOf(r.kind) ? appraise(s, r.from, r.to, r.item, r.qty) : null;
     const same = set && best.from === r.from && best.to === r.to && best.item === r.item;
     const better = best.profit > 0 && !same && (now === null || now <= 0 || best.profit >= now + best.qty);
     if (better) {
@@ -189,7 +183,7 @@ function ruleGoods(s, family) {
   }
   return null;
 }
-// 5. 매물 중 운영 유형이 있는 건물(빈터는 제외)을 지갑 >= 값 + 30이면 매입 goal
+// 4. 매물 중 운영 유형이 있는 건물(빈터는 제외)을 지갑 >= 값 + 30이면 매입 goal
 export function ruleBuy(s, family) {   // 시험에서 직접 부른다
   for (const id of Object.keys(s.properties)) {
     const price = askingOf(s, id);
@@ -200,7 +194,7 @@ export function ruleBuy(s, family) {   // 시험에서 직접 부른다
   }
   return null;
 }
-const rules = [ruleDismiss, ruleHire, ruleCart, ruleGoods, ruleBuy];
+const rules = [ruleDismiss, ruleHire, ruleGoods, ruleBuy];
 function judge(s, family, act) {
   s.families[family].goal = null;      // 남은 goal은 조용히 버린다
   for (const [i, rule] of rules.entries()) {
@@ -254,8 +248,9 @@ function lifeEducate(s, family, act) {
 }
 // 규칙 1. 구혼자(미혼 가주, 아니면 직무 없는 미혼 후계감)가 후보의 고을 시장으로 가서 마음을 얻고 혼례를 올린다.
 function lifeCourt(s, family) {
-  const fam = s.families[family], head = headOf(s, family);
-  if (!head || fam.purse < kinRules.wedding.cost + 2 * kinRules.court.gift.cost + PURSE_RESERVE || kinOf(s, family).length > kinRules.ai.familyCap - 1) return null;
+  const fam = s.families[family], head = headOf(s, family), members = kinOf(s, family);
+  // 혼인으로 한 명이 더 들어오므로 태어날 아이(expecting)까지 세어 상한을 넘지 않게 한다.
+  if (!head || fam.purse < kinRules.wedding.cost + 2 * kinRules.court.gift.cost + PURSE_RESERVE || members.length + members.filter(p => p.kin.expecting).length > kinRules.ai.familyCap - 1) return null;
   let suitor = isSuitor(s, head) ? head : null;
   if (!suitor) {
     const heir = s.people.find(p => p.id === nextHeir(s, family));
