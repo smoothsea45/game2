@@ -23,11 +23,11 @@ export function runUnattended(days = 100) {
   const initial = s.ledger.totals();
 
   // 총량 추적: 장부 이동은 총량을 바꾸지 않는다. 생산·소비(from/to가 null)만 모아 수요 소모·입고·제작으로 가른다.
-  const made = {market: {}, craft: {}}, eaten = {market: {}, craft: {}};
+  const made = {market: {}, craft: {}}, eaten = {market: {}, craft: {}, customer: {}};   // customer: 판매 칸 손님 소비(4.6-5)
   const move = s.ledger.move.bind(s.ledger);
   s.ledger.move = (from, to, count) => {
     if (from === null && to !== null) { const a = s.ledger.check(to).split(':'); const kind = a[0] === 'market' ? 'market' : 'craft'; made[kind][a[3]] = (made[kind][a[3]] ?? 0) + count; }
-    if (to === null && from !== null) { const a = s.ledger.check(from).split(':'); const kind = a[0] === 'market' ? 'market' : 'craft'; eaten[kind][a[3]] = (eaten[kind][a[3]] ?? 0) + count; }
+    if (to === null && from !== null) { const a = s.ledger.check(from).split(':'); const kind = a[0] === 'market' ? 'market' : a[2] === 'counter' ? 'customer' : 'craft'; eaten[kind][a[3]] = (eaten[kind][a[3]] ?? 0) + count; }
     return move(from, to, count);
   };
 
@@ -108,7 +108,7 @@ export function runUnattended(days = 100) {
     if (slack < 0 || slack > 12 * row.step) errors.push({material, slack});
   }
   const expected = {};
-  for (const item of Object.keys(items)) expected[item] = (made.market[item] ?? 0) + (made.craft[item] ?? 0) - (eaten.market[item] ?? 0) - (eaten.craft[item] ?? 0);
+  for (const item of Object.keys(items)) expected[item] = (made.market[item] ?? 0) + (made.craft[item] ?? 0) - (eaten.market[item] ?? 0) - (eaten.craft[item] ?? 0) - (eaten.customer[item] ?? 0);
   errors.push(...conservationErrors(initial, s.ledger, expected));
   for (const [key, n] of s.ledger.rows) if (!Number.isSafeInteger(n) || n <= 0) errors.push({key, n});
   for (const [f, life] of Object.entries(lives)) {

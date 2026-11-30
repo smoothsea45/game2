@@ -114,7 +114,8 @@ test('a goal walks the head to goal.at, acts there once, then clears; the cart p
   assert.deepEqual(person(s, 'hire-0').job, {route: 'route-0', as: 'carter'});
   assert.equal(person(s, 'hire-0').family, 'rival');
   // 최 가문도 3일째 아침 이후 판단으로 수레와 수레꾼을 둔다
-  assert.ok(goalsSeen.some(g => g.family === 'choe' && g.goal.action === 'buyCart'));
+  // (가주가 이미 시전에 있으면 같은 tick에 끝나 goal 관찰에 안 잡히므로 판단 기록으로 센다)
+  assert.ok(decisions.some(d => d.family === 'choe' && d.text === '수레 마련 goal'));
   assert.ok(Object.values(s.routes).some(r => r.family === 'choe' && r.driver));
 });
 

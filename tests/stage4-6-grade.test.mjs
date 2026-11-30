@@ -244,13 +244,13 @@ test('wordsOf: scale 1 sentences are the same as before the variables replaced t
   assert.equal(paper('doneCrafted'), '한지 한 묶음 완성');
   assert.equal(paper('optionCraft'), '한 번 뜨기');
   // 다른 유형은 같은 틀을 규모 1 물품으로 채운다.
-  const cloth = {...s, buildings: {...s.buildings, weaver: {type: 'clothShop', level: 1, invested: 0, works: null, product: 'weave'}}};
+  const cloth = {...s, buildings: {...s.buildings, weaver: {type: 'clothShop', level: 1, invested: 0, works: null, product: 'weave', counter: {open: false, day: 1, served: 0, missed: 0}}}};
   const w = key => wordsOf(cloth, 'weaver', key, vars);
   assert.equal(w('noteCrafted'), '돌석이 무명 4필을 베 짜는 집 선반에 올렸다.');
   assert.equal(w('statusHauling'), '돌석이 판매할 무명을 시전으로 운송 중입니다.');
   assert.equal(w('optionSellDetail'), '매대 무명 4필 → 곡식 30말');
   assert.equal(w('statusNoBudget'), '목화 매입 대기 · 운영비 5말이 필요합니다. 남은 무명은 판매합니다.');
-  const brew = {...s, buildings: {...s.buildings, tavern: {type: 'brewery', level: 1, invested: 0, works: null, product: 'brew'}}};
+  const brew = {...s, buildings: {...s.buildings, tavern: {type: 'brewery', level: 1, invested: 0, works: null, product: 'brew', counter: {open: false, day: 1, served: 0, missed: 0}}}};
   const b = key => wordsOf(brew, 'tavern', key, vars);
   assert.equal(b('noteDelivered'), '돌석이 장터 판매대에 탁주 4동이를 내려놓았다.');
   assert.equal(b('optionHaulResumeDetail'), '지닌 탁주 2동이를 장터 판매대에 운반');
@@ -274,7 +274,7 @@ test('save: product round trips, wrong products are refused', () => {
   ok(s, 'master', 'setProduct', {place: 'workshop', product: 'neunghwa'});
   const back = roundTrip(s);
   assert.equal(back.buildings.workshop.product, 'neunghwa');
-  assert.deepEqual(Object.keys(back.buildings.workshop), ['type', 'level', 'invested', 'works', 'product']);
+  assert.deepEqual(Object.keys(back.buildings.workshop), ['type', 'level', 'invested', 'works', 'product', 'counter']);
   assert.equal(operationOf(back, 'workshop').recipe, 'neunghwa');
   assert.equal(edit(s, r => { r.buildings.workshop.product = 'nothing'; }), null, '없는 키');
   assert.equal(edit(s, r => { r.buildings.workshop.product = 'brew'; }), null, '다른 유형의 키');

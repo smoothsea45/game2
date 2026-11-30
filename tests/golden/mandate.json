@@ -283,16 +283,9 @@
     {
      "owner": "rival",
      "place": "rival",
-     "holder": "reserved",
-     "item": "bark",
-     "quantity": 1
-    },
-    {
-     "owner": "rival",
-     "place": "rival",
      "holder": "shelf",
      "item": "bark",
-     "quantity": 2
+     "quantity": 3
     }
    ],
    "totals": {
@@ -357,13 +350,13 @@
     },
     {
      "id": "rivalCrafter",
-     "task": "craft",
+     "task": "stock",
      "at": "rival",
      "x": -16,
      "z": 5.1,
-     "remaining": 8.015625,
+     "remaining": 2.015625,
      "mode": "work",
-     "action": "발로 한지를 뜨는 중"
+     "action": "판매 칸에 물건을 늘어놓는 중"
     },
     {
      "id": "rivalHauler",
@@ -426,14 +419,7 @@
      "place": "rival",
      "holder": "shelf",
      "item": "bark",
-     "quantity": 1
-    },
-    {
-     "owner": "rival",
-     "place": "rival",
-     "holder": "shelf",
-     "item": "paper",
-     "quantity": 4
+     "quantity": 2
     }
    ],
    "totals": {
@@ -502,7 +488,7 @@
      "at": "rival",
      "x": -16,
      "z": 5.1,
-     "remaining": 7.015625,
+     "remaining": 1.015625,
      "mode": "work",
      "action": "발로 한지를 뜨는 중"
     },
@@ -558,6 +544,13 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "reserved",
      "item": "bark",
      "quantity": 1
@@ -566,8 +559,8 @@
      "owner": "rival",
      "place": "rival",
      "holder": "shelf",
-     "item": "paper",
-     "quantity": 8
+     "item": "bark",
+     "quantity": 1
     }
    ],
    "totals": {
@@ -640,7 +633,7 @@
      "at": "rival",
      "x": -16,
      "z": 5.1,
-     "remaining": 6.015625,
+     "remaining": 3.015625,
      "mode": "work",
      "action": "발로 한지를 뜨는 중"
     },
@@ -698,6 +691,13 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "reserved",
      "item": "bark",
      "quantity": 1
@@ -707,7 +707,7 @@
      "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 8
+     "quantity": 4
     }
    ],
    "totals": {
@@ -784,7 +784,7 @@
      "at": "rival",
      "x": -16,
      "z": 5.1,
-     "remaining": 1.015625,
+     "remaining": 7.015625,
      "mode": "work",
      "action": "발로 한지를 뜨는 중"
     },
@@ -842,6 +842,13 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "reserved",
      "item": "bark",
      "quantity": 1
@@ -851,7 +858,7 @@
      "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 8
+     "quantity": 4
     }
    ],
    "totals": {
@@ -932,7 +939,7 @@
      "at": "rival",
      "x": -16,
      "z": 5.1,
-     "remaining": 1.015625,
+     "remaining": 7.015625,
      "mode": "work",
      "action": "발로 한지를 뜨는 중"
     },
@@ -954,7 +961,7 @@
    "wallet": {
     "player": 8,
     "workshopBudget": 10,
-    "rival": 61
+    "rival": 72
    },
    "stock": [
     {
@@ -995,9 +1002,23 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
+     "holder": "reserved",
+     "item": "bark",
+     "quantity": 1
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 12
+     "quantity": 4
     }
    ],
    "totals": {
@@ -1074,13 +1095,13 @@
     },
     {
      "id": "rivalCrafter",
-     "task": "idle",
+     "task": "craft",
      "at": "rival",
      "x": -16,
      "z": 5.1,
-     "remaining": 0,
-     "mode": "idle",
-     "action": "한지 한 묶음 완성"
+     "remaining": 2.015625,
+     "mode": "work",
+     "action": "발로 한지를 뜨는 중"
     },
     {
      "id": "rivalHauler",
@@ -1100,7 +1121,7 @@
    "wallet": {
     "player": 8,
     "workshopBudget": 10,
-    "rival": 61
+    "rival": 72
    },
    "stock": [
     {
@@ -1148,9 +1169,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 12
+     "quantity": 5
     }
    ],
    "totals": {
@@ -1237,7 +1265,7 @@
      "z": 5.1,
      "remaining": 0,
      "mode": "idle",
-     "action": "한지 한 묶음 완성"
+     "action": "판매 칸 채움"
     },
     {
      "id": "rivalHauler",
@@ -1257,7 +1285,7 @@
    "wallet": {
     "player": 8,
     "workshopBudget": 10,
-    "rival": 61
+    "rival": 72
    },
    "stock": [
     {
@@ -1312,6 +1340,13 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "reserved",
      "item": "bark",
      "quantity": 1
@@ -1328,7 +1363,7 @@
      "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 12
+     "quantity": 5
     }
    ],
    "totals": {
@@ -1443,7 +1478,7 @@
    "wallet": {
     "player": 8,
     "workshopBudget": 10,
-    "rival": 61
+    "rival": 72
    },
    "stock": [
     {
@@ -1491,6 +1526,13 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "reserved",
      "item": "bark",
      "quantity": 1
@@ -1500,7 +1542,7 @@
      "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 16
+     "quantity": 9
     }
    ],
    "totals": {
@@ -1619,7 +1661,7 @@
    "wallet": {
     "player": 45,
     "workshopBudget": 2,
-    "rival": 94
+    "rival": 115
    },
    "stock": [
     {
@@ -1660,9 +1702,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 20
+     "quantity": 13
     }
    ],
    "totals": {
@@ -1805,7 +1854,7 @@
    "wallet": {
     "player": 45,
     "workshopBudget": 2,
-    "rival": 94
+    "rival": 115
    },
    "stock": [
     {
@@ -1846,9 +1895,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 20
+     "quantity": 13
     }
    ],
    "totals": {
@@ -1991,7 +2047,7 @@
    "wallet": {
     "player": 45,
     "workshopBudget": 2,
-    "rival": 94
+    "rival": 115
    },
    "stock": [
     {
@@ -2046,6 +2102,13 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "reserved",
      "item": "bark",
      "quantity": 1
@@ -2062,7 +2125,7 @@
      "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 16
+     "quantity": 9
     }
    ],
    "totals": {
@@ -2213,7 +2276,7 @@
    "wallet": {
     "player": 45,
     "workshopBudget": 2,
-    "rival": 94
+    "rival": 115
    },
    "stock": [
     {
@@ -2268,6 +2331,13 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "reserved",
      "item": "bark",
      "quantity": 1
@@ -2284,7 +2354,7 @@
      "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 20
+     "quantity": 13
     }
    ],
    "totals": {
@@ -2439,7 +2509,7 @@
    "wallet": {
     "player": 76,
     "workshopBudget": 2,
-    "rival": 131
+    "rival": 160
    },
    "stock": [
     {
@@ -2473,9 +2543,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 28
+     "quantity": 21
     }
    ],
    "totals": {
@@ -2646,7 +2723,7 @@
    "wallet": {
     "player": 76,
     "workshopBudget": 2,
-    "rival": 131
+    "rival": 160
    },
    "stock": [
     {
@@ -2673,9 +2750,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 28
+     "quantity": 21
     }
    ],
    "totals": {
@@ -2850,7 +2934,7 @@
    "wallet": {
     "player": 76,
     "workshopBudget": 2,
-    "rival": 131
+    "rival": 160
    },
    "stock": [
     {
@@ -2884,6 +2968,13 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "reserved",
      "item": "bark",
      "quantity": 1
@@ -2900,7 +2991,7 @@
      "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 24
+     "quantity": 17
     }
    ],
    "totals": {
@@ -3079,7 +3170,7 @@
    "wallet": {
     "player": 76,
     "workshopBudget": 2,
-    "rival": 131
+    "rival": 160
    },
    "stock": [
     {
@@ -3113,6 +3204,13 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "reserved",
      "item": "bark",
      "quantity": 1
@@ -3129,7 +3227,7 @@
      "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 28
+     "quantity": 21
     }
    ],
    "totals": {
@@ -3308,7 +3406,7 @@
    "wallet": {
     "player": 102,
     "workshopBudget": 2,
-    "rival": 162
+    "rival": 198
    },
    "stock": [
     {
@@ -3328,6 +3426,13 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "reserved",
      "item": "bark",
      "quantity": 1
@@ -3337,7 +3442,7 @@
      "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 32
+     "quantity": 25
     }
    ],
    "totals": {
@@ -3528,7 +3633,7 @@
    "wallet": {
     "player": 102,
     "workshopBudget": 2,
-    "rival": 162
+    "rival": 198
    },
    "stock": [
     {
@@ -3555,9 +3660,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 32
+     "quantity": 22
     }
    ],
    "totals": {
@@ -3728,7 +3840,7 @@
      "z": 5.1,
      "remaining": 0,
      "mode": "idle",
-     "action": "한지 한 묶음 완성"
+     "action": "판매 칸 채움"
     },
     {
      "id": "rivalHauler",
@@ -3748,7 +3860,7 @@
    "wallet": {
     "player": 102,
     "workshopBudget": 2,
-    "rival": 162
+    "rival": 198
    },
    "stock": [
     {
@@ -3782,9 +3894,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 32
+     "quantity": 22
     }
    ],
    "totals": {
@@ -3959,7 +4078,7 @@
      "z": 5.1,
      "remaining": 0,
      "mode": "idle",
-     "action": "한지 한 묶음 완성"
+     "action": "판매 칸 채움"
     },
     {
      "id": "rivalHauler",
@@ -3979,7 +4098,7 @@
    "wallet": {
     "player": 102,
     "workshopBudget": 2,
-    "rival": 162
+    "rival": 198
    },
    "stock": [
     {
@@ -4013,9 +4132,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 32
+     "quantity": 22
     }
    ],
    "totals": {
@@ -4190,7 +4316,7 @@
      "z": 5.1,
      "remaining": 0,
      "mode": "idle",
-     "action": "한지 한 묶음 완성"
+     "action": "판매 칸 채움"
     },
     {
      "id": "rivalHauler",
@@ -4210,7 +4336,7 @@
    "wallet": {
     "player": 123,
     "workshopBudget": 2,
-    "rival": 188
+    "rival": 230
    },
    "stock": [
     {
@@ -4230,9 +4356,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 32
+     "quantity": 22
     }
    ],
    "totals": {
@@ -4419,7 +4552,7 @@
      "z": 5.1,
      "remaining": 0,
      "mode": "idle",
-     "action": "한지 한 묶음 완성"
+     "action": "판매 칸 채움"
     },
     {
      "id": "rivalHauler",
@@ -4439,7 +4572,7 @@
    "wallet": {
     "player": 123,
     "workshopBudget": 2,
-    "rival": 188
+    "rival": 230
    },
    "stock": [
     {
@@ -4473,9 +4606,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 28
+     "quantity": 18
     }
    ],
    "totals": {
@@ -4666,7 +4806,7 @@
      "z": 5.1,
      "remaining": 0,
      "mode": "idle",
-     "action": "한지 한 묶음 완성"
+     "action": "판매 칸 채움"
     },
     {
      "id": "rivalHauler",
@@ -4686,7 +4826,7 @@
    "wallet": {
     "player": 123,
     "workshopBudget": 2,
-    "rival": 188
+    "rival": 230
    },
    "stock": [
     {
@@ -4720,9 +4860,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 28
+     "quantity": 18
     }
    ],
    "totals": {
@@ -4913,7 +5060,7 @@
      "z": 5.1,
      "remaining": 0,
      "mode": "idle",
-     "action": "한지 한 묶음 완성"
+     "action": "판매 칸 채움"
     },
     {
      "id": "rivalHauler",
@@ -4933,7 +5080,7 @@
    "wallet": {
     "player": 140,
     "workshopBudget": 2,
-    "rival": 210
+    "rival": 252
    },
    "stock": [
     {
@@ -4953,9 +5100,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 28
+     "quantity": 18
     }
    ],
    "totals": {
@@ -5158,7 +5312,7 @@
      "z": 5.1,
      "remaining": 0,
      "mode": "idle",
-     "action": "한지 한 묶음 완성"
+     "action": "판매 칸 채움"
     },
     {
      "id": "rivalHauler",
@@ -5178,7 +5332,7 @@
    "wallet": {
     "player": 140,
     "workshopBudget": 2,
-    "rival": 210
+    "rival": 258
    },
    "stock": [
     {
@@ -5198,9 +5352,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 28
+     "quantity": 18
     }
    ],
    "totals": {
@@ -5403,7 +5564,7 @@
      "z": 5.1,
      "remaining": 0,
      "mode": "idle",
-     "action": "한지 한 묶음 완성"
+     "action": "판매 칸 채움"
     },
     {
      "id": "rivalHauler",
@@ -5423,7 +5584,7 @@
    "wallet": {
     "player": 140,
     "workshopBudget": 2,
-    "rival": 210
+    "rival": 258
    },
    "stock": [
     {
@@ -5457,9 +5618,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 24
+     "quantity": 14
     }
    ],
    "totals": {
@@ -5666,7 +5834,7 @@
      "z": 5.1,
      "remaining": 0,
      "mode": "idle",
-     "action": "한지 한 묶음 완성"
+     "action": "판매 칸 채움"
     },
     {
      "id": "rivalHauler",
@@ -5686,7 +5854,7 @@
    "wallet": {
     "player": 140,
     "workshopBudget": 2,
-    "rival": 206
+    "rival": 254
    },
    "stock": [
     {
@@ -5734,9 +5902,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 24
+     "quantity": 14
     }
    ],
    "totals": {
@@ -5943,7 +6118,7 @@
      "z": 5.1,
      "remaining": 0,
      "mode": "idle",
-     "action": "한지 한 묶음 완성"
+     "action": "판매 칸 채움"
     },
     {
      "id": "rivalHauler",
@@ -5963,7 +6138,7 @@
    "wallet": {
     "player": 157,
     "workshopBudget": 2,
-    "rival": 222
+    "rival": 270
    },
    "stock": [
     {
@@ -6004,9 +6179,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 24
+     "quantity": 14
     }
    ],
    "totals": {
@@ -6225,7 +6407,7 @@
      "z": 5.1,
      "remaining": 0,
      "mode": "idle",
-     "action": "한지 한 묶음 완성"
+     "action": "판매 칸 채움"
     },
     {
      "id": "rivalHauler",
@@ -6245,7 +6427,7 @@
    "wallet": {
     "player": 157,
     "workshopBudget": 2,
-    "rival": 222
+    "rival": 276
    },
    "stock": [
     {
@@ -6286,9 +6468,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 24
+     "quantity": 14
     }
    ],
    "totals": {
@@ -6501,13 +6690,13 @@
     },
     {
      "id": "rivalCrafter",
-     "task": "idle",
-     "at": "rival",
+     "task": "toCraft",
+     "at": null,
      "x": -16,
      "z": 5.1,
      "remaining": 0,
-     "mode": "idle",
-     "action": "한지 한 묶음 완성"
+     "mode": "walk",
+     "action": "공방으로 출근 중"
     },
     {
      "id": "rivalHauler",
@@ -6527,7 +6716,7 @@
    "wallet": {
     "player": 157,
     "workshopBudget": 2,
-    "rival": 222
+    "rival": 276
    },
    "stock": [
     {
@@ -6568,6 +6757,13 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "reserved",
      "item": "bark",
      "quantity": 1
@@ -6584,7 +6780,7 @@
      "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 20
+     "quantity": 7
     }
    ],
    "totals": {
@@ -6805,7 +7001,7 @@
      "at": "rival",
      "x": -16,
      "z": 5.1,
-     "remaining": 1.625,
+     "remaining": 2,
      "mode": "work",
      "action": "발로 한지를 뜨는 중"
     },
@@ -6829,7 +7025,7 @@
    "wallet": {
     "player": 152,
     "workshopBudget": 7,
-    "rival": 222
+    "rival": 276
    },
    "stock": [
     {
@@ -6870,6 +7066,13 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "reserved",
      "item": "bark",
      "quantity": 1
@@ -6886,7 +7089,7 @@
      "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 24
+     "quantity": 11
     }
    ],
    "totals": {
@@ -7111,7 +7314,7 @@
      "at": "rival",
      "x": -16,
      "z": 5.1,
-     "remaining": 5.625,
+     "remaining": 6,
      "mode": "work",
      "action": "발로 한지를 뜨는 중"
     },
@@ -7133,7 +7336,7 @@
    "wallet": {
     "player": 152,
     "workshopBudget": 7,
-    "rival": 222
+    "rival": 276
    },
    "stock": [
     {
@@ -7174,6 +7377,13 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "reserved",
      "item": "bark",
      "quantity": 1
@@ -7190,7 +7400,7 @@
      "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 24
+     "quantity": 11
     }
    ],
    "totals": {
@@ -7415,7 +7625,7 @@
      "at": "rival",
      "x": -16,
      "z": 5.1,
-     "remaining": 0.625,
+     "remaining": 1,
      "mode": "work",
      "action": "발로 한지를 뜨는 중"
     },
@@ -7437,7 +7647,7 @@
    "wallet": {
     "player": 169,
     "workshopBudget": 1,
-    "rival": 233
+    "rival": 287
    },
    "stock": [
     {
@@ -7478,9 +7688,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 32
+     "quantity": 19
     }
    ],
    "totals": {
@@ -7727,7 +7944,7 @@
    "wallet": {
     "player": 169,
     "workshopBudget": 1,
-    "rival": 233
+    "rival": 293
    },
    "stock": [
     {
@@ -7768,9 +7985,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 32
+     "quantity": 19
     }
    ],
    "totals": {
@@ -8017,7 +8241,7 @@
    "wallet": {
     "player": 169,
     "workshopBudget": 1,
-    "rival": 233
+    "rival": 293
    },
    "stock": [
     {
@@ -8065,6 +8289,13 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "reserved",
      "item": "bark",
      "quantity": 1
@@ -8081,7 +8312,7 @@
      "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 28
+     "quantity": 15
     }
    ],
    "totals": {
@@ -8328,7 +8559,7 @@
    "wallet": {
     "player": 169,
     "workshopBudget": 1,
-    "rival": 233
+    "rival": 293
    },
    "stock": [
     {
@@ -8383,6 +8614,13 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "reserved",
      "item": "bark",
      "quantity": 1
@@ -8399,7 +8637,7 @@
      "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 32
+     "quantity": 19
     }
    ],
    "totals": {
@@ -8646,7 +8884,7 @@
    "wallet": {
     "player": 169,
     "workshopBudget": 1,
-    "rival": 255
+    "rival": 315
    },
    "stock": [
     {
@@ -8701,6 +8939,13 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "reserved",
      "item": "bark",
      "quantity": 1
@@ -8710,7 +8955,7 @@
      "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 36
+     "quantity": 23
     }
    ],
    "totals": {
@@ -8957,7 +9202,7 @@
    "wallet": {
     "player": 188,
     "workshopBudget": 1,
-    "rival": 255
+    "rival": 321
    },
    "stock": [
     {
@@ -8998,9 +9243,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 40
+     "quantity": 27
     }
    ],
    "totals": {
@@ -9247,7 +9499,7 @@
    "wallet": {
     "player": 188,
     "workshopBudget": 1,
-    "rival": 255
+    "rival": 321
    },
    "stock": [
     {
@@ -9288,6 +9540,13 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "reserved",
      "item": "bark",
      "quantity": 1
@@ -9304,7 +9563,7 @@
      "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 36
+     "quantity": 23
     }
    ],
    "totals": {
@@ -9551,7 +9810,7 @@
    "wallet": {
     "player": 188,
     "workshopBudget": 1,
-    "rival": 255
+    "rival": 321
    },
    "stock": [
     {
@@ -9599,6 +9858,13 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "reserved",
      "item": "bark",
      "quantity": 1
@@ -9615,7 +9881,7 @@
      "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 40
+     "quantity": 27
     }
    ],
    "totals": {
@@ -9862,7 +10128,7 @@
    "wallet": {
     "player": 188,
     "workshopBudget": 1,
-    "rival": 277
+    "rival": 343
    },
    "stock": [
     {
@@ -9903,6 +10169,13 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "reserved",
      "item": "bark",
      "quantity": 1
@@ -9912,7 +10185,7 @@
      "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 44
+     "quantity": 31
     }
    ],
    "totals": {
@@ -10159,7 +10432,7 @@
    "wallet": {
     "player": 207,
     "workshopBudget": 1,
-    "rival": 277
+    "rival": 349
    },
    "stock": [
     {
@@ -10193,9 +10466,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 48
+     "quantity": 35
     }
    ],
    "totals": {
@@ -10416,13 +10696,13 @@
     },
     {
      "id": "rivalCrafter",
-     "task": "idle",
-     "at": "rival",
+     "task": "toCraft",
+     "at": null,
      "x": -16,
      "z": 5.1,
      "remaining": 0,
-     "mode": "idle",
-     "action": "한지 한 묶음 완성"
+     "mode": "walk",
+     "action": "공방으로 출근 중"
     },
     {
      "id": "rivalHauler",
@@ -10442,7 +10722,7 @@
    "wallet": {
     "player": 207,
     "workshopBudget": 1,
-    "rival": 277
+    "rival": 349
    },
    "stock": [
     {
@@ -10476,6 +10756,13 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "reserved",
      "item": "bark",
      "quantity": 1
@@ -10492,7 +10779,7 @@
      "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 44
+     "quantity": 28
     }
    ],
    "totals": {
@@ -10739,7 +11026,7 @@
    "wallet": {
     "player": 207,
     "workshopBudget": 1,
-    "rival": 277
+    "rival": 349
    },
    "stock": [
     {
@@ -10773,6 +11060,13 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "reserved",
      "item": "bark",
      "quantity": 1
@@ -10789,7 +11083,7 @@
      "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 48
+     "quantity": 32
     }
    ],
    "totals": {
@@ -11036,7 +11330,7 @@
    "wallet": {
     "player": 207,
     "workshopBudget": 1,
-    "rival": 299
+    "rival": 371
    },
    "stock": [
     {
@@ -11063,6 +11357,13 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "reserved",
      "item": "bark",
      "quantity": 1
@@ -11072,7 +11373,7 @@
      "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 52
+     "quantity": 36
     }
    ],
    "totals": {
@@ -11319,7 +11620,7 @@
    "wallet": {
     "player": 226,
     "workshopBudget": 1,
-    "rival": 299
+    "rival": 377
    },
    "stock": [
     {
@@ -11339,9 +11640,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 56
+     "quantity": 40
     }
    ],
    "totals": {
@@ -11588,7 +11896,7 @@
    "wallet": {
     "player": 226,
     "workshopBudget": 1,
-    "rival": 299
+    "rival": 377
    },
    "stock": [
     {
@@ -11615,9 +11923,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 52
+     "quantity": 36
     }
    ],
    "totals": {
@@ -11864,7 +12179,7 @@
    "wallet": {
     "player": 226,
     "workshopBudget": 1,
-    "rival": 299
+    "rival": 377
    },
    "stock": [
     {
@@ -11891,9 +12206,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 52
+     "quantity": 36
     }
    ],
    "totals": {
@@ -12140,7 +12462,7 @@
    "wallet": {
     "player": 226,
     "workshopBudget": 1,
-    "rival": 321
+    "rival": 399
    },
    "stock": [
     {
@@ -12160,9 +12482,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 52
+     "quantity": 36
     }
    ],
    "totals": {
@@ -12409,7 +12738,7 @@
    "wallet": {
     "player": 226,
     "workshopBudget": 1,
-    "rival": 321
+    "rival": 406
    },
    "stock": [
     {
@@ -12436,9 +12765,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 48
+     "quantity": 32
     }
    ],
    "totals": {
@@ -12685,7 +13021,7 @@
    "wallet": {
     "player": 226,
     "workshopBudget": 1,
-    "rival": 321
+    "rival": 406
    },
    "stock": [
     {
@@ -12712,9 +13048,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 48
+     "quantity": 32
     }
    ],
    "totals": {
@@ -12961,7 +13304,7 @@
    "wallet": {
     "player": 226,
     "workshopBudget": 1,
-    "rival": 344
+    "rival": 429
    },
    "stock": [
     {
@@ -12981,9 +13324,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 48
+     "quantity": 32
     }
    ],
    "totals": {
@@ -13230,7 +13580,7 @@
    "wallet": {
     "player": 226,
     "workshopBudget": 1,
-    "rival": 344
+    "rival": 429
    },
    "stock": [
     {
@@ -13250,9 +13600,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 4
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 48
+     "quantity": 32
     }
    ],
    "totals": {
@@ -13499,7 +13856,7 @@
    "wallet": {
     "player": 226,
     "workshopBudget": 1,
-    "rival": 344
+    "rival": 436
    },
    "stock": [
     {
@@ -13526,9 +13883,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 3
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 44
+     "quantity": 28
     }
    ],
    "totals": {
@@ -13749,13 +14113,13 @@
     },
     {
      "id": "rivalCrafter",
-     "task": "idle",
-     "at": "rival",
+     "task": "toCraft",
+     "at": null,
      "x": -16,
      "z": 5.1,
      "remaining": 0,
-     "mode": "idle",
-     "action": "한지 한 묶음 완성"
+     "mode": "walk",
+     "action": "공방으로 출근 중"
     },
     {
      "id": "rivalHauler",
@@ -13775,7 +14139,7 @@
    "wallet": {
     "player": 226,
     "workshopBudget": 1,
-    "rival": 344
+    "rival": 436
    },
    "stock": [
     {
@@ -13802,9 +14166,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 44
+     "quantity": 25
     }
    ],
    "totals": {
@@ -14031,7 +14402,7 @@
      "z": 5.1,
      "remaining": 0,
      "mode": "idle",
-     "action": "한지 한 묶음 완성"
+     "action": "판매 칸 채움"
     },
     {
      "id": "rivalHauler",
@@ -14051,7 +14422,7 @@
    "wallet": {
     "player": 226,
     "workshopBudget": 1,
-    "rival": 369
+    "rival": 461
    },
    "stock": [
     {
@@ -14071,9 +14442,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 44
+     "quantity": 25
     }
    ],
    "totals": {
@@ -14300,7 +14678,7 @@
      "z": 5.1,
      "remaining": 0,
      "mode": "idle",
-     "action": "한지 한 묶음 완성"
+     "action": "판매 칸 채움"
     },
     {
      "id": "rivalHauler",
@@ -14320,7 +14698,7 @@
    "wallet": {
     "player": 226,
     "workshopBudget": 1,
-    "rival": 369
+    "rival": 461
    },
    "stock": [
     {
@@ -14340,9 +14718,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 44
+     "quantity": 25
     }
    ],
    "totals": {
@@ -14569,7 +14954,7 @@
      "z": 5.1,
      "remaining": 0,
      "mode": "idle",
-     "action": "한지 한 묶음 완성"
+     "action": "판매 칸 채움"
     },
     {
      "id": "rivalHauler",
@@ -14591,7 +14976,7 @@
    "wallet": {
     "player": 226,
     "workshopBudget": 1,
-    "rival": 369
+    "rival": 461
    },
    "stock": [
     {
@@ -14618,9 +15003,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 6
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 40
+     "quantity": 21
     }
    ],
    "totals": {
@@ -14847,7 +15239,7 @@
      "z": 5.1,
      "remaining": 0,
      "mode": "idle",
-     "action": "한지 한 묶음 완성"
+     "action": "판매 칸 채움"
     },
     {
      "id": "rivalHauler",
@@ -14867,7 +15259,7 @@
    "wallet": {
     "player": 226,
     "workshopBudget": 1,
-    "rival": 369
+    "rival": 469
    },
    "stock": [
     {
@@ -14894,9 +15286,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 40
+     "quantity": 21
     }
    ],
    "totals": {
@@ -15123,7 +15522,7 @@
      "z": 5.1,
      "remaining": 0,
      "mode": "idle",
-     "action": "한지 한 묶음 완성"
+     "action": "판매 칸 채움"
     },
     {
      "id": "rivalHauler",
@@ -15143,7 +15542,7 @@
    "wallet": {
     "player": 226,
     "workshopBudget": 1,
-    "rival": 369
+    "rival": 469
    },
    "stock": [
     {
@@ -15170,9 +15569,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 40
+     "quantity": 21
     }
    ],
    "totals": {
@@ -15399,7 +15805,7 @@
      "z": 5.1,
      "remaining": 0,
      "mode": "idle",
-     "action": "한지 한 묶음 완성"
+     "action": "판매 칸 채움"
     },
     {
      "id": "rivalHauler",
@@ -15419,7 +15825,7 @@
    "wallet": {
     "player": 226,
     "workshopBudget": 1,
-    "rival": 395
+    "rival": 495
    },
    "stock": [
     {
@@ -15439,9 +15845,16 @@
     {
      "owner": "rival",
      "place": "rival",
+     "holder": "counter",
+     "item": "paper",
+     "quantity": 5
+    },
+    {
+     "owner": "rival",
+     "place": "rival",
      "holder": "shelf",
      "item": "paper",
-     "quantity": 40
+     "quantity": 21
     }
    ],
    "totals": {
@@ -15668,7 +16081,7 @@
      "z": 5.1,
      "remaining": 0,
      "mode": "idle",
-     "action": "한지 한 묶음 완성"
+     "action": "판매 칸 채움"
     },
     {
      "id": "rivalHauler",

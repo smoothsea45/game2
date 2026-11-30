@@ -15,6 +15,7 @@ import {payDay} from './engine/payroll.mjs';
 import {rumorTick} from './engine/rumors.mjs';
 import {expireRequests, requestDay} from './engine/requests.mjs';
 import {changeRoute, runRoutes, validRoutes} from './engine/trade.mjs';
+import {counterTurn} from './engine/counter.mjs';
 import {ask, bid, dailyDemand, marketTurn, stockOf} from './engine/market.mjs';
 import {demandMultiplier} from './screen.mjs';
 import {isAiPerson, runAi} from './engine/ai.mjs';
@@ -393,6 +394,7 @@ export function tick(s, seconds) {
     s.time += SIMULATION_STEP;
     const newDay = clock(s).day !== oldDay;
     marketTurn(s, oldTime, newDay);
+    counterTurn(s, oldTime);
     if (newDay) { payDay(s); lifeDay(s); decayDay(s); requestDay(s); }
     for (const name of Object.keys(s.events)) eventHooks[name]?.tick?.(s);
     settlePlotRent(s, note);
