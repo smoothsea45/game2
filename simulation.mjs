@@ -153,13 +153,15 @@ function freshFamilies() {
 export function fresh(scn = hanji) {
   registerScenario(scn);
   useScenario(scn);
-  const s = {version: 13, scenario: scn.id, time: 0, timeRemainder: 0, speed: 1, year: 1600, settings: {yearsPerDay: 4}, rng: seedOf(scn), residents: [],
+  const s = {version: 14, scenario: scn.id, time: 0, timeRemainder: 0, speed: 1, year: 1600, settings: {yearsPerDay: 4}, rng: seedOf(scn), residents: [],
     families: freshFamilies(), buildings: freshBuildings(), mandates: null,
     properties: freshProperties(), ledger: null, people: scenario.people.map(d => freshPerson(d)),
     routes: {}, opinions: {}, gifted: {}, rumors: [], requests: [], offices: freshOffices(), edicts: [], cases: [],
-    counters: {sold: 0, crafted: 0, delivered: 0, contractDay: 0, hired: 0, routes: 0, kin: 0, residents: 0, rumors: 0, requests: 0, appointments: 0, cases: 0, trials: 0}, events: {},
+    counters: {sold: 0, crafted: 0, delivered: 0, contractDay: 0, hired: 0, routes: 0, kin: 0, residents: 0, rumors: 0, requests: 0, appointments: 0, cases: 0, trials: 0, incidents: 0, burned: 0}, events: {},
+    guide: {chapter: 0, done: [], off: false, seen: []}, incidents: {active: [], last: 0, history: []},
     log: [{time: 0, text: '한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자.'}]};
   fillResidents(s);
+  for (const [id, b] of Object.entries(s.buildings)) if (b.type === 'guardHouse') b.lend = Boolean(scenario.families[places[id].initialOwner]?.ai);
   s.mandates = freshMandates(s);
   s.ledger = makeLedger(s);
   for (const [addr, qty] of scenario.stock) s.ledger.produce(addr, qty);
@@ -257,11 +259,20 @@ const kinIndex = id => { const m = typeof id === 'string' ? /^kin-(0|[1-9]\d*)$/
 // 고용 인물 id: hire-N (N = 고용 순번). 시나리오 인물이 아니면 이 꼴이어야 한다.
 const hireIndex = id => { const m = typeof id === 'string' ? /^hire-(0|[1-9]\d*)$/.exec(id) : null; return m ? Number(m[1]) : null; };
 // 직무: 건물에 묶인 {place, as} 또는 수레꾼 {route, as:'carter'}(가주는 수레꾼이 될 수 없다)
-function validJob(p) {
+// 호위패 직원(7-1)은 house(호위패 장소 id)가 더 붙고, 빌려 간 동안은 lent {family, until}도 붙는다. 호위 수행 {person, as:'escort'}도 house를 가질 수 있다.
+const isHouse = (s, id) => knownPlace(id) && id !== null && s.buildings[id]?.type === 'guardHouse';
+function validJob(s, p) {
   const job = p.job;
   if (!job || typeof job !== 'object') return false;
-  if (job.as === 'escort') return Object.keys(job).length === 2 && str(job.person) && p.head !== true;   // 호위 수행: 건물이 없다(6단계)
-  if (job.route === undefined) return knownPlace(job.place) && job.place !== null && str(job.as);
+  const house = job.house !== undefined, lent = job.lent !== undefined;
+  if (house && (!isHouse(s, job.house) || !['guard', 'escort'].includes(job.as))) return false;
+  if (lent && !(house && job.as === 'guard' && exactKeys(job.lent, ['family', 'until']) && Object.hasOwn(s.families, job.lent.family)
+    && job.lent.family !== p.family && isInt(job.lent.until))) return false;
+  if (job.as === 'escort') return Object.keys(job).length === 2 + (house ? 1 : 0) && str(job.person) && p.head !== true;   // 호위 수행: 건물이 없다(6단계)
+  if (job.route === undefined) {
+    if (house && Object.keys(job).length !== 3 + (lent ? 1 : 0)) return false;
+    return knownPlace(job.place) && job.place !== null && str(job.as);
+  }
   return Object.keys(job).length === 2 && str(job.route) && job.as === 'carter' && p.head !== true;
 }
 function validPerson(s, p) {
@@ -285,7 +296,7 @@ function validPerson(s, p) {
   if (![p.name, p.role, p.look].every(str) || !Object.hasOwn(s.families, p.family)) return false;
   if (p.portrait !== undefined && !str(p.portrait)) return false;
   if (p.doorOffset !== undefined && !Number.isFinite(p.doorOffset)) return false;
-  if (p.job !== undefined && !validJob(p)) return false;
+  if (p.job !== undefined && !validJob(s, p)) return false;
   if (p.sentence !== undefined && !validSentence(s, p.sentence)) return false;
   if (p.carry !== undefined && !(p.carry && typeof p.carry === 'object' && Object.entries(p.carry).every(([item, n]) => Object.hasOwn(items, item) && isCount(n)))) return false;
   return Number.isFinite(p.heading) && str(p.status) && knownPlace(p.at) && knownPlace(p.target) && Array.isArray(p.path) && Array.isArray(p.plans);
@@ -415,6 +426,19 @@ function validCases(s) {
     return c.verdict === null || validVerdict(c.verdict);
   });
 }
+// 7단계 상태(7-1은 뼈대만): 길잡이 guide와 사건 incidents. 장 키 목록·사건 종류는 7-2·7-4가 채운다.
+const uniqueStrings = list => Array.isArray(list) && list.every(str) && new Set(list).size === list.length;
+function validGuide(s) {
+  const g = s.guide;
+  return exactKeys(g, ['chapter', 'done', 'off', 'seen']) && isInt(g.chapter) && g.chapter >= 0 && g.chapter <= 9
+    && uniqueStrings(g.done) && typeof g.off === 'boolean' && uniqueStrings(g.seen);
+}
+function validIncidents(s) {
+  const v = s.incidents;
+  return exactKeys(v, ['active', 'last', 'history']) && isCount(v.last) && Array.isArray(v.active)
+    && v.active.every(a => exactKeys(a, ['key', 'town', 'from', 'until']) && str(a.key) && (a.town === null || str(a.town)) && isInt(a.from) && isInt(a.until) && a.until > a.from)
+    && Array.isArray(v.history) && v.history.length <= 16 && v.history.every(h => exactKeys(h, ['key', 'day']) && str(h.key) && isInt(h.day));
+}
 const validLog = log => Array.isArray(log) && log.every(v => v && Number.isFinite(v.time) && typeof v.text === 'string');
 export function loadGame(text) {
   try {
@@ -425,7 +449,7 @@ export function loadGame(text) {
     if (!scn) return null;
     useScenario(scn);
     s.scenario = scn.id;
-    if (s?.version !== 13 || !Number.isFinite(s.time) || s.time < 0 || ![0, 1, 2, 4].includes(s.speed)
+    if (s?.version !== 14 || !Number.isFinite(s.time) || s.time < 0 || ![0, 1, 2, 4].includes(s.speed)
       || !Number.isFinite(s.timeRemainder) || s.timeRemainder < 0 || s.timeRemainder >= SIMULATION_STEP
       || !validLog(s.log) || !Number.isSafeInteger(s.year) || !isObj(s.settings) || Object.keys(s.settings).length !== 1
       || ![1, 2, 4].includes(s.settings.yearsPerDay) || !Number.isSafeInteger(s.rng) || s.rng < 0 || s.rng > 0xFFFFFFFF
@@ -436,9 +460,9 @@ export function loadGame(text) {
       || !scenario.people.every(d => d.kin !== undefined || s.people.some(p => p.id === d.id))) return null;
     s.people.sort((a, b) => personRank(a.id) - personRank(b.id));
     s.ledger = makeLedger(s, s.ledger);
-    const counterKeys = ['sold', 'crafted', 'delivered', 'contractDay', 'hired', 'routes', 'kin', 'residents', 'rumors', 'requests', 'appointments', 'cases', 'trials'];
+    const counterKeys = ['sold', 'crafted', 'delivered', 'contractDay', 'hired', 'routes', 'kin', 'residents', 'rumors', 'requests', 'appointments', 'cases', 'trials', 'incidents', 'burned'];
     if (!s.counters || Object.keys(s.counters).length !== counterKeys.length || !counterKeys.every(k => isCount(s.counters[k]))) return null;
-    if (!validKin(s) || !validRelations(s) || !validOffices(s) || !validEdicts(s) || !validCases(s)) return null;
+    if (!validKin(s) || !validRelations(s) || !validOffices(s) || !validEdicts(s) || !validCases(s) || !validGuide(s) || !validIncidents(s)) return null;
     if (!validRoutes(s)) return null;
     if (!validMandates(s) || !validProperties(s)) return null;
     if (!s.people.every(p => p.plans.every(plan => validPlan(plan, s)))) return null;

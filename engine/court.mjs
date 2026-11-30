@@ -7,9 +7,9 @@ import {markets} from '../data/markets.mjs';
 import {offices} from '../data/offices.mjs';
 import {kin as kinRules} from '../data/kin.mjs';
 import {crimes, evidence, grades, law, words} from '../data/law.mjs';
-import {exiled, hurt} from './body.mjs';
-import {registerAction, parked} from './actions.mjs';
-import {deadlineOf} from './crime.mjs';
+import {exiled, hurt, sick} from './body.mjs';
+import {registerAction, parked, ownerOf} from './actions.mjs';
+import {deadlineOf, serving} from './crime.mjs';
 import {ageOf} from './kin.mjs';
 import {appointText, officeOf, vacatePerson} from './offices.mjs';
 import {room} from './pack.mjs';
@@ -28,6 +28,17 @@ const nextGrade = key => grades[Math.min(grades.length - 1, grades.findIndex(g =
 // 그 사건에 매길 형: 구타는 검험 상처가 hurt 이상이면 hurtGrade.
 const gradeFor = c => (c.crime === 'beat' && (c.inspected ?? 0) >= crimes.beat.hurt ? crimes.beat.hurtGrade : crimes[c.crime].grade);
 const charmOf = p => p?.abilities?.charm ?? 3;
+// 변론 말솜씨(7-1): max(본인 말솜씨, 그 가문 서사(scribe) 건물에 장인(crafter)으로 있는 직원의 학식). 앓거나 형 집행 중인 직원은 뺀다.
+export function pleaOf(s, p) {
+  let best = charmOf(p);
+  for (const id of Object.keys(s.buildings)) {
+    if (s.buildings[id].type !== 'scribe' || ownerOf(s, id) !== p.family) continue;
+    for (const q of s.people) {
+      if (q.job?.place === id && q.job.as === 'crafter' && !sick(q) && !serving(q)) best = Math.max(best, q.abilities?.letters ?? 3);
+    }
+  }
+  return best;
+}
 const insightOf = p => p?.abilities?.insight ?? 3;
 const attends = p => p.at === 'gwana' && p.path.length === 0;
 // 일지는 플레이어 가문이 얽힌 일만 적는다.
@@ -250,7 +261,7 @@ export function scoreParts(s, c, plaintiff, accused, here = true) {
     witness: truth ? witnessCount(s, c, accused.family) * evidence.witness : 0,
     caught: truth && c.caught ? evidence.caught : 0,
     loot: c.loot && (carried(s, accused)[c.loot.item] ?? 0) > 0 ? evidence.loot : 0,
-    plea: here ? clamp(charmOf(plaintiff) - charmOf(accused), -evidence.plea, evidence.plea) : evidence.plea
+    plea: here ? clamp(pleaOf(s, plaintiff) - pleaOf(s, accused), -evidence.plea, evidence.plea) : evidence.plea
   };
 }
 function judge(s, c) {

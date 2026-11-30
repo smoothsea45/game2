@@ -578,22 +578,64 @@ registerAction('hire', {
   }
 });
 // 직무 배정 대상이 맞는가: 건물 직무(빈자리), 호위 지킴(자기 가문 건물, 정원 1), 호위 수행(같은 가문 다른 인물).
+// 호위패(7-1) 자리는 정원이 그 등급의 guard 수이고, 그 호위패 직원(job.house)은 정원 검사 없이 돌아올 수 있다. 호위패 직원도 다른 건물 지킴은 한 건물 한 명.
 const staffable = (s, p, target) => {
   if (target?.as === 'escort') return typeof target.person === 'string' && target.person !== p.id && s.people.some(q => q.id === target.person && q.family === p.family);
-  if (target?.as === 'guard') return ownerOf(s, target.place) === p.family && Object.hasOwn(s.buildings, target.place)
-    && !s.people.some(q => q.job?.as === 'guard' && q.job.place === target.place && q !== p);
+  if (target?.as === 'guard') {
+    if (ownerOf(s, target.place) !== p.family || !Object.hasOwn(s.buildings, target.place)) return false;
+    if (payroll.isHouse(s, target.place)) return p.job?.house === target.place || payroll.vacancies(s, target.place).some(v => v.as === 'guard');
+    return !s.people.some(q => q.job?.as === 'guard' && q.job.place === target.place && q !== p);
+  }
   return payroll.vacancies(s, target?.place).some(v => v.as === target.as) && ownerOf(s, target.place) === p.family;
 };
+// 호위꾼 고용: 시전(가주, 6단계)과 호위패(그 가문 사람이 자기 가문 호위패에 서 있을 때, 7-1).
+const houseHere = (s, p) => payroll.isHouse(s, p.at) && ownerOf(s, p.at) === p.family ? p.at : null;
 registerAction('hireGuard', {
+  who: () => true, management: true,
+  option(s, p) {
+    if (s.time < law.from) return null;
+    const out = [], house = houseHere(s, p);
+    if (isHead(p) && p.at === labor.hireAt) {
+      out.push({label: '호위꾼 고용', detail: fillText(lawWords.hire.detail, law.guard) + ' · ' + places[labor.hireAt].name,
+        enabled: parked(p, labor.hireAt) && s.families[p.family].purse >= law.guard.wage});
+    }
+    if (house) {
+      const free = payroll.vacancies(s, house).find(v => v.as === 'guard')?.free ?? 0;
+      const why = free ? null : '호위패 정원이 찼습니다.';
+      out.push({target: {house}, label: places[house].name + ' 호위꾼 고용',
+        detail: why ?? fillText(lawWords.hire.detail, {wage: law.guard.wage, martial: law.guardHouse.martial}) + ' · 빈자리 ' + free + '곳',
+        enabled: !why && parked(p, house) && s.families[p.family].purse >= law.guard.wage});
+    }
+    return out.length ? out : null;
+  },
+  exec(s, p, target) {
+    if (target?.house !== undefined) {
+      if (houseHere(s, p) !== target.house || !parked(p, target.house)) return {ok: false, message: '호위패에 서 있어야 합니다.'};
+      return payroll.hire(s, p, true, target.house);
+    }
+    if (!isHead(p) || !parked(p, labor.hireAt)) return {ok: false, message: '가주가 ' + places[labor.hireAt].name + '에 서 있어야 합니다.'};
+    return payroll.hire(s, p, true);
+  }
+});
+// 호위패 빌려주기 켬/끔(7-1): 그 호위패를 가진 가문 가주만. 호위패에 서 있을 필요는 없다.
+registerAction('lendGuards', {
   who: isHead, management: true,
   option(s, p) {
-    if (p.at !== labor.hireAt || s.time < law.from) return null;
-    return {label: '호위꾼 고용', detail: fillText(lawWords.hire.detail, law.guard) + ' · ' + places[labor.hireAt].name,
-      enabled: parked(p, labor.hireAt) && s.families[p.family].purse >= law.guard.wage};
+    const out = [];
+    for (const place of Object.keys(s.buildings)) {
+      if (!payroll.isHouse(s, place) || ownerOf(s, place) !== p.family) continue;
+      const on = !s.buildings[place].lend;
+      out.push({target: {place, on}, label: places[place].name + ' 빌려주기 ' + (on ? '켜기' : '끄기'),
+        detail: on ? 'AI 가문이 호위꾼을 빌려 가며 일급 ' + law.guardHouse.fee + '배를 냅니다.' : '더 이상 호위꾼을 빌려 주지 않습니다.', enabled: true});
+    }
+    return out.length ? out : null;
   },
-  exec(s, p) {
-    if (!parked(p, labor.hireAt)) return {ok: false, message: '가주가 ' + places[labor.hireAt].name + '에 서 있어야 합니다.'};
-    return payroll.hire(s, p, true);
+  exec(s, p, target) {
+    if (!payroll.isHouse(s, target?.place) || ownerOf(s, target.place) !== p.family || typeof target.on !== 'boolean') return {ok: false, message: '자기 가문 호위패만 정할 수 있습니다.'};
+    s.buildings[target.place].lend = target.on;
+    const text = places[target.place].name + ' 빌려주기를 ' + (target.on ? '켰다.' : '껐다.');
+    note(s, text);
+    return {ok: true, message: text};
   }
 });
 registerAction('assignJob', {
@@ -605,6 +647,7 @@ registerAction('assignJob', {
       if (ownerOf(s, place) !== p.family) continue;
       for (const {as, free} of payroll.vacancies(s, place)) {
         if (p.job?.place === place && p.job.as === as) continue;
+        if (as === 'guard' && payroll.isHouse(s, place) && p.job?.house === place) continue;   // 아래 "호위패로 돌아가기"가 맡는다
         out.push({target: {place, as}, label: places[place].name + ' ' + labor.roles[as] + ' 배정',
           detail: p.name + ' · 빈자리 ' + free + '곳 · 하던 일은 취소',
           enabled: interruptible(p) && cargoCount(s, p) === 0});
@@ -613,6 +656,12 @@ registerAction('assignJob', {
     if (s.time >= law.from) {   // 호위 직무(6단계, 615초 뒤): 지킴(건물) · 수행(사람)
       for (const place of Object.keys(s.buildings)) {
         if (ownerOf(s, place) !== p.family || (p.job?.as === 'guard' && p.job.place === place)) continue;
+        if (payroll.isHouse(s, place)) {
+          if (p.job?.house !== place) continue;       // 호위패 직원이 호위패로 돌아가는 선택지(정원 검사 없음)
+          out.push({target: {place, as: 'guard'}, label: places[place].name + ' 복귀',
+            detail: p.name + ' · 호위패로 돌아가 대기 · 하던 일은 취소', enabled: interruptible(p) && cargoCount(s, p) === 0});
+          continue;
+        }
         const taken = s.people.some(q => q.job?.as === 'guard' && q.job.place === place);
         out.push({target: {place, as: 'guard'}, label: places[place].name + ' ' + labor.roles.guard + ' 배정',
           detail: taken ? '이미 지키는 사람이 있습니다.' : p.name + ' · 건물 지킴 · 하던 일은 취소', enabled: !taken && interruptible(p) && cargoCount(s, p) === 0});

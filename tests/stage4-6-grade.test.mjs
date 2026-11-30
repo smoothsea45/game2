@@ -24,11 +24,12 @@ function workshopAt(level) {
   for (let l = 2; l <= level; l++) { startWorks(s, 'workshop', {type: 'paperShop', level: l}, 1); finishWorks(s, 'workshop'); }
   return s;
 }
-const types = {paperShop: ['hanji', 'jangji', 'neunghwa'], clothShop: ['weave', 'fineWeave', 'dyeWeave'], brewery: ['brew', 'clearBrew', 'distill']};
+const types = {paperShop: ['hanji', 'jangji', 'neunghwa'], clothShop: ['weave', 'fineWeave', 'dyeWeave'], brewery: ['brew', 'clearBrew', 'distill'],
+  riceCake: ['steamCake', 'poundCake', 'fryYakgwa'], apothecary: ['boilHerb', 'rollPill', 'blendCheongsim'], scribe: ['copyBook', 'translateBook', 'writeJokbo']};   // 7-1 업종 포함
 
 // ---- 데이터 ----------------------------------------------------------------------------
 test('data: three levels per operating type, grade 3 cost/staff, products in level order on the same material', () => {
-  const cost = {paperShop: 80, clothShop: 90, brewery: 70};
+  const cost = {paperShop: 80, clothShop: 90, brewery: 70, riceCake: 70, apothecary: 80, scribe: 80};
   for (const [type, keys] of Object.entries(types)) {
     const def = buildingTypes[type], levels = def.levels;
     assert.equal(levels.length, 3, type);
@@ -49,7 +50,7 @@ test('data: three levels per operating type, grade 3 cost/staff, products in lev
     }
     assert.equal(def.operation.products[keys[0]].words, undefined, type + ' 규모 1은 words 없음');
   }
-  assert.equal(Object.keys(items).length, 12);
+  assert.equal(Object.keys(items).length, 22);   // 7-1: 새 물품 10종
   assert.equal(baseProduct('market'), null);
   assert.deepEqual(productsOf('home'), []);
 });

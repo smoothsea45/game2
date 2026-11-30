@@ -64,12 +64,15 @@ export function demandDue(market, item, stock, oldTime, newTime) {
   return Math.min(stock, k * (Math.floor(newTime * demand / DAY) - Math.floor(oldTime * demand / DAY)));
 }
 
+// 시장 판매 칸 주소는 매 단계 쓰므로 한 번만 만든다(같은 문자열 객체라 장부 조회가 빠르다).
+const sellers = {};
+const sellerOf = (market, item) => (sellers[market] ??= {})[item] ??= address('market', market, 'seller', item);
 // 한 단계의 시장 처리: 수요 소모, 새 날이면 입고. 일급 등 새 날 처리는 부르는 쪽 몫.
 export function marketTurn(s, oldTime, newDay) {
   for (const [market, rules] of Object.entries(markets)) {
     for (const [item, rule] of Object.entries(rules)) {
       if (rule?.base === undefined) continue;
-      const seller = address('market', market, 'seller', item);
+      const seller = sellerOf(market, item);
       const due = demandDue(market, item, s.ledger.get(seller), oldTime, s.time);
       if (due > 0) s.ledger.consume(seller, due);
     }

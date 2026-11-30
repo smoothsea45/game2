@@ -58,16 +58,16 @@ function runConserved(s, seconds) {
 }
 
 // ---- 새 게임 ---------------------------------------------------------------------
-test('fresh: every place has a building in its starting type; version 13; hire counter; mandate ledgers', () => {
+test('fresh: every place has a building in its starting type; version 14; hire counter; mandate ledgers', () => {
   const s = fresh();
-  assert.equal(s.version, 13);
-  assert.deepEqual(Object.keys(s.routes), ['route-0', 'route-1', 'route-2', 'route-3']);   // 건물마다 무료 수레
+  assert.equal(s.version, 14);
+  assert.deepEqual(Object.keys(s.routes), ['route-0', 'route-1', 'route-2', 'route-3', 'route-4']);   // 건물마다 무료 수레
   assert.equal(s.counters.hired, 0);
   assert.deepEqual(Object.keys(s.buildings), Object.keys(hanji.places));
   for (const [id, inst] of Object.entries(hanji.places)) {
     assert.deepEqual(s.buildings[id], {type: inst.type, level: 1, invested: 0, works: null, product: baseProduct(inst.type), counter: baseProduct(inst.type) ? {...newCounter(), open: id === 'rival'} : null}, id)  // 경쟁 상인(rival)은 시작 때 standing으로 판매 칸을 연다. 최 가문은 깨어난 뒤;
   }
-  assert.deepEqual(Object.keys(s.mandates), ['workshop', 'rival', 'tavern', 'weaver']);
+  assert.deepEqual(Object.keys(s.mandates), ['workshop', 'rival', 'tavern', 'weaver', 'herbShop']);
   assert.deepEqual(s.mandates.workshop, {enabled: false, manualPause: false, budget: 0, sales: 0, spent: 0, income: 0, wages: 0, lastSale: null});
   assert.equal(operationOf(s, 'workshop').recipe, 'hanji');
   assert.equal(operationOf(s, 'market'), null);
@@ -97,7 +97,7 @@ test('a version 5 or 6 save is not read', () => {
   assert.equal(edit(fresh(), r => { r.version = 5; }), null);
   assert.equal(edit(fresh(), r => { r.version = 6; }), null);
   assert.equal(edit(fresh(), r => { r.version = 9; }), null);
-  assert.equal(edit(fresh(), r => { r.version = 14; }), null);
+  assert.equal(edit(fresh(), r => { r.version = 15; }), null);
   assert.equal(edit(fresh(), r => { r.version = 7; }), null);
 });
 
@@ -173,10 +173,10 @@ test('people: hired people must be hire-N with N below the hire counter, wages a
   assert.ok(edit(base, withHire({job: {place: 'workshop', as: 'crafter'}})));
   // 순서 뒤섞임 -> 시나리오 순서, 그 밖은 저장된 순서 그대로(3-1)
   const loaded = edit(base, r => { r.counters.hired = 2; r.people.push(hire(r, 1), hire(r, 0)); r.people.reverse(); });
-  assert.deepEqual(loaded.people.map(p => p.id), ['master', 'apprentice', 'porter', 'rival', 'rivalCrafter', 'rivalHauler', 'choe', 'choeCrafter', 'choeHauler', 'hire-0', 'hire-1']);
+  assert.deepEqual(loaded.people.map(p => p.id), ['master', 'apprentice', 'porter', 'rival', 'rivalCrafter', 'rivalHauler', 'choe', 'choeCrafter', 'choeHauler', 'han', 'hanCrafter', 'hanHauler', 'hire-0', 'hire-1']);
   // 고용 순번과 상관없이 저장된 순서
   const many = edit(base, r => { r.counters.hired = 11; r.people.push(hire(r, 10), hire(r, 2)); });
-  assert.deepEqual(many.people.slice(9).map(p => p.id), ['hire-10', 'hire-2']);
+  assert.deepEqual(many.people.slice(12).map(p => p.id), ['hire-10', 'hire-2']);
 });
 
 // ---- 상태 업종 ------------------------------------------------------------------
@@ -259,7 +259,7 @@ test('two crafters of one workshop produce at the same time under delegation, an
   assert.ok(s.counters.crafted >= 8);
   const restored = loadGame(JSON.stringify(s));
   assert.ok(restored);
-  assert.deepEqual(restored.people.map(p => p.id), ['master', 'apprentice', 'porter', 'rival', 'rivalCrafter', 'rivalHauler', 'choe', 'choeCrafter', 'choeHauler', 'apprentice2']);
+  assert.deepEqual(restored.people.map(p => p.id), ['master', 'apprentice', 'porter', 'rival', 'rivalCrafter', 'rivalHauler', 'choe', 'choeCrafter', 'choeHauler', 'han', 'hanCrafter', 'hanHauler', 'apprentice2']);
   fresh();
 });
 

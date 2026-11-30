@@ -13,6 +13,7 @@ import {operationOf, outputsOf} from './buildings.mjs';
 import {room} from './pack.mjs';
 import {witnesses} from './relations.mjs';
 import {spread} from './rumors.mjs';
+import {recallGuard} from './payroll.mjs';
 import {bindSlanderCase, carried, carryAddress, fillText, makePlan, assign, note, registerStep} from './steps.mjs';
 
 const text = v => typeof v === 'string' && v.length > 0;
@@ -166,6 +167,7 @@ export function guardTick(s) {
   for (const p of s.people) {
     const as = p.job?.as;
     if (as !== 'guard' && as !== 'escort') continue;
+    if (p.job.lent && p.job.lent.until <= s.time) recallGuard(s, p);      // 빌린 기간이 끝나면 호위패로 돌아간다(7-1)
     if (as === 'escort' && !personOf(s, p.job.person)) {
       p.plans = p.plans.filter(plan => plan.action !== 'escort');
       delete p.job;

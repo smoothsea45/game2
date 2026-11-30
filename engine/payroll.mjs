@@ -4,7 +4,7 @@ import {labor} from '../data/labor.mjs';
 import {law} from '../data/law.mjs';
 import {buildingOf, typeOf} from './buildings.mjs';
 import {address} from './ledger.mjs';
-import {freshBody} from './body.mjs';
+import {freshBody, sick} from './body.mjs';
 import {defaultAbilities, defaultGrowth} from '../data/kin.mjs';
 import {carried, carryAddress, cargoCount, josa, note, runUndo} from './steps.mjs';
 import {forgetHolder} from './relations.mjs';
@@ -16,28 +16,34 @@ export const idleDuty = p => p.plans.every(plan => ['guard', 'escort'].includes(
 const purseOf = (s, p) => s.families[p.family];
 
 // 이 건물에서 직무(as)마다 남은 자리. 운영 건물은 현재 규모 정원, 공사 중이면 목수 정원도 더한다.
+// 호위패(guardHouse, 운영 없음)는 직원을 job.house로 센다: 다른 건물을 지키러 나갔거나 빌려 간 사람도 그 호위패 정원이다.
+export const isHouse = (s, place) => buildingOf(s, place)?.type === 'guardHouse';
 export function vacancies(s, place) {
   const b = buildingOf(s, place);
   if (!b) return [];
   const staff = {};
-  if (typeOf(s, place)?.operation) Object.assign(staff, typeOf(s, place).levels?.[b.level - 1]?.staff ?? {});
+  if (typeOf(s, place)?.operation || isHouse(s, place)) Object.assign(staff, typeOf(s, place).levels?.[b.level - 1]?.staff ?? {});
   if (b.works) staff.builder = labor.builderSlots;
-  return Object.entries(staff).map(([as, slots]) => ({as, free: slots - s.people.filter(q => q.job?.place === place && q.job.as === as).length}))
+  const count = (as, q) => (isHouse(s, place) && as === 'guard' ? q.job?.house === place : q.job?.place === place && q.job.as === as);
+  return Object.entries(staff).map(([as, slots]) => ({as, free: slots - s.people.filter(q => count(as, q)).length}))
     .filter(v => v.free > 0);
 }
 
 // 고용: 선불 일급(첫날)은 건물 임금 장부에 넣지 않는다(아직 job이 없다). guard = true면 호위꾼(일급·무예가 다르다, 6단계).
-export function hire(s, head, guard = false) {
-  const purse = purseOf(s, head), wage = guard ? law.guard.wage : labor.wage;
+// house(호위패 장소 id)가 있으면 그 호위패에서 호위꾼을 들인다(7-1): 무예 law.guardHouse.martial, 그 자리에서 대기하는 직무 {place:house, as:'guard', house}.
+export function hire(s, head, guard = false, house = null) {
+  const purse = purseOf(s, head), wage = guard ? law.guard.wage : labor.wage, where = house ?? labor.hireAt;
   if (purse.purse < wage) return {ok: false, message: guard ? '곡식이 모자라 호위꾼을 들일 수 없습니다.' : '곡식이 모자라 일꾼을 들일 수 없습니다.'};
+  if (house !== null && !vacancies(s, house).some(v => v.as === 'guard')) return {ok: false, message: '호위패 정원이 찼습니다.'};
   const n = s.counters.hired++, name = labor.names[n % labor.names.length];
   purse.purse -= wage;
   const abilities = defaultAbilities();
-  if (guard) abilities.martial = law.guard.martial;
+  if (guard) abilities.martial = house !== null ? law.guardHouse.martial : law.guard.martial;
   s.people.push({id: 'hire-' + n, name, role: guard ? labor.roles.guard : '일꾼', family: head.family, look: labor.looks[n % labor.looks.length],
-    ...freshBody(), ...doorstep('hire-' + n, labor.hireAt), at: labor.hireAt, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: [],
+    ...freshBody(), ...doorstep('hire-' + n, where), at: where, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: [],
+    ...(house !== null ? {job: {place: house, as: 'guard', house}} : {}),
     wage, owed: 0, abilities, traits: [], growth: defaultGrowth()});
-  note(s, places[labor.hireAt].name + '에서 ' + (guard ? '호위꾼 ' : '일꾼 ') + name + josa(name, '을/를') + ' 들였다. 일급 곡식 ' + wage + '말.');
+  note(s, places[where].name + '에서 ' + (guard ? '호위꾼 ' : '일꾼 ') + name + josa(name, '을/를') + ' 들였다. 일급 곡식 ' + wage + '말.');
   return {ok: true, message: name + josa(name, '을/를') + ' 들였습니다.'};
 }
 
@@ -52,7 +58,10 @@ export function assignJob(s, p, target) {
   releaseCarter(s, p);
   for (const plan of p.plans) runUndo(s, p, plan);
   p.plans = [];
+  // 호위패 직원(house)은 어디에 배치돼도 house를 유지하고(빌려 간 표시 lent는 풀린다), 호위패 자리에 배정하면 그 호위패가 새 house다.
+  const house = as === 'escort' || as === 'guard' ? (as === 'guard' && isHouse(s, target.place) ? target.place : p.job?.house) : undefined;
   const job = as === 'escort' ? {as, person: target.person} : {place: target.place, as};
+  if (house !== undefined) job.house = house;
   Object.assign(p, {path: [], target: null, status: '명령 대기', job, role: labor.roles[as]});
   if (as === 'escort') {
     const who = s.people.find(q => q.id === target.person);
@@ -117,7 +126,7 @@ export function payDay(s) {
       purse.purse -= due;
       if (p.owed) note(s, p.name + '에게 밀린 품삯까지 곡식 ' + due + '말을 치렀다.');
       p.owed = 0;
-      const mandate = p.job && s.mandates[p.job.place];
+      const mandate = p.job && !p.job.lent && s.mandates[p.job.place];
       if (mandate) mandate.wages += due;
       if (p.job?.route) s.routes[p.job.route].wages += due;
     } else {
@@ -126,4 +135,30 @@ export function payDay(s) {
     }
   }
   for (const p of s.people.filter(q => isHired(q) && q.owed >= q.wage * 3)) leaveUnpaid(s, p);
+}
+
+// ---- 호위패 대여(7-1) ----------------------------------------------------------
+// 호위패에서 대기 중인 직원: house 자리에 서 있고(job.place === house), 빌려 가지 않았으며, 앓지도 형 집행 중도 아니다.
+export const waitingGuard = (s, house) => s.people.find(q => q.job?.as === 'guard' && q.job.house === house && q.job.place === house && !q.job.lent
+  && !sick(q) && !q.sentence) ?? null;
+// 빌리는 값(일급 × fee). 빌리는 가문 지갑에서 호위패 주인 지갑으로 간다.
+export const lendFee = () => law.guard.wage * law.guardHouse.fee;
+// 호위패 직원 하나를 가문 family의 건물 place 호위로 빌려 준다. 호출하는 쪽이 조건(지갑·대기 직원)을 본다.
+export function lendGuard(s, guard, place, family) {
+  const owner = s.families[guard.family], renter = s.families[family], fee = lendFee();
+  renter.purse -= fee;
+  owner.purse += fee;
+  for (const plan of guard.plans) runUndo(s, guard, plan);
+  guard.plans = [];
+  const house = guard.job.house;
+  Object.assign(guard, {path: [], target: null, status: '명령 대기', job: {place, as: 'guard', house, lent: {family, until: Math.floor(s.time) + law.guardHouse.lendSeconds}}});
+  note(s, renter.name + josa(renter.name, '이/가') + ' ' + places[house].name + '의 ' + guard.name + josa(guard.name, '을/를') + ' ' + places[place].name + ' 호위로 빌렸다. 곡식 ' + fee + '말.');
+}
+// 빌린 기간이 끝난 직원은 호위패로 돌아간다.
+export function recallGuard(s, guard) {
+  const house = guard.job.house;
+  for (const plan of guard.plans) runUndo(s, guard, plan);
+  guard.plans = [];
+  Object.assign(guard, {path: [], target: null, status: '명령 대기', job: {place: house, as: 'guard', house}});
+  note(s, guard.name + josa(guard.name, '이/가') + ' 빌린 기간이 끝나 ' + places[house].name + '로 돌아갔다.');
 }

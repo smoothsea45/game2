@@ -49,12 +49,12 @@ test('data: four ranks with growing caps and seats, buy only above the bottom, f
   assert.ok(actions.napsok);
 });
 
-test('fresh: player 0, rival 1, choe 0, fame 0 in every scenario; rankView reads them', () => {
+test('fresh: player 0, rival 1, choe 0, han 0, fame 0 in every scenario; rankView reads them', () => {
   for (const scn of [hanji, built, family, stress]) {
     const s = fresh(scn);
     assert.deepEqual(Object.fromEntries(Object.entries(s.families).map(([id, f]) => [id, [f.rank, f.fame]])),
-      {player: [0, 0], rival: [1, 0], choe: [0, 0]}, scn.id);
-    assert.equal(s.version, 13);
+      {player: [0, 0], rival: [1, 0], choe: [0, 0], han: [0, 0]}, scn.id);
+    assert.equal(s.version, 14);
   }
   fresh(hanji);
   const s = fresh();
@@ -154,10 +154,11 @@ test('seats: head-of-family seats follow the rank, texts show the rank seats', (
   assert.equal(familyView(s, 'player').seats ?? 5, 5);
 });
 
-test('gwana: a public office place at the end of the list; roads and doors are untouched', () => {
+test('gwana: a public office place after the starting places (herbShop follows it, 7-1); roads and doors are untouched', () => {
   const s = fresh();
   const ids = Object.keys(places);
-  assert.equal(ids[ids.length - 1], 'gwana');
+  assert.equal(ids[ids.length - 2], 'gwana');
+  assert.equal(ids[ids.length - 1], 'herbShop');
   assert.equal(places.gwana.name, '한성 관아');
   assert.equal(s.buildings.gwana.type, 'office');
   assert.equal(s.properties.gwana, undefined);

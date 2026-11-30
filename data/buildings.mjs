@@ -1,6 +1,67 @@
 // 유형에는 장소 id를 쓰지 않는다. 거래 상대 장소는 시나리오 인스턴스의 `trade`에 적는다.
 // words: 운영 유형의 문구. 키는 모든 운영 유형이 같고, 변수는 `{이름}`(조사는 `{이름|이/가}`)이다.
 // 런타임 변수 {name} {role} {moved} {qty} {total}은 계획이 실행될 때 채워진다.
+
+// 7-1 생산 업종(떡집·약방·서사)의 문구 틀. 키 집합은 술도가 등 기존 운영 유형과 같다. 시장 이름은 거래 장소가 시나리오마다 달라 '시장'으로 쓴다.
+// shop 건물 이름, name·unit·obj·sub 재료(이름·단위·'을/를' 꼴·'이/가' 꼴), verb 진행 동사, craft 한 번 만들기 이름, done 완성 문구
+function productionWords({shop, name, unit, obj, sub, verb, craft, done, unitObj, unitBy, nameBy, shopTo, shopObj}) {
+  return {
+    toCraft: shop + shopTo + ' 출근 중',
+    toPickup: shop + shopTo + ' {out|을/를} 받으러 가는 중',
+    waitPaper: shop + '에서 {out|을/를} 기다리는 중',
+    delivery: '시장으로 {out} 운반 중',
+    toBarkPickup: '시장에 맡긴 ' + obj + ' 받으러 가는 중',
+    barkDelivery: shop + shopTo + ' ' + name + ' 운반 중',
+    toBarkShop: shop + ' 일로 시장으로',
+    noteCrafted: '{name|이/가} {out} {made}{unit|을/를} ' + shop + ' 선반에 올렸다.',
+    noteHaulStart: '{name|이/가} ' + shop + '에서 {out} {moved}{unit|을/를} 지고 출발했다.',
+    noteDelivered: '{name|이/가} 시장 판매대에 {out} {moved}{unit|을/를} 내려놓았다.',
+    noteBarkStart: '{name|이/가} 시장 인수대에서 ' + name + ' {moved}' + unitObj + ' 받아 ' + shop + shopTo + ' 출발했다.',
+    noteBarkDelivered: '{name|이/가} ' + shop + '에 ' + name + ' {moved}' + unitObj + ' 내려놓았다.',
+    noteSold: '시장에서 {out} {qty}{unit|을/를} 팔아 곡식 {total}말을 받았다.',
+    noteBuy: '{role|이/가} 시장에서 ' + name + ' {qty}' + unitObj + ' {total}말에 사서 인수대에 맡겼다.',
+    noteBuyBudget: '{name|이/가} 운영비로 시장에서 ' + name + ' {qty}' + unitObj + ' {total}말에 사서 인수대에 맡겼다.',
+    doneCrafted: done,
+    doneHaul: '시장에 짐을 내려놓음',
+    doneBark: shop + '에 ' + obj + ' 내려놓음',
+    doneErrand: '시장 인수대 도착',
+    ifNoBark: '인수할 ' + sub + ' 없음',
+    cancelDetail: '중단하면 작업용 ' + name + ' {inQty}' + unitObj + ' ' + shop + ' 재고로 돌립니다.',
+    cancelMessage: '작업을 중단하고 ' + name + ' {inQty}' + unitObj + ' 재고로 돌렸습니다.',
+    optionCraft: craft,
+    optionCraftDetail: name + ' {inQty}' + unit + ' → {out} {outQty}{unit} · 작업 {seconds}초',
+    optionCraftMax: '최대 생산',
+    optionCraftMaxDetail: '지금 있는 ' + name + ' {have}' + unit + '로 {out} {total}{unit} · 하나씩 생산',
+    optionHaul: '{out} 운송',
+    optionHaulResume: '{out} 운송 재개',
+    optionHaulDetail: shop + '에서 최대 {cap}{unit|을/를} 지고 시장으로 · 재고가 없으면 대기',
+    optionHaulResumeDetail: '지닌 {out} {held}{unit|을/를} 시장 판매대에 운반',
+    optionFetch: name + ' 인수·운송',
+    optionFetchResume: name + ' 운송 재개',
+    optionFetchDetail: '시장 인수대에 맡긴 ' + name + ' {waiting}' + unit + ' · 한 번에 {cap}' + unit + '씩',
+    optionFetchResumeDetail: '지닌 ' + name + ' {held}' + unitObj + ' ' + shop + shopTo + ' 운반',
+    optionSell: '{out} 판매',
+    optionSellDetail: '매대 {out} {count}{unit} → 곡식 {total}말',
+    optionSellNone: '시장 매대에 {out|이/가} 없습니다. 짐꾼이 운반해야 팝니다.',
+    optionBuy: '시장에서 ' + name + ' 매입',
+    optionBuyDetail: '시장 재고 {left}' + unit + ' · 곡식 {price}말 → ' + name + ' {lot}' + unit + ', 짐꾼이 ' + shop + shopTo + ' 운반',
+    mandateStart: shop + ' 운영을 {pair}에게 맡겼습니다.',
+    mandateFund: shop + ' 운영비에 {amount}말을 맡겼습니다.',
+    mandateWithdraw: shop + ' 운영비 {amount}말을 가산에 돌렸습니다.',
+    mandateShort: shop + ' 운영비가 부족합니다.',
+    mandateManual: '직원에게 직접 지시해 ' + shop + ' 운영 위임을 멈췄다.',
+    statusBarkHauling: '{hauler|이/가} ' + obj + ' ' + shop + shopTo + ' 운송 중입니다.',
+    statusBarkPickup: '시장에서 사 둔 ' + obj + ' 받을 차례입니다.',
+    statusNoBudget: name + ' 매입 대기 · 운영비 {price}말이 필요합니다. 남은 {out|은/는} 판매합니다.',
+    statusNoSupply: '시장 ' + sub + ' 부족합니다. 다음 날 시장 입고를 기다립니다.',
+    statusToBuy: '{hauler|이/가} ' + obj + ' 사러 시장으로 가고 있습니다.',
+    statusHauling: '{hauler|이/가} 판매할 {out|을/를} 시장으로 운송 중입니다.',
+    statusStall: '시장 판매대에 {out|이/가} 있습니다. {hauler|이/가} 도착하면 판매합니다.',
+    statusIdle: '{crafter|이/가} ' + nameBy + ' {out|을/를} ' + verb + '고, {hauler|이/가} 운송과 판매를 맡습니다.',
+    statusNoStaff: shop + shopObj + ' 돌볼 장인과 짐꾼이 모두 있어야 합니다.'
+  };
+}
+const crafterLevels = (up1, up2) => [{staff:{crafter:1, hauler:1}}, {staff:{crafter:2, hauler:1}, ...up1}, {staff:{crafter:3, hauler:1}, ...up2}];
 export const buildingTypes = {
   home:      {name:'본가', model:'home', storage:['shelf']},
   paperShop: {name:'한지 공방', model:'workshop', calling:'artisan', storage:['shelf','reserved','counter'],
@@ -204,6 +265,48 @@ export const buildingTypes = {
                 statusIdle:'{crafter|이/가} 쌀로 {out|을/를} 빚고, {hauler|이/가} 운송과 판매를 맡습니다.',
                 statusNoStaff:'술도가를 돌볼 장인과 짐꾼이 모두 있어야 합니다.'
               }},
+  riceCake:  {name:'떡집', model:'workshop', calling:'victualer', storage:['shelf','reserved','counter'],
+              levels:crafterLevels({cost:35, labor:90}, {cost:70, labor:150}),
+              build:{cost:50, labor:120},
+              operation:{
+                buy:{item:'rice', lot:3, restockBelow:1},
+                carry:{riceCake:6, jeolpyeon:4, yakgwa:3, rice:3},
+                products:{
+                  steamCake:{level:1, sell:{item:'riceCake', role:'stall', batch:6}},
+                  poundCake:{level:2, sell:{item:'jeolpyeon', role:'stall', batch:4}, words:{optionCraft:'절편 치기', doneCrafted:'절편 한 접시 완성'}},
+                  fryYakgwa:{level:3, sell:{item:'yakgwa', role:'stall', batch:3}, words:{optionCraft:'약과 지지기', doneCrafted:'약과 한 상자 완성'}}
+                }
+              },
+              words:productionWords({shop:'떡집', name:'쌀', unit:'되', obj:'쌀을', sub:'쌀이', verb:'만들', unitObj:'되를', unitBy:'되로', nameBy:'쌀로', shopTo:'으로', shopObj:'을', craft:'한 번 찌기', done:'{out} 한 판 완성'})},
+  apothecary:{name:'약방', model:'workshop', calling:'scholar', storage:['shelf','reserved','counter'],
+              levels:crafterLevels({cost:40, labor:90}, {cost:80, labor:150}),
+              build:{cost:60, labor:120},
+              operation:{
+                buy:{item:'herb', lot:3, restockBelow:1},
+                carry:{decoction:4, pill:4, cheongsim:2, herb:3},
+                products:{
+                  boilHerb:{level:1, sell:{item:'decoction', role:'stall', batch:4}},
+                  rollPill:{level:2, sell:{item:'pill', role:'stall', batch:4}, words:{optionCraft:'환약 빚기', doneCrafted:'환약 한 봉 완성'}},
+                  blendCheongsim:{level:3, sell:{item:'cheongsim', role:'stall', batch:2}, words:{optionCraft:'청심환 짓기', doneCrafted:'청심환 한 알 완성'}}
+                }
+              },
+              words:productionWords({shop:'약방', name:'약초', unit:'근', obj:'약초를', sub:'약초가', verb:'달이', unitObj:'근을', unitBy:'근으로', nameBy:'약초로', shopTo:'으로', shopObj:'을', craft:'한 번 달이기', done:'{out} 한 첩 완성'})},
+  scribe:    {name:'서사', model:'workshop', calling:'scholar', storage:['shelf','reserved','counter'],
+              levels:crafterLevels({cost:40, labor:90}, {cost:80, labor:150}),
+              build:{cost:60, labor:120},
+              operation:{
+                buy:{item:'paper', lot:2, restockBelow:1},
+                carry:{copybook:3, eonhae:2, jokbo:2, paper:4},
+                products:{
+                  copyBook:{level:1, sell:{item:'copybook', role:'stall', batch:3}},
+                  translateBook:{level:2, sell:{item:'eonhae', role:'stall', batch:2}, words:{optionCraft:'언해본 쓰기', doneCrafted:'언해본 한 권 완성'}},
+                  writeJokbo:{level:3, sell:{item:'jokbo', role:'stall', batch:1}, words:{optionCraft:'족보 엮기', doneCrafted:'족보 한 권 완성'}}
+                }
+              },
+              words:productionWords({shop:'서사', name:'한지', unit:'장', obj:'한지를', sub:'한지가', verb:'베끼', unitObj:'장을', unitBy:'장으로', nameBy:'한지로', shopTo:'로', shopObj:'를', craft:'한 번 베끼기', done:'{out} 한 권 완성'})},
+  guardHouse:{name:'호위패', model:'cottage', calling:'rogue', storage:[],
+              levels:[{staff:{guard:2}}, {staff:{guard:3}, cost:40, labor:90}, {staff:{guard:4}, cost:80, labor:150}],
+              build:{cost:60, labor:120}},
   market:    {name:'시전', model:'market', storage:['seller','pickup','stall','office'], public:true},
   countryMarket:{name:'장터', model:'cottage', storage:['seller','pickup','stall'], public:true},
   office:    {name:'관아', model:'office', storage:[]},

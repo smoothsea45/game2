@@ -7,5 +7,14 @@ export const recipes = {
   fineWeave: {name:'세목 짜기',   inputs:{cotton:2}, outputs:{fineCloth:1},    seconds:90,  action:'가는 실로 세목을 짜는 중'},
   dyeWeave:  {name:'색무명 짜기', inputs:{cotton:3}, outputs:{dyedCloth:1},    seconds:120, action:'쪽물 들인 실로 무명을 짜는 중'},
   clearBrew: {name:'약주 거르기', inputs:{rice:2},   outputs:{clearWine:2},    seconds:60,  action:'술독 위 맑은 약주를 거르는 중'},
-  distill:   {name:'소주 내리기', inputs:{rice:3},   outputs:{soju:1},         seconds:90,  action:'소줏고리로 소주를 내리는 중'}
+  distill:   {name:'소주 내리기', inputs:{rice:3},   outputs:{soju:1},         seconds:90,  action:'소줏고리로 소주를 내리는 중'},
+  steamCake:      {name:'시루떡 찌기', inputs:{rice:1},  outputs:{riceCake:3},  seconds:40,  action:'시루에 떡을 찌는 중'},
+  poundCake:      {name:'절편 치기',   inputs:{rice:2},  outputs:{jeolpyeon:2}, seconds:60,  action:'떡메로 절편을 치는 중'},
+  fryYakgwa:      {name:'약과 지지기', inputs:{rice:3},  outputs:{yakgwa:1},    seconds:90,  action:'기름에 약과를 지지는 중'},
+  boilHerb:       {name:'탕약 달이기', inputs:{herb:1},  outputs:{decoction:2}, seconds:45,  action:'약탕관에 탕약을 달이는 중'},
+  rollPill:       {name:'환약 빚기',   inputs:{herb:2},  outputs:{pill:2},      seconds:70,  action:'약재를 굴려 환약을 빚는 중'},
+  blendCheongsim: {name:'청심환 짓기', inputs:{herb:3},  outputs:{cheongsim:1}, seconds:100, action:'약재를 곱게 갈아 청심환을 짓는 중'},
+  copyBook:       {name:'필사하기',     inputs:{paper:1}, outputs:{copybook:1},  seconds:40,  action:'붓으로 책을 베껴 쓰는 중'},
+  translateBook:  {name:'언해본 쓰기', inputs:{paper:2}, outputs:{eonhae:1},    seconds:70,  action:'한문을 한글로 풀어 쓰는 중'},
+  writeJokbo:     {name:'족보 엮기',   inputs:{paper:3}, outputs:{jokbo:1},     seconds:100, action:'집안의 계보를 족보로 엮는 중'}
 };

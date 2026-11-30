@@ -148,10 +148,10 @@ test('same seed, same family: the same child; a different seed changes it', () =
 test('growth lines for the child appear at 8, 12 and 16 across the new days', () => {
   const {s, child} = bornChild({}, {});
   const lines = [];
-  for (let d = 0; d < 12; d++) {
-    const known = s.log.length;
-    tick(s, DAY);
-    lines.push(...s.log.slice(0, Math.max(0, s.log.length - known + 3)).map(l => l.text).filter(t => t.startsWith(child.name)));
+  // 일지는 40줄까지만 남는다(한 가문이 는 뒤로는 하루에 줄이 더 쌓여 한 번에 DAY를 건너뛰면 아이의 줄이 밀려난다). 하루를 12조각으로 나눠 읽는다.
+  for (let d = 0; d < 12 * 12; d++) {
+    tick(s, DAY / 12);
+    lines.push(...s.log.map(l => l.text).filter(t => t.startsWith(child.name)));
   }
   const texts = [...new Set(lines)];
   assert.ok(texts.some(t => t.includes('서당')));

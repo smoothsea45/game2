@@ -40,12 +40,12 @@ test('data: four kinds with 1-3 slots, 20-40 per slot, rising prices; rules free
 });
 
 // ---- 무료 수레 --------------------------------------------------------------------
-test('fresh: one free handcart per owned building (home, workshop, rival, tavern), in building order', () => {
+test('fresh: one free handcart per owned building (home, workshop, rival, tavern, herbShop), in building order', () => {
   const s = fresh();
   assert.deepEqual(Object.entries(s.routes).map(([id, r]) => [id, r.base, r.family, r.kind]), [
     ['route-0', 'home', 'player', 'handcart'], ['route-1', 'workshop', 'player', 'handcart'],
-    ['route-2', 'rival', 'rival', 'handcart'], ['route-3', 'tavern', 'choe', 'handcart']]);
-  assert.equal(s.counters.routes, 4);
+    ['route-2', 'rival', 'rival', 'handcart'], ['route-3', 'tavern', 'choe', 'handcart'], ['route-4', 'herbShop', 'han', 'handcart']]);
+  assert.equal(s.counters.routes, 5);
   assert.ok(Object.values(s.routes).every(r => r.driver === null && !r.enabled && r.from === null));
   roundTrip(s);
 });
@@ -53,19 +53,19 @@ test('fresh: one free handcart per owned building (home, workshop, rival, tavern
 test('a building bought later gets its free cart on the next tick; a lot built on gets one when the work finishes; never twice', () => {
   const s = fresh();
   s.properties.weaver.owner = 'player';
-  assert.equal(Object.keys(s.routes).length, 4);
-  tick(s, 0.5);
   assert.equal(Object.keys(s.routes).length, 5);
-  assert.deepEqual([s.routes['route-4'].base, s.routes['route-4'].family, s.routes['route-4'].kind], ['weaver', 'player', 'handcart']);
+  tick(s, 0.5);
+  assert.equal(Object.keys(s.routes).length, 6);
+  assert.deepEqual([s.routes['route-5'].base, s.routes['route-5'].family, s.routes['route-5'].kind], ['weaver', 'player', 'handcart']);
   // 빈터: 주인이 있어도 건물이 서기 전엔 수레가 없다
   s.properties.plot = {owner: 'player', acquiredAt: 0, rentDays: 0, asking: null};
   tick(s, 0.5);
-  assert.equal(Object.keys(s.routes).length, 5);
+  assert.equal(Object.keys(s.routes).length, 6);
   startWorks(s, 'plot', {type: 'brewery', level: 1}, 1); finishWorks(s, 'plot');
   tick(s, 0.5);
-  assert.equal(s.routes['route-5'].base, 'plot');
+  assert.equal(s.routes['route-6'].base, 'plot');
   for (let i = 0; i < 20; i++) tick(s, 0.5);
-  assert.equal(Object.keys(s.routes).length, 6);
+  assert.equal(Object.keys(s.routes).length, 7);
 });
 
 // ---- buyCart ----------------------------------------------------------------------
@@ -89,9 +89,9 @@ test('buyCart exec: pays the price, adds a driverless route with base and kind, 
   const r = ok(s, 'master', 'buyCart', {place: 'workshop', kind: 'oxcart'});
   assert.match(r.message, /한지 공방에 소달구지를 들였다\. 곡식 60말\./);
   assert.equal(s.families.player.purse, 440);
-  assert.deepEqual(s.routes['route-4'], {family: 'player', base: 'workshop', kind: 'oxcart', driver: null, from: null, to: null, item: null, qty: 0, back: null,
+  assert.deepEqual(s.routes['route-5'], {family: 'player', base: 'workshop', kind: 'oxcart', driver: null, from: null, to: null, item: null, qty: 0, back: null,
     budget: 0, enabled: false, income: 0, spent: 0, wages: 0, forgone: 0, trips: 0, lastTrip: null});
-  assert.equal(s.counters.routes, 5);
+  assert.equal(s.counters.routes, 6);
   assert.match(s.log[0].text, /한지 공방에 소달구지를 들였다/);
   ok(s, 'master', 'buyCart', {place: 'workshop', kind: 'handcart'});
   assert.equal(command(s, 'master', 'buyCart', {place: 'workshop', kind: 'handcart'}).ok, false);   // 4번째
@@ -208,13 +208,14 @@ test('AI never buys a cart; hires a carter only when no route of the family has 
   const s = fresh();
   s.families.rival.purse = 200;
   while (s.time < 2200) tick(s, 0.5);
-  assert.deepEqual(Object.keys(s.routes), ['route-0', 'route-1', 'route-2', 'route-3']);
-  for (const family of ['rival', 'choe']) {
+  assert.deepEqual(Object.keys(s.routes), ['route-0', 'route-1', 'route-2', 'route-3', 'route-4']);
+  for (const family of ['rival', 'choe', 'han']) {
     const driven = Object.values(s.routes).filter(r => r.family === family && r.driver);
     assert.equal(driven.length, 1, family);
   }
   assert.notEqual(s.routes['route-2'].driver, null);                 // 박 가문 첫 노선
   assert.notEqual(s.routes['route-3'].driver, null);                 // 최 가문 첫 노선
+  assert.notEqual(s.routes['route-4'].driver, null);                 // 한 가문 첫 노선
 });
 
 // ---- 저장 -------------------------------------------------------------------------
@@ -223,9 +224,9 @@ test('save: v11 round trip with extra carts; bad base, kind, family, qty and a f
   s.families.player.purse = 500;
   ok(s, 'master', 'buyCart', {place: 'home', kind: 'horsecart'});
   ok(s, 'master', 'buyCart', {place: 'home', kind: 'barrow'});
-  Object.assign(s.routes['route-4'], {from: 'market', to: 'yangju', item: 'cloth', qty: 90});
+  Object.assign(s.routes['route-5'], {from: 'market', to: 'yangju', item: 'cloth', qty: 90});
   const back = roundTrip(s);
-  assert.equal(back.routes['route-4'].kind, 'horsecart');
+  assert.equal(back.routes['route-5'].kind, 'horsecart');
   const bad = fn => assert.equal(edit(s, fn), null);
   bad(r => { r.routes['route-0'].base = 'market'; });                   // 시장
   bad(r => { r.routes['route-0'].base = 'yangju'; });
@@ -235,8 +236,8 @@ test('save: v11 round trip with extra carts; bad base, kind, family, qty and a f
   bad(r => { r.routes['route-0'].kind = 'nope'; });
   bad(r => { delete r.routes['route-0'].kind; });
   bad(r => { r.routes['route-0'].family = 'rival'; });
-  bad(r => { r.routes['route-4'].qty = 91; });
-  bad(r => { r.routes['route-1'].base = 'home'; r.routes['route-5'].base = 'home'; r.routes['route-3'].base = 'home'; r.routes['route-3'].family = 'player'; });
-  assert.ok(edit(s, r => { r.routes['route-4'].qty = 90; }));
-  assert.equal(edit(s, r => { r.routes['route-4'].qty = 91; }), null);
+  bad(r => { r.routes['route-5'].qty = 91; });
+  bad(r => { r.routes['route-1'].base = 'home'; r.routes['route-6'].base = 'home'; r.routes['route-3'].base = 'home'; r.routes['route-3'].family = 'player'; });
+  assert.ok(edit(s, r => { r.routes['route-5'].qty = 90; }));
+  assert.equal(edit(s, r => { r.routes['route-5'].qty = 91; }), null);
 });

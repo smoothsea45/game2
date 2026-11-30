@@ -10,5 +10,15 @@ export const items = {
   fineCloth:   {name:'세목',   unit:'필'},
   dyedCloth:   {name:'색무명', unit:'필'},
   clearWine:   {name:'약주',   unit:'병'},
-  soju:        {name:'소주',   unit:'병'}
+  soju:        {name:'소주',   unit:'병'},
+  herb:        {name:'약초',   unit:'근'},
+  riceCake:    {name:'시루떡', unit:'판'},
+  jeolpyeon:   {name:'절편',   unit:'접시'},
+  yakgwa:      {name:'약과',   unit:'상자'},
+  decoction:   {name:'탕약',   unit:'첩'},
+  pill:        {name:'환약',   unit:'봉'},
+  cheongsim:   {name:'청심환', unit:'알'},
+  copybook:    {name:'필사본', unit:'권'},
+  eonhae:      {name:'언해본', unit:'권'},
+  jokbo:       {name:'족보',   unit:'권'}
 };

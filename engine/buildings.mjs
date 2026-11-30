@@ -67,9 +67,11 @@ function validWorks(b, works) {
   if (b.type === 'lot') return to.type !== 'lot' && Boolean(buildingTypes[to.type].build) && to.level === 1;
   return to.type === b.type && Number.isSafeInteger(to.level) && to.level === b.level + 1 && to.level <= levelCount(b.type);
 }
+const BUILDING_KEYS = ['type', 'level', 'invested', 'works', 'product', 'counter'];
 function validBuilding(b) {
-  if (!sameKeys(b, ['type', 'level', 'invested', 'works', 'product', 'counter'])) return false;
-  if (typeof b.type !== 'string' || !Object.hasOwn(buildingTypes, b.type)) return false;
+  if (!isObject(b) || typeof b.type !== 'string' || !Object.hasOwn(buildingTypes, b.type)) return false;
+  // 호위패(7-1)만 빌려주기 lend(boolean)를 가진다.
+  if (!sameKeys(b, b.type === 'guardHouse' ? [...BUILDING_KEYS, 'lend'] : BUILDING_KEYS) || (b.type === 'guardHouse' && typeof b.lend !== 'boolean')) return false;
   if (!Number.isSafeInteger(b.level) || b.level < 1 || b.level > levelCount(b.type) || !isCount(b.invested)) return false;
   const products = buildingTypes[b.type].operation?.products;
   if (!products ? b.product !== null : typeof b.product !== 'string' || !Object.hasOwn(products, b.product) || products[b.product].level > b.level) return false;
@@ -104,6 +106,8 @@ export function finishWorks(s, place) {
   const b = s.buildings[place], {to} = b.works, built = to.type !== b.type;
   Object.assign(b, {type: to.type, level: to.level, works: null});
   if (built) { b.product = baseProduct(b.type); b.counter = counterFor(b.type); }
+  if (b.type === 'guardHouse') b.lend ??= Boolean(s.families[s.properties[place]?.owner]?.ai);   // 새 호위패: AI 소유는 빌려줌, 플레이어 소유는 끔
+  else delete b.lend;
   if (buildingTypes[b.type].operation && !s.mandates[place]) s.mandates[place] = newMandate();
   const name = buildingTypes[b.type].name;
   note(s, built ? places[place].name + '에 ' + name + josa(name, '이/가') + ' 지어졌다.'

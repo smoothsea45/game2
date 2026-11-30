@@ -303,7 +303,7 @@ test('relationsView and neighborsAt read opinions without changing the state', (
   assert.deepEqual(view.rumors, []);
   assert.equal(view.holders.filter(h => h.kind === 'neighbor').length, 8);
   assert.equal(view.holders.filter(h => h.kind === 'suitor').length, 8);
-  assert.deepEqual(view.holders.filter(h => h.kind === 'head').map(h => h.id).sort(), ['choe', 'rival']);
+  assert.deepEqual(view.holders.filter(h => h.kind === 'head').map(h => h.id).sort(), ['choe', 'han', 'rival']);
   assert.equal(view.holders.find(h => h.id === 'rival').opinion, 3);
   assert.equal(view.holders.find(h => h.id === 'nb-0').opinion, 20);
   const here = neighborsAt(s, 'market');

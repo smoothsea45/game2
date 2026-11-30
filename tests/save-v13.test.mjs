@@ -1,4 +1,4 @@
-// 저장 v13(6-1): cases·counters.cases·counters.trials·sentence 검사, v12 이하 거부, 호위 직무(escort) 왕복.
+// 저장 v13(6-1) 검사: cases·counters.cases·counters.trials·sentence 검사, 호위 직무(escort) 왕복. 7-1부터 버전은 14라 v13 이하는 거부한다(save-v14.test.mjs).
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {command, fresh, loadGame, tick} from '../simulation.mjs';
@@ -30,15 +30,16 @@ function withCase() {
 }
 const mark = (s, fn) => { fn(s.cases[0]); return s; };
 
-test('fresh: version 13, empty cases, counters cases and trials start at 0; v12 and older are not read', () => {
+test('fresh: version 14, empty cases, counters cases and trials start at 0; v12 and older are not read', () => {
   const s = fresh();
-  assert.equal(s.version, 13);
+  assert.equal(s.version, 14);
   assert.deepEqual(s.cases, []);
   assert.deepEqual([s.counters.cases, s.counters.trials], [0, 0]);
   roundTrip(s);
   assert.equal(edit(s, r => { r.version = 12; }), null);
   assert.equal(edit(s, r => { r.version = 11; }), null);
-  assert.equal(edit(s, r => { r.version = 14; }), null);
+  assert.equal(edit(s, r => { r.version = 15; }), null);
+  assert.equal(edit(s, r => { r.version = 13; }), null);
   assert.equal(edit(s, r => { delete r.cases; }), null);
   assert.equal(edit(s, r => { r.cases = {}; }), null);
   assert.equal(edit(s, r => { delete r.counters.cases; }), null);

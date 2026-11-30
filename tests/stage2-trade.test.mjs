@@ -41,7 +41,7 @@ test('free carts: every owned building starts with a handcart route without a dr
   const s = fresh();
   assert.deepEqual(s.routes['route-0'], {family: 'player', base: 'home', kind: 'handcart', driver: null, from: null, to: null, item: null, qty: 0, back: null,
     budget: 0, enabled: false, income: 0, spent: 0, wages: 0, forgone: 0, trips: 0, lastTrip: null});
-  assert.equal(s.counters.routes, 4);
+  assert.equal(s.counters.routes, 5);   // 7-1: 한 가문 약방 수레가 늘었다
   assert.ok(reload(s));
 });
 

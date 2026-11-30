@@ -16,6 +16,16 @@ export const markets = {
     dyedCloth:    {base:22, perUnits:2, min:9, max:22, spread:1, need:1},
     clearWine:    {base:10, perUnits:3, min:4, max:10, spread:1, need:2},
     soju:         {base:18, perUnits:2, min:7, max:18, spread:1, need:1},
+    herb:         {base:3,  perUnits:6, min:2, max:3,  spread:1, need:0,   restockDaily:6,  cap:12},
+    riceCake:     {base:5,  perUnits:3, min:2, max:5,  spread:1, need:4},
+    jeolpyeon:    {base:11, perUnits:3, min:4, max:11, spread:1, need:2},
+    yakgwa:       {base:20, perUnits:2, min:7, max:20, spread:1, need:1},
+    decoction:    {base:7,  perUnits:3, min:3, max:7,  spread:1, need:2},
+    pill:         {base:13, perUnits:2, min:5, max:13, spread:1, need:1},
+    cheongsim:    {base:24, perUnits:2, min:8, max:24, spread:1, need:1},
+    copybook:     {base:16, perUnits:2, min:6, max:16, spread:1, need:1},
+    eonhae:       {base:26, perUnits:2, min:9, max:26, spread:1, need:1},
+    jokbo:        {base:34, perUnits:2, min:12, max:34, spread:1, need:1},
     orders:{office:{item:'paper', qty:6, pay:48, fromDay:2, perDay:1}},
     labor:{seconds:6, pay:3}
   },
@@ -31,6 +41,16 @@ export const markets = {
     fineCloth:    {base:16, perUnits:2, min:7, max:16, spread:1, need:1},
     dyedCloth:    {base:24, perUnits:2, min:10, max:24, spread:1, need:1},
     clearWine:    {base:8,  perUnits:3, min:3, max:8,  spread:1, need:4},
-    soju:         {base:16, perUnits:2, min:6, max:16, spread:1, need:2}
+    soju:         {base:16, perUnits:2, min:6, max:16, spread:1, need:2},
+    herb:         {base:2,  perUnits:10, min:1, max:2, spread:1, need:0,   restockDaily:12, cap:24},
+    riceCake:     {base:4,  perUnits:3, min:1, max:4,  spread:1, need:3},
+    jeolpyeon:    {base:9,  perUnits:3, min:3, max:9,  spread:1, need:1},
+    yakgwa:       {base:18, perUnits:2, min:6, max:18, spread:1, need:1},
+    decoction:    {base:6,  perUnits:3, min:2, max:6,  spread:1, need:2},
+    pill:         {base:12, perUnits:2, min:4, max:12, spread:1, need:1},
+    cheongsim:    {base:26, perUnits:2, min:9, max:26, spread:1, need:1},
+    copybook:     {base:14, perUnits:2, min:5, max:14, spread:1, need:1},
+    eonhae:       {base:24, perUnits:2, min:8, max:24, spread:1, need:1},
+    jokbo:        {base:30, perUnits:2, min:10, max:30, spread:1, need:1}
   }
 };

@@ -110,7 +110,7 @@ test('completion script: buy the Yangju lot, build a brewery with two hires, ass
   assert.ok(hired(s).every(p => !(p.owed > 0)));
   // 생산·소비·시장 입고/감소가 있으므로 장부 총량은 그 물품들만 바뀐다
   const changed = conservationErrors(before, s.ledger).map(e => e.item).sort();
-  assert.ok(changed.every(item => ['bark', 'paper', 'cotton', 'rice', 'liquor', 'cloth'].includes(item)), changed.join());
+  assert.ok(changed.every(item => ['bark', 'paper', 'cotton', 'rice', 'liquor', 'cloth', 'herb', 'decoction'].includes(item)), changed.join());
   const t = loadGame(JSON.stringify(s));
   assert.ok(t);
   assert.deepEqual(t, s);
