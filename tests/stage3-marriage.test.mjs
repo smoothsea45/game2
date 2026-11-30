@@ -16,12 +16,13 @@ const addKin = (s, id, over, k) => {
   delete base.job; delete base.carry; delete base.doorOffset;
   s.counters.kin = Math.max(s.counters.kin, Number(id.slice(4)) + 1);
   s.people.push(Object.assign(base, doorstep(id, base.at), {id, name: '식구', role: '가족', ...over,
-    kin: {born: 1580, sex: 'f', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null, ...k}}));
+    kin: {born: 1580, sex: 'f', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null, court: null, from: null, ...k}}));
   return person(s, id);
 };
 const ageOf = (s, r) => s.year - r.born;
 // 가주가 한성 시장에서 후보 res-N에게 how를 한 번 한다(남자 가주 → 여자 후보를 쓴다).
-const courtOnce = (s, how, id) => { ok(s, 'master', how === 'talk' ? 'court' : 'gift', {resident: id}); tick(s, rules.court[how].seconds + 0.5); };
+const actionOf = {talk: 'court', letter: 'letter', gift: 'gift', feast: 'feast'};
+const courtOnce = (s, how, id) => { ok(s, 'master', actionOf[how], {resident: id}); tick(s, rules.court.ways[how].seconds + 0.5); };
 const firstWoman = s => s.residents.find(r => r.town === 'hanseong' && r.sex === 'f');
 const sameResidents = (a, b) => JSON.stringify(a.residents) === JSON.stringify(b.residents);
 
@@ -74,22 +75,21 @@ test('a new day sends residents over the leaving age away, keeps courted ones, a
 });
 
 // ---- 구혼 ---------------------------------------------------------------------------
-test('court gain: 10 + 3(charm - 3), x2 for the taste, x0.5 (floor, min 1) when repeated', () => {
+test('court gain: 10 + 3(charm - 3), x2 for the taste; the same way twice in a row is refused', () => {
   const s = fresh();
   stand(s, 'master', 'market');
   const r = firstWoman(s);
   r.taste = 'gift';
   courtOnce(s, 'talk', r.id);                              // 윤서진 말솜씨 4 → 13
   assert.deepEqual(r.court, {by: 'master', progress: 13, last: 'talk'});
-  courtOnce(s, 'talk', r.id);                              // 같은 행동 → floor(6.5) = 6
-  assert.equal(r.court.progress, 19);
+  assert.equal(opt(s, 'master', 'court', r.id).enabled, false);   // 같은 방법 연속 금지
+  assert.equal(command(s, 'master', 'court', {resident: r.id}).ok, false);
   s.families.player.purse = 10;
-  courtOnce(s, 'gift', r.id);                              // 취향 일치: (18 + 3) x 2 = 42, 선물값 3
-  assert.equal(r.court.progress, 61);
+  courtOnce(s, 'gift', r.id);                              // 취향 일치: (18 + 3) x 2 = 42, 예물값 3
+  assert.equal(r.court.progress, 55);
   assert.equal(s.families.player.purse, 7);
-  courtOnce(s, 'gift', r.id);                              // 반복: floor(21) = 21 (취향 x2 먼저면 42 → 21)
-  assert.equal(r.court.progress, 82);
-  assert.equal(s.families.player.purse, 4);
+  courtOnce(s, 'talk', r.id);                              // 다른 방법 뒤에는 다시 된다
+  assert.equal(r.court.progress, 68);
   assert.ok(s.log.some(l => l.text.includes(r.name + '에게')));
 });
 
@@ -132,7 +132,8 @@ test('only one suitor per resident: another person sees it switched off with a r
   assert.equal(command(s, 'kin-0', 'gift', {resident: w.id}).ok, false);
   assert.equal(w.court.by, 'master');
   assert.equal(brother.plans.length, 0);
-  assert.equal(opt(s, 'master', 'court', w.id).enabled, true);
+  assert.equal(opt(s, 'master', 'court', w.id).enabled, false);          // 같은 방법 연속 금지
+  assert.equal(opt(s, 'master', 'letter', w.id).enabled, true);
   // 동시에 시작해도 먼저 끝난 사람이 구혼자가 된다
   const u = s.residents.find(r => r.town === 'hanseong' && r.sex === 'f' && r !== w);
   u.taste = 'gift';
@@ -229,11 +230,11 @@ test('courting state survives save and load; a bad court owner is refused', () =
   const back = loadGame(JSON.stringify(s));
   assert.deepEqual(back.residents, s.residents);
   // 중간(작업 중)에도 저장된다
-  ok(s, 'master', 'court', {resident: r.id});
+  ok(s, 'master', 'letter', {resident: r.id});
   tick(s, 5);
   const mid = loadGame(JSON.stringify(s));
   assert.ok(mid);
-  tick(mid, 16); tick(s, 16);
+  tick(mid, 21); tick(s, 21);
   assert.deepEqual(mid.residents, s.residents);
   const bad = JSON.parse(JSON.stringify(s));
   bad.residents.find(x => x.id === r.id).court.by = 'porter';

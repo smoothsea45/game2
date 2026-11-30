@@ -4,6 +4,9 @@ export const relations = {
   witnessRadius: 10,                                // 이웃이 장터 문에서 이 거리(m) 안이면 본 사람
   present: {seconds: 10, cost: 3, gain: 8, insight: 2, taste: 2},   // 선물: 곡식 3, 호감 8 + 2(눈치−3), 취향 선물이면 ×2, 같은 사람 하루 한 번
   courtGift: 4,                                     // 혼담 선물(3단계 gift)이 그 후보 호감에 더하는 값
+  marriage: 20,                                     // 다른 가문 혼인: 두 가문 가족끼리 서로에게 호감 +
+  breakOff: -20,                                    // 정혼(마음을 다 얻은 다른 가문 인물)을 깰 때 그 가문 가족의 호감
+  consent: 0,                                       // 다른 가문 인물과 혼례: 그 가문 가주의 호감이 이 값 이상
   courtBonus: 10,                                   // 구혼 마음 + trunc(후보 호감 / 10)(0이면 생략, 결과 최소 1)
   slander: {seconds: 20, charm: 0.5},               // 헐뜯기 들은 효과 = 기본 − trunc(0.5(말솜씨−3)), −1 이하로 자른다
   rumor: {near: 60, far: 240, keep: 16},            // 같은 고을 60초 뒤, 다른 고을 240초 뒤. 끝난 소문은 최근 16개만

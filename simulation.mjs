@@ -25,7 +25,7 @@ import {seedOf} from './engine/random.mjs';
 import {decayDay, neighborOf} from './engine/relations.mjs';
 import {relations as relationRules} from './data/relations.mjs';
 import {recipes} from './data/recipes.mjs';
-import {abilityKeys, callingKeys, openCallings, defaultAbilities, defaultGrowth, kin as kinRules, traitKeys, traitRules} from './data/kin.mjs';
+import {abilityKeys, callingKeys, openCallings, defaultAbilities, defaultGrowth, courtWays, kin as kinRules, traitKeys, traitRules} from './data/kin.mjs';
 import {towns} from './data/towns.mjs';
 import './opportunity.mjs';
 export {places, roads, districtName} from './world.mjs';
@@ -125,7 +125,7 @@ function freshPerson(def) {
   p.abilities = def.abilities ? {...defaultAbilities(), ...def.abilities} : defaultAbilities();
   p.traits = def.traits ? [...def.traits] : [];
   p.growth = {...defaultGrowth(), xp: def.xp ?? 0};
-  if (def.kin) p.kin = {spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null, ...structuredClone(def.kin)};
+  if (def.kin) p.kin = {spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null, court: null, from: null, ...structuredClone(def.kin)};
   return Object.assign(p, doorstep(def.id, def.start), {at: def.start, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: []});
 }
 function freshFamilies() {
@@ -163,14 +163,14 @@ export function fresh(scn = hanji) {
 const knownPlace = id => id === null || (typeof id === 'string' && Object.hasOwn(places, id));
 const str = v => typeof v === 'string' && v.length > 0;
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
-const LIFE_GOALS = ['court', 'gift', 'wedding', 'seekChild'];
+const LIFE_GOALS = ['court', 'letter', 'gift', 'feast', 'wedding', 'seekChild'];
 function validGoal(g) {
   if (g === null) return true;
   if (!isObj(g) || !['action', 'target', 'at'].every(k => Object.hasOwn(g, k))) return false;
   const keys = Object.keys(g).length, life = LIFE_GOALS.includes(g.action);
   if (keys !== 3 && !(keys === 4 && life && str(g.person))) return false;
   if (typeof g.action !== 'string' || !Object.hasOwn(actions, g.action) || !knownPlace(g.at) || g.at === null) return false;
-  if (['court', 'gift', 'wedding'].includes(g.action)) return isObj(g.target) && Object.keys(g.target).length === 1 && str(g.target.resident);
+  if (['court', 'letter', 'gift', 'feast', 'wedding'].includes(g.action)) return isObj(g.target) && Object.keys(g.target).length === 1 && str(g.target.resident);
   if (['promise', 'deliver'].includes(g.action)) return isObj(g.target) && Object.keys(g.target).length === 1 && str(g.target.request);
   if (g.action === 'present') return isObj(g.target) && Object.keys(g.target).length === 1 && str(g.target.holder);
   if (g.action === 'slander') return isObj(g.target) && Object.keys(g.target).length === 1 && str(g.target.family);
@@ -214,11 +214,12 @@ function validGrowth(g) {
 }
 // 가족 형식(구조만): 쌍방 확인 같은 인물 사이의 검사는 validKin이 한다.
 function validKinFields(k) {
-  const keys = ['born', 'sex', 'lifespan', 'spouse', 'parents', 'expecting', 'triedDay', 'school', 'calling', 'natural'];
+  const keys = ['born', 'sex', 'lifespan', 'spouse', 'parents', 'expecting', 'triedDay', 'school', 'calling', 'natural', 'court', 'from'];
   return isObj(k) && Object.keys(k).length === keys.length && keys.every(key => Object.hasOwn(k, key))
     && isInt(k.born) && ['m', 'f'].includes(k.sex) && isInt(k.lifespan) && k.lifespan > 0
     && (k.spouse === null || str(k.spouse)) && Array.isArray(k.parents) && (k.parents.length === 0 || (k.parents.length === 2 && k.parents.every(str)))
-    && typeof k.expecting === 'boolean' && isCount(k.triedDay) && typeof k.school === 'boolean' && (k.calling === null || openCallings().includes(k.calling)) && (k.natural === null || callingKeys.includes(k.natural));
+    && typeof k.expecting === 'boolean' && isCount(k.triedDay) && typeof k.school === 'boolean' && (k.calling === null || openCallings().includes(k.calling)) && (k.natural === null || callingKeys.includes(k.natural))
+    && (k.court === null || (isObj(k.court) && Object.keys(k.court).length === 3 && str(k.court.by) && isCount(k.court.progress) && [null, ...courtWays].includes(k.court.last))) && (k.from === null || str(k.from));
 }
 const kinIndex = id => { const m = typeof id === 'string' ? /^kin-(0|[1-9]\d*)$/.exec(id) : null; return m ? Number(m[1]) : null; };
 // 고용 인물 id: hire-N (N = 고용 순번). 시나리오 인물이 아니면 이 꼴이어야 한다.
@@ -272,6 +273,11 @@ function validKin(s) {
       if (!o || o.kin.spouse !== p.id || o.family !== p.family || o.kin.sex === k.sex || age(p) < kinRules.adult || age(o) < kinRules.adult) return false;
     }
     if (k.expecting && !(k.spouse !== null && k.sex === 'f')) return false;
+    if (k.from !== null && (!Object.hasOwn(s.families, k.from) || k.from === p.family)) return false;
+    if (k.court !== null) {
+      const by = alive(k.court.by);
+      if (!by || by.family === p.family || by.kin.spouse !== null || age(by) < kinRules.adult || k.spouse !== null || age(p) < kinRules.adult) return false;
+    }
   }
   for (const [id, fam] of Object.entries(s.families)) {
     const heads = s.people.filter(p => p.family === id && p.head === true).length;
@@ -295,7 +301,7 @@ function validKin(s) {
     if (r.court === null) return true;
     const by = alive(r.court?.by);
     return isObj(r.court) && Object.keys(r.court).length === 3 && Boolean(by) && by.kin.spouse === null && age(by) >= kinRules.adult
-      && isCount(r.court.progress) && [null, 'talk', 'gift'].includes(r.court.last);
+      && isCount(r.court.progress) && [null, ...courtWays].includes(r.court.last);
   });
 }
 // 관계: holder는 존재하는 사람·혼처 후보·이웃, 가문 키는 존재하고 holder 자신의 가문이 아님.

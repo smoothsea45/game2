@@ -20,7 +20,7 @@ const addKin = (s, id, over, k) => {
   delete base.job; delete base.carry; delete base.doorOffset;
   s.counters.kin = Math.max(s.counters.kin, Number(id.slice(4)) + 1);
   s.people.push(Object.assign(base, doorstep(id, base.at), {id, name: '꼬마', role: '가족', ...over,
-    kin: {born: 1600, sex: 'm', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null, ...k}}));
+    kin: {born: 1600, sex: 'm', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null, court: null, from: null, ...k}}));
   return person(s, id);
 };
 
@@ -188,8 +188,8 @@ test('kin data: ages are ordered, chances are probabilities, names and court num
     assert.equal(new Set(rules.names[sex]).size, 8);
   }
   const c = rules.court;
-  for (const n of [c.need, c.talk.seconds, c.talk.gain, c.gift.seconds, c.gift.gain, c.gift.cost, c.taste, c.repeat, rules.wedding.cost]) assert.ok(n > 0);
-  assert.ok(c.repeat < 1);
+  for (const n of [c.need, c.taste, rules.wedding.cost, ...Object.values(c.ways).flatMap(w => [w.seconds, w.gain])]) assert.ok(n > 0);
+  assert.equal(c.repeat, undefined);
   assert.ok(rules.residents.age[0] >= rules.adult && rules.residents.age[0] < rules.residents.age[1] && rules.residents.leaveAt > rules.residents.age[1]);
 });
 

@@ -86,6 +86,8 @@ export function renderFamilyPanel(container, game, act, select, family = 'player
     if (m.heir) tags.append(chip('scroll', '후계', null, roleChips.heir));
     else if (m.id === v.nextHeir && !m.head) tags.append(chip('scroll', '예정 후계', 'next', roleChips.next));
     if (m.spouse) tags.append(chip('wedding', '배우자 ' + m.spouse, null, roleChips.spouse));
+    if (m.courting) tags.append(chip('propose', '혼담 · ' + m.courting.name + ' ' + m.courting.progress + '/' + m.courting.need, 'court', '혼담 · ' + m.courting.name + ' ' + m.courting.progress + '/' + m.courting.need));
+    if (m.from) tags.append(chip('family', '친정 ' + m.from, null, '친정 ' + m.from));
     if (m.job) tags.append(chip('hire', '직무 ' + m.role, null, m.role));
     if (m.expecting) tags.append(chip('family', '임신', null, roleChips.expecting));
     if (m.school) tags.append(chip('teach', '서당', null, roleChips.school));
