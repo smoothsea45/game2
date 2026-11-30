@@ -154,6 +154,8 @@ main {height:100dvh}
 .pocket-bar button svg {width:24px;height:24px;color:#e4cc95}
 .camera {display:flex;flex-direction:column;top:50%;bottom:auto;transform:translateY(-50%);right:var(--edge-right);z-index:5;opacity:.88}
 .camera button+button {border-left:0;border-top:1px solid #ffffff35}
+.camera-buttons {display:flex;flex-direction:column;border-top:1px solid #ffffff35}
+.camera-toggle[aria-expanded=true] {background:#50694f;color:#ffe5a9}
 .camera button {width:34px;height:34px}
 .world-toast {bottom:calc(var(--edge-bottom) + var(--dock-height) + 10px);z-index:6}
 #book-dialog {position:fixed;inset:auto var(--edge-right) calc(var(--edge-bottom) + var(--dock-height)) auto;z-index:10;

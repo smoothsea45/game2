@@ -2,6 +2,7 @@
 // 버튼 = options()를 아이콘으로. 설명은 길게 누르기(data-tip), 이름은 aria-label.
 // 노드를 만들어 두고 바뀐 값만 쓴다(HUD가 0.2초마다 다시 그려도 길게 누르는 버튼이 사라지지 않는다).
 import {icon} from './icons.js';
+import {createVitals, setVitals} from './vitals.js';
 import {el, setText, setData, setAttr, setButton, sync} from './building-panel.js';
 
 export const actionIcon = {
@@ -48,7 +49,8 @@ export function createActionBar(root, ctx) {
   setAttr(follow, 'aria-label', '따라가기');
   setAttr(close, 'aria-label', '인물 행동 닫기'); setData(close, 'tip', '닫기 (Esc)');
   const meter = el('div', 'ab-meter'); meter.append(el('i')); meter.hidden = true;
-  strip.append(portrait, name, status, follow, close, meter);
+  const vitals = createVitals();
+  strip.append(portrait, name, status, vitals, follow, close, meter);
   const row = el('div', 'ab-row'); row.setAttribute('role', 'group'); row.setAttribute('aria-label', '행동');
   const more = el('div', 'ab-more'); more.setAttribute('role', 'group'); more.setAttribute('aria-label', '더 보기'); more.hidden = true;
   root.append(strip, row, more);
@@ -84,12 +86,14 @@ export function createActionBar(root, ctx) {
     else ctx.issue(item.run.id, item.run.target);
   });
 
-  // state: {name, role, portrait, status, statusTip, progress|null, following, options, pending|null, note, slots}
+  // state: {body?: {energy, health}, name, role, portrait, status, statusTip, progress|null, following, options, pending|null, note, slots}
   bar.render = state => {
     bar.hints = new Set(state.hints ?? []);
     if (bar.portraitSrc !== state.portrait) { portrait.src = state.portrait; bar.portraitSrc = state.portrait; }
     setText(name, state.name); setData(name, 'tip', state.name + ' · ' + state.role);
     setText(status, state.note ?? state.status); setData(status, 'tip', state.note ?? state.statusTip ?? state.status);
+    vitals.hidden = !state.body;
+    if (state.body) setVitals(vitals, state.body.energy, state.body.health);
     setButton(follow, {tip: state.following ? '따라가기 끄기' : '따라가기 · 화면이 이 인물을 따라갑니다', label: '따라가기', pressed: state.following});
     meter.hidden = state.progress == null;
     if (state.progress != null) { const w = Math.round(100 * state.progress) + '%'; if (meter.firstChild.style.width !== w) meter.firstChild.style.width = w; }

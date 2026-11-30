@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="./market-sheet.css">
   <link rel="stylesheet" href="./action-bar.css">
   <link rel="stylesheet" href="./floats.css">
+  <link rel="stylesheet" href="./vitals.css">
 </head>
 <body>
 <header class="masthead">
@@ -33,13 +34,16 @@
         <div id="scene" aria-label="한성과 양주의 거리와 인물"></div>
         <div class="map-plate"><span class="map-region" id="district-seal">漢城府</span><strong id="district-name">운종가</strong></div>
         <div id="pause-badge" hidden>시간이 멈췄습니다</div>
-        <div class="camera" id="camera-tools" aria-label="지도 보기 조정">
+        <div class="camera" id="camera-tools">
+          <button type="button" id="camera-toggle" class="camera-toggle" aria-label="지도 보기 조정" aria-expanded="false" aria-controls="camera-buttons"><span data-icon="frame"></span></button>
+          <div class="camera-buttons" id="camera-buttons" role="group" aria-label="지도 보기 도구" hidden>
           <button type="button" data-view="home" class="view-place" aria-label="한성 보기"><span data-icon="hanok"></span></button>
           <button type="button" data-view="yangju" class="view-place" aria-label="양주 보기"><span data-icon="village"></span></button>
           <button type="button" data-camera="left" aria-label="왼쪽으로 회전"><span data-icon="rotateLeft"></span></button>
           <button type="button" data-camera="right" aria-label="오른쪽으로 회전"><span data-icon="rotateRight"></span></button>
           <button type="button" data-camera="zoomIn" aria-label="지도 확대"><span data-icon="plus"></span></button>
           <button type="button" data-camera="zoomOut" aria-label="지도 축소"><span data-icon="minus"></span></button>
+          </div>
         </div>
         <div id="save-notice" role="status" hidden><span id="save-notice-text"></span><button type="button" id="save-notice-action">닫기</button></div>
         <div class="world-toast" role="status" aria-live="polite" id="toast" hidden></div>
