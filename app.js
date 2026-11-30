@@ -12,31 +12,11 @@ import {renderSuccession, renderExtinct, successionSignature} from './succession
 import {renderSchedule} from './schedule-panel.js';
 import {scheduleActive} from './opportunity.mjs';
 import {renderPlacePanel,placeLabel} from './place-panel.js';
+import {icon,installIcons,itemIcon} from './icons.js';
+import {installTooltips} from './tooltip.js';
 
 const el = id => document.getElementById(id);
-const glyphs = {
-  book:'M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1ZM12 6v14',
-  sun:'M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2',
-  pause:'M8 5v14M16 5v14',play:'m8 4 10 8-10 8Z',flag:'M5 22V3q4-3 8 0t7 0l-2 5 2 4q-4 3-8 0t-7 0',
-  target:'M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M12 2v5m0 10v5M2 12h5m10 0h5',
-  frame:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5',rotateLeft:'m9 3-4 4 4 4M5 7h8a7 7 0 1 1-6 11',
-  rotateRight:'m15 3 4 4-4 4m4-4h-8a7 7 0 1 0 6 11',plus:'M12 5v14M5 12h14',minus:'M5 12h14',
-  pointer:'m4 3 5 17 3-6 6 5 2-2-6-5 6-2Z',arrowRight:'m9 5 7 7-7 7',
-  feather:'M4 21 16 9m-9 9q-2-7 4-12 4-4 10-4 0 9-6 14-4 3-8 2Z',
-  close:'m5 5 14 14M19 5 5 19',grain:'M12 22V6m0 11q-7-1-7-7 6 0 7 7Zm0-6q7-1 7-7-6 0-7 7Zm0-4q-4-3 0-6 4 3 0 6Z',
-  bark:'m4 17 12-13 4 3L8 21Zm3-5-3-3m10 0 1-6m0 12 6-1',
-  sheet:'m2 8 10-5 10 5-10 5Zm1 5 9 5 9-5M3 17l9 5 9-5',stall:'M4 10v10h16V10M2 10l3-6h14l3 6q-2 3-5 0-2 3-5 0-2 3-5 0-3 3-5 0Zm5 10v-5h4v5',
-  price:'M3 19h18M4 14l5-5 4 3 7-8m-5 0h5v5',haul:'M2 6h3l3 10h10l3-7H6m3 11h1m7 0h1',
-  hand:'M6 11V7a1.5 1.5 0 0 1 3 0v4-6a1.5 1.5 0 0 1 3 0v6-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v6q0 6-6 6-3 0-5-3l-4-6q-1-3 2-2Z',
-  coin:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0m7-2h4v4h-4Z'
-};
-function icon(name) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
-  svg.setAttribute('class','glyph');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
-  const path = document.createElementNS(svg.namespaceURI,'path');
-  path.setAttribute('d',glyphs[name]);svg.append(path);return svg;
-}
-document.querySelectorAll('[data-icon]').forEach(node => node.replaceWith(icon(node.dataset.icon)));
+installIcons();installTooltips();
 
 const familyStore = openFamilyStore(() => globalThis.localStorage, browserSaveLock());
 let {game, view:savedView, checkpoint} = familyStore.loaded;
@@ -83,7 +63,7 @@ function buildRoster(){
   for(const person of game.people.filter(p=>p.family==='player')){
     const id=person.id;
     const b=document.createElement('button');b.type='button';b.className='person';b.dataset.person=id;
-    b.title=person.name+' · '+person.role;b.setAttribute('aria-label',b.title+' 선택');
+    b.dataset.tip=person.name+' · '+person.role;b.setAttribute('aria-label',b.dataset.tip+' 선택');
     b.setAttribute('aria-expanded','false');
     const img=document.createElement('img');img.src='./portraits/'+portraitOf(person)+'.webp';img.alt='';img.draggable=false;
     const label=document.createElement('span');label.textContent=person.role;
@@ -102,14 +82,13 @@ function syncRoster(){
 buildRoster();
 const amountOf=key=>key==='grain'?game.families.player.purse:key==='bark'?held(game,spots.shopBark):key==='paper'?held(game,spots.shopPaper):key==='stock'?held(game,spots.stallPaper):price(game);
 const resources=[
-  ['grain','가산','말','grain'],['bark','닥 재료','묶음','bark'],['paper','공방 한지','장','sheet'],
+  ['grain','가산','말','grain'],['bark','닥 재료','묶음',itemIcon('bark')],['paper','공방 한지','장',itemIcon('paper')],
   ['stock','시전 한지','장','stall'],['price','한지 시세','말/장','price']
 ];
 for(const [key,title,unit,image] of resources){
-  const block=document.createElement('div');block.className='resource';block.title=title;
-  const info=document.createElement('div'), small=document.createElement('small'), big=document.createElement('b'), em=document.createElement('em');
-  const value=document.createTextNode('0');small.textContent=title;em.textContent=unit;big.append(value,em);info.append(small,big);
-  block.append(icon(image),info);el('inventory').append(block);resourceValues[key]=value;
+  const block=document.createElement('div');block.className='resource';block.dataset.tip=title+' · '+unit;block.setAttribute('role','group');block.setAttribute('aria-label',title+' ('+unit+')');
+  const big=document.createElement('b'),value=document.createTextNode('0');
+  big.append(value);block.append(icon(image),big);el('inventory').append(block);resourceValues[key]=value;
 }
 for(const [key,p] of Object.entries(places))el('destination').add(new Option(p.name,key));
 el('destination').value='market';
@@ -221,9 +200,10 @@ function dismissCard(){
     button.setAttribute('aria-expanded','false');
   }
 }
+// 하단 메뉴 팝업(설정·도움·시점 초기화·재고 장부·수레 장부·일정). 이름은 옛 카메라 메뉴에서 이어졌다.
 function setCameraMenu(open){
-  el('camera-tools').classList.toggle('open',open);
-  el('camera-open').setAttribute('aria-expanded',String(open));
+  el('menu-pop').hidden=!open;
+  el('menu-open').setAttribute('aria-expanded',String(open));
 }
 function dismissBook(){
   if(dialog.open)dialog.close();
@@ -258,8 +238,8 @@ function positionCard(){
   card.dataset.detached=String(!head||Math.abs(clampedX-wantedX)>25);
 }
 el('command-close').onclick=()=>{dismissCard();rosterNodes[selected]?.focus({preventScroll:true});};
-el('camera-open').onclick=()=>{
-  const open=el('camera-open').getAttribute('aria-expanded')!=='true';
+el('menu-open').onclick=()=>{
+  const open=el('menu-open').getAttribute('aria-expanded')!=='true';
   dismissCard();dismissBook();setCameraMenu(open);
 };
 function pick(hit,button){
@@ -305,8 +285,8 @@ const cameras={
   reset:()=>{following=null;visual?.reset();renderHUD();},left:()=>visual?.rotate(-Math.PI/8),
   right:()=>visual?.rotate(Math.PI/8),zoomIn:()=>visual?.zoom(1.18),zoomOut:()=>visual?.zoom(1/1.18)
 };
-document.querySelectorAll('[data-camera]').forEach(b=>b.onclick=()=>cameras[b.dataset.camera]());
-const actionIcon={produce:'sheet',haul:'haul',sell:'coin',buy:'bark',labor:'hand',contract:'book',cancel:'close',produceMax:'sheet',haulBark:'bark',startOpportunity:'book',claimPlot:'flag',meetClient:'hand'};
+document.querySelectorAll('[data-camera]').forEach(b=>b.onclick=()=>{setCameraMenu(false);cameras[b.dataset.camera]();});
+const actionIcon={produce:'make',haul:'load',sell:'sell',buy:'buy',labor:'hand',contract:'book',cancel:'close',produceMax:'make',haulBark:'load',startOpportunity:'book',claimPlot:'flag',meetClient:'hand'};
 const actionKey=c=>c.id+(c.target===undefined?'':JSON.stringify(c.target));
 function updateActions(){
   const choices=options(game,selected);
@@ -353,7 +333,7 @@ function renderHUD(){
   const paused=game.speed===0;
   if(paused!==pauseState){
     const b=el('pause'),name=paused?'시간 재개':'일시정지';b.replaceChildren(icon(paused?'play':'pause'));
-    b.title=name+' (스페이스)';b.setAttribute('aria-label',name);b.setAttribute('aria-pressed',String(paused));pauseState=paused;
+    b.dataset.tip=name+' (스페이스)';b.removeAttribute('title');b.setAttribute('aria-label',name);b.setAttribute('aria-pressed',String(paused));pauseState=paused;
   }
   el('pause-badge').hidden=!paused;
   document.querySelectorAll('[data-speed]').forEach(b=>b.setAttribute('aria-pressed',String(game.speed===Number(b.dataset.speed))));
@@ -376,7 +356,7 @@ function renderHUD(){
     const sig=(key===selected)+'|'+pv.mode+'|'+pv.action;
     if(b._sig===sig)continue;b._sig=sig;
     b.setAttribute('aria-pressed',String(key===selected));
-    b.dataset.mode=pv.mode;b.title=person.name+' · '+person.role+' · '+pv.action;
+    b.dataset.mode=pv.mode;b.dataset.tip=person.name+' · '+person.role+' · '+pv.action;
   }
   if(portraitId!==selected){el('active-portrait').src='./portraits/'+portraitOf(a)+'.webp';portraitId=selected;}
   el('actor-role').textContent=a.role;el('actor-name').textContent=a.name;
@@ -385,7 +365,7 @@ function renderHUD(){
   if(!el('work-meter').hidden)el('work-meter').firstElementChild.style.width=(100*(1-av.remaining/av.duration))+'%';
   el('follow').setAttribute('aria-pressed',String(following===selected));
   el('travel').hidden=a.family!=='player';
-  const busy=!['idle','waitPaper','move'].includes(av.task);el('go').disabled=busy;el('go').title=busy?'맡은 일을 마치면 이동할 수 있습니다.':'선택한 인물을 보냅니다.';
+  const busy=!['idle','waitPaper','move'].includes(av.task);el('go').disabled=busy;el('go').dataset.tip=busy?'맡은 일을 마치면 이동할 수 있습니다.':'선택한 인물을 보냅니다.';
   updateActions();
   if(game.log.length){
     el('news-time').textContent=clock({time:game.log[0].time}).text;
@@ -524,7 +504,7 @@ function openBook(which){
   for(const b of pocketButtons)b.setAttribute('aria-expanded',String(b.dataset.pocket===which));
   if(!dialog.open)dialog.show();
 }
-pocketButtons.forEach(b=>b.onclick=()=>{if(b.dataset.pocket==='workshop')shopId='workshop';openBook(b.dataset.pocket);});
+pocketButtons.forEach(b=>b.onclick=()=>{setCameraMenu(false);if(b.dataset.pocket==='workshop')shopId='workshop';openBook(b.dataset.pocket);});
 el('ledger-open').onclick=()=>openBook('stock');
 el('help').onclick=()=>openBook('help');el('journal-open').onclick=()=>openBook('log');el('close').onclick=dismissBook;
 dialog.addEventListener('close',()=>{if(!dialog.open)dismissBook();});
@@ -534,13 +514,13 @@ landscape.addEventListener('change',()=>{
 });
 el('card-handle').onclick=()=>{dismissCard();};el('book-handle').onclick=dismissBook;
 const chip=el('goal-chip');
-chip.onclick=()=>{if(document.querySelector('.pocket-bar [data-pocket=goal]').hidden)return;openBook('goal');};
+chip.onclick=()=>{if(el('menu-goal').hidden)return;openBook('goal');};
 chip.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chip.onclick();}};
 el('book-dialog').onclick=e=>{if(e.target===el('book-dialog')){
   const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();
 }};
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&(card.classList.contains('open')||dialog.open||el('camera-tools').classList.contains('open'))){
+  if(e.key==='Escape'&&(card.classList.contains('open')||dialog.open||!el('menu-pop').hidden)){
     e.preventDefault();dismissCard();dismissBook();setCameraMenu(false);return;
   }
   if(e.defaultPrevented||e.altKey||e.metaKey||e.ctrlKey||el('book-dialog').open||e.target.matches('input,select,textarea'))return;
