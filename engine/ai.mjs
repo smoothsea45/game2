@@ -21,7 +21,7 @@ import {changeRoute} from './trade.mjs';
 import {bid, quoteBuy, quoteSell, stockOf} from './market.mjs';
 import {isHired, vacancies} from './payroll.mjs';
 import {ageOf, courtPoints, fertileAge, isSuitor, marketOf, nextHeir, residentOf, spouseOf} from './kin.mjs';
-import {kin as kinRules, openCallings} from '../data/kin.mjs';
+import {courtWays, kin as kinRules, openCallings} from '../data/kin.mjs';
 import {typeOf} from './buildings.mjs';
 import {setCounterOpen} from './counter.mjs';
 import {cargoCount, carryAddress, clock, headOf} from './steps.mjs';
@@ -225,6 +225,7 @@ function pursue(s, family, act) {
 // ---- 생애 규칙 ---------------------------------------------------------------------
 // goal {action, target, at, person}: person(가족)이 at으로 걸어가 행동한다. 정수 초를 넘는 step에서만 새로 건다(성능).
 const LIFE_GOALS = ['court', 'gift', 'wedding', 'seekChild'];
+const courtAction = {talk: 'court', letter: 'letter', gift: 'gift', feast: 'feast'};   // 혼담 방법 → 행동 이름
 const crossesSecond = s => Math.floor(s.time) !== Math.floor(s.time - 1 / 64);
 const kinOf = (s, family) => s.people.filter(p => p.family === family && p.kin);
 const setLifeGoal = (s, family, action, target, at, person) => { s.families[family].goal = {action, target, at, person}; };
@@ -250,7 +251,7 @@ function lifeEducate(s, family, act) {
 function lifeCourt(s, family) {
   const fam = s.families[family], head = headOf(s, family), members = kinOf(s, family);
   // 혼인으로 한 명이 더 들어오므로 태어날 아이(expecting)까지 세어 상한을 넘지 않게 한다.
-  if (!head || fam.purse < kinRules.wedding.cost + 2 * kinRules.court.gift.cost + PURSE_RESERVE || members.length + members.filter(p => p.kin.expecting).length > kinRules.ai.familyCap - 1) return null;
+  if (!head || fam.purse < kinRules.wedding.cost + 2 * kinRules.court.ways.gift.cost + PURSE_RESERVE || members.length + members.filter(p => p.kin.expecting).length > kinRules.ai.familyCap - 1) return null;
   let suitor = isSuitor(s, head) ? head : null;
   if (!suitor) {
     const heir = s.people.find(p => p.id === nextHeir(s, family));
@@ -306,9 +307,16 @@ function pursueLife(s, family, act) {
     say(s, family, 0, 'goal wedding ' + (result.ok ? '성공' : '실패: ' + result.message));
     return;
   }
-  const talk = courtPoints(person, r, 'talk', s), gift = courtPoints(person, r, 'gift', s);
-  const giftOk = fam.purse >= kinRules.court.gift.cost + kinRules.wedding.cost + PURSE_RESERVE;
-  const result = act(s, person, gift > talk && giftOk ? 'gift' : 'court', {resident: r.id});
+  // 마지막과 다른 방법 중 곡식이 되는 것에서 마음이 가장 큰 것(동점이면 courtWays 순서)
+  let best = null, bestGain = 0;
+  for (const how of courtWays) {
+    const way = kinRules.court.ways[how];
+    if (r.court?.last === how || fam.purse < way.cost + kinRules.wedding.cost + PURSE_RESERVE) continue;
+    const gain = courtPoints(person, r, how, s);
+    if (gain > bestGain) { best = how; bestGain = gain; }
+  }
+  if (best === null) { fam.goal = null; return; }
+  const result = act(s, person, courtAction[best], {resident: r.id});
   if (!result.ok) fam.goal = null;
 }
 

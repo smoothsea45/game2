@@ -14,7 +14,13 @@ export const kin = {
   // 경험치: 얻는 양(일은 workSeconds초마다 1, 총명이면 brightSeconds초). 능력 a → a+1 비용은 a.
   xp: {workSeconds: 30, brightSeconds: 20, trade: 1, social: 1, school: 4, apprentice: 4, start: 6},
   residents: {perTown: 4, age: [16, 28], leaveAt: 32},
-  court: {need: 100, talk: {seconds: 20, gain: 10}, gift: {seconds: 10, gain: 18, cost: 3}, taste: 2, repeat: 0.5},
+  // 혼담 방법 4개(4.6-7). taste: 후보 취향 갈래(talk 말·gift 물건), ability: 마음 얻기에 쓰는 능력. 같은 상대에게 같은 방법 연속 금지.
+  court: {need: 100, taste: 2, ways: {
+    talk:   {name: '덕담', seconds: 20, gain: 10, cost: 0, taste: 'talk', ability: 'charm',   label: '덕담 건네기', doing: '덕담을 건네는 중'},
+    letter: {name: '시문', seconds: 25, gain: 12, cost: 0, taste: 'talk', ability: 'letters', label: '시문 보내기', doing: '시문을 짓는 중'},
+    gift:   {name: '예물', seconds: 10, gain: 18, cost: 3, taste: 'gift', ability: 'charm',   label: '예물 건네기', doing: '예물을 건네는 중'},
+    feast:  {name: '대접', seconds: 40, gain: 32, cost: 8, taste: 'gift', ability: 'charm',   label: '한 상 대접하기', doing: '상을 차려 대접하는 중'}
+  }},
   wedding: {cost: 12},
   ai: {children: 3, familyCap: 8},                       // AI 생애 규칙: 부부당 자녀 수, 가문 살아 있는 가족 상한
   educate: {school: {cost: 6, ability: 'letters'}, apprentice: {cost: 0}}
@@ -26,6 +32,7 @@ export const callings = {
   scholar: {name: '선비', ability: 'letters', trait: null},
   rogue: {name: '무뢰', ability: 'martial', trait: null}
 };
+export const courtWays = Object.keys(kin.court.ways);
 export const callingKeys = Object.keys(callings);
 export const callingOfType = type => buildingTypes[type]?.calling ?? null;
 // 열린 계열: 업종이 하나 이상 있는 계열(키 순서)

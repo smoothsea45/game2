@@ -382,3 +382,60 @@ export const capacityOf = kind => carts[kind].slots * carts[kind].stack;   // �
 - 무료 지급은 "수레 0대인 주인 있는 base"를 tick마다 채우는 방식(지급 시점을 하나로 모음). 수레를 없애는 길은 두지 않고 종류 바꾸기(반값 환불)로 업그레이드한다.
 - 한 노선은 지금처럼 가는 물품 하나 + 돌아올 물품 하나. 칸 모델은 남은 짐·손 거래·싣기 한도에 쓴다. 여러 물품을 한 번에 싣는 노선은 미정.
 - 수레꾼 고용 유지비(일급)는 그대로 있다(위키의 "유지비 없음"은 수레 자체에 대한 것으로 봄, **확실하지 않음**).
+
+## 8. 4.6-7 상세 (혼담: 행동 4개·연속 금지·다른 가문 혼인·파혼, 저장 v11 필드 추가)
+위키 구조(행동 여럿·돈 드는 것이 효과 큼·같은 상대에게 같은 행동 연속 금지·혼인하면 관계 상승·파혼하면 하락)를 따르고 이름·수치는 새로 정한다. 혼처 후보(`s.residents`)는 그대로 두고, **다른 가문 인물**도 혼담 상대가 된다(플레이어만 건다).
+
+### 데이터 (`data/kin.mjs`, `data/relations.mjs`)
+```js
+court: {need: 100, taste: 2, ways: {
+  talk:   {name: '덕담', seconds: 20, gain: 10, cost: 0, taste: 'talk', ability: 'charm',   label: '덕담 건네기', doing: '덕담을 건네는 중'},
+  letter: {name: '시문', seconds: 25, gain: 12, cost: 0, taste: 'talk', ability: 'letters', label: '시문 보내기', doing: '시문을 짓는 중'},
+  gift:   {name: '예물', seconds: 10, gain: 18, cost: 3, taste: 'gift', ability: 'charm',   label: '예물 건네기', doing: '예물을 건네는 중'},
+  feast:  {name: '대접', seconds: 40, gain: 32, cost: 8, taste: 'gift', ability: 'charm',   label: '한 상 대접하기', doing: '상을 차려 대접하는 중'}
+}},
+```
+- `repeat: 0.5`는 지운다(연속 금지로 바뀜). `courtWays = Object.keys(kin.court.ways)`.
+- 후보 취향은 지금처럼 `pick(s, ['talk','gift'])`(rng·골든 그대로). 취향은 "말(talk)·물건(gift)" 갈래로 읽어 `way.taste === r.taste`면 ×2. 다른 가문 인물은 취향 없음(×1).
+- 마음 = `courtGain(way.gain, ability(p, way.ability))` → 취향 ×2 → 호감 보정(`trunc(opinion / courtBonus)`, 지금 그대로) → 최소 1. 시문만 학식(letters)을 쓴다(학식의 첫 효과).
+- `data/relations.mjs`: `marriage: 20`(혼인 시 두 가문 가족끼리 호감 +), `breakOff: -20`(정혼 깨기), `consent: 0`(상대 가문 가주 호감이 이 값 이상이어야 혼례). 비용 있는 방법(예물·대접)은 지금 예물처럼 그 상대 호감 `courtGift` +4.
+
+### 연속 금지
+- 상대의 `court = {by, progress, last}`(지금 모양). `court.by === p.id && court.last === way`이면 그 방법은 꺼짐, detail "방금 같은 방법을 썼습니다." 후보·다른 가문 인물 모두 같다(위키는 다른 가문만이지만 후보도 같은 규칙으로 단순화).
+- `applyCourt`도 같은 조건이면 헛걸음(마음·경험치 없음).
+
+### 행동 (`engine/actions.mjs`, 단계 `courtGain`)
+- 행동 4개 `court`(덕담, 기존 이름 유지)·`letter`·`gift`·`feast`. 모두 `who: suitor`, 같은 option·plan 틀(`courtOption(way)`·`courtPlan(way)`), 비용 있으면 pay·undo(되돌려 받음). 단계 `courtGain` validate: `how ∈ courtWays`, `resident` 또는 `person` 중 하나.
+- target: 후보 `{resident}`(지금처럼 후보 고을 시장에서) 또는 **다른 가문 인물 `{person}`**: `q.family !== p.family`, `q.kin`, `isSuitor(s, q)`, 성별 다름, `q.at === p.at`, `parked(p, p.at)`. 꺼진 이유(순서대로): 가주 "가주는 혼담 상대가 될 수 없습니다." · 그 가문 `nextHeir`이거나 `succession.candidates`에 있음 "그 집안 후계라 보낼 수 없다고 합니다." · 다른 사람이 혼담 중 "다른 집안과 혼담 중" · 다 참 "마음을 얻었습니다. 혼례를 올릴 수 있습니다." · 연속 · 곡식 부족.
+- label "{이름} {way.label}", detail "{이름} · {way.name} {초}초[ · 곡식 n말]"(다른 가문이면 이름 뒤에 " ({가문 이름})").
+- 인물의 혼담 상태는 `q.kin.court = {by, progress, last} | null`(새 필드, 후보와 같은 모양).
+- **wedding**: target `{resident}`(지금 그대로) 또는 `{person}`. 인물 조건 추가: `progress ≥ need`, 같은 장소, 혼례 비용, 상대 가문 가주의 `opinionOf(가주, p.family) ≥ consent`("그 집안 가주가 허락하지 않습니다."), `q.job === null`("맡은 일을 내려놓아야 합니다."), 짐 0("짐을 내려놓아야 합니다."), `interruptible(q)`, 가주·후계 아님(위와 같은 문구).
+- **인물 혼례 처리** `marryPerson(s, p, q)` (`engine/kin.mjs`): 지갑 −cost · `old = q.family` · `q.family = p.family`, `q.kin.from = old`, 서로 spouse, `q.kin.court = null` · 이전 가문 `fam.goal?.person === q.id`면 goal = null · `delete s.opinions[q.id]?.[p.family]` · 관계 상승: `old` 가문 살아 있는 가족마다 `addOpinion(그 사람, p.family, marriage)`, `p.family` 가족(q 제외)마다 `addOpinion(그 사람, old, marriage)` · 소문 `spread(s, 'wedding', {actor: p.family, place: p.at})` · q 계획 비우고 새 집으로 걷기(후보 혼례와 같은 move 계획) · 일지 "다온이 박 가문 나린과 혼례를 올렸다. 곡식 12말." 메시지 "나린과 혼례를 올렸습니다."
+- 혼례(후보·인물 공통) 뒤: p가 걸어 둔 다른 혼담과 q가 걸어 둔 혼담을 모두 접는다. 그중 **다른 가문 인물이고 progress ≥ need**(정혼)였던 것은 파혼으로 친다(아래 하락 적용).
+- **breakOff**(새 행동, 이름 "파혼") `who: suitor`, 위치 무관, 즉시 exec. 선택지: `court.by === p.id`인 후보·인물마다. label "{이름} 혼담 접기", detail 정혼(인물·progress ≥ need)이면 "정혼을 깹니다. {가문} 호감 −20." 아니면 "혼담을 접습니다." exec: court = null, 정혼이면 그 가문 살아 있는 가족마다 `addOpinion(그 사람, p.family, breakOff)`, 일지 "다온이 박 가문 나린과의 정혼을 깼다."
+- 정리: 혼담 건 사람이 죽거나(지금 `kin.mjs` 234줄 자리) 혼인하면 그가 건 인물 혼담도 null. 상대 인물이 죽거나 다른 사람과 혼인하면 그 court도 사라진다(인물 필드라 자연히). 상대가 가주·후계가 되어도 court는 남고 혼례만 꺼진다(파혼 가능).
+
+### AI (`engine/ai.mjs`)
+- `lifeCourt`는 후보만 상대한다(다른 가문 인물에게 구혼하지 않음, 혼맥 판단은 5단계·균형은 7단계). 지갑 조건의 `court.gift.cost`는 `ways.gift.cost`.
+- `pursueLife` 방법 고르기: `last`가 아닌 방법 중 `cost + wedding.cost + PURSE_RESERVE ≤ purse`인 것에서 `courtPoints` 최대(동점이면 `courtWays` 순서). 없으면 goal = null.
+- 플레이어가 AI 가족에게 혼담을 걸어도 AI는 따로 반응하지 않는다(그 사람에게 직무·goal을 주면 혼례가 꺼질 뿐).
+
+### 저장 v11 (`simulation.mjs`)
+- 인물 `kin.court`(null 또는 `{by: 살아 있는 다른 가문 인물 id, progress: 정수 ≥ 0, last ∈ courtWays}`)·`kin.from`(null 또는 있는 가문 키, 자기 가문이 아님) 필수. 후보 `court.last`도 `courtWays`로 검증. 4.6-6 v11 저장(필드 없음)은 읽지 않는다.
+
+### 화면
+- `place-panel.js` 혼처 구혼 버튼 필터에 `letter`·`feast`·`breakOff` 추가.
+- `action-bar.js` 아이콘·짧은 이름: `letter` 'scroll'·'시문', `feast` 아이콘(새로 그리거나 기존 것)·'대접', `breakOff` 기존 아이콘·'파혼'. `gift` 짧은 이름 '예물' 그대로. 다른 가문 인물 곁에 서면 행동 바에 혼담 선택지가 뜬다(넘치면 지금 "더 보기").
+- `family-panel.js` 칩: 혼담 거는 가족에 "혼담 · 나린 62/100"(후보·인물 중 `court.by === m.id`인 것 첫 하나), 들어온 가족에 "친정 박 가문"(`kin.from`). 읽기 함수(가족 보기)에 필드를 더한다.
+- 가로·세로 Playwright 스크린샷 1장씩(행동 바 혼담 선택지) 확인.
+
+### 테스트·골든
+- 새 `tests/stage4-6-court.test.mjs`: 방법 4개 데이터(비용 있는 쪽이 gain 큼), 시문이 학식을 씀, 취향 갈래 ×2, 연속 금지(꺼짐·applyCourt 헛걸음·다른 방법 뒤엔 다시 됨), 다른 가문 인물 선택지(같은 장소·가주/후계 꺼짐·다른 사람 혼담 중), 인물 혼례(가문 이동·from·spouse·두 가문 호감 +20·goal 정리·새 집으로 걷기·직무/짐/허락 꺼짐), 파혼(정혼이면 −20, 아니면 변화 없음), 혼례 시 다른 정혼 자동 파혼, AI 방법 고르기(연속 피함·지갑), v11 왕복·잘못된 kin.court/from 거부.
+- `stage3-marriage`·`stage3-kin`·`stage4-opinion` 등 `repeat`·`court.talk/gift` 가정은 새 모양으로 고친다.
+- 골든: 골든 대본엔 혼담이 없고 후보 취향 rng가 그대로라 **그대로여야 한다**. 바뀌면 원인을 찾는다.
+
+### 정한 선택
+- 연속 금지는 후보에도 적용(규칙 하나). `repeat 0.5` 폐지.
+- 다른 가문 혼인은 **상대가 플레이어 가문으로 들어온다**(후보 혼례와 같은 방향). 가주·후계·직무·짐 있는 사람은 못 데려온다(장부·직무·후계 정리를 피하는 조건). 혼맥 기록은 `kin.from` 하나(5단계에서 읽음).
+- "장소 대접"은 건물과 잇지 않고 곡식만 든다(술도가 소유 할인 등은 미정).
+- 파혼 하락은 정혼(마음 다 얻음) 상태의 다른 가문 인물만. AI는 다른 가문 인물에게 구혼하지 않는다.

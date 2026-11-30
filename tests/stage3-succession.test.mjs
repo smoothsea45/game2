@@ -19,7 +19,7 @@ const addKin = (s, id, over, k) => {
   delete base.job; delete base.carry; delete base.doorOffset;
   s.counters.kin = Math.max(s.counters.kin, Number(id.slice(4)) + 1);
   s.people.push(Object.assign(base, doorstep(id, base.at), {id, name: '식구', role: '가족', family: 'player', ...over,
-    kin: {born: 1580, sex: 'f', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null, ...k}}));
+    kin: {born: 1580, sex: 'f', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null, court: null, from: null, ...k}}));
   return person(s, id);
 };
 // 첫 새 날(255초, 1604년)에 윤서진(24세)이 죽도록 수명을 맞춘다.
@@ -326,7 +326,7 @@ test('an AI house without adult family gets a distant relative: male, 30, all 3s
   const head = headOf(s, 'rival');
   assert.ok(head && head.id === 'kin-1');
   assert.ok(rules.names.m.includes(head.name));
-  assert.deepEqual(head.kin, {born: 1574, sex: 'm', lifespan: head.kin.lifespan, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null});
+  assert.deepEqual(head.kin, {born: 1574, sex: 'm', lifespan: head.kin.lifespan, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null, court: null, from: null});
   assert.ok(head.kin.lifespan >= rules.lifespan.min && head.kin.lifespan <= rules.lifespan.min + rules.lifespan.span);
   assert.deepEqual(head.abilities, Object.fromEntries(abilityKeys.map(k => [k, 3])));
   assert.deepEqual([head.traits, head.growth], [[], {xp: 0, work: 0}]);

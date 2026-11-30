@@ -15,7 +15,7 @@ import {assign, bindPlanner, carryAddress, josa, kinds, carried, cargoCount, clo
   note, premiumOf, runUndo} from './steps.mjs';
 import {sick} from './body.mjs';
 import {quoteBuy, quoteSell, stockOf} from './market.mjs';
-import {ageOf, craftSeconds, fertileAge, isSuitor, marry, residentsAt, spouseOf, tradeTotal} from './kin.mjs';
+import {ageOf, breakOff, courtOf, craftSeconds, fertileAge, heirBlock, isRepeat, isSuitor, marry, marryPerson, personTargets, personWeddingBlock, residentsAt, spouseOf, tradeTotal} from './kin.mjs';
 import {abilityKeys, callings, openCallings, kin as kinRules, traitRules, traits as traitData} from '../data/kin.mjs';
 import {counterAddress, counterCap, counterTotal, fillAmounts, setCounterOpen} from './counter.mjs';
 import {counter as counterRules} from '../data/counter.mjs';
@@ -605,35 +605,77 @@ registerAction('dismiss', {
 
 // ---- 구혼·혼례(미혼 성인 가족이 후보 고을 시장에 서 있을 때) ---------------------------
 const suitor = (p, s) => isSuitor(s, p);
-const courtHow = {talk: {name: 'court', verb: '덕담', label: '{resident} 덕담'}, gift: {name: 'gift', verb: '선물', label: ''}};
-function courtOption(how) {
-  return (s, p) => residentsAt(s, p.at).filter(r => r.sex !== p.kin.sex).map(r => {
-    const rule = kinRules.court[how], busy = r.court && r.court.by !== p.id, full = (r.court?.progress ?? 0) >= kinRules.court.need;
-    const poor = how === 'gift' && s.families[p.family].purse < rule.cost;
-    const detail = busy ? '다른 집안과 혼담 중' : full ? '마음을 얻었습니다. 혼례를 올릴 수 있습니다.' : poor ? '곡식이 모자랍니다.'
-      : r.name + ' · ' + (how === 'talk' ? '덕담 ' : '선물 ') + rule.seconds + '초' + (how === 'gift' ? ' · 곡식 ' + rule.cost + '말' : '');
-    return {target: {resident: r.id}, label: r.name + (how === 'talk' ? ' 덕담 건네기' : ' 선물하기'), detail, enabled: !busy && !full && !poor && parked(p, p.at)};
-  });
+const actionWay = {court: 'talk', letter: 'letter', gift: 'gift', feast: 'feast'};   // 행동 이름 → 혼담 방법(kin.court.ways 키)
+const aboutPerson = (s, q) => q.name + ' (' + s.families[q.family].name + ')';
+// 혼담 선택지 하나의 꺼진 까닭(없으면 null). x = 후보 또는 다른 가문 인물.
+function courtWhy(s, p, x, how) {
+  const way = kinRules.court.ways[how], court = courtOf(x);
+  if (x.kin) { const heir = heirBlock(s, x); if (heir) return heir; }
+  if (court && court.by !== p.id) return '다른 집안과 혼담 중';
+  if ((court?.progress ?? 0) >= kinRules.court.need) return '마음을 얻었습니다. 혼례를 올릴 수 있습니다.';
+  if (isRepeat(p, x, how)) return '방금 같은 방법을 썼습니다.';
+  if (s.families[p.family].purse < way.cost) return '곡식이 모자랍니다.';
+  return null;
 }
-function courtPlan(how) {
-  return (s, p, {resident}) => {
-    const rule = kinRules.court[how], gift = how === 'gift', purse = 'purse:' + p.family;
-    return makePlan(courtHow[how].name, [
-      ...(gift ? [{kind: 'pay', from: purse, to: null, amount: rule.cost}] : []),
-      {kind: 'work', tag: 'court', at: p.at, seconds: rule.seconds, label: gift ? '선물을 건네는 중' : '덕담을 건네는 중'},
-      {kind: 'courtGain', resident, how}
-    ], {args: {resident}, undo: gift ? [{kind: 'pay', from: null, to: purse, amount: rule.cost}] : [], done: '구혼을 마침',
-      cancel: {detail: gift ? '구혼을 멈춥니다. 선물은 되돌려 받습니다.' : '구혼을 멈춥니다.'}});
+function courtOption(how) {
+  const way = kinRules.court.ways[how];
+  return (s, p) => {
+    const out = [];
+    const add = (x, target) => {
+      const why = courtWhy(s, p, x, how), shown = x.kin ? aboutPerson(s, x) : x.name;
+      out.push({target, label: x.name + ' ' + way.label,
+        detail: why ?? shown + ' · ' + way.name + ' ' + way.seconds + '초' + (way.cost ? ' · 곡식 ' + way.cost + '말' : ''),
+        enabled: why === null && parked(p, p.at)});
+    };
+    for (const r of residentsAt(s, p.at)) if (r.sex !== p.kin.sex) add(r, {resident: r.id});
+    for (const q of personTargets(s, p)) add(q, {person: q.id});
+    return out;
   };
 }
-registerAction('court', {who: suitor, option: courtOption('talk'), plan: courtPlan('talk')});
-registerAction('gift', {who: suitor, option: courtOption('gift'), plan: courtPlan('gift')});
+function courtPlan(how) {
+  const way = kinRules.court.ways[how];
+  return (s, p, target) => {
+    const purse = 'purse:' + p.family, paid = way.cost > 0;
+    const who = target.resident !== undefined ? {resident: target.resident} : {person: target.person};
+    return makePlan(courtActionName(how), [
+      ...(paid ? [{kind: 'pay', from: purse, to: null, amount: way.cost}] : []),
+      {kind: 'work', tag: 'court', at: p.at, seconds: way.seconds, label: way.doing},
+      {kind: 'courtGain', ...who, how}
+    ], {args: who, undo: paid ? [{kind: 'pay', from: null, to: purse, amount: way.cost}] : [], done: '혼담을 마침',
+      cancel: {detail: paid ? '혼담을 멈춥니다. 곡식은 되돌려 받습니다.' : '혼담을 멈춥니다.'}});
+  };
+}
+const courtActionName = how => Object.keys(actionWay).find(k => actionWay[k] === how);
+for (const [name, how] of Object.entries(actionWay)) registerAction(name, {who: suitor, option: courtOption(how), plan: courtPlan(how)});
+const pairs = (s, p, test) => [
+  ...s.residents.filter(r => test(r)).map(r => [r, {resident: r.id}]),
+  ...s.people.filter(q => q.kin && test(q)).map(q => [q, {person: q.id}])
+];
 registerAction('wedding', {
   who: suitor,
-  option: (s, p) => residentsAt(s, p.at).filter(r => r.court?.by === p.id && r.court.progress >= kinRules.court.need).map(r => ({
-    target: {resident: r.id}, label: r.name + ' 혼례', detail: r.name + ' · 곡식 ' + kinRules.wedding.cost + '말',
-    enabled: parked(p, p.at) && s.families[p.family].purse >= kinRules.wedding.cost})),
-  exec: (s, p, {resident}) => marry(s, p, resident)
+  option(s, p) {
+    const out = [], rich = s.families[p.family].purse >= kinRules.wedding.cost;
+    for (const r of residentsAt(s, p.at)) {
+      if (r.court?.by !== p.id || r.court.progress < kinRules.court.need) continue;
+      out.push({target: {resident: r.id}, label: r.name + ' 혼례', detail: r.name + ' · 곡식 ' + kinRules.wedding.cost + '말', enabled: parked(p, p.at) && rich});
+    }
+    for (const q of s.people) {
+      if (!q.kin || q.family === p.family || q.kin.court?.by !== p.id || q.kin.court.progress < kinRules.court.need || q.at !== p.at) continue;
+      const why = personWeddingBlock(s, p, q);
+      out.push({target: {person: q.id}, label: q.name + ' 혼례', detail: why ?? aboutPerson(s, q) + ' · 곡식 ' + kinRules.wedding.cost + '말',
+        enabled: why === null && parked(p, p.at) && rich});
+    }
+    return out;
+  },
+  exec: (s, p, target) => (target.person !== undefined ? marryPerson(s, p, target.person) : marry(s, p, target.resident))
+});
+registerAction('breakOff', {
+  who: suitor,
+  option: (s, p) => pairs(s, p, x => courtOf(x)?.by === p.id).map(([x, target]) => {
+    const engaged = x.kin && courtOf(x).progress >= kinRules.court.need;
+    return {target, label: x.name + ' 혼담 접기', detail: engaged ? '정혼을 깹니다. ' + s.families[x.family].name + ' 호감 ' + relationRules.breakOff + '.' : '혼담을 접습니다.', enabled: true};
+  }),
+  exec: (s, p, target) => breakOff(s, p, target)
 });
 
 // ---- 선물(가주·성인 가족) ----------------------------------------------------------

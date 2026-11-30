@@ -305,7 +305,7 @@ const kinAdd = (r, id, over = {}, k = {}) => {
   delete base.job; delete base.carry; delete base.doorOffset;
   r.counters.kin = Math.max(r.counters.kin, Number(id.slice(4)) + 1);
   r.people.push(Object.assign(base, doorstep(id, base.at), {id, name: '다온', role: '가족', ...over,
-    kin: {born: 1580, sex: 'f', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null, ...k}}));
+    kin: {born: 1580, sex: 'f', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null, court: null, from: null, ...k}}));
 };
 
 test('year, settings and rng are checked', () => {
@@ -358,7 +358,7 @@ test('traits and growth: known unique traits (at most two), {xp, work} with xp w
 
 test('scenario heads carry kin; a hired worker does not; kin fields are checked', () => {
   const base = fresh();
-  assert.deepEqual(person(base, 'master').kin, {born: 1580, sex: 'm', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: 'artisan', natural: null});
+  assert.deepEqual(person(base, 'master').kin, {born: 1580, sex: 'm', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: 'artisan', natural: null, court: null, from: null});
   assert.deepEqual(person(base, 'master').abilities, ab({charm: 4}));
   assert.equal(person(base, 'rival').kin.born, 1566);
   assert.equal(person(base, 'choe').kin.lifespan, 64);

@@ -15,7 +15,7 @@ import {buildingOf, finishWorks, startWorks} from './buildings.mjs';
 import {applyCourt, tryConceive, tradeTotal, walkPace} from './kin.mjs';
 import {sick} from './body.mjs';
 import {gainWork, gainXp} from './growth.mjs';
-import {kin as kinRules} from '../data/kin.mjs';
+import {courtWays, kin as kinRules} from '../data/kin.mjs';
 import {slandered, slanderHeard, spread} from './rumors.mjs';
 import {addOpinion, giftedToday, markGifted, neighborOf, reputation, townOfMarket} from './relations.mjs';
 import {relations as relationRules} from '../data/relations.mjs';
@@ -448,10 +448,10 @@ registerStep('signal', {
   run(s, p, step) { eventHooks[step.event]?.signal?.(s, p, step.name); }
 });
 
-// 즉시: 구혼 한 번의 마음 얻기(how: 'talk' | 'gift'). rng 없음.
+// 즉시: 혼담 한 번의 마음 얻기(how: courtWays 중 하나, 상대는 resident 또는 person 중 하나). rng 없음.
 registerStep('courtGain', {
   wait: false,
-  validate: step => text(step.resident) && ['talk', 'gift'].includes(step.how),
+  validate: step => courtWays.includes(step.how) && (text(step.resident) !== text(step.person)),
   run(s, p, step) { applyCourt(s, p, step); }
 });
 // 즉시: 경험치 amount를 얻는다(가족만).

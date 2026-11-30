@@ -4,7 +4,7 @@ import {abilityKeys, callings, callingKeys, defaultAbilities, defaultGrowth, kin
 import {towns} from '../data/towns.mjs';
 import {activeScenario, doorstep} from '../world.mjs';
 import {freshBody} from './body.mjs';
-import {assign, clock, josa, makePlan, note, runUndo} from './steps.mjs';
+import {assign, cargoCount, clock, interruptible, josa, makePlan, note, runUndo} from './steps.mjs';
 import {releaseCarter, shelveCargo} from './payroll.mjs';
 import {int, next, pick} from './random.mjs';
 import {addOpinion, forgetHolder, opinionOf} from './relations.mjs';
@@ -76,23 +76,55 @@ function refreshResidents(s) {
 
 // ---- 구혼과 혼례 -----------------------------------------------------------------
 export const residentOf = (s, id) => s.residents.find(r => r.id === id) ?? null;
-export function courtPoints(p, r, how, s) {
-  let gain = courtGain(rules.court[how].gain, ability(p, 'charm'));
-  if (r.taste === how) gain *= rules.court.taste;
-  if (r.court?.last === how) gain = Math.floor(gain * rules.court.repeat);
-  const liking = s ? Math.trunc(opinionOf(s, r.id, p.family) / relationRules.courtBonus) : 0;   // 후보 호감 보정(0이면 생략)
+// 혼담 상태: 후보는 r.court, 인물(다른 가문)은 q.kin.court. 모양은 {by, progress, last} | null.
+export const courtOf = x => (x.kin ? x.kin.court : x.court);
+export const setCourt = (x, v) => { if (x.kin) x.kin.court = v; else x.court = v; };
+const liveFamily = (s, family) => s.people.filter(m => m.family === family && m.kin);
+const headOfFamily = (s, family) => s.people.find(m => m.family === family && m.head === true) ?? null;
+export const isRepeat = (p, x, how) => courtOf(x)?.by === p.id && courtOf(x).last === how;
+// 상대(후보 또는 다른 가문 인물 x)에게 how로 얻는 마음. 후보 취향은 갈래(말·물건)로 읽고, 다른 가문 인물은 취향이 없다.
+export function courtPoints(p, x, how, s) {
+  const way = rules.court.ways[how];
+  let gain = courtGain(way.gain, ability(p, way.ability));
+  if (x.taste === way.taste) gain *= rules.court.taste;
+  const liking = s ? Math.trunc(opinionOf(s, x.id, p.family) / relationRules.courtBonus) : 0;   // 상대 호감 보정(0이면 생략)
   if (liking !== 0) gain += liking;
   return Math.max(1, gain);
 }
-// 단계 courtGain: 즉시, rng 없음. 같은 후보를 두 사람이 동시에 시작했으면 나중 사람은 헛걸음.
-export function applyCourt(s, p, {resident, how}) {
-  const r = residentOf(s, resident);
-  if (!r || !isSuitor(s, p) || r.sex === p.kin.sex || (r.court && r.court.by !== p.id)) return;
-  const gain = courtPoints(p, r, how, s);
+// 다른 가문 인물이 혼담 상대가 될 수 없는 까닭(없으면 null): 가주, 후계(지명·다음·승계 후보)
+export function heirBlock(s, q) {
+  if (q.head === true) return '가주는 혼담 상대가 될 수 없습니다.';
+  const fam = s.families[q.family];
+  if (nextHeir(s, q.family) === q.id || fam.heir === q.id || fam.succession?.candidates.includes(q.id)) return '그 집안 후계라 보낼 수 없다고 합니다.';
+  return null;
+}
+// 혼담을 걸 수 있는 다른 가문 인물(p와 같은 장소에 서 있는 미혼 이성). 가주·후계는 선택지에서 꺼진다.
+export const personTargets = (s, p) => s.people.filter(q => q !== p && q.kin && q.family !== p.family && isSuitor(s, q) && q.kin.sex !== p.kin.sex && q.at === p.at && p.at !== null);
+export const personOf = (s, id) => s.people.find(q => q.id === id && q.kin) ?? null;
+const targetOf = (s, {resident, person}) => (resident !== undefined ? residentOf(s, resident) : personOf(s, person));
+const wayNote = {talk: '덕담을 건넸다.', letter: '시문을 보냈다.', gift: '선물을 건넸다.', feast: '한 상을 대접했다.'};
+// 단계 courtGain: 즉시, rng 없음. 같은 상대를 두 사람이 동시에 시작했거나 같은 방법을 연속으로 쓰면 헛걸음.
+export function applyCourt(s, p, step) {
+  const x = targetOf(s, step), way = rules.court.ways[step.how];
+  if (!x || !way || !isSuitor(s, p) || (x.kin ? x.kin.sex : x.sex) === p.kin.sex) return;
+  const court = courtOf(x);
+  if ((court && court.by !== p.id) || isRepeat(p, x, step.how)) return;
+  if (x.kin && (x.family === p.family || !isSuitor(s, x) || x.at !== p.at)) return;
+  const gain = courtPoints(p, x, step.how, s);
   gainXp(p, rules.xp.social);
-  r.court = {by: p.id, progress: (r.court?.progress ?? 0) + gain, last: how};
-  if (how === 'gift') addOpinion(s, r.id, p.family, relationRules.courtGift);   // 혼담 선물은 호감도 조금 올린다
-  note(s, p.name + josa(p.name, '이/가') + ' ' + r.name + '에게 ' + (how === 'talk' ? '덕담을 건넸다.' : '선물을 건넸다.'));
+  setCourt(x, {by: p.id, progress: (court?.progress ?? 0) + gain, last: step.how});
+  if (way.cost > 0) addOpinion(s, x.id, p.family, relationRules.courtGift);   // 비용 든 방법은 상대 호감도 조금 올린다
+  note(s, p.name + josa(p.name, '이/가') + ' ' + x.name + '에게 ' + wayNote[step.how]);
+}
+// by가 건 혼담을 모두 접는다(except 제외). 정혼(다른 가문 인물이고 마음을 다 얻음)이었던 것은 파혼으로 쳐 그 가문 호감을 낮춘다.
+export function dropCourts(s, by, except = null) {
+  for (const r of s.residents) if (r.court?.by === by.id) r.court = null;
+  for (const q of s.people) {
+    if (q === except || q.kin?.court?.by !== by.id) continue;
+    const engaged = q.kin.court.progress >= rules.court.need;
+    q.kin.court = null;
+    if (engaged) for (const m of liveFamily(s, q.family)) addOpinion(s, m.id, by.family, relationRules.breakOff);
+  }
 }
 // 행동 wedding(즉시). 후보가 가족(kin-N)이 되어 가문 집으로 걷는다.
 export function marry(s, p, id) {
@@ -105,17 +137,76 @@ export function marry(s, p, id) {
   const kid = 'kin-' + s.counters.kin++;
   const lifespan = rules.lifespan.min + int(s, 0, rules.lifespan.span);
   const bride = {id: kid, name: r.name, role: '가족', family: p.family, look: r.sex === 'm' ? 'porter' : 'apprentice', abilities: {...r.abilities}, traits: [], growth: defaultGrowth(),
-    kin: {born: r.born, sex: r.sex, lifespan, spouse: p.id, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null},
+    kin: {born: r.born, sex: r.sex, lifespan, spouse: p.id, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null, court: null, from: null},
     ...freshBody(), ...doorstep(kid, place), at: place, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: []};
   s.people.push(bride);
   p.kin.spouse = kid;
   s.residents = s.residents.filter(x => x !== r);
   forgetHolder(s, r.id);
   spread(s, 'wedding', {actor: p.family, place: towns[r.town].markets[0]});   // 장소 = 신부가 있던 고을 시장
-  for (const x of s.residents) if (x.court?.by === p.id) x.court = null;   // 혼인했으니 다른 구혼은 접힌다
+  dropCourts(s, p);   // 혼인했으니 다른 구혼은 접힌다
   note(s, p.name + josa(p.name, '와/과') + ' ' + r.name + josa(r.name, '이/가') + ' 혼례를 올렸다. 곡식 ' + rules.wedding.cost + '말.');
   assign(s, bride, makePlan('move', [{kind: 'walk', to: fam.home, tag: 'move', interruptible: true, label: '새 집으로 가는 중'}], {done: '{arrival}'}));
   return {ok: true, message: r.name + josa(r.name, '와/과') + ' 혼례를 올렸습니다.'};
+}
+// 다른 가문 인물 q와의 혼례가 꺼지는 까닭(없으면 null). 선택지와 실행이 같이 쓴다. 순서: 허락·가주·후계·직무·짐·멈출 수 있음.
+export function personWeddingBlock(s, p, q) {
+  const head = headOfFamily(s, q.family);
+  if (!head || opinionOf(s, head.id, p.family) < relationRules.consent) return '그 집안 가주가 허락하지 않습니다.';
+  const heir = heirBlock(s, q);
+  if (heir) return heir;
+  if (q.job) return '맡은 일을 내려놓아야 합니다.';
+  if (cargoCount(s, q) > 0) return '짐을 내려놓아야 합니다.';
+  if (!interruptible(q)) return '하던 일을 마쳐야 합니다.';
+  return null;
+}
+// 행동 wedding(인물 상대). 상대가 플레이어 가문으로 들어온다: 가문 이동·친정 기록·호감 상승·소문·새 집으로 걷기.
+export function marryPerson(s, p, id) {
+  const q = personOf(s, id), fam = s.families[p.family];
+  if (!q || q.family === p.family || !isSuitor(s, p) || !isSuitor(s, q) || q.kin.sex === p.kin.sex || q.kin.court?.by !== p.id || q.kin.court.progress < rules.court.need
+    || p.at !== q.at || p.plans.length || fam.purse < rules.wedding.cost) {
+    return {ok: false, message: '마음을 얻은 상대와 같은 곳에서, 혼례 비용(곡식 ' + rules.wedding.cost + '말)을 갖추어야 합니다.'};
+  }
+  const why = personWeddingBlock(s, p, q);
+  if (why) return {ok: false, message: why};
+  fam.purse -= rules.wedding.cost;
+  const old = q.family, oldName = s.families[old].name;
+  dropCourts(s, p, q);                  // 건 혼담을 먼저 접는다(정혼은 파혼). q와의 혼담은 이 혼례로 끝난다.
+  dropCourts(s, q);
+  for (const plan of q.plans) runUndo(s, q, plan);
+  q.plans = [];
+  Object.assign(q, {path: [], target: null, status: '명령 대기'});
+  if (s.families[old].goal?.person === q.id) s.families[old].goal = null;
+  q.family = p.family;
+  q.kin.from = old;
+  q.kin.court = null;
+  q.kin.spouse = p.id;
+  p.kin.spouse = q.id;
+  p.kin.court = null;
+  for (const holder of [s.opinions, s.gifted]) {
+    if (!holder[q.id]) continue;
+    delete holder[q.id][p.family];
+    if (Object.keys(holder[q.id]).length === 0) delete holder[q.id];
+  }
+  for (const m of liveFamily(s, old)) addOpinion(s, m.id, p.family, relationRules.marriage);
+  for (const m of liveFamily(s, p.family)) if (m !== q) addOpinion(s, m.id, old, relationRules.marriage);
+  spread(s, 'wedding', {actor: p.family, place: p.at});
+  note(s, p.name + josa(p.name, '와/과') + ' ' + oldName + ' ' + q.name + josa(q.name, '이/가') + ' 혼례를 올렸다. 곡식 ' + rules.wedding.cost + '말.');
+  assign(s, q, makePlan('move', [{kind: 'walk', to: fam.home, tag: 'move', interruptible: true, label: '새 집으로 가는 중'}], {done: '{arrival}'}));
+  return {ok: true, message: q.name + josa(q.name, '와/과') + ' 혼례를 올렸습니다.'};
+}
+// 행동 breakOff(즉시): p가 건 혼담 하나를 접는다. 정혼이면 그 가문 호감이 내려간다.
+export function breakOff(s, p, {resident, person}) {
+  const x = targetOf(s, {resident, person}), court = x && courtOf(x);
+  if (!x || court?.by !== p.id) return {ok: false, message: '접을 혼담이 없습니다.'};
+  const engaged = x.kin && court.progress >= rules.court.need;
+  setCourt(x, null);
+  if (engaged) {
+    for (const m of liveFamily(s, x.family)) addOpinion(s, m.id, p.family, relationRules.breakOff);
+    note(s, p.name + josa(p.name, '이/가') + ' ' + s.families[x.family].name + ' ' + x.name + '과의 정혼을 깼다.');
+    return {ok: true, message: x.name + '과의 정혼을 깼습니다.'};
+  }
+  return {ok: true, message: x.name + '과의 혼담을 접었습니다.'};
 }
 
 // 타고난 계열: 계열 대표 능력 중 혼자 가장 높은 것의 계열, 동점이면 null(rng 없음).
@@ -159,20 +250,26 @@ function bear(s, mother) {
   const traits = int(s, 0, 3) === 0 ? [pick(s, traitKeys)] : [];
   const home = s.families[mother.family].home, id = 'kin-' + s.counters.kin++;
   s.people.push({id, name, role: '자녀', family: mother.family, look: sex === 'm' ? 'porter' : 'apprentice', abilities, traits, growth: defaultGrowth(),
-    kin: {born: s.year, sex, lifespan, spouse: null, parents: [father?.name ?? mother.name, mother.name], expecting: false, triedDay: 0, school: false, calling: null, natural: naturalCalling(abilities)},
+    kin: {born: s.year, sex, lifespan, spouse: null, parents: [father?.name ?? mother.name, mother.name], expecting: false, triedDay: 0, school: false, calling: null, natural: naturalCalling(abilities), court: null, from: null},
     ...freshBody(), ...doorstep(id, home), at: home, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: []});
   mother.kin.expecting = false;
   note(s, mother.name + josa(mother.name, '이/가') + ' ' + name + josa(name, '을/를') + ' 낳았다.');
 }
 
 // ---- 읽기 ----------------------------------------------------------------------
+// 이 사람이 혼담을 건 상대 하나(후보 먼저, 그다음 다른 가문 인물). 없으면 null.
+function courtingOf(s, p) {
+  const x = s.residents.find(r => r.court?.by === p.id) ?? s.people.find(q => q.kin?.court?.by === p.id);
+  return x ? {name: x.name, progress: courtOf(x).progress, need: rules.court.need} : null;
+}
 // 가문 화면용: 살아 있는 가족, 족보, 승계 대기.
 export function familyView(s, family) {
   const fam = s.families[family];
   const members = s.people.filter(p => p.family === family && p.kin).map(p => ({
     id: p.id, name: p.name, age: ageOf(s, p), sex: p.kin.sex, adult: ageOf(s, p) >= rules.adult, head: p.head === true,
     abilities: {...p.abilities}, traits: [...(p.traits ?? [])], xp: p.growth?.xp ?? 0, spouse: spouseOf(s, p)?.name ?? null, role: p.role, job: p.job ? {...p.job} : null,
-    heir: fam.heir === p.id, expecting: p.kin.expecting, school: p.kin.school, calling: p.kin.calling, natural: p.kin.natural
+    heir: fam.heir === p.id, expecting: p.kin.expecting, school: p.kin.school, calling: p.kin.calling, natural: p.kin.natural,
+    courting: courtingOf(s, p), from: p.kin.from ? s.families[p.kin.from].name : null
   }));
   return {members, calling: fam.calling, heir: fam.heir, nextHeir: nextHeir(s, family), lineage: structuredClone(fam.lineage), succession: fam.succession ? structuredClone(fam.succession) : null,
     extinct: fam.extinct};
@@ -232,6 +329,7 @@ function die(s, p) {
   const fam = s.families[p.family], mate = p.kin.spouse && s.people.find(q => q.id === p.kin.spouse);
   if (mate) mate.kin.spouse = null;
   for (const r of s.residents) if (r.court?.by === p.id) r.court = null;
+  for (const q of s.people) if (q.kin?.court?.by === p.id) q.kin.court = null;
   if (fam.heir === p.id) fam.heir = null;
   fam.lineage.push({name: p.name, born: p.kin.born, died: s.year, head: p.head === true});
   if (fam.lineage.length > 16) fam.lineage.splice(0, fam.lineage.length - 16);
@@ -242,7 +340,7 @@ function distantRelative(s, family) {
   const fam = s.families[family], id = 'kin-' + s.counters.kin++;
   const name = pickName(s, family, 'm'), lifespan = rules.lifespan.min + int(s, 0, rules.lifespan.span);
   const p = {id, name, role: '가족', family, look: 'porter', abilities: defaultAbilities(), traits: [], growth: defaultGrowth(),
-    kin: {born: s.year - 30, sex: 'm', lifespan, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null},
+    kin: {born: s.year - 30, sex: 'm', lifespan, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null, court: null, from: null},
     ...freshBody(), ...doorstep(id, fam.home), at: fam.home, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: []};
   s.people.push(p);
   note(s, '먼 친척 ' + name + josa(name, '이/가') + ' ' + fam.name + josa(fam.name, '을/를') + ' 이었다.');

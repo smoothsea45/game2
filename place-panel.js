@@ -137,7 +137,7 @@ export function renderPlacePanel(container,game,id,selected,act) {
       bar.append(fill);li.append(line,bar);nodes.residents.append(li);
     }
   }
-  const courts=actor.family==='player'&&actor.kin&&actor.at===id&&suitors.length?options(game,selected).filter(c=>['court','gift','wedding'].includes(c.id)):[];
+  const courts=actor.family==='player'&&actor.kin&&actor.at===id&&suitors.length?options(game,selected).filter(c=>['court','letter','gift','feast','wedding','breakOff'].includes(c.id)):[];
   const courtKey=JSON.stringify(courts.map(c=>[c.id,c.target,c.label,c.detail,c.enabled]));
   if(panel.courtKey!==courtKey){
     panel.courtKey=courtKey;nodes.court.replaceChildren();
