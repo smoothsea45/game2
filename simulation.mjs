@@ -167,6 +167,9 @@ function validGoal(g) {
   if (keys !== 3 && !(keys === 4 && life && str(g.person))) return false;
   if (typeof g.action !== 'string' || !Object.hasOwn(actions, g.action) || !knownPlace(g.at) || g.at === null) return false;
   if (['court', 'gift', 'wedding'].includes(g.action)) return isObj(g.target) && Object.keys(g.target).length === 1 && str(g.target.resident);
+  if (['promise', 'deliver'].includes(g.action)) return isObj(g.target) && Object.keys(g.target).length === 1 && str(g.target.request);
+  if (g.action === 'present') return isObj(g.target) && Object.keys(g.target).length === 1 && str(g.target.holder);
+  if (g.action === 'slander') return isObj(g.target) && Object.keys(g.target).length === 1 && str(g.target.family);
   if (g.action !== 'hire') return g.target === null;
   const t = g.target;
   if (t === null) return true;

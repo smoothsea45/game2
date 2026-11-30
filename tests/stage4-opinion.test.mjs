@@ -118,7 +118,7 @@ test('reputation: truncated mean of the town\'s four neighbors and its suitors, 
   assert.equal(reputation(s, 'yangju', 'player'), 0);
   assert.equal(reputation(s, 'hanseong', 'rival'), 0);
   for (const n of hanseong) addOpinion(s, n.id, 'rival', -3);
-  assert.equal(reputation(s, 'hanseong', 'rival'), -1);              // -12 / 8 = -1.5 -> -1
+  assert.equal(reputation(s, 'hanseong', 'rival'), Math.trunc(-12 / 8));   // -12 / 8 = -1.5 -> -1
   assert.equal(reputation(s, 'hanseong', 'choe'), 0);
 });
 

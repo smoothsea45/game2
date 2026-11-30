@@ -14,7 +14,7 @@ import {items} from '../data/items.mjs';
 import {markets} from '../data/markets.mjs';
 import {labor} from '../data/labor.mjs';
 import {vehicles} from '../data/vehicles.mjs';
-import {operationOf, ownerOf, askingOf} from './actions.mjs';
+import {operationOf, ownerOf, askingOf, parked} from './actions.mjs';
 import {changeMandate} from './manager.mjs';
 import {address} from './ledger.mjs';
 import {changeRoute} from './trade.mjs';
@@ -23,7 +23,13 @@ import {isHired, vacancies} from './payroll.mjs';
 import {ageOf, courtPoints, fertileAge, isSuitor, marketOf, nextHeir, residentOf, spouseOf} from './kin.mjs';
 import {kin as kinRules} from '../data/kin.mjs';
 import {typeOf} from './buildings.mjs';
-import {cargoCount, clock, headOf} from './steps.mjs';
+import {cargoCount, carryAddress, clock, headOf} from './steps.mjs';
+import {relations as relationRules} from '../data/relations.mjs';
+import {towns} from '../data/towns.mjs';
+import {neighbors} from '../data/neighbors.mjs';
+import {nearMarket} from '../walkers.mjs';
+import {giftedToday, opinionOf, reputation, townOfMarket, neighborHere} from './relations.mjs';
+import {slandered} from './rumors.mjs';
 
 const PURSE_RESERVE = 10;
 const JUDGE_FROM = 615;          // 3일째 아침(골든 대본 시간 밖)
@@ -63,7 +69,7 @@ function standing(s, family) {
     if (ownerOf(s, id) !== family) continue;
     const op = operationOf(s, id), mandate = s.mandates[id];
     if (!op) continue;
-    if (!mandate.enabled) changeMandate(s, 'start', undefined, id, family);
+    if (!mandate.enabled && s.families[family].goal?.action !== 'deliver') changeMandate(s, 'start', undefined, id, family);
     const want = quoteBuy(s, places[id].trade, op.buy.item, 2 * op.buy.lot);
     const amount = Math.min(want - mandate.budget, purse() - PURSE_RESERVE);
     if (amount > 0) changeMandate(s, 'fund', amount, id, family);
@@ -211,6 +217,7 @@ function assignNew(s, family, target, act) {
 function pursue(s, family, act) {
   const fam = s.families[family], goal = fam.goal, head = headOf(s, family);
   if (goal && LIFE_GOALS.includes(goal.action)) { pursueLife(s, family, act); return; }
+  if (goal && RELATION_GOALS.includes(goal.action)) { pursueRelation(s, family, act); return; }
   if (!goal || !head || head.plans.length) return;
   if (head.at !== goal.at) { act(s, head, 'move', goal.at); return; }
   const result = act(s, head, goal.action);
@@ -306,13 +313,136 @@ function pursueLife(s, family, act) {
   if (!result.ok) fam.goal = null;
 }
 
+// ---- 관계 규칙 ---------------------------------------------------------------------
+// 615초 이후, 경영 goal이 없을 때 생애 규칙보다 먼저: 1 부탁(약속 → 납품) 2 선물 3 헐뜯기. 모두 가주가 act 경로로 한다.
+// goal {action: promise|deliver, target: {request}} | {present, {holder}} | {slander, {family}}, at: 시장.
+const RELATION_GOALS = ['promise', 'deliver', 'present', 'slander'];
+const marketOfTown = town => towns[town].markets[0];
+const townOfFamily = (s, family) => places[s.families[family].home].town;
+// t = 지금부터 span초까지 1초 간격으로 fn(t)가 참인 때가 있는가(이웃 위치는 시각만으로 정해진다).
+const soon = (s, fn, span = 60) => { for (let t = s.time; t <= s.time + span; t += 1) if (fn(t)) return true; return false; };
+const crowd = (s, town, t = s.time) => neighbors.filter(n => n.town === town && nearMarket(n.town, n.walker, t)).length;
+const requestOf = (s, id) => s.requests.find(r => r.id === id);
+// 그 시장에서 팔 물품 req.item을 가진 수량: 이 가문 운영 건물 선반 + 시장 매대 + 가주 짐. 그런 건물이 없으면 null.
+const haulShops = (s, family, req) => shopsOf(s, family).filter(id => places[id].trade === marketOfTown(req.town) && operationOf(s, id).sell.item === req.item);
+function holdings(s, family, req, head) {
+  const shops = haulShops(s, family, req);
+  if (!shops.length) return null;
+  const market = marketOfTown(req.town);
+  return shops.reduce((a, id) => a + s.ledger.get(address(family, id, 'shelf', req.item)), 0)
+    + s.ledger.get(address(family, market, 'stall', req.item)) + s.ledger.get(carryAddress(head, req.item));
+}
+const setRelationGoal = (s, family, action, target, at) => setGoal(s, family, action, target, at);
+
+function relate(s, family, act) {
+  const head = headOf(s, family);
+  if (!head || head.plans.length) return;
+  const fam = s.families[family], day = clock(s).day;
+  // 복구: 이 가문이 받은 열린 부탁이 있는데 goal이 없으면 납품을 다시 건다.
+  const taken = s.requests.find(r => r.taker === family && s.time < r.due - 5);
+  if (taken) { setRelationGoal(s, family, 'deliver', {request: taken.id}, marketOfTown(taken.town)); say(s, family, 'relation', '납품 goal 복구: ' + taken.id); return; }
+  // 규칙 1 부탁
+  for (const req of s.requests) {
+    if (req.taker !== null || opinionOf(s, req.from, family) < relationRules.request.minOpinion) continue;
+    const market = marketOfTown(req.town);
+    if (req.reward < bid(s, market, req.item) * req.qty) continue;
+    const have = holdings(s, family, req, head);
+    if (have === null || have < req.qty) continue;
+    setRelationGoal(s, family, 'promise', {request: req.id}, market);
+    say(s, family, 'relation', '부탁 약속 goal: ' + req.id + ' ' + items[req.item].name + ' ' + req.qty);
+    return;
+  }
+  // 규칙 2 선물
+  const town = townOfFamily(s, family), mine = neighbors.filter(n => n.town === town);
+  if (fam.purse >= relationRules.present.cost + PURSE_RESERVE && reputation(s, town, family) < 0 && !mine.some(n => giftedToday(s, n.id, family, day))) {
+    let pick = null;
+    for (const n of mine) {
+      if (!soon(s, t => nearMarket(n.town, n.walker, t), 120)) continue;
+      if (pick === null || opinionOf(s, n.id, family) < opinionOf(s, pick.id, family)) pick = n;
+    }
+    if (pick) {
+      setRelationGoal(s, family, 'present', {holder: pick.id}, marketOfTown(town));
+      say(s, family, 'relation', '선물 goal: ' + pick.name);
+      return;
+    }
+  }
+  // 규칙 3 헐뜯기
+  if (slandered(s, family, day) || slandered(s, family, day - 1)) return;
+  const order = [town, ...Object.keys(towns).filter(t => t !== town)];
+  const place = order.map(marketOfTown).find(m => crowd(s, townOfMarket(m)) <= 1);
+  if (!place || Math.floor(s.time) % 4 !== 0) return;      // 순자산 계산이 비싸므로 4초에 한 번만
+  const mineWorth = netWorth(s, family);
+  let target = null;
+  for (const f of Object.keys(s.families)) {
+    if (f === family || Number.isFinite(s.families[f].extinct)) continue;
+    if (netWorth(s, f) < 1.2 * mineWorth) continue;
+    if (target === null || opinionOf(s, head.id, f) < opinionOf(s, head.id, target)) target = f;
+  }
+  if (target === null) return;
+  setRelationGoal(s, family, 'slander', {family: target}, place);
+  say(s, family, 'relation', '헐뜯기 goal: ' + s.families[target].name + ' @ ' + places[place].name);
+}
+
+function pursueRelation(s, family, act) {
+  const fam = s.families[family], goal = fam.goal, head = headOf(s, family), day = clock(s).day;
+  const drop = () => { fam.goal = null; };
+  if (!head) { drop(); return; }
+  const target = goal.target;
+  let req = null;
+  if (goal.action === 'promise' || goal.action === 'deliver') {
+    req = requestOf(s, target.request);
+    if (!req) { drop(); return; }
+    if (goal.action === 'promise' ? req.taker !== null : req.taker !== family) { drop(); return; }
+    if (goal.action === 'deliver' && s.time >= req.due - 5) { say(s, family, 'relation', '납품 포기(기한 임박): ' + req.id); drop(); return; }
+  } else if (goal.action === 'present') {
+    if (giftedToday(s, target.holder, family, day) || fam.purse < relationRules.present.cost) { drop(); return; }
+  } else if (slandered(s, family, day) || slandered(s, family, day - 1) || Number.isFinite(s.families[target.family]?.extinct) || !s.families[target.family]) { drop(); return; }
+  if (head.plans.length) return;
+  if (head.at !== goal.at) { act(s, head, 'move', goal.at); return; }
+  if (!parked(head, goal.at)) return;
+  const town = townOfMarket(goal.at);
+  if (goal.action === 'promise') {
+    const r = act(s, head, 'promise', {request: req.id});
+    if (r.ok) { setRelationGoal(s, family, 'deliver', {request: req.id}, goal.at); say(s, family, 'relation', '약속함: ' + req.id); } else { say(s, family, 'relation', '약속 실패: ' + r.message); drop(); }
+  } else if (goal.action === 'deliver') {
+    const stall = s.ledger.get(address(family, goal.at, 'stall', req.item)), carried = s.ledger.get(carryAddress(head, req.item));
+    if (stall + carried >= req.qty) {
+      const r = act(s, head, 'deliver', {request: req.id});
+      say(s, family, 'relation', '납품 ' + (r.ok ? '성공: ' : '실패: ') + req.id);
+      drop();
+      return;
+    }
+    for (const id of haulShops(s, family, req)) {
+      if (s.mandates[id]?.enabled) changeMandate(s, 'stop', undefined, id, family);   // 위임 관리인이 매대 물건을 바로 팔지 않게
+      const hauler = s.people.find(p => p.job?.as === 'hauler' && p.job.place === id && !(p.owed > 0) && p.family === family && (p.plans.length === 0 || p.plans[0].action !== 'haul'));
+      if (hauler && act(s, hauler, 'haul').ok) return;
+    }
+  } else if (goal.action === 'present') {
+    const nb = neighbors.find(n => n.id === target.holder);
+    if (nb && neighborHere(s, nb)) {
+      const r = act(s, head, 'present', {holder: nb.id});
+      say(s, family, 'relation', '선물 ' + (r.ok ? '성공: ' : '실패: ') + nb.name);
+      drop();
+    } else if (!nb || !soon(s, t => nearMarket(nb.town, nb.walker, t), 60)) drop();
+  } else {
+    if (crowd(s, town) <= 1) {
+      const r = act(s, head, 'slander', {family: target.family});
+      say(s, family, 'relation', '헐뜯기 ' + (r.ok ? '성공: ' : '실패: ') + s.families[target.family].name);
+      drop();
+    } else if (!soon(s, t => crowd(s, town, t) <= 1, 60)) drop();
+  }
+}
+
 export const ai = {
   merchant(s, family, act, newDay) {
     if (!awake(s, family)) return;
     standing(s, family);
     if (newDay && s.time >= JUDGE_FROM) judge(s, family, act);
     pursue(s, family, act);
-    if (s.time >= JUDGE_FROM && s.families[family].goal === null && crossesSecond(s)) life(s, family, act);
+    if (s.time >= JUDGE_FROM && s.families[family].goal === null && crossesSecond(s)) {
+      relate(s, family, act);
+      if (s.families[family].goal === null) life(s, family, act);
+    }
   }
 };
 

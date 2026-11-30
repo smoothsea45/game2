@@ -7,6 +7,9 @@ import {bid} from '../engine/market.mjs';
 import {markets} from '../data/markets.mjs';
 import {items} from '../data/items.mjs';
 import {recipes} from '../data/recipes.mjs';
+import {reputation} from '../engine/relations.mjs';
+import {towns} from '../data/towns.mjs';
+import {relations as relRules} from '../data/relations.mjs';
 import {conservationErrors} from '../engine/ledger.mjs';
 
 import {fileURLToPath} from 'node:url';
@@ -51,6 +54,28 @@ export function runUnattended(days = 100) {
       if (e.text.startsWith('먼 친척 ')) for (const life of Object.values(lives)) if (/[을를] 이었다\.$/.test(e.text) && e.text.includes(' ' + life.name + e.text.slice(-6, -5) + ' 이었다.')) life.relatives++;
     }
   };
+  // 관계 표본: 평판 범위·극단 비율, 소문 종류별 수(actor 기준, 처음 보는 id만), 선물 횟수, 소문 목록 길이
+  const townIds = Object.keys(towns), kinds = ['slander', 'promiseKept', 'promiseBroken', 'wedding', 'wageFlight'];
+  const rel = Object.fromEntries(Object.keys(s.families).map(f => [f, {end: {}, min: Infinity, max: -Infinity, extreme: 0, rumors: Object.fromEntries(kinds.map(k => [k, 0])), gifts: 0}]));
+  const seenRumor = new Set(), seenGift = new Set();
+  let maxRumors = 0, maxClosedExtra = 0, relSamples = 0;
+  const watchRelations = () => {
+    relSamples++;
+    for (const f of Object.keys(rel)) {
+      for (const t of townIds) {
+        const v = reputation(s, t, f), r = rel[f];
+        r.min = Math.min(r.min, v); r.max = Math.max(r.max, v);
+        if (Math.abs(v) >= 90) r.extreme++;
+      }
+    }
+    for (const x of s.rumors) if (!seenRumor.has(x.id)) { seenRumor.add(x.id); if (rel[x.actor] && x.kind in rel[x.actor].rumors) rel[x.actor].rumors[x.kind]++; }
+    for (const [holder, row] of Object.entries(s.gifted)) for (const [f, day] of Object.entries(row)) {
+      const key = holder + '|' + f + '|' + day;
+      if (!seenGift.has(key)) { seenGift.add(key); if (rel[f]) rel[f].gifts++; }
+    }
+    maxRumors = Math.max(maxRumors, s.rumors.length);
+    maxClosedExtra = Math.max(maxClosedExtra, s.rumors.length - s.rumors.filter(x => x.wave !== 3).length);
+  };
   const start = performance.now();
   let samples = 0, marked = new Set();
   mark('0');
@@ -59,12 +84,14 @@ export function runUnattended(days = 100) {
     tick(s, CHUNK);
     samples++;
     watch();
+    watchRelations();
     for (const [m, i] of priced) if (bid(s, m, i) === markets[m][i].min) atMin[m + ':' + i]++;
     for (const f of aiFamilies) low[f] = Math.min(low[f], liquid(f));
     const d = clock(s).day - 1;               // 끝난 날 수
     if ((d === 1 || d === 5) && !marked.has(d)) { marked.add(d); mark(String(d)); }
   }
   mark('last');
+  for (const f of Object.keys(rel)) { for (const t of townIds) rel[f].end[t] = reputation(s, t, f); rel[f].extremeRate = rel[f].extreme / (relSamples * townIds.length); }
   const ms = Math.round(performance.now() - start);
 
   // 총량: 제작 입출력이 생산법 비율에 맞는지(진행 중인 제작은 한 번 분량씩 어긋날 수 있다) + 장부 행이 모두 양의 정수인지
@@ -82,8 +109,9 @@ export function runUnattended(days = 100) {
     if (life.maxAlive > 8) errors.push({family: f, maxAlive: life.maxAlive});
     if (life.extinct && s.families[f].ai) errors.push({family: f, extinct: true});
   }
+  if (maxClosedExtra > relRules.rumor.keep) errors.push({rumorsKept: maxClosedExtra, keep: relRules.rumor.keep});
   for (const f of Object.keys(s.families)) if (!Number.isSafeInteger(s.families[f].purse) || s.families[f].purse < 0) errors.push({family: f, purse: s.families[f].purse});
-  return {lives, worth, low, atMin: Object.fromEntries(Object.entries(atMin).map(([k, n]) => [k, n / samples])), errors, ms,
+  return {relations: {byFamily: rel, maxRumors, maxClosedExtra, towns: townIds}, lives, worth, low, atMin: Object.fromEntries(Object.entries(atMin).map(([k, n]) => [k, n / samples])), errors, ms,
     people: s.people.length, routes: Object.keys(s.routes).length, aiFamilies, names: Object.fromEntries(Object.keys(s.families).map(f => [f, s.families[f].name]))};
 }
 
@@ -103,6 +131,18 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log((l.name + (r.aiFamilies.includes(f) ? '' : ' (플레이어)')).padEnd(14) + String(l.generations).padStart(4) + String(l.alive).padStart(9) + String(l.maxAlive).padStart(11)
       + String(l.relatives).padStart(12) + '      ' + (l.extinct ? '예' : '아니오'));
   }
+  console.log('가문별 평판(한성·양주): 끝 시점, 실행 중 최솟값·최댓값, |평판| >= 90 표본 비율(%)');
+  console.log('가문'.padEnd(12) + '한성 끝  양주 끝    최솟값  최댓값  극단 %');
+  for (const [f, v] of Object.entries(r.relations.byFamily)) {
+    console.log((r.names[f]).padEnd(14) + String(v.end.hanseong).padStart(6) + String(v.end.yangju).padStart(9) + String(v.min).padStart(10) + String(v.max).padStart(8) + (100 * v.extremeRate).toFixed(1).padStart(8));
+  }
+  console.log('가문별 소문 수(actor)와 선물 횟수');
+  console.log('가문'.padEnd(12) + '헐뜯기  지킴  어김  혼례  체불이탈  선물');
+  for (const [f, v] of Object.entries(r.relations.byFamily)) {
+    const k = v.rumors;
+    console.log(r.names[f].padEnd(14) + String(k.slander).padStart(5) + String(k.promiseKept).padStart(6) + String(k.promiseBroken).padStart(6) + String(k.wedding).padStart(6) + String(k.wageFlight).padStart(8) + String(v.gifts).padStart(7));
+  }
+  console.log('소문 목록 길이 최댓값 ' + r.relations.maxRumors + ', 끝난 소문 최댓값 ' + r.relations.maxClosedExtra + ' (상한 ' + relRules.rumor.keep + ')');
   console.log('시장 x 물품: bid가 min에 붙은 시간 비율(%)');
   for (const [m, rules] of Object.entries(markets)) {
     console.log('  ' + m.padEnd(7) + Object.keys(items).filter(i => rules[i]?.base !== undefined).map(i => i + ' ' + String(Math.round(100 * r.atMin[m + ':' + i])).padStart(3)).join('  '));
