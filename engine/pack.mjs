@@ -4,6 +4,7 @@ import {places} from '../world.mjs';
 import {items} from '../data/items.mjs';
 import {markets} from '../data/markets.mjs';
 import {pack} from '../data/pack.mjs';
+import {carts} from '../data/vehicles.mjs';
 import {kin as kinRules} from '../data/kin.mjs';
 import {address} from './ledger.mjs';
 import {operationOf, outputsOf, typeOf} from './buildings.mjs';
@@ -21,11 +22,17 @@ export const slotsOf = p => pack.slots.base
   + Math.floor(Math.max(0, (p?.abilities ? ability(p, pack.slots.ability) : kinRules.abilityRange.base) - kinRules.abilityRange.base) / pack.slots.per)
   + (p?.traits?.includes(pack.slots.trait) ? 1 : 0);
 export const slotsUsed = (s, p) => Object.values(carried(s, p)).reduce((a, n) => a + Math.ceil(n / pack.stack), 0);
-// 이 물품을 더 담을 수 있는 수: 빈 칸 × stack + 그 물품의 덜 찬 칸 남은 수.
+// 수레꾼이면 그 수레 종류의 {slots, stack}, 아니면 null.
+export const cartSpec = (s, p) => {
+  const kind = p.job?.as === 'carter' ? s.routes?.[p.job.route]?.kind : null;
+  return kind && Object.hasOwn(carts, kind) ? carts[kind] : null;
+};
+// 이 물품을 더 담을 수 있는 수: 빈 칸 × stack + 그 물품의 덜 찬 칸 남은 수. 수레꾼은 수레의 칸·stack으로 센다.
 export function room(s, p, item) {
-  const have = carried(s, p)[item] ?? 0;
-  const free = Math.max(0, slotsOf(p) - slotsUsed(s, p));
-  return free * pack.stack + (Math.ceil(have / pack.stack) * pack.stack - have);
+  const spec = cartSpec(s, p), stack = spec?.stack ?? pack.stack, slots = spec?.slots ?? slotsOf(p);
+  const held = carried(s, p), have = held[item] ?? 0;
+  const used = Object.values(held).reduce((a, n) => a + Math.ceil(n / stack), 0);
+  return Math.max(0, slots - used) * stack + (Math.ceil(have / stack) * stack - have);
 }
 
 export const marketHere = p => (p.at && Object.hasOwn(markets, p.at) ? p.at : null);

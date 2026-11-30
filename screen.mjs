@@ -3,14 +3,13 @@ import {places} from './world.mjs';
 import {items} from './data/items.mjs';
 import {markets} from './data/markets.mjs';
 import {towns} from './data/towns.mjs';
-import {vehicles} from './data/vehicles.mjs';
+import {capacityOf, cartRules} from './data/vehicles.mjs';
 import {labor} from './data/labor.mjs';
 import {ask, bid, dailyDemand, quoteSell, stockOf} from './engine/market.mjs';
 import {operationOf, ownerOf} from './engine/actions.mjs';
 import {clock} from './engine/steps.mjs';
 import {kin as kinRules} from './data/kin.mjs';
 
-const cart = vehicles.cart;
 
 // ---- 시세판 -----------------------------------------------------------------------------
 // 값 따라 늘어나는 수요 배수: 단계 시작 때 bid가 base의 1/k 이하면 k배(engine/market.mjs demandDue와 같은 식).
@@ -36,7 +35,7 @@ export function haulComparison(s, family = 'player') {
   for (const id of Object.keys(s.buildings)) {
     const op = operationOf(s, id);
     if (!op || ownerOf(s, id) !== family || !places[id].trade) continue;
-    const item = op.sell.item, qty = cart.capacity, local = places[id].trade;
+    const first = Object.values(s.routes).find(r => r.base === id), item = op.sell.item, qty = capacityOf(first?.kind ?? cartRules.free), local = places[id].trade;
     let best = null;
     for (const market of Object.keys(markets)) {
       if (market === local || markets[market][item]?.base === undefined) continue;

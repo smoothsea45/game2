@@ -61,7 +61,7 @@ function runConserved(s, seconds) {
 test('fresh: every place has a building in its starting type; version 11; hire counter; mandate ledgers', () => {
   const s = fresh();
   assert.equal(s.version, 11);
-  assert.deepEqual(s.routes, {});
+  assert.deepEqual(Object.keys(s.routes), ['route-0', 'route-1', 'route-2', 'route-3']);   // 건물마다 무료 수레
   assert.equal(s.counters.hired, 0);
   assert.deepEqual(Object.keys(s.buildings), Object.keys(hanji.places));
   for (const [id, inst] of Object.entries(hanji.places)) {

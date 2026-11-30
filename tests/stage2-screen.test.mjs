@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import {fresh, routeCommand, tick} from '../simulation.mjs';
 import {buildingBooks, haulComparison, logFamily, logLine, marketBoard, routeProfit} from '../screen.mjs';
 import {quoteSell, bid, ask, stockOf, dailyDemand} from '../engine/market.mjs';
-import {vehicles} from '../data/vehicles.mjs';
+import {capacityOf} from '../data/vehicles.mjs';
 import {labor} from '../data/labor.mjs';
 import {walkers} from '../data/walkers.mjs';
 import {walkerAt, walkerPaths} from '../walkers.mjs';
@@ -39,7 +39,7 @@ test('haul comparison: local quoteSell vs other market quoteSell minus the carte
   const s = fresh();
   const rows = haulComparison(s);
   assert.deepEqual(rows.map(r => r.id).sort(), ['workshop']);
-  const r = rows[0], n = vehicles.cart.capacity;
+  const r = rows[0], n = capacityOf('handcart');
   assert.equal(r.qty, n);
   assert.equal(r.direct, quoteSell(s, 'market', 'paper', n));
   assert.equal(r.best.market, 'yangju');
@@ -52,7 +52,7 @@ test('route profit = income - forgone - wages - spent; building books add mandat
   const {s} = running('brewery');
   s.families.player.purse = 200;
   goTo(s, 'master', 'market');
-  ok(s, 'master', 'buyCart'); ok(s, 'master', 'hire');
+  ok(s, 'master', 'hire');
   const driver = s.people.filter(p => p.id.startsWith('hire-')).at(-1).id;
   for (const [cmd, args] of [['driver', {person: driver}], ['goods', {from: 'plot', to: 'market', item: 'liquor', qty: 12, back: null}], ['fund', {amount: 20}], ['start', {}]]) {
     const r = routeCommand(s, 'route-0', cmd, args); assert.ok(r.ok, cmd + ': ' + r.message);

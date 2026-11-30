@@ -40,16 +40,16 @@ test('a fresh game and a mid-craft game load; version and clock ranges are check
   assert.equal(loadGame('null'), null);
 });
 
-test('v11 frame: empty routes and relations, counter keys sold crafted delivered contractDay hired routes kin residents rumors requests', () => {
+test('v11 frame: free carts and empty relations, counter keys sold crafted delivered contractDay hired routes kin residents rumors requests', () => {
   const base = fresh();
   assert.equal(base.version, 11);
-  assert.deepEqual(base.routes, {});
+  assert.deepEqual(Object.keys(base.routes), ['route-0', 'route-1', 'route-2', 'route-3']);
   assert.deepEqual(Object.keys(base.counters).sort(), ['contractDay', 'crafted', 'delivered', 'hired', 'kin', 'requests', 'residents', 'routes', 'rumors', 'sold']);
   assert.ok(loadGame(JSON.stringify(base)));
   assert.equal(edit(base, r => { delete r.routes; }), null);
-  assert.equal(edit(base, r => { r.routes = {'route-0': {}}; }), null);       // 2-1은 빈 객체만
+  assert.equal(edit(base, r => { r.routes = {'route-0': {}}; }), null);       // 키가 모자라거나 모양이 틀림
   assert.equal(edit(base, r => { r.routes = []; }), null);
-  assert.equal(edit(base, r => { r.counters.routes = 1; }), null);
+  assert.equal(edit(base, r => { r.counters.routes = 5; }), null);
   assert.equal(edit(base, r => { delete r.counters.routes; }), null);
   assert.equal(edit(base, r => { r.counters.rivalSales = 0; }), null);
 });
@@ -177,7 +177,8 @@ test('families.goal: AI families only, null or a registered action at a known pl
   assert.equal(edit(base, r => { delete r.families.rival.goal; }), null);
   assert.equal(edit(base, r => { r.families.player.goal = null; }), null);       // 플레이어 가문엔 키가 없다
   const g = untilGoal('rival');
-  assert.deepEqual(g.families.rival.goal, {action: 'buyCart', target: null, at: 'market'});
+  assert.ok(g.families.rival.goal);
+  g.families.rival.goal = {action: 'buyCart', target: null, at: 'market'};
   assert.ok(loadGame(JSON.stringify(g)));
   assert.equal(JSON.stringify(loadGame(JSON.stringify(g))), JSON.stringify(g));
   const bad = fn => assert.equal(edit(g, r => fn(r.families.rival)), null);
@@ -186,7 +187,7 @@ test('families.goal: AI families only, null or a registered action at a known pl
   bad(f => { f.goal.at = null; });
   bad(f => { f.goal.extra = 1; });
   bad(f => { delete f.goal.at; });
-  bad(f => { f.goal = 'buyCart'; });
+  bad(f => { f.goal = 'hire'; });
   bad(f => { f.goal.target = {place: 'rival', as: 'crafter'}; });                // 고용 아닌 행동은 target null
   assert.ok(edit(g, r => { r.families.rival.goal = {action: 'hire', target: {place: 'rival', as: 'crafter'}, at: 'market'}; }));
   assert.ok(edit(g, r => { r.families.rival.goal = {action: 'hire', target: {route: 'route-0'}, at: 'market'}; }));
@@ -210,7 +211,7 @@ test('properties.asking: null or a positive whole number on an unowned deed only
 
 test('a family other than the player may hold hired people; the family must exist', () => {
   const s = fresh();
-  while (s.time < 1000) tick(s, 1);
+  while (s.time < 1000 && !s.people.some(p => p.id === 'hire-0')) tick(s, 1);   // 막 고용된 수레꾼(아직 노선 물품 전)
   const hire = s.people.find(p => p.id === 'hire-0');
   assert.equal(hire.family, 'rival');
   assert.ok(loadGame(JSON.stringify(s)));
@@ -218,7 +219,7 @@ test('a family other than the player may hold hired people; the family must exis
   assert.equal(edit(s, r => { r.people.find(p => p.id === 'hire-0').family = 'player'; }), null);   // 노선 driver와 가문이 어긋남
   assert.ok(edit(s, r => {                                                                           // 같은 가문이면 짝이 맞는다
     const p = r.people.find(q => q.id === 'hire-0');
-    p.family = 'choe'; r.routes['route-0'].family = 'choe';
+    p.family = 'choe'; Object.assign(r.routes['route-2'], {family: 'choe', base: 'tavern'});
     for (const k of Object.keys(r.ledger)) if (k.startsWith('rival::hire-0:')) { r.ledger[k.replace('rival::', 'choe::')] = r.ledger[k]; delete r.ledger[k]; }
   }));
 });

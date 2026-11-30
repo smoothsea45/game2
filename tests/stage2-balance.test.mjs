@@ -27,12 +27,12 @@ test('criterion 3: a delegated paper workshop for 4 days leaves every market x g
 });
 
 // ---- 기준 4 + 완료 대본: 술도가 위임 + 수레로 탁주를 종로에 운송 -------------------------------------------------
-// 양주 빈터 술도가(규모 1, 고용 2 위임, 최 가문 켜짐) + 가주가 종로에서 수레를 사 세 번째 고용을 수레꾼으로 세운다.
+// 양주 빈터 술도가(규모 1, 고용 2 위임, 최 가문 켜짐) + 가주가 종로에서 본가 무료 수레(손수레, 20칸)에 세 번째 고용을 수레꾼으로 세운다.
 function brewAndCart(qty) {
   const {s} = running('brewery');
   s.families.player.purse = 200;
   goTo(s, 'master', 'market');
-  ok(s, 'master', 'buyCart'); ok(s, 'master', 'hire');
+  ok(s, 'master', 'hire');
   const driver = s.people.filter(p => p.id.startsWith('hire-')).at(-1).id;
   const route = (cmd, args) => { const r = routeCommand(s, 'route-0', cmd, args); assert.ok(r.ok, cmd + ': ' + r.message); };
   route('driver', {person: driver});
@@ -51,18 +51,18 @@ function run(s, seconds) { for (let t = 0; t < seconds; t += 0.5) { tick(s, 0.5)
 // 한 날 운행 횟수가 0~1로 갈린다. 그래서 4일 누적 이익으로 잰다(Q=12 운행 ~9번, Q=24 ~4번).
 test('criterion 4: hauling brewery liquor to Jongno earns a profit over 4 days, and doubling the load earns less than double', () => {
   const profit = {};
-  for (const qty of [12, 24]) {
+  for (const qty of [10, 20]) {
     const s = brewAndCart(qty), r = s.routes['route-0'];
     run(s, 4 * DAY);
     assert.ok(r.trips >= 1, `qty ${qty} trips ${r.trips}`);
     profit[qty] = hauling(r);
     assert.ok(profit[qty] > 0, `qty ${qty}: income ${r.income} forgone ${r.forgone} wages ${r.wages} spent ${r.spent}`);
   }
-  assert.ok(profit[24] < 2 * profit[12], JSON.stringify(profit));
+  assert.ok(profit[20] < 2 * profit[10], JSON.stringify(profit));
 });
 
 test('completion script: brewery mandate + cart to Jongno for 4 days: hauling profit > 0, brewery chain profit > 0, AI families end richer', () => {
-  const s = brewAndCart(24), r = s.routes['route-0'];
+  const s = brewAndCart(20), r = s.routes['route-0'];
   const ai = Object.keys(s.families).filter(f => s.families[f].ai);
   assert.equal(ai.length, 2);
   const start = Object.fromEntries(ai.map(f => [f, netWorth(s, f)]));

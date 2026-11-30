@@ -8,7 +8,7 @@
 import {places, distance, doorstep, doorAtGround, streetPoint, route, finitePoint} from '../world.mjs';
 import {markets} from '../data/markets.mjs';
 import {items} from '../data/items.mjs';
-import {vehicles} from '../data/vehicles.mjs';
+import {carts} from '../data/vehicles.mjs';
 import {address} from './ledger.mjs';
 import {affordable, bid, stockOf} from './market.mjs';
 import {buildingOf, finishWorks, startWorks} from './buildings.mjs';
@@ -212,7 +212,7 @@ registerStep('walk', {
       if (!next) { p.at = p.target; p.target = null; return {left, done: true}; }
       const length = distance(p, next);
       const loaded = cargoCount(s, p) > 0;
-      const pace = walkPace(p, p.job?.as === 'carter' ? vehicles.cart.pace[loaded ? 'loaded' : 'empty'] : loaded ? 1.85 : 2.55);
+      const pace = walkPace(p, p.job?.as === 'carter' ? carts[s.routes[p.job.route].kind].pace[loaded ? 'loaded' : 'empty'] : loaded ? 1.85 : 2.55);
       if (length > 0.0001) p.heading = Math.atan2(next.x - p.x, next.z - p.z);
       const reach = pace * left;
       if (length <= reach) {

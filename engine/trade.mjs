@@ -5,15 +5,15 @@
 import {places} from '../world.mjs';
 import {items} from '../data/items.mjs';
 import {markets} from '../data/markets.mjs';
-import {vehicles} from '../data/vehicles.mjs';
+import {carts, cartRules, cartKinds, capacityOf} from '../data/vehicles.mjs';
 import {address} from './ledger.mjs';
 import {typeOf} from './buildings.mjs';
-import {parked, registerAction, startAction} from './actions.mjs';
+import {registerAction, startAction} from './actions.mjs';
 import {affordable, quoteSell} from './market.mjs';
 import {carried, carryAddress, cargoCount, isCount, josa, makePlan, note, registerStep} from './steps.mjs';
 import {releaseCarter} from './payroll.mjs';
+import {room} from './pack.mjs';
 
-const cart = vehicles.cart;
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const text = v => typeof v === 'string' && v.length > 0;
 
@@ -26,26 +26,47 @@ export const validEnd = (s, family, id) => isMarketEnd(id) || isBuildingEnd(s, f
 const shelfAt = (s, family, id, item) => address(family, id, 'shelf', item);
 
 // ---- 새 노선·수레 마련 ---------------------------------------------------------
-export const newRoute = family => ({family, driver: null, from: null, to: null, item: null, qty: 0, back: null, budget: 0,
+// 소속 건물(base): 저장 칸 선반이 있는 건물(본가·운영 건물). 빈터·시장은 아니다.
+export const isCartBase = (s, id) => typeof id === 'string' && Object.hasOwn(s.buildings ?? {}, id) && Boolean(typeOf(s, id)?.storage.includes('shelf'));
+export const cartsAt = (s, base) => Object.entries(s.routes).filter(([, r]) => r.base === base);
+export const newRoute = (family, base, kind) => ({family, base, kind, driver: null, from: null, to: null, item: null, qty: 0, back: null, budget: 0,
   enabled: false, income: 0, spent: 0, wages: 0, forgone: 0, trips: 0, lastTrip: null});
-
-export function buyCart(s, head) {
-  if (!parked(head, cart.buyAt)) return {ok: false, message: '가주가 ' + places[cart.buyAt].name + '에 서 있어야 합니다.'};
-  const purse = s.families[head.family];
-  if (purse.purse < cart.price) return {ok: false, message: '곡식이 모자라 수레를 마련할 수 없습니다.'};
-  purse.purse -= cart.price;
-  s.routes['route-' + s.counters.routes++] = newRoute(head.family);
-  note(s, '수레를 마련했다. 곡식 ' + cart.price + '말.');
-  return {ok: true, message: '수레를 마련했습니다.'};
+const addCart = (s, family, base, kind) => { s.routes['route-' + s.counters.routes++] = newRoute(family, base, kind); };
+// 주인 있는 소속 건물 가운데 수레가 0대인 곳마다 무료 수레 하나(fresh 끝·tick의 runRoutes 직전).
+export function grantCarts(s) {
+  for (const id of Object.keys(s.buildings)) {
+    const owner = s.properties[id]?.owner;
+    if (owner && isCartBase(s, id) && !cartsAt(s, id).length) addCart(s, owner, id, cartRules.free);
+  }
 }
+const grainLabel = n => '곡식 ' + n + '말';
+const cartDetail = kind => {
+  const c = carts[kind];
+  return grainLabel(c.price) + ' · ' + c.slots + '칸 × ' + c.stack + ' · 빈 수레 ' + c.pace.empty + ' · 실으면 ' + c.pace.loaded;
+};
+const ownedBases = (s, family) => Object.keys(s.buildings).filter(id => s.properties[id]?.owner === family && isCartBase(s, id));
 registerAction('buyCart', {
   who: p => p.head === true, management: true,
   option(s, p) {
-    if (p.at !== cart.buyAt) return null;
-    return {label: '수레 마련', detail: places[cart.buyAt].name + '에서 곡식 ' + cart.price + '말 · 짐 ' + cart.capacity + '까지 실음',
-      enabled: parked(p, cart.buyAt) && s.families[p.family].purse >= cart.price};
+    const out = [];
+    for (const place of ownedBases(s, p.family)) for (const kind of cartKinds) {
+      const why = cartsAt(s, place).length >= cartRules.max ? '수레는 건물마다 ' + cartRules.max + '대까지입니다.'
+        : s.families[p.family].purse < carts[kind].price ? '곡식이 모자랍니다.' : null;
+      out.push({target: {place, kind}, label: places[place].name + ' · ' + carts[kind].name + ' 들이기', detail: why ?? cartDetail(kind), enabled: !why});
+    }
+    return out;
   },
-  exec: (s, p) => buyCart(s, p)
+  exec(s, p, {place, kind}) {
+    if (!ownedBases(s, p.family).includes(place) || !Object.hasOwn(carts, kind)) return {ok: false, message: '수레를 들일 우리 건물과 종류를 고르세요.'};
+    if (cartsAt(s, place).length >= cartRules.max) return {ok: false, message: '수레는 건물마다 ' + cartRules.max + '대까지입니다.'};
+    const purse = s.families[p.family], price = carts[kind].price;
+    if (purse.purse < price) return {ok: false, message: '곡식이 모자랍니다.'};
+    purse.purse -= price;
+    addCart(s, p.family, place, kind);
+    const text = places[place].name + '에 ' + carts[kind].name + josa(carts[kind].name, '을/를') + ' 들였다. ' + grainLabel(price) + '.';
+    note(s, text);
+    return {ok: true, message: text};
+  }
 });
 
 // ---- 읽기 ----------------------------------------------------------------------
@@ -53,7 +74,7 @@ const driverOf = (s, r) => (r.driver ? s.people.find(p => p.id === r.driver) : n
 // 지금 실을 수 있는 양: 시장 끝은 재고·운영비로 차례 ask를 치를 수 있는 수, 건물 끝은 선반 수량(용량 한도)
 export function loadable(s, r, end, item, qty) {
   if (isMarketEnd(end)) return affordable(s, end, item, qty, r.budget).qty;
-  return Math.min(qty, s.ledger.get(shelfAt(s, r.family, end, item)), cart.capacity);
+  return Math.min(qty, s.ledger.get(shelfAt(s, r.family, end, item)), capacityOf(r.kind));
 }
 
 // ---- 계획 단계 만들기 ---------------------------------------------------------------
@@ -104,7 +125,7 @@ registerStep('load', {
     && Object.hasOwn(items, step.item) && isCount(step.qty) && (step.ifNone === undefined || text(step.ifNone)),
   run(s, p, step, plan) {
     const r = s.routes[step.route], shelf = shelfAt(s, r.family, step.from, step.item);
-    const n = Math.max(0, Math.min(step.qty, s.ledger.get(shelf), cart.capacity - cargoCount(s, p)));
+    const n = Math.max(0, Math.min(step.qty, s.ledger.get(shelf), room(s, p, step.item)));
     r.forgone += quoteSell(s, places[step.from].trade, step.item, n);
     s.ledger.move(shelf, carryAddress(p, step.item), n);
     plan.vars.moved = n;
@@ -147,9 +168,22 @@ function setDriver(s, r, id, args) {
 function setGoods(s, r, {from, to, item, qty, back = null}) {
   if (!validEnd(s, r.family, from) || !validEnd(s, r.family, to) || from === to) return fail('출발지와 도착지는 서로 다른 시장이거나 우리 건물이어야 합니다.');
   if (!Object.hasOwn(items, item) || (back !== null && !Object.hasOwn(items, back))) return fail('물품을 확인하세요.');
-  if (!Number.isSafeInteger(qty) || qty < 1 || qty > cart.capacity) return fail('수량은 1부터 ' + cart.capacity + '까지입니다.');
+  if (!Number.isSafeInteger(qty) || qty < 1 || qty > capacityOf(r.kind)) return fail('수량은 1부터 ' + capacityOf(r.kind) + '까지입니다.');
   Object.assign(r, {from, to, item, qty, back});
   return {ok: true, message: places[from].name + ' → ' + places[to].name + ' · ' + items[item].name + ' ' + qty + items[item].unit + ' 노선을 정했습니다.'};
+}
+// 수레 바꾸기: 수레꾼이 없을 때만. 값 = 새 값 - floor(옛 값 x refund). 양수면 내고 음수면 받는다.
+function setKind(s, r, {kind}) {
+  if (!Object.hasOwn(carts, kind)) return fail('바꿀 수레 종류를 고르세요.');
+  if (r.driver) return fail('수레꾼을 먼저 내리세요.');
+  if (kind === r.kind) return fail('이미 ' + carts[kind].name + '입니다.');
+  const diff = carts[kind].price - Math.floor(carts[r.kind].price * cartRules.refund), purse = s.families[r.family];
+  if (diff > 0 && purse.purse < diff) return fail('곡식이 모자랍니다.');
+  purse.purse -= diff;
+  const old = carts[r.kind].name;
+  r.kind = kind;
+  if (r.qty > capacityOf(kind)) r.qty = capacityOf(kind);
+  return {ok: true, message: old + josa(old, '을/를') + ' ' + carts[kind].name + josa(carts[kind].name, '으로/로') + ' 바꿨습니다. ' + (diff >= 0 ? grainLabel(diff) + ' 냈습니다.' : grainLabel(-diff) + ' 돌려받았습니다.')};
 }
 // 노선 명령. 기록은 남기지 않고 {ok, message}만 돌려준다(부르는 쪽이 note). family: 명령을 내리는 가문.
 export function changeRoute(s, id, action, args = {}, family = 'player') {
@@ -158,6 +192,7 @@ export function changeRoute(s, id, action, args = {}, family = 'player') {
   const hasGoods = r.from !== null;
   if (action === 'driver') return setDriver(s, r, id, args);
   if (action === 'goods') return setGoods(s, r, args ?? {});
+  if (action === 'kind') return setKind(s, r, args ?? {});
   if (action === 'fund' || action === 'withdraw') {
     const amount = args.amount, deposit = action === 'fund';
     if (!isCount(amount) || amount === 0) return fail('옮길 운영비를 확인하세요.');
@@ -186,6 +221,7 @@ export function changeRoute(s, id, action, args = {}, family = 'player') {
 
 // ---- 관리: 켜진 노선의 수레꾼에게 운행을 준다 -----------------------------------------------
 export function runRoutes(s) {
+  grantCarts(s);
   for (const [id, r] of Object.entries(s.routes)) {
     if (!r.enabled || r.from === null) continue;
     const p = driverOf(s, r);
@@ -196,14 +232,15 @@ export function runRoutes(s) {
 
 // ---- 불러오기 검사 -------------------------------------------------------------------
 const sameKeys = (o, keys) => isObject(o) && Object.keys(o).length === keys.length && keys.every(k => Object.hasOwn(o, k));
-const ROUTE_KEYS = ['family', 'driver', 'from', 'to', 'item', 'qty', 'back', 'budget', 'enabled', 'income', 'spent', 'wages', 'forgone', 'trips', 'lastTrip'];
+const ROUTE_KEYS = ['family', 'base', 'kind', 'driver', 'from', 'to', 'item', 'qty', 'back', 'budget', 'enabled', 'income', 'spent', 'wages', 'forgone', 'trips', 'lastTrip'];
 function validRoute(s, id, r) {
   if (!sameKeys(r, ROUTE_KEYS) || !Object.hasOwn(s.families, r.family) || typeof r.enabled !== 'boolean') return false;
+  if (!isCartBase(s, r.base) || s.properties[r.base]?.owner !== r.family || !Object.hasOwn(carts, r.kind)) return false;
   if (![r.budget, r.income, r.spent, r.wages, r.forgone, r.trips, r.qty].every(isCount)) return false;
   const none = r.from === null && r.to === null && r.item === null && r.qty === 0 && r.back === null;
   if (none) { if (r.enabled) return false; }
   else if (!validEnd(s, r.family, r.from) || !validEnd(s, r.family, r.to) || r.from === r.to || !Object.hasOwn(items, r.item)
-    || r.qty < 1 || r.qty > cart.capacity || (r.back !== null && !Object.hasOwn(items, r.back))) return false;
+    || r.qty < 1 || r.qty > capacityOf(r.kind) || (r.back !== null && !Object.hasOwn(items, r.back))) return false;
   const trip = r.lastTrip;
   if (trip === null ? r.trips !== 0 : !(r.trips > 0 && sameKeys(trip, ['time', 'qty', 'income']) && Number.isFinite(trip.time) && trip.time >= 0
     && isCount(trip.qty) && isCount(trip.income))) return false;
@@ -216,9 +253,12 @@ export function validRoutes(s) {
   if (!isObject(s.routes) || !isCount(s.counters?.routes)) return false;
   const ids = Object.keys(s.routes);
   if (ids.length !== s.counters.routes) return false;
+  const perBase = {};
   for (const id of ids) {
     const m = /^route-(0|[1-9]\d*)$/.exec(id);
     if (!m || Number(m[1]) >= s.counters.routes || !validRoute(s, id, s.routes[id])) return false;
+    const base = s.routes[id].base;
+    if ((perBase[base] = (perBase[base] ?? 0) + 1) > cartRules.max) return false;
   }
   return s.people.every(p => !p.job?.route || s.routes[p.job.route]?.driver === p.id);
 }

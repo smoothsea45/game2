@@ -14,7 +14,7 @@ import {changeMandate, freshMandates, runMandates, validMandates, workshopStatus
 import {payDay} from './engine/payroll.mjs';
 import {rumorTick} from './engine/rumors.mjs';
 import {expireRequests, requestDay} from './engine/requests.mjs';
-import {changeRoute, runRoutes, validRoutes} from './engine/trade.mjs';
+import {changeRoute, grantCarts, runRoutes, validRoutes} from './engine/trade.mjs';
 import {counterTurn} from './engine/counter.mjs';
 import {ask, bid, dailyDemand, marketTurn, stockOf} from './engine/market.mjs';
 import {demandMultiplier} from './screen.mjs';
@@ -154,6 +154,7 @@ export function fresh(scn = hanji) {
   s.ledger = makeLedger(s);
   for (const [addr, qty] of scenario.stock) s.ledger.produce(addr, qty);
   for (const name of scenario.events) s.events[name] = eventHooks[name].fresh(s);
+  grantCarts(s);
   runAi(s, act);
   return s;
 }
