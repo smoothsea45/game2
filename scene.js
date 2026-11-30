@@ -5,7 +5,8 @@ import {plotAppearance} from './road-map.js';
 import {places,yangjuPlot} from './world.mjs';
 import {buildingTypes} from './data/buildings.mjs';
 import {makePerson,simpleGeometry,sharedMaterial,cartGeometry} from './characters.js';
-import {walkerAt,walkerPaths} from './walkers.mjs';
+import {walkerAt,walkerList} from './walkers.mjs';
+import {neighbors} from './data/neighbors.mjs';
 
 const labelStyles = {
   position:'absolute',whiteSpace:'nowrap',display:'block',margin:'0',padding:'3px 6px',
@@ -154,16 +155,19 @@ export function createScene(container,{onPick,onPan}={}) {
   }
 
   // 장식 주민: 한 InstancedMesh(그리기 1). 위치는 게임 시각으로만 정해지고 선택·저장 대상이 아니다. 낮은 화질은 고을마다 2명.
-  const walkPaths=walkerPaths(low?4:8);
-  const walkMesh=new T.InstancedMesh(simpleGeometry('resident'),sharedMaterial,walkPaths.length);
-  walkMesh.frustumCulled=false;walkMesh.receiveShadow=true;walkMesh.count=walkPaths.length;scene.add(walkMesh);
+  // 위상은 전체 번호(flat)라 이웃 판정(nearMarket)과 같은 사람이다. 이웃 id는 클릭·떠오름 칩이 쓴다(4-4).
+  const walkList=walkerList(low?4:8).map(w=>({...w,neighbor:neighbors.find(n=>n.town===w.town&&n.walker===w.i)?.id??null}));
+  const walkMesh=new T.InstancedMesh(simpleGeometry('resident'),sharedMaterial,walkList.length);
+  walkMesh.frustumCulled=false;walkMesh.receiveShadow=true;walkMesh.count=walkList.length;scene.add(walkMesh);
+  let lastSeconds=0;
   // 수레: 수레꾼(job.as==='carter') 뒤에 한 InstancedMesh. 수레가 없으면 그리지 않는다.
   const CART_CAP=8,cartMesh=new T.InstancedMesh(cartGeometry(),sharedMaterial,CART_CAP);
   cartMesh.frustumCulled=false;cartMesh.castShadow=true;cartMesh.receiveShadow=true;cartMesh.count=0;scene.add(cartMesh);
   const cartMat=new T.Matrix4();
   function updateExtras(actors,seconds){
-    walkPaths.forEach((path,i)=>{
-      const w=walkerAt(path,seconds,i);
+    lastSeconds=seconds;
+    walkList.forEach((entry,i)=>{
+      const w=walkerAt(entry.path,seconds,entry.flat);
       walkMesh.setMatrixAt(i,mat.makeRotationY(w.heading).setPosition(w.x,w.walking?Math.abs(Math.sin(seconds*6.8+i))*.04:0,w.z));
     });
     walkMesh.instanceMatrix.needsUpdate=true;
@@ -241,6 +245,14 @@ export function createScene(container,{onPick,onPan}={}) {
     if(screen.z < -1 || screen.z > 1 || head.x<0 || head.x>width || head.y<0 || head.y>height)return null;
     return head;
   }
+  // 이웃 장식 인물 머리 위 화면 좌표(낮은 화질에서 안 그리는 이웃·화면 밖이면 null). 호감 얼굴 칩이 쓴다.
+  function projectNeighbor(id) {
+    const entry=walkList.find(w=>w.neighbor===id);
+    if(!entry)return null;
+    const w=walkerAt(entry.path,lastSeconds,entry.flat),head=projected(w.x,2.05,w.z);
+    if(screen.z < -1 || screen.z > 1 || head.x<0 || head.x>width || head.y<0 || head.y>height)return null;
+    return head;
+  }
   // 장소 머리 위(표찰 높이) 화면 좌표. 화면 밖이면 null. 떠오름 칩(3.7-1)이 쓴다.
   function projectPlace(id) {
     const fp=places[id]?.footprint;
@@ -301,6 +313,16 @@ export function createScene(container,{onPick,onPan}={}) {
       if(metric<=1&&metric<least){least=metric;closest=actor;}
     }
     if(closest){onPick?.({type:'actor',id:closest.id,x:closest.x,z:closest.z},button);return;}
+    // 이웃 장식 인물(4-4): 몸 크기는 인물과 같게 잰다.
+    let near=null;least=Infinity;
+    for(const entry of walkList){
+      if(!entry.neighbor)continue;
+      const w=walkerAt(entry.path,lastSeconds,entry.flat),foot=projected(w.x,0,w.z),head=projected(w.x,2,w.z),mid=(head.y+foot.y)*.5;
+      const dx=px-head.x,dy=py-mid;
+      const metric=(dx/Math.max(11,Math.abs(foot.y-head.y)*.5))**2+(dy/Math.max(14,Math.abs(foot.y-head.y)*.65))**2;
+      if(metric<=1&&metric<least){least=metric;near=entry;}
+    }
+    if(near){onPick?.({type:'neighbor',id:near.neighbor,town:near.town},button);return;}
     pointer.set(px/width*2-1,1-py/height*2);cast.setFromCamera(pointer,camera);
     let placeId=null,nearest=Infinity;
     for(const [id,boxes] of placeBoxes)for(const box of boxes){
@@ -411,6 +433,6 @@ export function createScene(container,{onPick,onPan}={}) {
     }
     positionLabels();renderer.render(scene,camera);
   }
-  return {render,info:()=>({...renderer.info.render,pixelRatio:renderer.getPixelRatio(),quality}),rotate,zoom,projectActor,projectPlace,hintPlaces,focusPlace,getFocusX:()=>target.x,reset(){target.set(0,0,-.5);angle=.30;zoomLevel=homeZoom();updateCamera();},
+  return {render,info:()=>({...renderer.info.render,pixelRatio:renderer.getPixelRatio(),quality}),rotate,zoom,projectActor,projectPlace,projectNeighbor,hintPlaces,focusPlace,getFocusX:()=>target.x,reset(){target.set(0,0,-.5);angle=.30;zoomLevel=homeZoom();updateCamera();},
     dispose(){observer.disconnect();flag.geometry.dispose();flag.material.dispose();renderer.dispose();canvas.remove();labels.remove();}};
 }

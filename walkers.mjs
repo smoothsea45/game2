@@ -37,6 +37,18 @@ export function walkerPaths(count = Infinity) {
   return perTown.flatMap(list => list.slice(0, per));
 }
 
+// walkerPaths와 같은 선택에 고을·고을 안 번호·전체 번호(위상)를 붙인 목록. 낮은 화질로 일부만 그려도 위상은 nearMarket과 같은 전체 번호다.
+export function walkerList(count = Infinity) {
+  const per = Number.isFinite(count) ? Math.floor(count / Object.keys(walkers).length) : Infinity;
+  let flat = 0;
+  const out = [];
+  for (const [town, list] of Object.entries(walkers)) {
+    list.forEach((path, i) => { if (i < per) out.push({town, i, flat: flat + i, path}); });
+    flat += list.length;
+  }
+  return out;
+}
+
 // 이웃 장식 주민 i(고을 안 번호)가 시각 time에 그 고을 장터 문에서 radius(m) 안인가. 순수 함수: 상태·난수를 쓰지 않는다.
 // 위상은 scene.js와 같이 모든 고을을 이은 번호(고을 순서)를 쓰므로 화면의 주민과 같은 사람이다(낮은 화질 장면은 일부만 그린다).
 export function nearMarket(town, i, time, radius = relations.witnessRadius) {

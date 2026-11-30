@@ -260,6 +260,8 @@ main {height:100dvh}
   .resource em {font-size:9px;color:#cdd3bd;margin-left:1px}
   .resource>div {display:flex;align-items:baseline;gap:4px}
   .mission {top:calc(var(--edge-top) + 80px);width:auto;right:var(--edge-right);max-width:none}
+  /* 4-4: 시점 열은 위쪽 빈 하늘 쪽에 붙여 펼쳐도 오른쪽 시전 표찰을 가리지 않는다 */
+  .camera {top:calc(var(--edge-top) + 158px);transform:none}
   #pause-badge {top:calc(var(--edge-top) + 112px);right:var(--edge-right)}
   .world-toast {top:calc(var(--edge-top) + 148px);bottom:auto;max-width:92%}
   .people {left:0;right:0;bottom:calc(var(--edge-bottom) + var(--tools-h) + 6px);padding:3px var(--edge-left);border-radius:0;border-left:0;border-right:0;

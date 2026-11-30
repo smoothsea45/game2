@@ -1,6 +1,9 @@
 // 변동 떠오름(3.7-1). 장부 스냅숏의 차이를 장면 위 칩(아이콘 + ±수치)으로 보여 준다. 화면만, 엔진·저장 불변.
-// 앵커: place:<건물id>(그 장소의 내 재고), person:<인물id>(든 짐 + 가주는 곡식 지갑).
+// 앵커: place:<건물id>(그 장소의 내 재고), person:<인물id>(든 짐 + 가주는 곡식 지갑), nb:<이웃id>(이웃 장식 인물, 호감 얼굴 칩).
+// 4-4: 호감 변동 얼굴 칩(`+8`)과 소문 파동 말풍선 칩(가문 머리 글자 + 값). 이전 tick 대비 상태 차이로 감지한다.
 import {icon, itemIcon} from './icons.js';
+import {clock} from './engine/steps.mjs';
+import {faceGlyph, opinionChips, opinionSnapshot, rumorChips, rumorSnapshot} from './social-view.mjs';
 
 export const PURSE = 'purse';
 export const anchorIcon = item => item === PURSE ? 'grain' : itemIcon(item);
@@ -36,7 +39,7 @@ const LIFE = 1200, MAX_GROUPS = 10, EDGE_L = 4, EDGE_R = 52;
 // layer: 장면 위 겹침 층(pointer-events 없음). locate(anchor) -> {x, y} | null (화면 밖이면 null).
 export function createFloaters(layer, locate, {clock = () => performance.now(), setTimer = setTimeout, clearTimer = clearTimeout} = {}) {
   const groups = new Map();      // anchor -> {node, chips: Map(item -> {node, delta}), timer, x, y}
-  let prev = null, who = null, whoHead = null;
+  let prev = null, who = null, whoHead = null, prevOpinion = null, prevRumor = null, prevDay = 0;
   const drop = anchor => {
     const g = groups.get(anchor); if (!g) return;
     clearTimer(g.timer); g.node.remove(); groups.delete(anchor);
@@ -61,18 +64,20 @@ export function createFloaters(layer, locate, {clock = () => performance.now(), 
       g = {node, chips: new Map(), timer: null, x: 0, y: 0};
       groups.set(anchor, g);
     }
-    for (const {item, delta} of deltas) {
+    for (const {item, delta, kind, text} of deltas) {
       let chip = g.chips.get(item);
       if (!chip) {
         const node = document.createElement('span'); node.className = 'float-chip';
-        node.append(icon(anchorIcon(item)), document.createElement('b'));
+        if (kind) node.dataset.kind = kind;
+        node.append(icon(kind === 'face' ? faceGlyph(delta) : kind === 'rumor' ? 'rumor' : anchorIcon(item)), document.createElement('b'));
         g.node.append(node);
         chip = {node, delta: 0}; g.chips.set(item, chip);
       }
       chip.delta += delta;
       if (!chip.delta) { chip.node.remove(); g.chips.delete(item); continue; }
       chip.node.dataset.sign = chip.delta > 0 ? 'up' : 'down';
-      chip.node.lastChild.textContent = deltaText(chip.delta);
+      if (kind === 'face') chip.node.firstChild.replaceWith(icon(faceGlyph(chip.delta)));
+      chip.node.lastChild.textContent = text ?? deltaText(chip.delta);
       chip.node.style.animation = 'none'; void chip.node.offsetWidth; chip.node.style.animation = '';
     }
     clearTimer(g.timer);
@@ -89,6 +94,7 @@ export function createFloaters(layer, locate, {clock = () => performance.now(), 
     reset(game, headId) {
       for (const a of [...groups.keys()]) drop(a);
       prev = game ? snapshotOf(game, headId) : null; who = game ?? null; whoHead = headId ?? null;
+      prevOpinion = game ? opinionSnapshot(game) : null; prevRumor = game ? rumorSnapshot(game) : null; prevDay = game ? clock(game).day : 0;
     },
     update(game, headId) {
       if (game !== who || !prev || headId !== whoHead) { this.reset(game, headId); return 0; }
@@ -97,7 +103,19 @@ export function createFloaters(layer, locate, {clock = () => performance.now(), 
       const byAnchor = new Map();
       for (const d of diff) (byAnchor.get(d.anchor) ?? byAnchor.set(d.anchor, []).get(d.anchor)).push(d);
       for (const [anchor, list] of byAnchor) emit(anchor, list);
-      return diff.length;
+      return diff.length + this.social(game);
+    },
+    // 호감 변동·소문 파동 칩. 새 날의 호감 감쇠로 생기는 변화는 칩으로 내지 않는다(그날은 호감 칩을 건너뛴다).
+    social(game) {
+      const day = clock(game).day, opinions = opinionSnapshot(game), rumors = rumorSnapshot(game);
+      const faces = day === prevDay ? opinionChips(prevOpinion, opinions, game) : [], waves = rumorChips(prevRumor, game);
+      prevOpinion = opinions; prevRumor = rumors; prevDay = day;
+      const byAnchor = new Map();
+      const add = (anchor, d) => (byAnchor.get(anchor) ?? byAnchor.set(anchor, []).get(anchor)).push(d);
+      for (const c of faces) add(c.anchor, {item: c.key, delta: c.delta, kind: 'face'});
+      for (const c of waves) add(c.anchor, {item: c.key, delta: c.value, kind: 'rumor', text: c.text});
+      for (const [anchor, list] of byAnchor) emit(anchor, list);
+      return faces.length + waves.length;
     },
     count: () => groups.size,
     now: clock

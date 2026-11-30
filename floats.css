@@ -1,9 +1,10 @@
 /* 3.7-1 변동 떠오름 칩 + 할 일 강조 맥박 */
 .float-layer {position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 3}
 .float-group {position: absolute; display: flex; gap: 4px; transform: translate(-50%, -100%); pointer-events: none}
-.float-chip {display: inline-flex; align-items: center; gap: 2px; padding: 2px 7px 2px 4px; border: 1px solid #b5a582; border-radius: 12px; background: #fff7dff2;
+.float-chip {white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; padding: 2px 7px 2px 4px; border: 1px solid #b5a582; border-radius: 12px; background: #fff7dff2;
   box-shadow: 0 2px 6px #33291240; font: 700 14px/1.2 Georgia, var(--serif); font-variant-numeric: tabular-nums; animation: float-up 1.2s ease-out forwards}
 .float-chip .glyph {width: 17px; height: 17px}
+.float-chip[data-kind=rumor] {background: #f1f0f7f2; border-color: #7d8aa5; font-family: var(--serif)}
 .float-chip[data-sign=up] {color: #1f6b43}
 .float-chip[data-sign=down] {color: #a3392a}
 @keyframes float-up {

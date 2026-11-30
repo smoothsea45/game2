@@ -1,6 +1,8 @@
 import {propertyView} from './estate.mjs';
 import {scheduleActive} from './opportunity.mjs';
-import {clock, districtName, holdingsAtPlace, options, personView, places, residentsAt} from './simulation.mjs';
+import {clock, districtName, holdingsAtPlace, options, personView, places, relationsView, residentsAt} from './simulation.mjs';
+import {faceGlyph, faceOf, faceName, signed} from './social-view.mjs';
+import {icon} from './icons.js';
 import {items} from './data/items.mjs';
 import {typeOf} from './engine/buildings.mjs';
 
@@ -113,7 +115,9 @@ export function renderPlacePanel(container,game,id,selected,act) {
     }
   }
   // 혼처: 이 장소가 고을 시장이면 후보 목록과, 선택한 미혼 성인 가족의 구혼 선택지
-  const suitors=residentsAt(game,id),residentsKey=JSON.stringify(suitors);
+  const suitors=residentsAt(game,id);
+  const opinions=suitors.length?Object.fromEntries(relationsView(game,'player').holders.filter(h=>h.kind==='suitor').map(h=>[h.id,h.opinion])):{};
+  const residentsKey=JSON.stringify([suitors,opinions]);
   nodes.residentsSection.hidden=suitors.length===0;
   if(panel.residentsKey!==residentsKey){
     panel.residentsKey=residentsKey;nodes.residents.replaceChildren();
@@ -124,7 +128,11 @@ export function renderPlacePanel(container,game,id,selected,act) {
       const name=document.createElement('span'),state=document.createElement('span');
       name.textContent=r.name+' · '+r.age+'세 · '+(r.sex==='f'?'여':'남');
       state.textContent=r.courted?'구혼 중 · '+r.suitor:'혼처';
-      line.append(name,state);bar.className='resident-bar';
+      // 4-4: 이 후보가 우리 가문을 보는 호감(이웃 줄과 같은 얼굴 + 숫자)
+      const opinion=opinions[r.id]??0,face=document.createElement('span'),number=document.createElement('b');
+      face.className='ms-face';face.dataset.face=faceOf(opinion);number.textContent=signed(opinion);face.append(icon(faceGlyph(opinion)),number);
+      face.dataset.tip=r.name+' · '+faceName[faceOf(opinion)]+' '+signed(opinion);face.setAttribute('role','img');face.setAttribute('aria-label',face.dataset.tip);
+      line.append(name,face,state);bar.className='resident-bar';
       bar.title='마음 '+Math.min(r.progress,r.need)+' / '+r.need;fill.style.width=Math.min(100,100*r.progress/r.need)+'%';
       bar.append(fill);li.append(line,bar);nodes.residents.append(li);
     }
