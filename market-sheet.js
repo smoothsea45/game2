@@ -3,8 +3,7 @@
 import {marketView, neighborsAt, options, places, requestsAt} from './simulation.mjs';
 import {items} from './data/items.mjs';
 import {towns} from './data/towns.mjs';
-import {operationOf} from './engine/actions.mjs';
-import {address} from './engine/ledger.mjs';
+import {josa} from './engine/steps.mjs';
 import {icon, itemIcon, buildingIcon} from './icons.js';
 import {el, setButton, setData, setText, sync} from './building-panel.js';
 import {neighborRows, requestCard} from './social-view.mjs';
@@ -127,31 +126,37 @@ function makeTown(market) {
   b.append(icon(buildingIcon(places[market].initialType)), el('i', 'ms-cap'));
   return b;
 }
+const TRADE = {buy: ['buy', '사기'], sell: ['sell', '팔기'], pickUp: ['load', '집기'], putDown: ['unload', '내려놓기']};
 function makeTrade(key) {
   const kind = key.split(':')[0];
   const b = el('button', 'ms-btn'); b.type = 'button'; b.dataset.act = 'trade'; b.dataset.kind = kind;
-  b.append(icon(kind), el('i', 'ms-cap', kind === 'buy' ? '사기' : '팔기'), el('b'));
+  b.append(icon(TRADE[kind][0]), el('i', 'ms-cap', TRADE[kind][1]), el('b'));
   return b;
 }
 
-// 이 물품의 거래 선택지: 선택 인물의 buy/sell 중 이 시장·이 물품의 것. 없으면 이유가 든 비활성 버튼 둘.
-function tradeRows(game, market, item, personId) {
+// 이 물품의 거래 줄: 사기 n · 팔기 n · 집기 n(매대·인수대에 있으면) · 내려놓기 n(짐에 있으면). 순수 함수(화면 시험용).
+// 선택 인물의 options 중 target.item이 이 물품인 것을 그대로 쓴다. 팔기는 선택지가 없으면 이유 버튼을 둔다.
+export function tradeRows(game, market, item, personId) {
   const person = game.people.find(p => p.id === personId), choices = person ? options(game, personId) : [];
+  const name = items[item].name, who = person?.head ? '가주' : person?.name;
+  const reasons = why => ['buy', 'sell'].map(kind => ({key: kind + ':none', kind, qty: null, enabled: false, tip: TRADE[kind][1] + ' · ' + why}));
+  if (!person) return reasons('인물을 고르세요.');
+  if (person.family !== 'player') return reasons('내 가문의 인물만 거래를 지시합니다.');
+  if (!choices.some(c => c.id === 'buy')) return reasons('이 인물은 거래할 수 없습니다. 가주나 성인 가족을 고르세요.');
+  if (person.at !== market) return reasons(places[market].name + ' 건물 안에 서 있어야 합니다(건물을 누르고 "여기로").');
   const out = [];
-  for (const c of choices) {
-    if (c.id !== 'buy' && c.id !== 'sell') continue;
-    const shop = c.target?.shop, op = shop && operationOf(game, shop);
-    if (!op || places[shop].trade !== market || op[c.id].item !== item) continue;
-    const qty = c.id === 'buy' ? op.buy.lot
-      : Math.min(op.sell.batch, game.ledger.get(address(game.properties[shop]?.owner ?? null, market, op.sell.role, item)));
-        out.push({key: c.id + ':' + shop, kind: c.id, qty, enabled: c.enabled, tip: (c.id === 'buy' ? '사기' : '팔기') + ' · ' + places[shop].name + ' · ' + c.detail, target: c.target});
+  for (const kind of ['buy', 'sell', 'pickUp', 'putDown']) {
+    const found = choices.filter(c => c.id === kind && c.target?.item === item);
+    for (const c of found) {
+      const tag = c.target.holder ? ':' + c.target.holder + (c.target.tag ? ':' + c.target.tag : '') : '';
+      out.push({key: kind + ':' + item + tag, kind, qty: c.qty, enabled: c.enabled, tip: TRADE[kind][1] + ' · ' + c.detail, target: c.target});
+    }
+    if (kind === 'sell' && !found.length) {
+      out.push({key: 'sell:none', kind, qty: null, enabled: false,
+        tip: '팔기 · ' + who + ' 짐에 ' + name + josa(name, '이/가') + ' 없습니다. 매대에서 집거나 공방에서 집어 오세요.'});
+    }
   }
-  if (out.length) return out;
-  const why = !person ? '인물을 고르세요.'
-    : person.family !== 'player' ? '내 가문의 인물만 거래를 지시합니다.'
-    : !choices.length ? '이 인물은 거래를 지시할 수 없습니다. 가주를 고르세요.'
-    : '이 시장에서 ' + items[item].name + ' 거래를 맡길 내 건물이 없습니다.';
-  return ['buy', 'sell'].map(kind => ({key: kind + ':none', kind, qty: null, enabled: false, tip: (kind === 'buy' ? '사기' : '팔기') + ' · ' + why}));
+  return out;
 }
 
 // ctx: {issue(id, target), chooseMarket(id), refresh(), notify(text, error)}
@@ -187,7 +192,7 @@ export function renderMarketSheet(container, game, market, selectedId, ctx) {
     const r = rows[i];
     setText(b.lastChild, r.qty === null ? '' : String(r.qty));
     setData(b, 'target', JSON.stringify(r.target ?? null)); setData(b, 'order', r.kind);
-    setButton(b, {tip: r.tip, label: (r.kind === 'buy' ? '사기 ' : '팔기 ') + row.name, enabled: r.enabled});
+    setButton(b, {tip: r.tip, label: TRADE[r.kind][1] + ' ' + row.name, enabled: r.enabled});
   });
 }
 function listen(panel) {

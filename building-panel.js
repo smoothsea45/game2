@@ -135,14 +135,16 @@ function buildBuilding(id, ctx) {
   panel.ops.append(panel.budget, panel.fund, panel.withdraw, panel.income, panel.spent, panel.wages, panel.profit);
   panel.stock = el('div', 'bs-row bs-stock'); panel.stock.setAttribute('role', 'group'); panel.stock.setAttribute('aria-label', '선반 재고');
   panel.empty = el('span', 'bs-empty', '선반이 비었습니다.');
+  panel.carry = el('div', 'bs-row bs-carry'); panel.carry.setAttribute('role', 'group'); panel.carry.setAttribute('aria-label', '선택 인물의 짐'); panel.carry.hidden = true;
   panel.routes = el('div', 'bs-routes'); panel.routes.hidden = true;
-  panel.root.append(panel.staff, panel.acts, panel.status, panel.ops, panel.stock, panel.empty, panel.routes);
+  panel.root.append(panel.staff, panel.acts, panel.status, panel.ops, panel.stock, panel.empty, panel.carry, panel.routes);
   panel.ctx = ctx; panel.staffNodes = new Map();
   listen(panel, ctx, (button, act) => {
     const {game} = panel, cx = panel.ctx;
     if (act === 'person') cx.selectPerson(button.dataset.person);
     else if (act === 'fire') cx.issue('dismiss', undefined, button.dataset.person);
     else if (act === 'produce' || act === 'produceMax' || act === 'haul') cx.issue(act, button.dataset.target ? JSON.parse(button.dataset.target) : undefined, button.dataset.crafter);
+    else if (act === 'pickUp' || act === 'putDown') cx.issue(act, JSON.parse(button.dataset.target), button.dataset.person);
     else if (act === 'delegate') cx.manageWorkshop(game.mandates[panel.id].enabled ? 'stop' : 'start', undefined, panel.id);
     else if (act === 'fund' || act === 'withdraw') cx.manageWorkshop(act, Number(button.dataset.amount), panel.id);
     else if (act === 'expand') cx.issue('commission', {expand: true}, headOf(game, 'player').id);
@@ -242,6 +244,27 @@ export function renderBuildingSheet(container, game, id, ctx) {
   cells.forEach((cell, i) => {
     const r = rows[i], tip = (keeperNames[r.holder] ?? r.holder) + ' · ' + items[r.item].name + ' ' + r.quantity + items[r.item].unit;
     setText(cell.lastChild, String(r.quantity)); setData(cell, 'tip', tip); setAttr(cell, 'aria-label', tip);
+  });
+  // 집기·내려놓기: 선택한 인물이 이 건물 안에 서 있는 거래 인물일 때
+  const sel = ctx.selected?.(), chooser = sel ? game.people.find(p => p.id === sel && p.family === 'player' && p.at === id) : null;
+  const trades = chooser ? options(game, chooser.id).filter(c => c.id === 'pickUp' || c.id === 'putDown') : [];
+  cells.forEach((cell, i) => {
+    const r = rows[i], o = r.holder === 'shelf' ? trades.find(c => c.id === 'pickUp' && c.target.holder === 'shelf' && c.target.item === r.item) : null;
+    let take = cell.querySelector('[data-act=pickUp]');
+    if (!o) { take?.remove(); return; }
+    if (!take) { take = iconButton('pickUp', 'load', false); cell.insertBefore(take, cell.lastChild); }
+    setData(take, 'target', JSON.stringify(o.target)); setData(take, 'person', chooser.id);
+    setButton(take, {tip: chooser.name + ' · ' + o.detail, label: items[r.item].name + ' 집기', enabled: o.enabled});
+  });
+  const drops = trades.filter(c => c.id === 'putDown');
+  panel.carry.hidden = drops.length === 0;
+  sync(panel.carry, drops.map(c => c.target.item), item => {
+    const b = iconButton('putDown', 'unload', true, '내려놓기'); b.prepend(icon(itemIcon(item))); return b;
+  }).forEach((b, i) => {
+    const o = drops[i];
+    setData(b, 'target', JSON.stringify(o.target)); setData(b, 'person', chooser.id);
+    setText(b.lastChild, String(o.qty));
+    setButton(b, {tip: chooser.name + ' · ' + o.detail, label: items[o.target.item].name + ' 내려놓기', enabled: o.enabled});
   });
   panel.stock.hidden = rows.length === 0;
   panel.empty.hidden = rows.length > 0 || !op;

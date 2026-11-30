@@ -139,7 +139,8 @@ test('trade 5 head adds floor(5%·2) of the sale total; trade 1 subtracts; 3 is 
     ok(s, 'master', 'move', 'market');
     for (let t = 0; t < 200 && person(s, 'master').at !== 'market'; t += 0.5) tick(s, 0.5);
     const purse = s.families.player.purse;
-    ok(s, 'master', 'sell');
+    ok(s, 'master', 'pickUp', {holder: 'stall', item: 'paper'});
+    ok(s, 'master', 'sell', {item: 'paper'});
     return s.families.player.purse - purse;
   };
   const base = sell(3);

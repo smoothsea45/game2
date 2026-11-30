@@ -5,6 +5,8 @@ import {command, fresh, loadGame, options, tick, workshopCommand} from '../simul
 import {conservationErrors} from '../engine/ledger.mjs';
 import {buildingTypes} from '../data/buildings.mjs';
 import {labor} from '../data/labor.mjs';
+import {items} from '../data/items.mjs';
+import {pack} from '../data/pack.mjs';
 import {places} from '../world.mjs';
 import {opportunityView} from '../opportunity.mjs';
 import {DAY, goTo, hired, ok, person, profitOf, running, operate} from './support/operating.mjs';
@@ -47,27 +49,29 @@ test('no market collapses: with all three shops delegated for 4 days the cloth a
   for (const id of ['weaver', 'plot']) assert.ok(sum(daily[id]) > 0, id + ' ' + daily[id]);
 });
 
-test('head trade: one sell/buy option per own shop trading at the market the head stands at', () => {
+test('head trade: buy/sell options are per item; the lot follows the own shop that buys the item here, else the pack default', () => {
   const {s} = running('clothShop');
   // 종로 시전: 한지 공방과 베 짜는 집
   assert.equal(person(s, 'master').at, 'market');
   const at = cmd => options(s, 'master').filter(o => o.id === cmd);
-  assert.deepEqual(at('sell').map(o => o.target), [{shop: 'workshop'}, {shop: 'weaver'}]);
-  assert.deepEqual(at('buy').map(o => o.target), [{shop: 'workshop'}, {shop: 'weaver'}]);
-  assert.deepEqual(at('buy').map(o => o.label), ['시전에서 닥 매입', '시전에서 목화 매입']);
+  assert.deepEqual(at('buy').map(o => o.target.item), Object.keys(items));
+  assert.deepEqual(at('sell'), [], '짐이 비면 팔기 선택지가 없다');
+  assert.ok(at('buy').find(o => o.target.item === 'cotton').detail.includes(buildingTypes.clothShop.operation.buy.lot + '근 사기'));
+  assert.ok(at('buy').find(o => o.target.item === 'cloth').detail.includes(pack.lot + '필 사기'));
   // 여럿이면 target 없는 호출은 고르지 않는다
   assert.equal(command(s, 'master', 'buy').ok, false);
-  const before = s.ledger.get('player:market:pickup:cotton:weaver');
-  ok(s, 'master', 'buy', {shop: 'weaver'});
-  assert.equal(s.ledger.get('player:market:pickup:cotton:weaver'), before + buildingTypes.clothShop.operation.buy.lot);
-  // 가주가 직접 판 무명은 베 짜는 집 income에 들어간다
+  ok(s, 'master', 'buy', {item: 'cotton'});
+  assert.equal(s.ledger.get('player::master:cotton'), buildingTypes.clothShop.operation.buy.lot);
+  // 직접 판 값은 위임 income에 들어가지 않는다
   s.ledger.produce('player:market:stall:cloth', 2);
   const income = s.mandates.weaver.income;
-  ok(s, 'master', 'sell', {shop: 'weaver'});
-  assert.ok(s.mandates.weaver.income > income);
-  // 양주 장터에서는 (술도가가 없으므로) 시장 밖과 같이 첫 공방 하나, 꺼짐
+  ok(s, 'master', 'pickUp', {holder: 'stall', item: 'cloth'});
+  ok(s, 'master', 'sell', {item: 'cloth'});
+  assert.equal(s.mandates.weaver.income, income);
+  // 양주 장터: 공방이 없어도 살 수 있다(기본 매입 단위)
   goTo(s, 'master', 'yangju');
-  assert.deepEqual(at('sell').map(o => [o.target, o.enabled]), [[{shop: 'workshop'}, false]]);
+  const rice = at('buy').find(o => o.target.item === 'rice');
+  assert.ok(rice.enabled && rice.detail.includes(pack.lot + '되 사기'));
 });
 
 test('completion script: buy the Yangju lot, build a brewery with two hires, assign and delegate, operating profit > 0', () => {

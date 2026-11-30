@@ -70,7 +70,8 @@ const scripts = {
     const r = new Run(fresh()); r.snap('start');
     r.cmd('master', 'move', 'market');
     r.until(r.at('master', 'market'), 'master at market');
-    r.cmd('master', 'buy');
+    r.cmd('master', 'buy', {item: 'bark'});
+    r.cmd('master', 'putDown', {item: 'bark'});
     r.cmd('porter', 'haulBark');
     r.cmd('apprentice', 'produce');
     r.advance(4);
@@ -80,7 +81,8 @@ const scripts = {
     r.until(() => taskOf(r, 'porter') === 'idle', 'bark delivered');
     r.cmd('porter', 'haul');
     r.until(() => stall(r, 4), 'paper at stall');
-    r.cmd('master', 'sell');
+    r.cmd('master', 'pickUp', {holder: 'stall', item: 'paper'});
+    r.cmd('master', 'sell', {item: 'paper'});
     r.cmd('master', 'labor');
     r.until(() => taskOf(r, 'master') === 'idle', 'labor done');
     r.until(() => r.s.counters.crafted >= 12, 'more crafting');
@@ -91,8 +93,9 @@ const scripts = {
     r.until(() => taskOf(r, 'porter') === 'idle', 'third trip', 200);
     r.advance(20);
     r.until(() => r.s.time >= 270, 'day two', 400);   // day 2 begins at 255s
+    r.cmd('master', 'pickUp', {holder: 'stall', item: 'paper'});
     r.cmd('master', 'contract');
-    r.cmd('master', 'sell');
+    r.cmd('master', 'sell', {item: 'paper'});
     r.advance(30);
     return r.snaps;
   },
@@ -136,7 +139,8 @@ const scripts = {
     r.advance(60);
     r.cmd('porter', 'haul');
     r.advance(60);
-    r.cmd('master', 'sell');
+    r.cmd('master', 'pickUp', {holder: 'stall', item: 'paper'});
+    r.cmd('master', 'sell', {item: 'paper'});
     r.advance(120);
     return r.snaps;
   },
@@ -147,7 +151,8 @@ const scripts = {
     r.cmd('apprentice', 'produceMax');
     r.cmd('porter', 'haul');
     r.until(r.at('master', 'market'), 'master at market');
-    r.cmd('master', 'buy');
+    r.cmd('master', 'buy', {item: 'bark'});
+    r.cmd('master', 'putDown', {item: 'bark'});
     r.advance(7.25);
     const text = JSON.stringify(r.s);
     r.snap('saved');
@@ -159,7 +164,8 @@ const scripts = {
     next.until(() => personView(next.s, 'porter').task === 'idle', 'bark delivered');
     next.cmd('porter', 'haul');
     next.until(() => stallPaper(next.s) > 0, 'paper at stall');
-    next.cmd('master', 'sell');
+    next.cmd('master', 'pickUp', {holder: 'stall', item: 'paper'});
+    next.cmd('master', 'sell', {item: 'paper'});
     next.advance(100);
     next.cmd('master', 'labor');
     next.advance(60);

@@ -115,10 +115,10 @@ function runMandate(s, id) {
   if (held(op.buy.item)) { startAction(s, hauler, 'haulBark'); return; }
   if (hauler.at === places[id].trade) {
     if (stallAt(s, id)) {
-      startAction(s, hauler, 'sell', {mandate: id, shop: id});
+      startAction(s, hauler, 'stallSell', {mandate: id, shop: id});
       if (stallAt(s, id)) return;
     }
-    if (!waiting && canBuy) startAction(s, hauler, 'buy', {funding: 'budget', shop: id});
+    if (!waiting && canBuy) startAction(s, hauler, 'stallBuy', {funding: 'budget', shop: id});
     if (pickupAt(s, id)) { startAction(s, hauler, 'haulBark'); return; }
   }
   // 같은 가문의 켜진 수레 노선이 이 건물 선반에서 생산물을 싣는 동안은 짐꾼이 선반을 시장으로 나르지 않는다(수레 몫).

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { command, fresh, held, loadGame, personView, price, spots, tick } from '../simulation.mjs';
 import { quoteSell } from '../engine/market.mjs';
+import { pickUp } from './support/pack.mjs';
 
 function startFirstDelivery() {
   const state = fresh();
@@ -41,7 +42,8 @@ test('people move and work concurrently; sales require delivered paper and the m
   assert.ok(command(state, 'master', 'move', 'market').ok);
   advanceUntil(state, () => actor('master').at === 'market');
   const cashAfterSale = state.families.player.purse + quoteSell(state, 'market', 'paper', held(state, spots.stallPaper));
-  assert.ok(command(state, 'master', 'sell').ok);
+  assert.ok(pickUp(state, 'master').ok);
+  assert.ok(command(state, 'master', 'sell', {item: 'paper'}).ok);
   assert.equal(state.families.player.purse, cashAfterSale);
   assert.equal(held(state, spots.stallPaper), 0);
   assert.equal(state.counters.sold, 4);

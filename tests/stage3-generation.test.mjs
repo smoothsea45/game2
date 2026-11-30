@@ -51,7 +51,7 @@ function playToDeath(s) {
 // 새 가주가 판매·위임 명령을 낸다.
 function actAsNewHead(s, id) {
   assert.equal(headOf(s, 'player').id, id);
-  assert.ok(options(s, id).some(o => o.id === 'sell'));
+  assert.ok(options(s, id).some(o => o.id === 'buy'));
   ok(s, id, 'move', 'market');
   until(s, () => person(s, id).at === 'market' && idle(s, id), 'new head at market');
   ok(s, 'apprentice', 'produce');                            // 장인이 한지를 지어
@@ -59,7 +59,8 @@ function actAsNewHead(s, id) {
   ok(s, 'porter', 'haul');                                   // 짐꾼이 시전으로 나른다
   until(s, () => idle(s, 'porter') && held(s, spots.stallPaper) > 0, 'paper at the stall');
   const purse = s.families.player.purse;
-  ok(s, id, 'sell', {shop: 'workshop'});
+  ok(s, id, 'pickUp', {holder: 'stall', item: 'paper'});
+  ok(s, id, 'sell', {item: 'paper'});
   until(s, () => idle(s, id), 'sale');
   assert.ok(s.families.player.purse > purse, 'the sale brought grain');
   ok(s, id, 'labor');                                        // 판매 대금과 별개로 곡식을 번다

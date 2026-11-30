@@ -63,7 +63,7 @@ test('meeting unlocks recurring premiums on actual market sales; the shop staff 
   for(const g of [s,saved]){
     tick(g,opportunityView(g).opensAt-g.time+.25);assert.equal(clientBonus(g),1);
     const cash=g.families.player.purse,total=quoteSell(g,'market','paper',4)+4;
-    order(g,'master','sell');assert.equal(g.families.player.purse,cash+total);
+    order(g,'master','pickUp',{holder:'stall',item:'paper'});order(g,'master','sell',{item:'paper'});assert.equal(g.families.player.purse,cash+total);
     travel(g,'plot');assert.equal(command(g,'master','claimPlot').ok,false);
     for(let elapsed=0;elapsed<150&&g.mandates.rival.sales===initialSales;elapsed+=.25)tick(g,.25);
     assert.ok(g.mandates.rival.sales>initialSales,'우회 중에도 지물전 직원이 판다');

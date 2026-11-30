@@ -103,14 +103,14 @@ export function renderPlacePanel(container,game,id,selected,act) {
   }
   const actor=game.people.find(a=>a.id===selected),own=actor.family==='player';
   const canMove=own&&['idle','waitPaper','move'].includes(personView(game,actor).task);
-  const trades=actor.head&&actor.at===id?options(game,selected).filter(c=>(c.id==='sell'||c.id==='buy')&&c.target?.shop&&places[c.target.shop].trade===id):[];
+  const trades=own&&actor.at===id?options(game,selected).filter(c=>['sell','buy','pickUp','putDown'].includes(c.id)&&c.target?.item&&c.enabled):[];
   const tradeKey=JSON.stringify(trades.map(c=>[c.id,c.target,c.label,c.detail,c.enabled]));
   if(panel.tradeKey!==tradeKey){
     panel.tradeKey=tradeKey;nodes.trade.replaceChildren();
     for(const c of trades){
       const button=document.createElement('button');button.type='button';
       button.dataset.placeOrder=c.id;button.disabled=!c.enabled;button.title=c.detail;
-      button.textContent=placeLabel(game,c.target.shop)+' · '+c.label;
+      button.textContent=c.label+(c.qty?' '+c.qty:'');
       button.onclick=()=>panel.act(c.id,c.target);nodes.trade.append(button);
     }
   }

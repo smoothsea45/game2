@@ -23,16 +23,16 @@ test('a ground order at the Jongno entrance enables the same on-site purchase as
   const master = state.people.find(a => a.id === 'master');
   const {x,z} = places.market;
   assert.ok(command(state,'master','move',{x,z}).ok);
-  assert.equal(command(state,'master','buy').ok, false);
+  assert.equal(command(state,'master','buy',{item:'bark'}).ok, false);
   assert.equal(master.target, 'market');
   tick(state, 12);
   assert.equal(master.at, 'market');
   assert.equal(distance(master, {x,z}), 0);
-  assert.ok(command(state,'master','buy').ok);
+  assert.ok(command(state,'master','buy',{item:'bark'}).ok);
   assert.ok(command(state,'master','move',{x:40,z:0}).ok);
   tick(state, 15);
   assert.equal(master.at, null);
-  assert.equal(command(state,'master','buy').ok, false);
+  assert.equal(command(state,'master','buy',{item:'bark'}).ok, false);
 });
 
 test('save validation checks whole street legs, real doors and order destinations', () => {

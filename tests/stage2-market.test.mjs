@@ -259,27 +259,28 @@ test('buy step validation: known market, item, wallet and shop', () => {
     assert.equal(kinds.buy.validate(buyStep(bad), s), false, JSON.stringify(bad));
   }
 });
-test('buy action (head and delegated hauler): buys lot at the asks, always charges the building, option follows the quote', () => {
+test('buy action (head): buys the lot at the asks into the head pack, charges the family purse, option follows the quote', () => {
   const s = fresh();
   goTo(s, 'master', 'market');
-  const choice = () => options(s, 'master').find(o => o.id === 'buy');
+  const choice = () => options(s, 'master').find(o => o.id === 'buy' && o.target.item === 'bark');
   const lot = buildingTypes.paperShop.operation.buy.lot;
   const price = quoteBuy(s, 'market', 'bark', lot);
   assert.ok(choice().enabled);
   assert.ok(choice().detail.includes(price + '말'), choice().detail);
   s.families.player.purse = price - 1;
   assert.equal(choice().enabled, false);
-  assert.equal(command(s, 'master', 'buy').ok, false);
+  assert.equal(command(s, 'master', 'buy', {item: 'bark'}).ok, false);
   s.families.player.purse = price;
   setStock(s, 'market', 'bark', lot - 1);
   assert.equal(choice().enabled, false, '재고가 lot보다 적으면 못 산다');
   setStock(s, 'market', 'bark', 12);
   const price2 = quoteBuy(s, 'market', 'bark', lot);
   s.families.player.purse = price2;
-  assert.ok(command(s, 'master', 'buy').ok);
+  assert.ok(command(s, 'master', 'buy', {item: 'bark'}).ok);
   assert.equal(s.families.player.purse, 0);
-  assert.equal(s.mandates.workshop.spent, price2);
-  assert.equal(s.ledger.get(pickup), lot);
+  assert.equal(s.mandates.workshop.spent, 0, '손 매입은 위임 장부에 넣지 않는다');
+  assert.equal(s.ledger.get(pickup), 0, '인수대가 아니라 짐으로 간다');
+  assert.equal(s.ledger.get('player::master:bark'), lot);
   assert.ok(s.log[0].text.includes(price2 + '말'));
 });
 
