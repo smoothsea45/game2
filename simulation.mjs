@@ -24,6 +24,7 @@ import {bodyStep, freshBody, sick, validBody} from './engine/body.mjs';
 import {seedOf} from './engine/random.mjs';
 import {edictDay, freshOffices, officeTick, validEdicts, validOffices} from './engine/offices.mjs';
 import {ranks} from './data/ranks.mjs';
+import {offices} from './data/offices.mjs';
 import {decayDay, neighborOf} from './engine/relations.mjs';
 import {relations as relationRules} from './data/relations.mjs';
 import {recipes} from './data/recipes.mjs';
@@ -169,12 +170,21 @@ const knownPlace = id => id === null || (typeof id === 'string' && Object.hasOwn
 const str = v => typeof v === 'string' && v.length > 0;
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const LIFE_GOALS = ['court', 'letter', 'gift', 'feast', 'wedding', 'seekChild'];
+const OFFICE_GOALS = ['apply', 'attend', 'ban', 'fixPrice'];
 function validGoal(g) {
   if (g === null) return true;
   if (!isObj(g) || !['action', 'target', 'at'].every(k => Object.hasOwn(g, k))) return false;
-  const keys = Object.keys(g).length, life = LIFE_GOALS.includes(g.action);
-  if (keys !== 3 && !(keys === 4 && life && str(g.person))) return false;
-  if (typeof g.action !== 'string' || !Object.hasOwn(actions, g.action) || !knownPlace(g.at) || g.at === null) return false;
+  const keys = Object.keys(g).length, life = LIFE_GOALS.includes(g.action), office = OFFICE_GOALS.includes(g.action);
+  if (keys !== 3 && !(keys === 4 && (life || office) && str(g.person))) return false;
+  if (typeof g.action !== 'string' || !(g.action === 'attend' || Object.hasOwn(actions, g.action)) || !knownPlace(g.at) || g.at === null) return false;
+  // 관직 goal(5-3): apply·attend {office} · ban {item} · fixPrice {market, item}은 person(행동할 가족)이 있다. napsok은 가주, target null.
+  if (office) {
+    const t = g.target, tk = isObj(t) ? Object.keys(t).sort().join() : '';
+    if (keys !== 4) return false;
+    if (g.action === 'apply' || g.action === 'attend') return tk === 'office' && Object.hasOwn(offices, t.office);
+    if (g.action === 'ban') return tk === 'item' && Object.hasOwn(items, t.item);
+    return tk === 'item,market' && Object.hasOwn(markets, t.market) && Object.hasOwn(items, t.item);
+  }
   if (['court', 'letter', 'gift', 'feast', 'wedding'].includes(g.action)) return isObj(g.target) && Object.keys(g.target).length === 1 && str(g.target.resident);
   if (['promise', 'deliver'].includes(g.action)) return isObj(g.target) && Object.keys(g.target).length === 1 && str(g.target.request);
   if (g.action === 'present') return isObj(g.target) && Object.keys(g.target).length === 1 && str(g.target.holder);

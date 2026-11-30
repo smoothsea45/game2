@@ -8,6 +8,7 @@
 //     장소가 필요한 일은 families[id].goal = {action, target, at}에 적고, 가주가 at으로 걸어가 도착하면 act로 실행한 뒤 goal = null.
 //   생애 규칙(t >= 615, goal이 비었을 때, 정수 초를 넘는 step에서만): 4 교육 → 1 구혼 → 2 자녀. 구혼·자녀는 goal에 {…, person}을 적고 그 가족이 걸어가 행동한다.
 //     3 빈 직무 자리는 고용 전에 놀고 있는 미혼 성인 가족을 무급 배정한다(ruleHire).
+//   관직 규칙(5-3, t >= 615, 관계 규칙 다음·생애 규칙 앞): 출석 복구 → 1 납속 → 2 지원·출석 → 3 금난전 → 4 물가 고시(officeRules).
 //   시나리오 가문의 aiFrom(초) 전에는 위 모두를 하지 않는다.
 import {places, activeScenario} from '../world.mjs';
 import {items} from '../data/items.mjs';
@@ -32,6 +33,9 @@ import {neighbors} from '../data/neighbors.mjs';
 import {nearMarket} from '../walkers.mjs';
 import {giftedToday, opinionOf, reputation, townOfMarket, neighborHere} from './relations.mjs';
 import {slandered} from './rumors.mjs';
+import {offices as officeDefs, appoint} from '../data/offices.mjs';
+import {nextRank} from './rank.mjs';
+import {applyBar, officeOf, sponsorOf} from './offices.mjs';
 
 const PURSE_RESERVE = 10;
 const JUDGE_FROM = 615;          // 3일째 아침(골든 대본 시간 밖)
@@ -198,7 +202,7 @@ export function ruleBuy(s, family) {   // 시험에서 직접 부른다
 }
 const rules = [ruleDismiss, ruleHire, ruleGoods, ruleBuy];
 function judge(s, family, act) {
-  s.families[family].goal = null;      // 남은 goal은 조용히 버린다
+  s.families[family].goal = null;      // 남은 goal은 조용히 버린다(관직 출석 창 12:00 전 120초는 새 날 00:00 뒤라 겹치지 않는다)
   for (const [i, rule] of rules.entries()) {
     const text = rule(s, family, act);
     if (text) { say(s, family, i + 1, text); return; }
@@ -216,6 +220,7 @@ function pursue(s, family, act) {
   const fam = s.families[family], goal = fam.goal, head = headOf(s, family);
   if (goal && LIFE_GOALS.includes(goal.action)) { pursueLife(s, family, act); return; }
   if (goal && RELATION_GOALS.includes(goal.action)) { pursueRelation(s, family, act); return; }
+  if (goal && (OFFICE_GOALS.includes(goal.action) || goal.action === 'napsok')) { pursueOffice(s, family, act); return; }
   if (!goal || !head || head.plans.length) return;
   if (head.at !== goal.at) { act(s, head, 'move', goal.at); return; }
   const result = act(s, head, goal.action);
@@ -442,6 +447,113 @@ function pursueRelation(s, family, act) {
   }
 }
 
+// ---- 관직 규칙(5-3) -----------------------------------------------------------------
+// 615초 이후, 관계 규칙 다음 자리(goal이 비었을 때, 정수 초를 넘는 step에서만): 복구(지원자 출석) → 1 납속 → 2 지원 → 3 금난전 → 4 물가 고시.
+// goal: napsok {target null, at 관아}(가주) · apply·attend {office} · ban {item} · fixPrice {market, item} + person(행동할 가족).
+const OFFICE_GOALS = ['apply', 'attend', 'ban', 'fixPrice'];
+const setOfficeGoal = (s, family, action, target, at, person) => { s.families[family].goal = {action, target, at, person}; };
+const adultKin = (s, p) => Boolean(p.kin) && ageOf(s, p) >= kinRules.adult;
+const vacant = r => r.holder === null && r.outsider === null;
+const todayUsed = (s, id) => s.offices[id].used === clock(s).day;
+// 지원할 사람: 가주가 되면 가주, 아니면 직무·계획 없는 성인 가족 중 학식이 가장 높은 사람(동점은 인물 순서).
+function applicantFor(s, family, id) {
+  const head = headOf(s, family);
+  if (head && adultKin(s, head) && applyBar(s, head, id) === null) return head;
+  let best = null;
+  for (const p of kinOf(s, family)) {
+    if (p.head || p.job || p.plans.length || !adultKin(s, p) || applyBar(s, p, id) !== null) continue;
+    if (!best || p.abilities.letters > best.abilities.letters) best = p;
+  }
+  return best;
+}
+// 다른 가문도 종로 시전에 파는 물품(그 가문 운영 건물 생산품, 장사 시장이 종로) 가운데 자기 매대 재고가 가장 많은 것(> 0).
+function banPick(s, family) {
+  const market = 'market', theirs = new Set();
+  for (const f of Object.keys(s.families)) {
+    if (f === family) continue;
+    for (const id of shopsOf(s, f)) if (places[id].trade === market) theirs.add(operationOf(s, id).sell.item);
+  }
+  let pick = null, most = 0;
+  for (const item of theirs) {
+    if (markets[market][item]?.base === undefined) continue;
+    const n = s.ledger.get(address(family, market, 'stall', item));
+    if (n > most) { pick = item; most = n; }
+  }
+  return pick;
+}
+// 자기 운영 건물 생산품 중 그 장사 시장 bid가 기준값보다 가장 많이 낮은 것(base − bid > 0). 고시하면 그날 bid = base.
+function pricePick(s, family) {
+  let pick = null, gap = 0;
+  for (const id of shopsOf(s, family)) {
+    const market = places[id].trade, item = operationOf(s, id).sell.item;
+    if (!isMarket(market) || markets[market][item]?.base === undefined) continue;
+    const g = markets[market][item].base - bid(s, market, item);
+    if (g > gap) { pick = {market, item}; gap = g; }
+  }
+  return pick && {...pick, gap};
+}
+function officeRules(s, family) {
+  const fam = s.families[family], head = headOf(s, family);
+  if (!head) return null;
+  // 복구: 이 가문 지원자가 있으면 그 사람을 낙점 자리에 세운다.
+  for (const id of Object.keys(officeDefs)) {
+    const r = s.offices[id];
+    if (!vacant(r)) continue;
+    const a = r.applicants.find(x => s.people.find(p => p.id === x.person)?.family === family);
+    if (a) { setOfficeGoal(s, family, 'attend', {office: id}, officeDefs[id].place, a.person); return '출석 goal: ' + officeDefs[id].name; }
+  }
+  // 1 납속: 다음 칸이 명성 조건 없고 지갑 ≥ 값 + 80
+  const next = nextRank(s, family);
+  if (next && !next.buy.fame && fam.purse >= next.buy.cost + appoint.ai.napsokSpare && !head.plans.length) {
+    setGoal(s, family, 'napsok', null, 'gwana');
+    return '납속 goal: ' + next.name + ' ' + next.buy.cost + '말';
+  }
+  // 2 지원: 낙점 120초 전부터, 자격 되는 사람과 천거인이 있을 때
+  for (const id of Object.keys(officeDefs)) {
+    const r = s.offices[id], def = officeDefs[id];
+    if (!vacant(r) || s.time < r.next - appoint.ai.attendLead || !sponsorOf(s, def.town, family)) continue;
+    const p = applicantFor(s, family, id);
+    if (p) { setOfficeGoal(s, family, 'apply', {office: id}, def.place, p.id); return '지원 goal: ' + p.name + ' → ' + def.name; }
+  }
+  // 3 금난전 · 4 물가 고시: 재직 가족이 오늘 안 썼으면
+  for (const id of Object.keys(officeDefs)) {
+    const r = s.offices[id], def = officeDefs[id], holder = r.holder && s.people.find(p => p.id === r.holder && p.family === family);
+    if (!holder || todayUsed(s, id)) continue;
+    if (def.power === 'ban') {
+      const item = banPick(s, family);
+      if (item) { setOfficeGoal(s, family, 'ban', {item}, 'market', holder.id); return '금난전 goal: ' + items[item].name; }
+    } else {
+      const pick = pricePick(s, family);
+      if (pick) { setOfficeGoal(s, family, 'fixPrice', {market: pick.market, item: pick.item}, 'gwana', holder.id); return '고시 goal: ' + places[pick.market].name + ' ' + items[pick.item].name + ' (+' + pick.gap + ')'; }
+    }
+  }
+  return null;
+}
+function pursueOffice(s, family, act) {
+  const fam = s.families[family], goal = fam.goal;
+  const person = goal.person ? s.people.find(p => p.id === goal.person && p.family === family && p.kin) : headOf(s, family);
+  const drop = text => { fam.goal = null; if (text) say(s, family, 'office', text); };
+  if (!person) { drop(); return; }
+  if (goal.action === 'attend' || goal.action === 'apply') {
+    const r = s.offices[goal.target.office];
+    if (!vacant(r)) { drop('출석 끝: ' + officeDefs[goal.target.office].name); return; }
+    if (goal.action === 'attend' && !r.applicants.some(a => a.person === person.id)) { drop('출석 끝(명단 없음)'); return; }
+  } else if (goal.action === 'ban' || goal.action === 'fixPrice') {
+    const id = officeOf(s, person.id);
+    if (!id || officeDefs[id].power !== goal.action || todayUsed(s, id)) { drop(); return; }
+  }
+  if (person.plans.length) return;
+  if (person.at !== goal.at) { act(s, person, 'move', goal.at); return; }
+  if (goal.action === 'attend') return;       // 낙점까지 그 자리에 머문다
+  const result = act(s, person, goal.action, goal.target ?? undefined);
+  if (result.ok && goal.action === 'apply') { setOfficeGoal(s, family, 'attend', goal.target, goal.at, person.id); say(s, family, 'office', '지원함: ' + officeDefs[goal.target.office].name); return; }
+  drop('goal ' + goal.action + (result.ok ? ' 성공' : ' 실패: ' + result.message));
+}
+function office(s, family) {
+  const text = officeRules(s, family);
+  if (text) say(s, family, 'office', text);
+}
+
 export const ai = {
   merchant(s, family, act, newDay) {
     if (!awake(s, family)) return;
@@ -450,6 +562,7 @@ export const ai = {
     pursue(s, family, act);
     if (s.time >= JUDGE_FROM && s.families[family].goal === null && crossesSecond(s)) {
       relate(s, family, act);
+      if (s.families[family].goal === null) office(s, family);
       if (s.families[family].goal === null) life(s, family, act);
     }
   }

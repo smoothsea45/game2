@@ -91,7 +91,7 @@ test('apply: refusal order rank → letters → office → same family → spons
   assert.equal(opt(s, 'master', 'apply'), undefined);
 });
 
-test('score: trunc(opinion sum / 10) + 2(letters − 3) + fame over neighbors, other office holders and other heads; yes/no at ±10', () => {
+test('score: base 3 + trunc(opinion sum / 10) + 2(letters − 3) + fame over neighbors, other office holders and other heads; yes/no at ±10', () => {
   const s = ready(fresh(), {fame: 2});
   like(s, 'player', 25, ['nb-0', 'nb-1']);
   like(s, 'player', -12, ['nb-2']);
@@ -100,12 +100,12 @@ test('score: trunc(opinion sum / 10) + 2(letters − 3) + fame over neighbors, o
   (s.opinions.choe ??= {}).player = -5;        // 최 가주
   (s.opinions.porter ??= {}).player = 50;      // 같은 가문 사람은 세지 않는다(addOpinion도 막지만 발언자에서 빠진다)
   person(s, 'master').abilities.letters = 5;
-  // 합 = 25 + 25 − 12 + 0 + 14 − 5 = 47 → 4, 학식 +4, 명성 +2
-  assert.deepEqual(scoreOf(s, 'haengsu', person(s, 'master')), {score: 10, yes: 3, no: 1});
+  // 기본 3, 합 = 25 + 25 − 12 + 0 + 14 − 5 = 47 → 4, 학식 +4, 명성 +2
+  assert.deepEqual(scoreOf(s, 'haengsu', person(s, 'master')), {score: 13, yes: 3, no: 1});
   // 다른 관직 재직자(박 가문 일꾼)도 발언한다
   seat(s, 'pyeongsi', 'rivalCrafter');
   (s.opinions.rivalCrafter ??= {}).player = 30;
-  assert.deepEqual(scoreOf(s, 'haengsu', person(s, 'master')), {score: 13, yes: 4, no: 1});
+  assert.deepEqual(scoreOf(s, 'haengsu', person(s, 'master')), {score: 16, yes: 4, no: 1});
 });
 
 test('appointment: absent applicants drop out with a line, outsiders fill the shortlist, the draw is one-off and leaves s.rng alone', () => {
