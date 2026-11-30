@@ -25,6 +25,8 @@
 .family-plus {display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:1px solid #6d7a5b;border-radius:50%;background:#e7e5d6;color:#2f3a2e;flex:none}
 .family-plus .glyph {width:14px;height:14px}
 .family-plus[aria-disabled=true] {opacity:.4}
+.family-chip[data-kind=rank] {background:#efe3b8;border-color:#a8893f}
+.family-chip[data-kind=building][data-full=true] {background:#f1d9c9;border-color:#b0623f}
 .family-chip[data-kind=xp] {background:#f0e6c4}
 .family-chip[data-kind=trait] {background:#dbe7d6}
 .family-ability i {font:600 12px var(--serif);font-style:normal;color:#4d5246;white-space:nowrap}

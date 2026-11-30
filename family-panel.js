@@ -6,6 +6,7 @@ import {buildingTypes} from './data/buildings.mjs';
 import {josa} from './engine/steps.mjs';
 import {icon, abilityIcons} from './icons.js';
 import {createVitals, setVitals} from './vitals.js';
+import {rankChips} from './office-view.mjs';
 
 export const abilityNames = {craft: '손재주', trade: '셈', vigor: '힘', stamina: '체질', charm: '말솜씨', insight: '눈치', letters: '학식', martial: '무예'};
 // 능력이 하는 일(툴팁). 뒤 단계에서 붙는 효과는 단계를 적는다.
@@ -25,7 +26,7 @@ const sexName = sex => sex === 'f' ? '여' : '남';
 // 화면을 다시 그릴지 가르는 서명(바뀐 값이 없으면 DOM을 건드리지 않는다).
 export function familySignature(game, family = 'player') {
   const v = familyView(game, family), head = headOf(game, family), rel = relationsView(game, family);
-  return JSON.stringify([v, rel.reputation, rel.rumors.slice(0, RUMORS), game.year, game.families[family].purse, game.people.filter(p => p.family === family && p.kin).map(p => Math.floor(p.health)), head && options(game, head.id).filter(o => ['educate', 'designateHeir', 'raiseAbility', 'seatIn', 'seatOut'].includes(o.id)).map(o => [o.target, o.enabled])]);
+  return JSON.stringify([v, rankChips(game, family), rel.reputation, rel.rumors.slice(0, RUMORS), game.year, game.families[family].purse, game.people.filter(p => p.family === family && p.kin).map(p => Math.floor(p.health)), head && options(game, head.id).filter(o => ['educate', 'designateHeir', 'raiseAbility', 'seatIn', 'seatOut'].includes(o.id)).map(o => [o.target, o.enabled])]);
 }
 
 const RUMORS = 5;
@@ -65,6 +66,10 @@ export function renderFamilyPanel(container, game, act, select, family = 'player
   const heirChip = chip('family', heirTip, 'next'); heirChip.append(el('b', null, next ? next.name : '-'));
   top.append(heirChip);
   const used = v.members.filter(m => m.adult && m.seat === 'in').length;
+  const rk = rankChips(game, family);
+  const rankChip = chip('seal', rk.tip, 'rank', rk.text), buildChip = chip('hanok', '건물 ' + rk.buildings.slice(3) + '채 · ' + rk.next, 'building', rk.buildings);
+  buildChip.dataset.full = String(rk.full);
+  top.append(rankChip, buildChip);
   top.append(chip('family', '조작 가족 ' + used + '/' + v.seats + ' · 직접 지시할 수 있는 성인 가족의 정원입니다.', 'seat', '조작 ' + used + '/' + v.seats));
   root.append(top);
   const work = el('div', 'family-calling'); work.dataset.calling = v.calling;
