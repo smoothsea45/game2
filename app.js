@@ -11,6 +11,8 @@ import {createActionBar,slotsFor} from './action-bar.js';
 import {logLine, yearText, appearance} from './screen.mjs';
 import {renderFamilyPanel, familySignature} from './family-panel.js';
 import {renderOfficePanel, officeSignature} from './office-panel.js';
+import {renderCourtPanel, courtSignature} from './court-panel.js';
+import {caseSnapshot, quarrelPeople} from './court-view.mjs';
 import {renderSettingsPanel} from './settings-panel.js';
 import {renderSuccession, renderExtinct, successionSignature} from './succession-panel.js';
 import {renderSchedule} from './schedule-panel.js';
@@ -59,6 +61,7 @@ let lastSpeed=game.speed||1, visual, toastTimer;
 const landscape=matchMedia('(orientation: landscape)');
 const dialog=el('book-dialog');
 let pendingMove=null,currentStep=null,floaters=null;
+const brawlUntil=new Map();let caseGame=null,prevCase=null;   // 6-4: 새 다툼 사건의 두 인물을 1초 흔든다(게임 시각)
 const barOpen=()=>!el('action-bar').hidden;
 const pocketButtons=[...document.querySelectorAll('[data-pocket]')];
 let openPocket=null,pocketSignature='', inspectedPlace=null, inspectedMarket=null;
@@ -315,7 +318,7 @@ function commandable(){
 }
 const actionBar=createActionBar(el('action-bar'),{
   issue:(id,target)=>issue(id,target),notify:(text,error)=>notify(text,error),
-  pickGift:()=>pickGift(),shop:()=>openShop(),
+  pickGift:()=>pickGift(),shop:()=>openShop(),openCourt:()=>openBook('court'),
   moveHere:()=>{const id=pendingMove;pendingMove=null;if(id)issue('move',id);},
   look:()=>{const id=pendingMove;pendingMove=null;if(id){dismissBar();showPlace(id);}},
   unpend:()=>{pendingMove=null;renderHUD();},
@@ -370,6 +373,12 @@ function renderBar(){
     pack:Object.entries(carried(game,a)).filter(([,q])=>q>0).map(([k,q])=>({glyph:itemIcon(k),name:items[k].name,unit:items[k].unit,qty:q})),
     pending:pendingMove?{id:pendingMove,name:places[pendingMove].name,canMove:['idle','waitPaper','move'].includes(av.task)}:null
   });
+}
+function trackBrawls(){
+  if(caseGame!==game){caseGame=game;prevCase=caseSnapshot(game);brawlUntil.clear();return;}
+  for(const id of quarrelPeople(prevCase,game))brawlUntil.set(id,game.time+1);
+  prevCase=caseSnapshot(game);
+  for(const [id,until] of brawlUntil)if(until<game.time)brawlUntil.delete(id);
 }
 let pauseState;
 function renderHUD(){
@@ -431,6 +440,7 @@ function renderHUD(){
   }
   if(openPocket&&openPocket!=='help')renderPocket();else applyHints();
   floaters?.update(game,playerHead()?.id);
+  trackBrawls();
   syncSuccession();
 }
 // 승계 창·단절 화면: 가문 상태가 있는 동안 닫을 수 없는 모달로 띄운다.
@@ -499,6 +509,13 @@ function renderPocketBody(){
     if(sig===pocketSignature)return;
     pocketSignature=sig;
     renderOfficePanel(content,game,{issue:(id,target,person)=>issue(id,target,person),guide:id=>{dismissBook();selectPerson(id);},notify:(text,error)=>notify(text,error)});return;
+  }
+  if(which==='court'){
+    el('dialog-title').textContent='송사';
+    const sig='court|'+courtSignature(game);
+    if(sig===pocketSignature)return;
+    pocketSignature=sig;
+    renderCourtPanel(content,game,{issue:(id,target,person)=>issue(id,target,person),notify:(text,error)=>notify(text,error),refresh:()=>{pocketSignature='';renderPocket();}});return;
   }
   if(which==='settings'){
     el('dialog-title').textContent='설정';
@@ -622,7 +639,7 @@ function frame(now){
   if(!document.hidden){
     const dt=previous?Math.min((now-previous)/1000,.25):0;
     if (!saveBlocked) tick(game,dt*game.speed);
-    visual.render({actors:game.people.map(p=>({...p,...view(p.id),...appearance(game,p)})),selectedId:selected,followId:following,seconds:game.time,paused:!game.speed,meetingAvailable:opportunityEvent().startedAt!==null&&!opportunityEvent().closed&&!opportunityEvent().met,plotOwner:game.properties.plot.owner,buildings:game.buildings});
+    visual.render({actors:game.people.map(p=>({...p,...view(p.id),...appearance(game,p)})),selectedId:selected,followId:following,seconds:game.time,paused:!game.speed,meetingAvailable:opportunityEvent().startedAt!==null&&!opportunityEvent().closed&&!opportunityEvent().met,plotOwner:game.properties.plot.owner,buildings:game.buildings,brawl:brawlUntil});
     if(now-lastHUD>200){renderHUD();lastHUD=now;}
     if(now-lastSave>3500){persist();lastSave=now;}
   }

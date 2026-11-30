@@ -82,6 +82,12 @@ export function createScene(container,{onPick,onPan}={}) {
   const flag=new T.Mesh(new T.ShapeGeometry(flagShape),new T.MeshLambertMaterial({side:T.DoubleSide}));
   flag.position.set(yangjuPlot.signX-.05,2.19,yangjuPlot.signZ);
   flag.rotation.y=.12;scene.add(flag);
+  // 형틀(6-4): 관아 앞 정적 메시. 한 번만 만들고 장면에 둔다.
+  {
+    const wood=(w,h,d,x,y,z)=>new T.BoxGeometry(w,h,d).translate(x,y,z);
+    const stocks=new T.Mesh(mergeGeometries([wood(.16,1.15,.16,-.62,.58,0),wood(.16,1.15,.16,.62,.58,0),wood(1.5,.12,.3,0,.82,0),wood(1.5,.12,.3,0,.98,0),wood(1.9,.08,.7,0,.04,0)]),new T.MeshLambertMaterial({color:'#6d4e31'}));
+    stocks.position.set(places.gwana.x+4.6,0,places.gwana.z-1.2);stocks.rotation.y=-.2;stocks.castShadow=true;stocks.receiveShadow=true;stocks.name='stocks';scene.add(stocks);
+  }
   // 인물 모델은 인물 데이터의 look으로 처음 그릴 때 만든다.
   const peopleModels=new Map();
 
@@ -115,7 +121,7 @@ export function createScene(container,{onPick,onPan}={}) {
   let markCap=0,markers=null;
   const live=new Set();
   const mat=new T.Matrix4(),probe=new T.Vector3();
-  function updatePeople(actors,selectedId,seconds){
+  function updatePeople(actors,selectedId,seconds,brawl){
     if(actors.length>markCap){
       if(markers){scene.remove(markers);markers.dispose();}
       markCap=Math.max(64,actors.length*2);
@@ -124,6 +130,7 @@ export function createScene(container,{onPick,onPan}={}) {
     }
     const seen=[];
     for(const a of actors){
+      if(a.sentence?.grade==='exile'){a._d=Infinity;continue;}   // 6-4: 유배 중 인물은 화면 밖
       probe.set(a.x,1,a.z).project(camera);
       const on=Math.abs(probe.x)<=1.2&&Math.abs(probe.y)<=1.2;
       a._d=on?(a.x-target.x)**2+(a.z-target.z)**2:Infinity;
@@ -135,7 +142,8 @@ export function createScene(container,{onPick,onPan}={}) {
     let m=0;
     for(const a of actors){
       const isNear=near.has(a)||a.id===selectedId,model=peopleModels.get(a.id);
-      if(isNear){modelOf(a).group.visible=true;modelOf(a).animate(a,seconds,a.id===selectedId);}
+      if(a.sentence?.grade==='exile'){if(model)model.group.visible=false;continue;}
+      if(isNear){modelOf(a).group.visible=true;modelOf(a).animate(a,seconds,a.id===selectedId,brawl?.get(a.id)>seconds);}
       else if(model)model.group.visible=false;
       if(a._d===Infinity)continue;
       markers.setMatrixAt(m++,mat.makeTranslation(a.x,2.28,a.z));
@@ -240,7 +248,7 @@ export function createScene(container,{onPick,onPan}={}) {
   }
   function projectActor(id) {
     const actor=currentActors.find(a=>a.id===id);
-    if(!actor||!Number.isFinite(actor.x)||!Number.isFinite(actor.z))return null;
+    if(!actor||!Number.isFinite(actor.x)||!Number.isFinite(actor.z)||actor.sentence?.grade==='exile')return null;
     const head=projected(actor.x,2.05,actor.z);
     if(screen.z < -1 || screen.z > 1 || head.x<0 || head.x>width || head.y<0 || head.y>height)return null;
     return head;
@@ -384,7 +392,7 @@ export function createScene(container,{onPick,onPan}={}) {
   canvas.addEventListener('pointercancel',e=>release(e,false));
   canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-Math.sign(e.deltaY)*.13));},{passive:false});
   let lastLight=-20,lastUpdate=0;
-  function render({actors,selectedId,followId,seconds=0,hideActorLabel:hideLabel=false,plotOwner=null,meetingAvailable=false,buildings=null}){
+  function render({actors,selectedId,followId,seconds=0,hideActorLabel:hideLabel=false,plotOwner=null,meetingAvailable=false,buildings=null,brawl=null}){
     refreshBuildings(buildings);
     if(meetingAvailable!==lastMeeting){
       const node=signs.market.node;
@@ -413,9 +421,9 @@ export function createScene(container,{onPick,onPan}={}) {
       const ease=follow.id===previousFollow ? 1-Math.exp(-dt*7) : 1;target.x+=(follow.x-target.x)*ease;target.z+=(follow.z-target.z)*ease;updateCamera();
     }
     previousFollow=inertialFrame?null:(follow?.id??null);inertialFrame=false;
-    updatePeople(actors,selectedId,seconds);
+    updatePeople(actors,selectedId,seconds,brawl);
     updateExtras(actors,seconds);
-    if(active){circle.visible=true;circle.position.set(active.x,.068,active.z);}else circle.visible=false;
+    if(active&&active.sentence?.grade!=='exile'){circle.visible=true;circle.position.set(active.x,.068,active.z);}else circle.visible=false;
     extras[0].animate({x:18.3,z:-3.2,mode:'work',heading:-.9,cargo:0},seconds,false);
     extras[3].animate({x:68.5,z:-6.1,mode:'work',heading:1.18,cargo:0},seconds,false);
     // Residents keep to the two parallel lanes and turn at their ends.
