@@ -14,9 +14,16 @@ export function conservedTick(s, seconds = 1 / 64, {inItem, outItem, inQty, outQ
   const before = s.ledger.totals(), oldTime = s.time, day = clock(s).day;
   const stocks = {};
   for (const [market, rules] of Object.entries(markets)) for (const item of Object.keys(rules)) stocks[market + ':' + item] = s.ledger.get(`market:${market}:seller:${item}`);
-  tick(s, seconds);
+  // 손님 소비(판매 칸에서 장부 밖으로)는 장부 소비를 가로채 센다.
+  const sold = {}, move = s.ledger.move;
+  s.ledger.move = function (from, to, count) {
+    if (to === null && typeof from === 'string' && from.split(':')[2] === 'counter') sold[from.split(':')[3]] = (sold[from.split(':')[3]] ?? 0) + count;
+    return move.call(this, from, to, count);
+  };
+  try { tick(s, seconds); } finally { delete s.ledger.move; }
   const expected = {}, add = (item, n) => { expected[item] = (expected[item] ?? 0) + n; };
   let demanded = 0, restocked = 0;
+  for (const [item, n] of Object.entries(sold)) add(item, -n);
   const newDay = clock(s).day !== day;
   for (const [market, rules] of Object.entries(markets)) {
     for (const [item, rule] of Object.entries(rules)) {

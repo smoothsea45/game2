@@ -7,6 +7,7 @@ import {newMandate, outputsOf, wordsOf} from './buildings.mjs';
 import {isCount, josa, currentStep, fillText} from './steps.mjs';
 import {operationOf, ownerOf, startAction} from './actions.mjs';
 import {quoteBuy} from './market.mjs';
+import {needsFill} from './counter.mjs';
 
 // 운영 유형인 건물마다 위임 장부 하나.
 export function freshMandates(s) {
@@ -104,8 +105,12 @@ function runMandate(s, id) {
   const op = operationOf(s, id), {crafter: crafters, hauler: haulers} = staffOf(s, id);
   // 놀고 있는 제작자마다 선반 재료가 한 번 분량 이상이면 생산을 시킨다. 시작하면 재료가 예약돼 다음 사람은 남은 것으로 판단한다.
   const need = recipes[op.recipe].inputs[op.buy.item];
+  // 판매 칸이 열려 있고 반 이하이며 선반에 생산품이 있으면 놀고 있는 장인 한 명이 먼저 채운다(그 장인은 이번에 생산하지 않는다).
+  const stocking = () => crafters.some(c => c.plans[0]?.action === 'stock');
   for (const crafter of crafters) {
-    if (crafter.plans.length === 0 && !(crafter.owed > 0) && shelfAt(s, id, op.buy.item) >= need) startAction(s, crafter, 'produce');
+    if (crafter.plans.length !== 0 || crafter.owed > 0) continue;
+    if (s.buildings[id].counter.open && !stocking() && needsFill(s, id) && shelfOutputs(s, id) > 0 && startAction(s, crafter, 'stock')) continue;
+    if (shelfAt(s, id, op.buy.item) >= need) startAction(s, crafter, 'produce');
   }
   const hauler = haulers.find(h => !(h.owed > 0));
   if (!hauler) return;

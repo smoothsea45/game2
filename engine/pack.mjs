@@ -41,7 +41,7 @@ export function lotOf(s, family, market, item) {
   return pack.lot;
 }
 
-// 집기 출처: 서 있는 곳의 자기 가문 칸. [{holder:'shelf'|'stall'|'pickup', item, tag?, from, count}] (수량 0인 칸은 뺀다)
+// 집기 출처: 서 있는 곳의 자기 가문 칸. [{holder:'shelf'|'counter'|'stall'|'pickup', item, tag?, from, count}] (수량 0인 칸은 뺀다)
 export function sources(s, p) {
   const out = [], push = (holder, item, from, tag) => {
     const count = s.ledger.get(from);
@@ -49,6 +49,7 @@ export function sources(s, p) {
   };
   if (!p.at) return out;
   if (hasShelf(s, p)) for (const item of Object.keys(items)) push('shelf', item, address(p.family, p.at, 'shelf', item));
+  if (hasShelf(s, p) && operationOf(s, p.at)) for (const item of outputsOf(s, p.at)) push('counter', item, address(p.family, p.at, 'counter', item));
   const market = marketHere(p);
   if (market) for (const shop of familyShops(s, p.family)) {
     if (places[shop].trade !== market) continue;

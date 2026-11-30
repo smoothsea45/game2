@@ -23,6 +23,7 @@ import {isHired, vacancies} from './payroll.mjs';
 import {ageOf, courtPoints, fertileAge, isSuitor, marketOf, nextHeir, residentOf, spouseOf} from './kin.mjs';
 import {kin as kinRules, openCallings} from '../data/kin.mjs';
 import {typeOf} from './buildings.mjs';
+import {setCounterOpen} from './counter.mjs';
 import {cargoCount, carryAddress, clock, headOf} from './steps.mjs';
 import {relations as relationRules} from '../data/relations.mjs';
 import {towns} from '../data/towns.mjs';
@@ -70,6 +71,7 @@ function standing(s, family) {
     const op = operationOf(s, id), mandate = s.mandates[id];
     if (!op) continue;
     if (!mandate.enabled && s.families[family].goal?.action !== 'deliver') changeMandate(s, 'start', undefined, id, family);
+    if (!s.buildings[id].counter.open) setCounterOpen(s, id, true);
     const want = quoteBuy(s, places[id].trade, op.buy.item, 2 * op.buy.lot);
     const amount = Math.min(want - mandate.budget, purse() - PURSE_RESERVE);
     if (amount > 0) changeMandate(s, 'fund', amount, id, family);

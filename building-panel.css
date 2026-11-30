@@ -30,6 +30,8 @@
 .bs-fire {position: absolute; right: -4px; bottom: -4px; min-width: 24px; min-height: 24px; padding: 1px; border-radius: 50%}
 .bs-fire .glyph {width: 15px; height: 15px}
 .bs-status {margin: 0; font-size: 12px; line-height: 1.45; color: #4f5a4a}
+.bs-counter {gap: 6px}
+.bs-counter-text {flex: 1 1 110px; min-width: 0; font: 600 12px/1.4 var(--serif); color: #4f5a4a}
 .bs-ops {gap: 4px 8px; padding: 6px 0; border-block: 1px solid var(--line)}
 .bs-stat {display: inline-flex; align-items: center; gap: 4px; min-height: 28px}
 .bs-stat .glyph {width: 18px; height: 18px; color: #6a795d}

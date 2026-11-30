@@ -1,5 +1,6 @@
-// 장소마다 서 있는 건물의 상태: s.buildings[장소 id] = {type, level, invested, works, product}.
+// 장소마다 서 있는 건물의 상태: s.buildings[장소 id] = {type, level, invested, works, product, counter}.
 // product: 운영 유형이 지금 만드는 생산품 키(유형 operation.products의 키, level <= 건물 규모), 아니면 null.
+// counter: 운영 유형이면 판매 칸 상태 {open, day, served, missed}, 아니면 null(4.6-5).
 // 업종의 자리는 여기 하나다. places는 땅·좌표와 시작 유형(initialType)만 가진다.
 import {places} from '../world.mjs';
 import {buildingTypes} from '../data/buildings.mjs';
@@ -15,9 +16,12 @@ export const productsOf = type => Object.entries(buildingTypes[type]?.operation?
 // 유형의 규모 1 생산품 키. 운영 유형이 아니면 null.
 export const baseProduct = type => productsOf(type)[0]?.[0] ?? null;
 
+// 판매 칸 상태: 받지 않음(open false), day = 그 숫자를 센 날, served·missed = 그날 산 손님·헛걸음 손님 수.
+export const newCounter = () => ({open: false, day: 1, served: 0, missed: 0});
+const counterFor = type => buildingTypes[type].operation ? newCounter() : null;
 export function freshBuildings() {
   return Object.fromEntries(Object.keys(places).map(id => [id,
-    {type: places[id].initialType, level: 1, invested: 0, works: null, product: baseProduct(places[id].initialType)}]));
+    {type: places[id].initialType, level: 1, invested: 0, works: null, product: baseProduct(places[id].initialType), counter: counterFor(places[id].initialType)}]));
 }
 export const buildingOf = (s, id) => s.buildings?.[id];
 export const typeOf = (s, id) => {
@@ -64,11 +68,14 @@ function validWorks(b, works) {
   return to.type === b.type && Number.isSafeInteger(to.level) && to.level === b.level + 1 && to.level <= levelCount(b.type);
 }
 function validBuilding(b) {
-  if (!sameKeys(b, ['type', 'level', 'invested', 'works', 'product'])) return false;
+  if (!sameKeys(b, ['type', 'level', 'invested', 'works', 'product', 'counter'])) return false;
   if (typeof b.type !== 'string' || !Object.hasOwn(buildingTypes, b.type)) return false;
   if (!Number.isSafeInteger(b.level) || b.level < 1 || b.level > levelCount(b.type) || !isCount(b.invested)) return false;
   const products = buildingTypes[b.type].operation?.products;
   if (!products ? b.product !== null : typeof b.product !== 'string' || !Object.hasOwn(products, b.product) || products[b.product].level > b.level) return false;
+  const c = b.counter;
+  if (!products ? c !== null : !sameKeys(c, ['open', 'day', 'served', 'missed']) || typeof c.open !== 'boolean'
+    || !Number.isSafeInteger(c.day) || c.day < 1 || !isCount(c.served) || !isCount(c.missed)) return false;
   return b.works === null || validWorks(b, b.works);
 }
 export function validBuildings(s) {
@@ -96,7 +103,7 @@ function opened(b) {
 export function finishWorks(s, place) {
   const b = s.buildings[place], {to} = b.works, built = to.type !== b.type;
   Object.assign(b, {type: to.type, level: to.level, works: null});
-  if (built) b.product = baseProduct(b.type);
+  if (built) { b.product = baseProduct(b.type); b.counter = counterFor(b.type); }
   if (buildingTypes[b.type].operation && !s.mandates[place]) s.mandates[place] = newMandate();
   const name = buildingTypes[b.type].name;
   note(s, built ? places[place].name + '에 ' + name + josa(name, '이/가') + ' 지어졌다.'

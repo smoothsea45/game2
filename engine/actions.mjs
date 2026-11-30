@@ -17,6 +17,8 @@ import {sick} from './body.mjs';
 import {quoteBuy, quoteSell, stockOf} from './market.mjs';
 import {ageOf, craftSeconds, fertileAge, isSuitor, marry, residentsAt, spouseOf, tradeTotal} from './kin.mjs';
 import {abilityKeys, callings, openCallings, kin as kinRules, traitRules, traits as traitData} from '../data/kin.mjs';
+import {counterAddress, counterCap, counterTotal, fillAmounts, setCounterOpen} from './counter.mjs';
+import {counter as counterRules} from '../data/counter.mjs';
 import {gainXp, raiseAbility, raiseBlock} from './growth.mjs';
 import {int} from './random.mjs';
 import {relations as relationRules} from '../data/relations.mjs';
@@ -309,7 +311,7 @@ registerAction('buy', {
       wallet: 'purse:' + p.family, text: handText(market, item, '{total}말에 사서 짐에 넣었다.')}]);
   }
 });
-const HOLDER = {shelf: '선반', stall: '매대', pickup: '인수대'};
+const HOLDER = {shelf: '선반', counter: '판매 칸', stall: '매대', pickup: '인수대'};
 registerAction('pickUp', {
   who: trader,
   option: (s, p) => {
@@ -508,6 +510,48 @@ registerAction('setProduct', {
     const {name} = items[def.sell.item], text = places[place].name + '에서 이제 ' + name + josa(name, '을/를') + ' 만든다.';
     note(s, text);
     return {ok: true, message: text};
+  }
+});
+
+// ---- 판매 칸(4.6-5) -----------------------------------------------------------
+// setCounter: 손님을 받는지(가주, 위치·공사 무관). stock: 장인이 선반의 생산품을 판매 칸으로 옮긴다(시트 전용).
+const counterShops = (s, family) => Object.keys(s.buildings).filter(id => operationOf(s, id) && ownerOf(s, id) === family);
+registerAction('setCounter', {
+  who: isHead, management: true,
+  option(s, p) {
+    return counterShops(s, p.family).map(place => {
+      const open = s.buildings[place].counter.open;
+      return {target: {place, open: !open}, label: typeOf(s, place).name + ' 판매 칸 ' + (open ? '닫기' : '열기'), enabled: true,
+        detail: open ? '손님을 받지 않습니다. 판매 칸 물건은 그대로 둡니다.' : '지나가는 손님이 판매 칸 물건을 시전 값으로 사 갑니다. 찾는 물건이 없으면 이웃이 불평합니다.'};
+    });
+  },
+  exec(s, p, {place, open}) {
+    if (typeof place !== 'string' || typeof open !== 'boolean' || !counterShops(s, p.family).includes(place)) return {ok: false, message: '우리 가문 건물을 고르세요.'};
+    if (s.buildings[place].counter.open === open) return {ok: false, message: open ? '이미 열려 있습니다.' : '이미 닫혀 있습니다.'};
+    setCounterOpen(s, place, open);
+    const text = places[place].name + ' 판매 칸을 ' + (open ? '열었다.' : '닫았다.');
+    note(s, text);
+    return {ok: true, message: text};
+  }
+});
+const fillLabel = pairs => pairs.map(([item, n]) => labelOf(item, n)).join(', ');
+registerAction('stock', {
+  who: isCrafter,
+  option(s, p) {
+    const shop = p.job.place, pairs = fillAmounts(s, shop);
+    const why = pairs.length ? null : counterTotal(s, shop) >= counterCap(s, shop) ? '판매 칸이 찼습니다.' : '선반에 생산품이 없습니다.';
+    return {label: '판매 칸 채우기', detail: why ?? '선반의 ' + fillLabel(pairs) + josa(items[pairs.at(-1)[0]].unit, '을/를') + ' 판매 칸으로 · 작업 ' + counterRules.seconds + '초',
+      enabled: !why && interruptible(p), qty: pairs.reduce((sum, [, n]) => sum + n, 0)};
+  },
+  plan(s, p) {
+    const shop = p.job.place, pairs = fillAmounts(s, shop), last = items[pairs.at(-1)?.[0] ?? outputsOf(s, shop)[0]];
+    const place = (item, qty) => move(shelf(s, shop, item), counterAddress(s, shop, item), {max: qty});
+    return makePlan('stock', [
+      {kind: 'walk', to: shop, tag: 'toCraft', label: words(s, shop, 'toCraft')},
+      {kind: 'work', tag: 'stock', at: shop, seconds: counterRules.seconds, label: '판매 칸에 물건을 늘어놓는 중'},
+      ...pairs.map(([item, n]) => place(item, n)),
+      ...noted(s, shop, {kind: 'note', text: '{name|이/가} 판매 칸에 ' + fillLabel(pairs) + josa(last.unit, '을/를') + ' 늘어놓았다.'})
+    ], {done: '판매 칸 채움'});
   }
 });
 

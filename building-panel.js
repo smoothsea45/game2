@@ -1,12 +1,13 @@
 // 건물 시트(내 생산 건물)·본가 시트·내 건물 목록. 3.6-2.
 // 버튼에는 아이콘 + 숫자만 두고 설명은 data-tip(길게 누르기)에 둔다. 모든 아이콘 버튼은 aria-label.
 // 한 번 만든 노드를 다시 쓰고 바뀐 값만 쓴다(HUD가 0.2초마다 다시 그려도 길게 누르는 중인 버튼이 사라지지 않는다).
-import {buildingsOf, headOf, holdingsAtPlace, options, personView, places, staffOf, workshopStatus} from './simulation.mjs';
+import {buildingsOf, clock, headOf, holdingsAtPlace, options, personView, places, staffOf, workshopStatus} from './simulation.mjs';
 import {items} from './data/items.mjs';
 import {markets} from './data/markets.mjs';
 import {recipes} from './data/recipes.mjs';
 import {vehicles} from './data/vehicles.mjs';
 import {operationOf, productsOf, typeOf} from './engine/buildings.mjs';
+import {counterCap, counterTotal} from './engine/counter.mjs';
 import {address} from './engine/ledger.mjs';
 import {icon, itemIcon, buildingIcon} from './icons.js';
 import {placeLabel} from './place-panel.js';
@@ -14,7 +15,7 @@ import {renderRoutePanel} from './route-panel.js';
 
 const cart = vehicles.cart;
 const panels = new WeakMap();
-const keeperNames = {shelf: '선반', reserved: '작업용'};
+const keeperNames = {shelf: '선반', counter: '판매 칸', reserved: '작업용'};
 const statusText = {works: '공사 중', working: '일하는 중', noInput: '재료 없음', idle: '쉬는 중'};
 const portraitOf = p => p.portrait ?? p.look;
 
@@ -129,6 +130,9 @@ function buildBuilding(id, ctx) {
   panel.delegate = iconButton('delegate', 'delegate', false, '위임'); panel.expand = iconButton('expand', 'expand', true, '증축');
   panel.acts.append(panel.make, panel.makeMax, panel.haul, panel.delegate, panel.expand);
   panel.status = el('p', 'bs-status'); panel.status.setAttribute('role', 'status');
+  panel.counter = el('div', 'bs-row bs-counter'); panel.counter.setAttribute('role', 'group'); panel.counter.setAttribute('aria-label', '판매 칸'); panel.counter.hidden = true;
+  panel.counterOpen = iconButton('setCounter', 'sell', false, '판매칸'); panel.counterFill = iconButton('stock', 'load', true, '채우기');
+  panel.counterText = el('span', 'bs-counter-text'); panel.counter.append(panel.counterOpen, panel.counterFill, panel.counterText);
   panel.ops = el('div', 'bs-row bs-ops'); panel.ops.setAttribute('role', 'group'); panel.ops.setAttribute('aria-label', '운영');
   panel.fund = iconButton('fund', 'plus', true, '넣기'); panel.withdraw = iconButton('withdraw', 'minus', true, '빼기');
   panel.budget = stat('coin', '예산'); panel.budget.classList.add('bs-budget');
@@ -138,7 +142,7 @@ function buildBuilding(id, ctx) {
   panel.empty = el('span', 'bs-empty', '선반이 비었습니다.');
   panel.carry = el('div', 'bs-row bs-carry'); panel.carry.setAttribute('role', 'group'); panel.carry.setAttribute('aria-label', '선택 인물의 짐'); panel.carry.hidden = true;
   panel.routes = el('div', 'bs-routes'); panel.routes.hidden = true;
-  panel.root.append(panel.staff, panel.products, panel.acts, panel.status, panel.ops, panel.stock, panel.empty, panel.carry, panel.routes);
+  panel.root.append(panel.staff, panel.products, panel.acts, panel.status, panel.counter, panel.ops, panel.stock, panel.empty, panel.carry, panel.routes);
   panel.ctx = ctx; panel.staffNodes = new Map();
   listen(panel, ctx, (button, act) => {
     const {game} = panel, cx = panel.ctx;
@@ -148,6 +152,8 @@ function buildBuilding(id, ctx) {
     else if (act === 'pickUp' || act === 'putDown') cx.issue(act, JSON.parse(button.dataset.target), button.dataset.person);
     else if (act === 'delegate') cx.manageWorkshop(game.mandates[panel.id].enabled ? 'stop' : 'start', undefined, panel.id);
     else if (act === 'fund' || act === 'withdraw') cx.manageWorkshop(act, Number(button.dataset.amount), panel.id);
+    else if (act === 'setCounter') cx.issue('setCounter', JSON.parse(button.dataset.target), headOf(game, 'player').id);
+    else if (act === 'stock') cx.issue('stock', undefined, button.dataset.crafter);
     else if (act === 'setProduct') cx.issue('setProduct', JSON.parse(button.dataset.target), headOf(game, 'player').id);
     else if (act === 'expand') cx.issue('commission', {expand: true}, headOf(game, 'player').id);
   });
@@ -237,6 +243,23 @@ export function renderBuildingSheet(container, game, id, ctx) {
   panel.acts.hidden = !op && !next;
   panel.status.hidden = !op;
   if (op) setText(panel.status, workshopStatus(game, id));
+  // 판매 칸 줄: 열기/닫기(가주) · 채우기(장인) · 상태 글
+  panel.counter.hidden = !op;
+  if (op) {
+    const c = b.counter, total = counterTotal(game, id), cap = counterCap(game, id);
+    const openOpt = headOptions(game).find(o => o.id === 'setCounter' && o.target.place === id);
+    if (openOpt) setData(panel.counterOpen, 'target', JSON.stringify(openOpt.target));
+    setButton(panel.counterOpen, {tip: openOpt ? openOpt.label + ' · ' + openOpt.detail : '판매 칸 ' + (c.open ? '열림' : '닫힘'), label: '판매 칸 ' + (c.open ? '닫기' : '열기'),
+      enabled: Boolean(openOpt?.enabled), pressed: c.open});
+    const crafters = staff.filter(p => p.job.as === 'crafter'), stockOf = p => options(game, p.id).find(o => o.id === 'stock');
+    const pickStock = crafters.find(p => stockOf(p)?.enabled) ?? crafters[0], so = pickStock && stockOf(pickStock);
+    panel.counterFill.dataset.crafter = pickStock?.id ?? '';
+    setText(panel.counterFill.lastChild, String(so?.qty ?? 0));
+    setButton(panel.counterFill, {tip: so ? so.label + ' · ' + so.detail + (mandate?.enabled ? ' · 직접 지시하면 위임이 멈춥니다' : '') : crafters.length ? '지금은 지시를 받을 수 없습니다.' : '장인이 없습니다.',
+      label: '판매 칸 채우기', enabled: Boolean(so?.enabled)});
+    setText(panel.counterText, c.open ? '판매 칸 ' + total + '/' + cap + ' · 오늘 손님 ' + (c.day === clock(game).day ? c.served : 0) + ' · 헛걸음 ' + (c.day === clock(game).day ? c.missed : 0)
+      : '판매 칸 닫힘 · ' + total + '/' + cap);
+  }
   // 운영
   panel.ops.hidden = !op;
   if (op) {
@@ -268,7 +291,7 @@ export function renderBuildingSheet(container, game, id, ctx) {
   const sel = ctx.selected?.(), chooser = sel ? game.people.find(p => p.id === sel && p.family === 'player' && p.at === id) : null;
   const trades = chooser ? options(game, chooser.id).filter(c => c.id === 'pickUp' || c.id === 'putDown') : [];
   cells.forEach((cell, i) => {
-    const r = rows[i], o = r.holder === 'shelf' ? trades.find(c => c.id === 'pickUp' && c.target.holder === 'shelf' && c.target.item === r.item) : null;
+    const r = rows[i], o = r.holder === 'shelf' || r.holder === 'counter' ? trades.find(c => c.id === 'pickUp' && c.target.holder === r.holder && c.target.item === r.item) : null;
     let take = cell.querySelector('[data-act=pickUp]');
     if (!o) { take?.remove(); return; }
     if (!take) { take = iconButton('pickUp', 'load', false); cell.insertBefore(take, cell.lastChild); }
