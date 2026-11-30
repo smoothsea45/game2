@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {command, fresh, loadGame, options, residentsAt, tick} from '../simulation.mjs';
-import {lifeDay} from '../engine/kin.mjs';
+import {courtGain, lifeDay} from '../engine/kin.mjs';
 import {towns} from '../data/towns.mjs';
 import {abilityKeys, kin as rules} from '../data/kin.mjs';
 import {doorstep} from '../world.mjs';
@@ -74,21 +74,21 @@ test('a new day sends residents over the leaving age away, keeps courted ones, a
 });
 
 // ---- 구혼 ---------------------------------------------------------------------------
-test('court gain: 10 + 5(charm - 3), x2 for the taste, x0.5 (floor, min 1) when repeated', () => {
+test('court gain: 10 + 3(charm - 3), x2 for the taste, x0.5 (floor, min 1) when repeated', () => {
   const s = fresh();
   stand(s, 'master', 'market');
   const r = firstWoman(s);
   r.taste = 'gift';
-  courtOnce(s, 'talk', r.id);                              // 윤서진 말솜씨 4 → 15
-  assert.deepEqual(r.court, {by: 'master', progress: 15, last: 'talk'});
-  courtOnce(s, 'talk', r.id);                              // 같은 행동 → floor(7.5) = 7
-  assert.equal(r.court.progress, 22);
+  courtOnce(s, 'talk', r.id);                              // 윤서진 말솜씨 4 → 13
+  assert.deepEqual(r.court, {by: 'master', progress: 13, last: 'talk'});
+  courtOnce(s, 'talk', r.id);                              // 같은 행동 → floor(6.5) = 6
+  assert.equal(r.court.progress, 19);
   s.families.player.purse = 10;
-  courtOnce(s, 'gift', r.id);                              // 취향 일치: (18 + 5) x 2 = 46, 선물값 3
-  assert.equal(r.court.progress, 68);
+  courtOnce(s, 'gift', r.id);                              // 취향 일치: (18 + 3) x 2 = 42, 선물값 3
+  assert.equal(r.court.progress, 61);
   assert.equal(s.families.player.purse, 7);
-  courtOnce(s, 'gift', r.id);                              // 반복: floor(23) = 23 (취향 x2 먼저면 46 → 23)
-  assert.equal(r.court.progress, 91);
+  courtOnce(s, 'gift', r.id);                              // 반복: floor(21) = 21 (취향 x2 먼저면 42 → 21)
+  assert.equal(r.court.progress, 82);
   assert.equal(s.families.player.purse, 4);
   assert.ok(s.log.some(l => l.text.includes(r.name + '에게')));
 });
@@ -96,11 +96,12 @@ test('court gain: 10 + 5(charm - 3), x2 for the taste, x0.5 (floor, min 1) when 
 test('court gain minimum is 1 and the talk is not tasted when taste differs', () => {
   const s = fresh();
   stand(s, 'master', 'market');
-  person(s, 'master').abilities.charm = 1;                 // 10 - 10 = 0 → 최소 1
+  person(s, 'master').abilities.charm = 1;                 // 10 - 6 = 4
+  assert.equal(courtGain(10, -3), 1);                       // 10 - 18 → 최소 1
   const r = firstWoman(s);
   r.taste = 'gift';
   courtOnce(s, 'talk', r.id);
-  assert.equal(r.court.progress, 1);
+  assert.equal(r.court.progress, 4);
 });
 
 test('gift costs 3 up front and cancelling returns it; it is off when the purse is short', () => {
@@ -139,7 +140,7 @@ test('only one suitor per resident: another person sees it switched off with a r
   ok(s, 'kin-0', 'court', {resident: u.id});
   tick(s, 21);
   assert.equal(u.court.by, 'master');
-  assert.equal(u.court.progress, 15);
+  assert.equal(u.court.progress, 13);
 });
 
 test('conditions: same sex, minors, married people, wrong place', () => {

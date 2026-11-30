@@ -37,7 +37,7 @@ export function walkPace(p, pace) {
 // 수명 보정: 체질 a → + (a−3)년. kin.lifespan은 보정 전 기본 수명이고, 사망·쇠약 판정 때 이 값으로 센다.
 export function lifespanFor(base, stamina) { return stamina === 3 ? base : base + (stamina - 3); }
 export const lifespanOf = p => lifespanFor(p.kin.lifespan, ability(p, 'stamina'));
-// 구혼 얻는 마음(구혼은 3-2): 말솜씨 a → + 5(a−3)
+// 구혼 얻는 마음(구혼은 3-2): 말솜씨 a → + 3(a−3), 최소 1
 export function courtGain(base, charm) { return charm === 3 ? base : Math.max(1, base + rules.effects.charm * (charm - 3)); }
 
 // ---- 혼처 후보 ------------------------------------------------------------------
