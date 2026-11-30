@@ -170,14 +170,14 @@ test('both waves can come in one tick when time jumped; the saved wave is only 0
 test('the same family can slander once a day; the other days and the other targets follow the rule', () => {
   const s = slanderScript();
   const again = options(s, 'master').filter(o => o.id === 'slander');
-  assert.equal(again.length, 2);
+  assert.equal(again.length, 3);
   assert.ok(again.every(o => !o.enabled && o.detail === '오늘은 이미 헐뜯었습니다.'));
   assert.equal(command(s, 'master', 'slander', {family: 'choe'}).ok, false);
   // 소문이 헐뜯은 날에 속한다: 다음 날 아침에는 다시 할 수 있다
   advanceTo(s, 255.5);
   assert.ok(options(s, 'master').filter(o => o.id === 'slander').every(o => o.enabled));
   // 가문 아이콘: 자기 가문은 대상이 아니고, 시장이 아닌 곳에서는 선택지가 없다
-  assert.deepEqual(options(s, 'master').filter(o => o.id === 'slander').map(o => o.target.family).sort(), ['choe', 'rival']);
+  assert.deepEqual(options(s, 'master').filter(o => o.id === 'slander').map(o => o.target.family).sort(), ['choe', 'han', 'rival']);
   ok(s, 'master', 'move', 'workshop');
   assert.equal(options(s, 'master').some(o => o.id === 'slander'), false);
 });

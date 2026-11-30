@@ -14,8 +14,10 @@ test('criterion 3: a delegated paper workshop for 4 days leaves every market x g
   const s = fresh();
   s.families.player.purse = 500;
   workshopCommand(s, 'fund', 40, 'workshop'); workshopCommand(s, 'start', 0, 'workshop');
-  const priced = Object.entries(markets).flatMap(([m, rules]) => Object.keys(items).filter(i => rules[i]?.base !== undefined).map(i => m + ':' + i));
-  assert.equal(priced.length, 24);   // 두 시장 x 물품 12개
+  const all = Object.entries(markets).flatMap(([m, rules]) => Object.keys(items).filter(i => rules[i]?.base !== undefined).map(i => m + ':' + i));
+  assert.equal(all.length, 44);   // 두 시장 x 물품 22개(7-1: 새 물품 10종)
+  // 약초(herb)는 사 가는 쪽이 한 가문 약방뿐이라 입고(하루 6·12) > 소비이면 값이 min에 붙는다. 한지 공방과 무관한 7-1 입고 값이라 이 검사에서 뺀다(균형은 7-3).
+  const priced = all.filter(k => !k.endsWith(':herb'));
   const atMin = Object.fromEntries(priced.map(k => [k, 0]));
   let steps = 0;
   for (let t = 0; t < 4 * DAY; t += 0.5) {
@@ -64,7 +66,7 @@ test('criterion 4: hauling brewery liquor to Jongno earns a profit over 4 days, 
 test('completion script: brewery mandate + cart to Jongno for 4 days: hauling profit > 0, brewery chain profit > 0, AI families end richer', () => {
   const s = brewAndCart(20), r = s.routes['route-0'];
   const ai = Object.keys(s.families).filter(f => s.families[f].ai);
-  assert.equal(ai.length, 2);
+  assert.equal(ai.length, 3);   // 7-1: 한 가문이 늘었다
   const start = Object.fromEntries(ai.map(f => [f, netWorth(s, f)]));
   run(s, 4 * DAY);
   assert.ok(hauling(r) > 0, `income ${r.income} forgone ${r.forgone} wages ${r.wages} spent ${r.spent}`);
@@ -82,7 +84,7 @@ test('criterion 5: with the player idle both AI families are richer at day 5 tha
     assert.ok(r.worth['5'][f] > r.worth['1'][f], f + ' ' + JSON.stringify([r.worth['1'][f], r.worth['5'][f]]));
     assert.ok(r.low[f] > 0, f + ' low ' + r.low[f]);
   }
-  assert.equal(r.aiFamilies.length, 2);
+  assert.equal(r.aiFamilies.length, 3);   // 7-1: 한 가문이 늘었다
   assert.deepEqual(r.errors, []);
   for (const f of r.aiFamilies) assert.ok(r.worth.last[f] > r.worth['5'][f], f + ' ' + JSON.stringify([r.worth['5'][f], r.worth.last[f]]));
 });

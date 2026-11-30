@@ -126,6 +126,8 @@ test('(d) soothe: gifts to a witness only when the gifts can bring its opinion u
   const build = opinion => {
     const s = bench();
     s.families.rival.purse = 40;
+    // 7-1: 한 가문이 615초 뒤 박 가문을 헐뜯어 매리 사건과 소문(호감 -2)이 먼저 생긴다. 이 시험은 호감 15 → 문턱 20 계산을 재므로 그 사건·소문은 치운다.
+    s.cases.length = 0; s.rumors.length = 0;
     const c = mk(s, {seen: ['master'], found: ['master'], victimFamily: 'choe'});
     c.suit = {plaintiff: 'choe', accused: 'rival', filed: 640, trial: 1110};
     s.opinions.master = {rival: opinion};

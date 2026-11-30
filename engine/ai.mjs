@@ -28,7 +28,7 @@ import {changeMandate} from './manager.mjs';
 import {address} from './ledger.mjs';
 import {changeRoute} from './trade.mjs';
 import {bid, quoteBuy, quoteSell, stockOf} from './market.mjs';
-import {isHired, vacancies} from './payroll.mjs';
+import {isHired, lendFee, lendGuard, vacancies, waitingGuard} from './payroll.mjs';
 import {ageOf, courtPoints, fertileAge, isSuitor, marketOf, nextHeir, residentOf, spouseOf} from './kin.mjs';
 import {courtWays, kin as kinRules, openCallings} from '../data/kin.mjs';
 import {outputsOf, typeOf} from './buildings.mjs';
@@ -652,9 +652,10 @@ function crimeSoothe(s, family, head) {
   return null;
 }
 // 규칙 4. 호위: 당한 사건이 있고 호위꾼이 없으면 훼방은 그 건물 guard, 구타·강탈은 당한 사람 escort 1명.
+// 7-1: 건물 지킴이고 다른 가문이 빌려주기를 켠 호위패에 대기 직원이 있으면 일급 × fee를 내고 하루 빌린다(수행 escort는 빌리지 않는다).
 function crimeGuard(s, family) {
   const fam = s.families[family];
-  if (s.people.some(p => p.family === family && ['guard', 'escort'].includes(p.job?.as)) || fam.purse < law.guard.wage * 4 + PURSE_RESERVE) return null;
+  if (s.people.some(p => (p.family === family && ['guard', 'escort'].includes(p.job?.as)) || p.job?.lent?.family === family)) return null;
   const c = s.cases.findLast(x => x.victimFamily === family && HARM.includes(x.crime));
   if (!c) return null;
   let target = null;
@@ -665,6 +666,17 @@ function crimeGuard(s, family) {
     if (v && v.family === family && !serving(v)) target = {person: v.id, as: 'escort'};
   }
   if (!target) return null;
+  if (target.place && fam.purse >= lendFee() + PURSE_RESERVE) {
+    for (const id of Object.keys(s.buildings)) {
+      const owner = ownerOf(s, id);
+      if (s.buildings[id].type !== 'guardHouse' || !s.buildings[id].lend || !owner || owner === family || !livingFamily(s, owner)) continue;
+      const guard = waitingGuard(s, id);
+      if (!guard || guard.family !== owner) continue;
+      lendGuard(s, guard, target.place, family);
+      return '호위 대여: ' + guard.name + ' (' + places[id].name + ') → ' + places[target.place].name + ' 지킴';
+    }
+  }
+  if (fam.purse < law.guard.wage * 4 + PURSE_RESERVE) return null;
   setGoal(s, family, 'hireGuard', target, labor.hireAt);
   return '호위 goal: ' + (target.place ? places[target.place].name + ' 지킴' : personOf(s, target.person).name + ' 수행');
 }

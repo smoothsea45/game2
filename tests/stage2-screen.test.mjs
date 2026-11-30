@@ -11,12 +11,12 @@ import {walkerAt, walkerPaths} from '../walkers.mjs';
 import {roads} from '../world.mjs';
 import {goTo, ok, running} from './support/operating.mjs';
 
-test('market board: two towns x twelve goods, bid/ask/stock/daily demand match the engine', () => {
+test('market board: two towns x every priced good, bid/ask/stock/daily demand match the engine', () => {
   const s = fresh();
   const board = marketBoard(s);
   assert.deepEqual(board.map(t => t.market), ['market', 'yangju']);
   for (const t of board) {
-    assert.equal(t.rows.length, 12);
+    assert.equal(t.rows.length, 22);   // 7-1: 물품 12 + 10
     for (const r of t.rows) {
       assert.equal(r.bid, bid(s, t.market, r.item)); assert.equal(r.ask, ask(s, t.market, r.item));
       assert.equal(r.stock, stockOf(s, t.market, r.item)); assert.equal(r.daily, dailyDemand(t.market, r.item));

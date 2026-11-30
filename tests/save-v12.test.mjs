@@ -41,16 +41,16 @@ test('a fresh game and a mid-craft game load; version and clock ranges are check
   assert.equal(loadGame('null'), null);
 });
 
-test('v13 frame: free carts and empty relations, counter keys sold crafted delivered contractDay hired routes kin residents rumors requests appointments cases trials', () => {
+test('v14 frame: free carts and empty relations, counter keys sold crafted delivered contractDay hired routes kin residents rumors requests appointments cases trials', () => {
   const base = fresh();
-  assert.equal(base.version, 13);
-  assert.deepEqual(Object.keys(base.routes), ['route-0', 'route-1', 'route-2', 'route-3']);
-  assert.deepEqual(Object.keys(base.counters).sort(), ['appointments', 'cases', 'contractDay', 'crafted', 'delivered', 'hired', 'kin', 'requests', 'residents', 'routes', 'rumors', 'sold', 'trials']);
+  assert.equal(base.version, 14);
+  assert.deepEqual(Object.keys(base.routes), ['route-0', 'route-1', 'route-2', 'route-3', 'route-4']);
+  assert.deepEqual(Object.keys(base.counters).sort(), ['appointments', 'burned', 'cases', 'contractDay', 'crafted', 'delivered', 'hired', 'incidents', 'kin', 'requests', 'residents', 'routes', 'rumors', 'sold', 'trials']);
   assert.ok(loadGame(JSON.stringify(base)));
   assert.equal(edit(base, r => { delete r.routes; }), null);
   assert.equal(edit(base, r => { r.routes = {'route-0': {}}; }), null);       // 키가 모자라거나 모양이 틀림
   assert.equal(edit(base, r => { r.routes = []; }), null);
-  assert.equal(edit(base, r => { r.counters.routes = 5; }), null);
+  assert.equal(edit(base, r => { r.counters.routes = 6; }), null);
   assert.equal(edit(base, r => { delete r.counters.routes; }), null);
   assert.equal(edit(base, r => { r.counters.rivalSales = 0; }), null);
 });
@@ -377,12 +377,12 @@ test('scenario heads carry kin; a hired worker does not; kin fields are checked'
   bad(k => { k.school = 1; });
   bad(k => { k.calling = 'farm'; });
   bad(k => { k.natural = 'farm'; });
-  bad(k => { k.calling = 'scholar'; });                // 업종 없는 계열은 도제 계열이 못 된다
   bad(k => { k.extra = 1; });
   bad(k => { delete k.calling; });
   bad(k => { delete k.natural; });
   assert.ok(edit(base, r => { person(r, 'master').kin.calling = 'victualer'; }));
   assert.ok(edit(base, r => { person(r, 'master').kin.natural = 'rogue'; }));
+  assert.ok(edit(base, r => { person(r, 'master').kin.calling = 'scholar'; }));   // 7-1: 네 계열 모두 업종이 있어 도제 계열이 될 수 있다
 });
 
 test('kin people: id is kin-N below the kin counter, no wage, head may be boolean', () => {
@@ -408,7 +408,7 @@ test('people keep the saved order outside the scenario people (hires and kin)', 
     r.people.push(Object.assign(h, doorstep('hire-0', h.at), {id: 'hire-0', wage: 3, owed: 0}));
     r.people.reverse();
   });
-  assert.deepEqual(loaded.people.slice(9).map(p => p.id), ['hire-0', 'kin-0', 'kin-1']);
+  assert.deepEqual(loaded.people.slice(12).map(p => p.id), ['hire-0', 'kin-0', 'kin-1']);
 });
 
 test('spouses: mutual, same family, opposite sex, both adults', () => {
@@ -573,7 +573,7 @@ test('opinions and gifted: holders must exist, family keys must exist and not be
 // ---- v12: 신분·명성·관직·고시 -----------------------------------------------------------
 test('v12: rank, fame, offices and edicts round trip; bad values are refused', () => {
   const base = fresh();
-  assert.equal(base.version, 13);
+  assert.equal(base.version, 14);
   assert.deepEqual(Object.keys(base.offices), ['haengsu', 'pyeongsi']);
   assert.deepEqual(base.offices.haengsu, {holder: null, outsider: null, since: null, until: null, next: 795, applicants: [], used: null, last: null});
   assert.equal(base.offices.pyeongsi.next, 1155);

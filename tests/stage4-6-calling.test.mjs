@@ -33,13 +33,13 @@ const roundTrip = s => { const text = JSON.stringify(s), back = loadGame(text); 
 const edit = (s, fn) => { const raw = JSON.parse(JSON.stringify(s)); fn(raw); return loadGame(JSON.stringify(raw)); };
 
 // ---- 데이터 ----------------------------------------------------------------------------
-test('data: four callings, open ones are those with a building type, types are assigned', () => {
+test('data: four callings, open ones are those with a building type (all four since 7-1), types are assigned', () => {
   assert.deepEqual(callingKeys, ['artisan', 'victualer', 'scholar', 'rogue']);
   assert.deepEqual(callingKeys.map(k => callings[k].name), ['장인', '숙수', '선비', '무뢰']);
   assert.deepEqual(callingKeys.map(k => callings[k].ability), ['craft', 'trade', 'letters', 'martial']);
   assert.deepEqual(callingKeys.map(k => callings[k].trait), ['deft', 'shrewd', null, null]);
-  assert.deepEqual(openCallings(), ['artisan', 'victualer']);
-  assert.deepEqual(['paperShop', 'clothShop', 'brewery'].map(callingOfType), ['artisan', 'artisan', 'victualer']);
+  assert.deepEqual(openCallings(), ['artisan', 'victualer', 'scholar', 'rogue']);
+  assert.deepEqual(['paperShop', 'clothShop', 'brewery', 'riceCake', 'apothecary', 'scribe', 'guardHouse'].map(callingOfType), ['artisan', 'artisan', 'victualer', 'victualer', 'scholar', 'scholar', 'rogue']);
   for (const t of ['home', 'market', 'countryMarket', 'lot']) assert.equal(buildingTypes[t].calling, undefined);
   assert.equal(traitRules.apprentice, undefined);
 });
@@ -89,18 +89,18 @@ test('a lot (no operation) can be bought whatever the calling', () => {
   assert.equal(s.properties.plot.owner, 'player');
 });
 
-test('commission: all three types are listed, the other calling is off with the reason, exec refuses', () => {
+test('commission: every buildable type is listed, the other calling is off with the reason, exec refuses', () => {
   const s = ownedPlot();
   s.families.player.purse = 500;
   const list = options(s, 'master').filter(o => o.id === 'commission');
-  assert.deepEqual(list.map(o => [o.target.type, o.enabled]), [['paperShop', true], ['clothShop', true], ['brewery', false]]);
+  assert.deepEqual(list.map(o => [o.target.type, o.enabled]), [['paperShop', true], ['clothShop', true], ['brewery', false], ['riceCake', false], ['apothecary', false], ['scribe', false], ['guardHouse', false]]);
   assert.equal(list[2].detail, '숙수 계열 건물입니다. 가문 계열(장인)만 살 수 있습니다.');
   const r = command(s, 'master', 'commission', {type: 'brewery'});
   assert.deepEqual([r.ok, r.message], [false, list[2].detail]);
   assert.equal(s.buildings.plot.works, null);
   s.families.player.calling = 'victualer';
   const list2 = options(s, 'master').filter(o => o.id === 'commission');
-  assert.deepEqual(list2.map(o => [o.target.type, o.enabled]), [['paperShop', false], ['clothShop', false], ['brewery', true]]);
+  assert.deepEqual(list2.map(o => [o.target.type, o.enabled]), [['paperShop', false], ['clothShop', false], ['brewery', true], ['riceCake', true], ['apothecary', false], ['scribe', false], ['guardHouse', false]]);
   ok(s, 'master', 'commission', {type: 'brewery'});
   assert.ok(s.buildings.plot.works);
 });
@@ -138,13 +138,13 @@ test('apprentice: one choice per open calling, labels and details, ability +1, +
   const s = fresh();
   const kid = addKin(s, 'kin-0', {name: '아이'}, {born: 1586});
   const list = options(s, 'master').filter(o => o.id === 'educate');
-  assert.deepEqual(list.map(o => o.target), [{child: 'kin-0', kind: 'apprentice', choice: 'artisan'}, {child: 'kin-0', kind: 'apprentice', choice: 'victualer'}]);
-  assert.deepEqual(list.map(o => o.label), ['아이 도제 · 장인', '아이 도제 · 숙수']);
-  assert.deepEqual(list.map(o => o.detail), ['손재주 +1 · 경험치 4', '셈 +1 · 경험치 4']);
+  assert.deepEqual(list.map(o => o.target), ['artisan', 'victualer', 'scholar', 'rogue'].map(choice => ({child: 'kin-0', kind: 'apprentice', choice})));
+  assert.deepEqual(list.map(o => o.label), ['아이 도제 · 장인', '아이 도제 · 숙수', '아이 도제 · 선비', '아이 도제 · 무뢰']);
+  assert.deepEqual(list.map(o => o.detail), ['손재주 +1 · 경험치 4', '셈 +1 · 경험치 4', '학식 +1 · 경험치 4', '무예 +1 · 경험치 4']);
   kid.kin.natural = 'victualer';
   assert.equal(find(s, 'master', 'educate', {child: 'kin-0', kind: 'apprentice', choice: 'victualer'}).detail, '셈 +2 (타고난 계열) · 경험치 4');
   assert.equal(find(s, 'master', 'educate', {child: 'kin-0', kind: 'apprentice', choice: 'artisan'}).detail, '손재주 +1 · 경험치 4');
-  assert.equal(command(s, 'master', 'educate', {child: 'kin-0', kind: 'apprentice', choice: 'scholar'}).ok, false);   // 업종 없는 계열
+  assert.equal(command(s, 'master', 'educate', {child: 'kin-0', kind: 'apprentice', choice: 'farm'}).ok, false);   // 없는 계열
   ok(s, 'master', 'educate', {child: 'kin-0', kind: 'apprentice', choice: 'victualer'});
   assert.deepEqual([kid.abilities.trade, kid.abilities.craft, kid.growth.xp, kid.kin.calling], [5, 3, 4, 'victualer']);
   assert.ok(s.log.some(l => l.text === '아이가 숙수 도제로 들어 셈이 늘었다.'));
@@ -218,9 +218,10 @@ const teenCalling = (famCalling, natural) => {
 test('AI apprentice choice: the family calling when open, else the natural one when open, else the first open', () => {
   assert.equal(teenCalling('artisan', 'victualer'), 'artisan');
   assert.equal(teenCalling('victualer', null), 'victualer');
-  assert.equal(teenCalling('scholar', 'victualer'), 'victualer');
-  assert.equal(teenCalling('scholar', 'rogue'), 'artisan');
-  assert.equal(teenCalling('rogue', null), 'artisan');
+  // 7-1부터 네 계열이 모두 열려 있어 가문 계열을 그대로 따른다(타고난 계열·첫 열린 계열로 돌아가는 가지는 데이터로는 닿지 않는다).
+  assert.equal(teenCalling('scholar', 'victualer'), 'scholar');
+  assert.equal(teenCalling('scholar', 'rogue'), 'scholar');
+  assert.equal(teenCalling('rogue', null), 'rogue');
 });
 
 test('AI ruleBuy skips buildings outside the family calling (choe does not buy the weaver, rival does)', () => {
@@ -266,7 +267,7 @@ test('save v11: calling and natural round trip; bad values and a bad family call
   const back = roundTrip(s);
   assert.deepEqual([person(back, 'kin-0').kin.calling, person(back, 'kin-0').kin.natural], ['victualer', 'rogue']);
   const bad = fn => assert.equal(edit(s, raw => fn(raw.people.find(p => p.id === 'kin-0').kin)), null);
-  bad(k => { k.calling = 'scholar'; });
+  assert.ok(edit(s, raw => { raw.people.find(p => p.id === 'kin-0').kin.calling = 'scholar'; }));   // 7-1: 선비 업종이 생겨 도제 계열이 될 수 있다
   bad(k => { k.calling = 'farm'; });
   bad(k => { k.natural = 'farm'; });
   bad(k => { k.natural = 7; });

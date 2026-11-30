@@ -228,17 +228,17 @@ test('the fresh seed is the default or the scenario seed; draws survive save and
 // ---- 새 필드 ------------------------------------------------------------------
 test('fresh state: abilities, family fields and counters', () => {
   const s = fresh();
-  assert.equal(s.version, 13);
+  assert.equal(s.version, 14);
   assert.equal(s.residents.length, 8);                 // 고을 2곳 × perTown(4), 3-2부터 fresh가 채운다
   assert.equal(s.counters.kin, 0);
   assert.equal(s.counters.residents, 8);
   const all3 = {craft: 3, trade: 3, vigor: 3, stamina: 3, charm: 3, insight: 3, letters: 3, martial: 3};
   for (const p of s.people) {
-    assert.deepEqual(p.abilities, p.id === 'master' ? {...all3, charm: 4} : all3, p.id);
+    assert.deepEqual(p.abilities, p.id === 'master' ? {...all3, charm: 4} : p.id === 'han' ? {...all3, letters: 5} : all3, p.id);   // 7-1: 한유겸은 학식 5(선비)
     assert.deepEqual(p.traits, p.id === 'master' ? ['sturdy'] : [], p.id);
     assert.deepEqual(p.growth, {xp: p.id === 'master' ? 6 : 0, work: 0}, p.id);
   }
-  for (const [id, home] of [['player', 'home'], ['rival', 'rival'], ['choe', 'tavern']]) {
+  for (const [id, home] of [['player', 'home'], ['rival', 'rival'], ['choe', 'tavern'], ['han', 'herbShop']]) {
     const f = s.families[id];
     assert.deepEqual([f.home, f.heir, f.lineage, f.succession, f.extinct], [home, null, [], null, null]);
   }

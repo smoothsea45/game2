@@ -102,7 +102,7 @@ test('the AI buys no cart (free carts exist), hires one carter on its first rout
   const {goalsSeen, decisions, s} = run();
   assert.ok(!goalsSeen.some(g => g.goal.action === 'buyCart'));
   assert.ok(!decisions.some(d => d.text === '수레 마련 goal'));
-  assert.deepEqual(Object.keys(s.routes), ['route-0', 'route-1', 'route-2', 'route-3']);   // 새로 사지 않았다
+  assert.deepEqual(Object.keys(s.routes), ['route-0', 'route-1', 'route-2', 'route-3', 'route-4']);   // 새로 사지 않았다
   // 박 가문: 첫 노선(route-2)에 수레꾼 고용(규칙 2)
   const hire = decisions.find(d => d.family === 'rival' && d.rule === 2 && d.text.includes('route-2'));
   assert.ok(hire, JSON.stringify(decisions.filter(d => d.family === 'rival')));

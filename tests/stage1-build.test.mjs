@@ -57,7 +57,7 @@ test('commission needs an owned, idle lot; options are disabled without grain; a
   const s = ownedPlot();
   s.families.player.calling = 'victualer';   // 술도가는 숙수 계열만 짓는다
   const list = choices(s, 'commission');
-  assert.deepEqual(list.map(o => o.target), [{type: 'paperShop'}, {type: 'clothShop'}, {type: 'brewery'}]);
+  assert.deepEqual(list.map(o => o.target), ['paperShop', 'clothShop', 'brewery', 'riceCake', 'apothecary', 'scribe', 'guardHouse'].map(type => ({type})));
   assert.ok(list.every(o => /신축/.test(o.label)));
   s.families.player.purse = 49;
   assert.equal(choices(s, 'commission').find(o => o.target.type === 'brewery').enabled, false);

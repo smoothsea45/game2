@@ -36,9 +36,11 @@ test('운영 건물: 생산법·거래·시장 규칙 일관', () => {
       assert.deepEqual(Object.keys(r.inputs), [op.buy.item], `${id} ${key} 같은 재료`);
       assert.equal(def.sell.item, Object.keys(r.outputs)[0], `${id} ${key} sell.item`);
       assert.ok(posInt(op.carry[def.sell.item]) && posInt(def.sell.batch), `${id} ${key} carry·batch`);
+      // 재료는 시장이 날마다 입고하거나(restockDaily·cap), 다른 운영 건물이 만드는 물품이다(서사의 한지는 한지 공방이 만든다).
+      const madeElsewhere = operated.some(([other, ob]) => other !== id && Object.values(ob.operation.products).some(d => d.sell.item === op.buy.item));
       const ok = Object.values(markets).some(m => {
         const p = m[def.sell.item], q = m[op.buy.item];
-        return p && ['base', 'perUnits', 'min', 'max'].every(k => k in p) && q && 'restockDaily' in q && 'cap' in q;
+        return p && ['base', 'perUnits', 'min', 'max'].every(k => k in p) && q && ('restockDaily' in q && 'cap' in q || madeElsewhere);
       });
       assert.ok(ok, `${id} ${key}: 시세·입고 규칙을 가진 시장 없음`);
     });

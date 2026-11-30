@@ -77,12 +77,15 @@ test('the poorer family slanders the richer one at a quiet market, at most every
   const slanders = s.rumors.filter(r => r.kind === 'slander');
   assert.ok(slanders.length >= 2, 'slanders: ' + slanders.length);
   for (const r of slanders) {
-    assert.equal(r.actor, 'choe');
-    assert.equal(r.about, 'rival');
+    // 7-1: 한 가문이 늘어 작은 두 가문(최·한)이 자기보다 1.2배 이상 큰 가문(서로 포함)을 헐뜯을 수 있다. 가장 부유한 박 가문은 헐뜯을 상대가 없다.
+    assert.ok(['choe', 'han'].includes(r.actor), r.actor);
+    assert.notEqual(r.about, r.actor);
     assert.ok(crowd('hanseong', r.at - rules.slander.seconds) <= 1, 'quiet at the start ' + r.at);
   }
-  const days = slanders.map(r => clock({time: r.at}).day);
-  for (let i = 1; i < days.length; i++) assert.ok(days[i] - days[i - 1] >= 2, 'days ' + days);
+  for (const actor of new Set(slanders.map(r => r.actor))) {      // 이틀에 한 번은 가문마다 센다
+    const days = slanders.filter(r => r.actor === actor).map(r => clock({time: r.at}).day);
+    for (let i = 1; i < days.length; i++) assert.ok(days[i] - days[i - 1] >= 2, actor + ' days ' + days);
+  }
 });
 
 test('the same start gives the same opinions, rumors, requests and families', () => {
