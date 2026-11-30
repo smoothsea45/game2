@@ -15,7 +15,7 @@ import {assign, bindPlanner, carryAddress, josa, kinds, carried, cargoCount, clo
   note, premiumOf, runUndo} from './steps.mjs';
 import {sick} from './body.mjs';
 import {quoteBuy, quoteSell, stockOf} from './market.mjs';
-import {ageOf, breakOff, courtOf, craftSeconds, fertileAge, heirBlock, isRepeat, isSuitor, marry, marryPerson, personTargets, personWeddingBlock, residentsAt, spouseOf, tradeTotal} from './kin.mjs';
+import {seatsUsed, ageOf, breakOff, courtOf, craftSeconds, fertileAge, heirBlock, isRepeat, isSuitor, marry, marryPerson, personTargets, personWeddingBlock, residentsAt, spouseOf, tradeTotal} from './kin.mjs';
 import {abilityKeys, callings, openCallings, kin as kinRules, traitRules, traits as traitData} from '../data/kin.mjs';
 import {counterAddress, counterCap, counterTotal, fillAmounts, setCounterOpen} from './counter.mjs';
 import {counter as counterRules} from '../data/counter.mjs';
@@ -823,15 +823,68 @@ registerAction('raiseAbility', {
 
 // ---- 후계 지명(가주, 언제든) ---------------------------------------------------------
 // 같은 가문 살아 있는 가족(가주 제외) 누구든 지명할 수 있다. 미성년이면 사망 때 성인이 아니면 기본 순서로 넘어간다.
+// 조작 가족이 아닌 성인(대기·뺌). 아이는 지명할 수 있다(어른이 되면 자리를 받는다).
+const unseated = (s, c) => ageOf(s, c) >= kinRules.adult && c.kin.seat !== 'in';
 registerAction('designateHeir', {
   who: isHead, management: true,
   option: (s, p) => s.people.filter(c => c.family === p.family && c.kin && !c.head).map(c => ({
-    target: {person: c.id}, label: c.name + ' 후계 지명', detail: s.families[p.family].heir === c.id ? '이미 후계로 지명했습니다.' : c.name + ' · ' + ageOf(s, c) + '세',
-    enabled: s.families[p.family].heir !== c.id})),
+    target: {person: c.id}, label: c.name + ' 후계 지명',
+    detail: s.families[p.family].heir === c.id ? '이미 후계로 지명했습니다.' : unseated(s, c) ? '조작 가족만 후계로 지명할 수 있습니다.' : c.name + ' · ' + ageOf(s, c) + '세',
+    enabled: s.families[p.family].heir !== c.id && !unseated(s, c)})),
   exec(s, p, {person}) {
     const c = s.people.find(q => q.id === person && q.family === p.family && q.kin && !q.head);
     if (!c || s.families[p.family].heir === c.id) return {ok: false, message: '같은 가문의 가족을 고르세요.'};
+    if (unseated(s, c)) return {ok: false, message: '조작 가족만 후계로 지명할 수 있습니다.'};
     s.families[p.family].heir = c.id;
     return {ok: true, message: c.name + josa(c.name, '을/를') + ' 후계로 지명했습니다.'};
+  }
+});
+
+// ---- 조작 가족 정원(가주, 즉시) --------------------------------------------------------
+// 넣기: 대기 중인 성인 가족을 조작 가족에 넣는다. 빼기: 조작 가족을 빼면 다시 넣을 수 없다(직무는 유지, 위임으로 일한다).
+const seated = (s, p, seat) => s.people.filter(c => c.family === p.family && c.kin && ageOf(s, c) >= kinRules.adult && c.kin.seat === seat);
+registerAction('seatIn', {
+  who: isHead, management: true,
+  option(s, p) {
+    const used = seatsUsed(s, p.family), full = used >= kinRules.seats;
+    return seated(s, p, 'wait').map(c => ({target: {person: c.id}, label: c.name + ' 조작 가족에 넣기',
+      detail: full ? '정원이 찼습니다 (' + used + '/' + kinRules.seats + ').' : '조작 가족 ' + used + '/' + kinRules.seats, enabled: !full}));
+  },
+  exec(s, p, {person}) {
+    const c = seated(s, p, 'wait').find(q => q.id === person);
+    if (!c) return {ok: false, message: '조작 가족에 넣을 수 있는 가족을 고르세요.'};
+    if (seatsUsed(s, p.family) >= kinRules.seats) return {ok: false, message: '정원이 찼습니다.'};
+    c.kin.seat = 'in';
+    const text = c.name + josa(c.name, '을/를') + ' 조작 가족에 넣었습니다.';
+    note(s, text);
+    return {ok: true, message: text};
+  }
+});
+const seatOutBlock = (s, p, c) => {
+  if (s.families[p.family].heir === c.id) return '후계는 늘 조작합니다.';
+  if (cargoCount(s, c) > 0) return '짐을 내려놓아야 합니다.';
+  if (s.residents.some(r => r.court?.by === c.id) || s.people.some(q => q.kin?.court?.by === c.id)) return '혼담을 먼저 접어야 합니다.';
+  if (!interruptible(c)) return '하던 일을 마쳐야 합니다.';
+  return null;
+};
+registerAction('seatOut', {
+  who: isHead, management: true,
+  option: (s, p) => seated(s, p, 'in').filter(c => !c.head).map(c => {
+    const why = seatOutBlock(s, p, c);
+    return {target: {person: c.id}, label: c.name + ' 조작 가족에서 빼기', detail: why ?? '다시 넣을 수 없습니다.', enabled: why === null};
+  }),
+  exec(s, p, {person}) {
+    const c = seated(s, p, 'in').find(q => q.id === person && !q.head);
+    if (!c) return {ok: false, message: '조작 가족에서 뺄 가족을 고르세요.'};
+    const why = seatOutBlock(s, p, c);
+    if (why) return {ok: false, message: why};
+    for (const plan of c.plans) runUndo(s, c, plan);
+    c.plans = [];
+    Object.assign(c, {path: [], target: null, status: '명령 대기'});
+    c.kin.seat = 'out';
+    if (!c.job) assign(s, c, makePlan('move', [{kind: 'walk', to: s.families[c.family].home, tag: 'move', interruptible: true, label: '집으로 가는 중'}], {done: '{arrival}'}));
+    const text = c.name + josa(c.name, '을/를') + ' 조작 가족에서 뺐다.';
+    note(s, text);
+    return {ok: true, message: text};
   }
 });

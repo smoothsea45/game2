@@ -63,7 +63,8 @@ const pocketButtons=[...document.querySelectorAll('[data-pocket]')];
 let openPocket=null,pocketSignature='', inspectedPlace=null, inspectedMarket=null;
 const rosterNodes = {}, resourceValues = {};
 // 명단은 가족(p.kin)만. 직원은 건물 시트, 경쟁 상인은 장면에서 눌러 고른다. 가족이 바뀌면 다시 만든다.
-const isFamily=p=>p.family==='player'&&Boolean(p.kin);
+// 4.6-8: 기다리는·뺀 성인은 명단에서 빠진다(가족 패널에만). 아이는 그대로.
+const isFamily=p=>p.family==='player'&&Boolean(p.kin)&&(p.kin.seat==='in'||appearance(game,p).scale<1);
 let rosterKey='';
 function buildRoster(){
   for(const k of Object.keys(rosterNodes))delete rosterNodes[k];
@@ -355,7 +356,7 @@ function renderBar(){
   let note=null;
   if(!choices.length){
     note=a.family!=='player'?'박 가문 지물전의 사람입니다. 이웃 지물전이 시전에 종이를 풀면 한지 시세가 달라집니다.'
-      :timeLocked()?'새 가주를 정하거나 새 게임을 열어야 합니다.':appearance(game,a).scale<1?'아직 어려서 지시를 내릴 수 없습니다. 가문 패널에서 교육과 후계를 살필 수 있습니다.':'지금 내릴 수 있는 지시가 없습니다.';
+      :timeLocked()?'새 가주를 정하거나 새 게임을 열어야 합니다.':a.kin&&a.kin.seat!=='in'&&appearance(game,a).scale>=1?'조작 가족이 아닙니다.':appearance(game,a).scale<1?'아직 어려서 지시를 내릴 수 없습니다. 가문 패널에서 교육과 후계를 살필 수 있습니다.':'지금 내릴 수 있는 지시가 없습니다.';
   }
   if(pendingMove&&(!commandable()||!places[pendingMove]))pendingMove=null;
   const full=place+' · '+av.action+(av.cargo?' · '+(av.cargoItem==='bark'?'닥 '+av.cargo+'묶음':'한지 '+av.cargo+'장'):'')+(av.batchesLeft>1?' · 남은 작업 '+av.batchesLeft+'회':'')+(av.mode==='work'?' · '+Math.ceil(av.remaining)+'초':'')+(a.wage!==undefined?' · 일급 '+a.wage+'말'+(a.owed>0?' · 밀린 품삯 '+a.owed+'말':''):'');

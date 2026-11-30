@@ -1,6 +1,7 @@
 import {buildingTypes} from './buildings.mjs';
 // 가족·세대 수치(3단계 처음 값, 3-3에서 조정). 이름은 이 게임을 위해 새로 지은 것이다.
 export const kin = {
+  seats: 4,                                            // 조작 가족 정원(고정, 5단계에서 신분 연결 판단). 인물 kin.seat: 'in' 조작 · 'wait' 대기 · 'out' 뺌
   adult: 16, school: 8, apprentice: 12,
   lifespan: {min: 52, span: 20},                       // 52~72세 + 기력 보정
   fertile: {min: 16, max: 40, chance: [[30, 0.6], [40, 0.35]]},   // 어머니 나이 < 30: 60%, < 40: 35%

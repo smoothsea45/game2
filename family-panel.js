@@ -1,6 +1,6 @@
 // 가문 패널(3.6-4): 가족 초상 카드 격자, 후계 지명·교육 아이콘 버튼, 족보(접힘). 상태는 읽기만 하고 명령은 act로 보낸다.
 import {familyView, headOf, options, relationsView} from './simulation.mjs';
-import {abilityKeys, callings, traits as traitData} from './data/kin.mjs';
+import {abilityKeys, callings, kin as kinRules, traits as traitData} from './data/kin.mjs';
 import {reputationFace, faceGlyphs, reputationText, reputationTip, rumorLine} from './social-view.mjs';
 import {buildingTypes} from './data/buildings.mjs';
 import {josa} from './engine/steps.mjs';
@@ -25,7 +25,7 @@ const sexName = sex => sex === 'f' ? '여' : '남';
 // 화면을 다시 그릴지 가르는 서명(바뀐 값이 없으면 DOM을 건드리지 않는다).
 export function familySignature(game, family = 'player') {
   const v = familyView(game, family), head = headOf(game, family), rel = relationsView(game, family);
-  return JSON.stringify([v, rel.reputation, rel.rumors.slice(0, RUMORS), game.year, game.families[family].purse, game.people.filter(p => p.family === family && p.kin).map(p => Math.floor(p.health)), head && options(game, head.id).filter(o => ['educate', 'designateHeir', 'raiseAbility'].includes(o.id)).map(o => [o.target, o.enabled])]);
+  return JSON.stringify([v, rel.reputation, rel.rumors.slice(0, RUMORS), game.year, game.families[family].purse, game.people.filter(p => p.family === family && p.kin).map(p => Math.floor(p.health)), head && options(game, head.id).filter(o => ['educate', 'designateHeir', 'raiseAbility', 'seatIn', 'seatOut'].includes(o.id)).map(o => [o.target, o.enabled])]);
 }
 
 const RUMORS = 5;
@@ -64,6 +64,8 @@ export function renderFamilyPanel(container, game, act, select, family = 'player
   const heirTip = '지금 가주가 세상을 떠나면 ' + (next ? next.name + josa(next.name, '이/가') + ' 잇습니다.' : '이을 성인 가족이 없습니다.');
   const heirChip = chip('family', heirTip, 'next'); heirChip.append(el('b', null, next ? next.name : '-'));
   top.append(heirChip);
+  const used = v.members.filter(m => m.adult && m.seat === 'in').length;
+  top.append(chip('family', '조작 가족 ' + used + '/' + kinRules.seats + ' · 직접 지시할 수 있는 성인 가족의 정원입니다.', 'seat', '조작 ' + used + '/' + kinRules.seats));
   root.append(top);
   const work = el('div', 'family-calling'); work.dataset.calling = v.calling;
   const types = Object.values(buildingTypes).filter(t => t.calling === v.calling).map(t => t.name).join('·');
@@ -85,6 +87,8 @@ export function renderFamilyPanel(container, game, act, select, family = 'player
     if (m.head) tags.append(chip('flag', '가주', null, roleChips.head));
     if (m.heir) tags.append(chip('scroll', '후계', null, roleChips.heir));
     else if (m.id === v.nextHeir && !m.head) tags.append(chip('scroll', '예정 후계', 'next', roleChips.next));
+    if (m.adult && m.seat === 'wait') tags.append(chip('family', '조작 가족 정원이 차서 기다립니다. 자리가 나면 넣을 수 있습니다.', 'seat', '대기'));
+    if (m.adult && m.seat === 'out') tags.append(chip('close', '조작 가족에서 뺐습니다. 다시 넣을 수 없습니다.', 'seat', '뺌'));
     if (m.spouse) tags.append(chip('wedding', '배우자 ' + m.spouse, null, roleChips.spouse));
     if (m.courting) tags.append(chip('propose', '혼담 · ' + m.courting.name + ' ' + m.courting.progress + '/' + m.courting.need, 'court', '혼담 · ' + m.courting.name + ' ' + m.courting.progress + '/' + m.courting.need));
     if (m.from) tags.append(chip('family', '친정 ' + m.from, null, '친정 ' + m.from));
@@ -116,6 +120,12 @@ export function renderFamilyPanel(container, game, act, select, family = 'player
       b.dataset.tip = m.heir ? '후계로 지명됨' : designate.label + ' · ' + designate.detail;
       b.setAttribute('aria-pressed', String(m.heir));
       b.onclick = () => { if (b.getAttribute('aria-disabled') === 'true') notify(b.dataset.tip, true); else act('designateHeir', designate.target); };
+      buttons.append(b);
+    }
+    for (const o of orders.filter(o => (o.id === 'seatIn' || o.id === 'seatOut') && o.target.person === m.id)) {
+      const inn = o.id === 'seatIn';
+      const b = iconButton(inn ? 'plus' : 'close', o.label, o.label + ' · ' + o.detail, o.enabled, o.id, inn ? '넣기' : '빼기');
+      b.onclick = () => { if (b.getAttribute('aria-disabled') === 'true') notify(o.detail, true); else act(o.id, o.target); };
       buttons.append(b);
     }
     for (const o of orders.filter(o => o.id === 'educate' && o.target.child === m.id)) {

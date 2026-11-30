@@ -16,7 +16,7 @@ const addKin = (s, id, over, k) => {
   delete base.job; delete base.carry; delete base.doorOffset;
   s.counters.kin = Math.max(s.counters.kin, Number(id.slice(4)) + 1);
   s.people.push(Object.assign(base, doorstep(id, base.at), {id, name: '식구', role: '가족', ...over,
-    kin: {born: 1580, sex: 'f', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null, court: null, from: null, ...k}}));
+    kin: {born: 1580, sex: 'f', lifespan: 60, spouse: null, parents: [], expecting: false, triedDay: 0, school: false, calling: null, natural: null, court: null, from: null, seat: (k?.born ?? 1580) > 1584 ? 'wait' : 'in', ...k}}));
   return person(s, id);
 };
 const ageOf = (s, r) => s.year - r.born;
@@ -203,7 +203,7 @@ test('wedding: needs the full heart, the cost and the market; the bride joins th
   assert.notEqual(s.rng, before);
   assert.equal(s.counters.kin, 1);
   assert.equal(bride.plans[0].steps[0].to, 'home');                         // 가문 home으로 걷기 시작
-  assert.ok(s.log[0].text.includes('혼례'));
+  assert.ok(s.log.slice(0, 2).some(l => l.text.includes('혼례')));
   tick(s, 60);
   assert.equal(bride.at, 'home');
   assert.ok(loadGame(JSON.stringify(s)));
