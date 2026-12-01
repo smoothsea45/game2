@@ -1,7 +1,7 @@
 // 설정 패널: 턴당 연수(1·2·4년). setYearsPerDay는 다음 새 날부터 적용된다.
 const choices = [1, 2, 4];
 
-export function renderSettingsPanel(container, game, setYears, setGuideOn) {
+export function renderSettingsPanel(container, game, setYears, setGuideOn, sound, setSound) {
   container.replaceChildren();
   const box = document.createElement('section');
   box.className = 'settings-panel';
@@ -37,6 +37,32 @@ export function renderSettingsPanel(container, game, setYears, setGuideOn) {
     b.onclick = () => setGuideOn?.(on);
     grow.append(b);
   }
-  box.append(h, p, row, gh, gp, grow);
+  const sh = document.createElement('h3');
+  sh.textContent = '소리';
+  const srow = document.createElement('div');
+  srow.className = 'settings-sound';
+  srow.setAttribute('role', 'group');
+  for (const [on, label] of [[true, '켬'], [false, '끔']]) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.sound = on ? 'on' : 'off';
+    b.textContent = label;
+    b.setAttribute('aria-pressed', String((sound?.on !== false) === on));
+    b.onclick = () => setSound?.({on});
+    srow.append(b);
+  }
+  const vrow = document.createElement('div');
+  vrow.className = 'settings-volume';
+  vrow.setAttribute('role', 'group');
+  for (const [v, label] of [['low', '작게'], ['mid', '보통'], ['high', '크게']]) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.volume = v;
+    b.textContent = label;
+    b.setAttribute('aria-pressed', String((sound?.volume ?? 'mid') === v));
+    b.onclick = () => setSound?.({volume: v});
+    vrow.append(b);
+  }
+  box.append(h, p, row, gh, gp, grow, sh, srow, vrow);
   container.append(box);
 }
