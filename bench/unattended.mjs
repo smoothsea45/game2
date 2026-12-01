@@ -2,7 +2,7 @@
 // 플레이어 무행동으로 AI 가문이 일수만큼 돌린다. 가문별 순자산(1일·5일·마지막 날 끝), 지갑 + 운영비 최솟값,
 // 시장 x 물품 bid가 min에 붙은 시간 비율, 실행 시간, 예외·총량 오류를 출력한다(STAGE2 8절 K: 100일 60초 이내).
 import {fresh, tick, clock, headOf, chooseSuccessor} from '../simulation.mjs';
-import {netWorth} from '../engine/ai.mjs';
+import {netWorth, setAiTrace} from '../engine/ai.mjs';
 import {bid} from '../engine/market.mjs';
 import {markets} from '../data/markets.mjs';
 import {items} from '../data/items.mjs';
@@ -126,6 +126,21 @@ export function runUnattended(days = 100) {
       }
     }
   };
+  // 7-3 AI 판단 기록(setAiTrace): 회유 성공·증축 시작·두 번째 수레·매각·장물 판매를 가문별로 센다.
+  const traceKeys = {'회유 성공': 'soothe', '증축 시작': 'expand', '두 번째 수레': 'cart', '매각': 'sell', '장물 판매': 'fence'};
+  const acts = Object.fromEntries(Object.keys(s.families).map(f => [f, Object.fromEntries(Object.values(traceKeys).map(k => [k, 0]))]));
+  setAiTrace(({family, text}) => { for (const [head, k] of Object.entries(traceKeys)) if (text.startsWith(head) && acts[family]) acts[family][k]++; });
+  // 매리 고소 비중·자리별 가문 낙점(7-3 기준: 매리 고소 ≤ 50%, 행수 한 가문 ≤ 60%)
+  const suits = {all: 0, slander: 0}, seatFamily = Object.fromEntries(Object.keys(s.offices).map(id => [id, {}])), seatSince = {};
+  const watchBalance = () => {
+    for (const c of s.cases) if (c.suit && !seenSuit.has(c.id)) { suits.all++; if (c.crime === 'slander') suits.slander++; }
+    for (const [id, r] of Object.entries(s.offices)) {
+      if (r.since === null || r.since === seatSince[id]) continue;
+      seatSince[id] = r.since;
+      const who = r.outsider !== null ? '바깥' : s.people.find(p => p.id === r.holder)?.family ?? '?';
+      seatFamily[id][who] = (seatFamily[id][who] ?? 0) + 1;
+    }
+  };
   const start = performance.now();
   let samples = 0, marked = new Set();
   mark('0');
@@ -136,6 +151,7 @@ export function runUnattended(days = 100) {
     watch();
     watchRelations();
     watchOffices();
+    watchBalance();
     watchCrime();
     if (s.counters.incidents !== incidentSeen) { incidentSeen = s.counters.incidents; const h = s.incidents.history.at(-1); incidentKinds[h.key] = (incidentKinds[h.key] ?? 0) + 1; }   // 사건 종류별 수(1초 표본마다 하나까지)
     for (const [m, i] of priced) if (bid(s, m, i) === markets[m][i].min) atMin[m + ':' + i]++;
@@ -146,6 +162,7 @@ export function runUnattended(days = 100) {
   mark('last');
   for (const f of Object.keys(rel)) { for (const t of townIds) rel[f].end[t] = reputation(s, t, f); rel[f].extremeRate = rel[f].extreme / (relSamples * townIds.length); }
   const ms = Math.round(performance.now() - start);
+  setAiTrace(null);
 
   // 총량: 제작 입출력이 재료 물품별로 생산법 비율에 맞는지(같은 재료를 쓰는 생산법들의 산출을 합친다. 진행 중인 제작은 한 번 분량씩 어긋날 수 있다) + 장부 행이 모두 양의 정수인지
   // 화재 소실(7-2)은 선반 소비라 제작 소비에 섞여 들어왔다: 재료 비율 검사 전에 빼서 따로 소비로 센다
@@ -174,7 +191,7 @@ export function runUnattended(days = 100) {
   if (maxClosedExtra > relRules.rumor.keep) errors.push({rumorsKept: maxClosedExtra, keep: relRules.rumor.keep});
   for (const f of Object.keys(s.families)) if (!Number.isSafeInteger(s.families[f].purse) || s.families[f].purse < 0) errors.push({family: f, purse: s.families[f].purse});
   for (const f of Object.keys(office.byFamily)) Object.assign(office.byFamily[f], {rank: s.families[f].rank, fame: s.families[f].fame});
-  return {office, crime, relations: {byFamily: rel, maxRumors, maxClosedExtra, towns: townIds}, lives, worth, low, atMin: Object.fromEntries(Object.entries(atMin).map(([k, n]) => [k, n / samples])), errors, ms, incidents: {total: s.counters.incidents, kinds: incidentKinds, burned: s.counters.burned},
+  return {acts, suits, seatFamily, office, crime, relations: {byFamily: rel, maxRumors, maxClosedExtra, towns: townIds}, lives, worth, low, atMin: Object.fromEntries(Object.entries(atMin).map(([k, n]) => [k, n / samples])), errors, ms, incidents: {total: s.counters.incidents, kinds: incidentKinds, burned: s.counters.burned},
     people: s.people.length, routes: Object.keys(s.routes).length, aiFamilies, names: Object.fromEntries(Object.keys(s.families).map(f => [f, s.families[f].name]))};
 }
 
@@ -219,6 +236,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(r.names[f].padEnd(14) + (v.ops + '(' + v.won + ')').padStart(8) + String(v.harmed).padStart(6) + String(v.slander).padStart(6) + String(v.sued).padStart(6) + String(v.guilty).padStart(6) + String(v.false).padStart(6));
   }
   console.log('재판 ' + r.crime.trials + '번, 강탈 성공률 ' + (r.crime.rob.tries ? Math.round(100 * r.crime.rob.won / r.crime.rob.tries) + '% (' + r.crime.rob.won + '/' + r.crime.rob.tries + ')' : '- (강탈 없음)'));
+  console.log('가문별 회유·증축·두 번째 수레·매각·장물 판매(AI 판단 기록)');
+  console.log('가문'.padEnd(12) + '회유  증축  수레2  매각  장물');
+  for (const f of r.aiFamilies) { const a = r.acts[f]; console.log(r.names[f].padEnd(14) + [a.soothe, a.expand, a.cart, a.sell, a.fence].map((n, i) => String(n).padStart(i === 2 ? 7 : 6)).join('')); }
+  console.log('매리 고소 비중 ' + (r.suits.all ? Math.round(100 * r.suits.slander / r.suits.all) : 0) + '% (' + r.suits.slander + '/' + r.suits.all + '), 자리별 낙점: '
+    + Object.entries(r.seatFamily).map(([id, row]) => offices[id].short + ' ' + Object.entries(row).map(([k, n]) => (r.names[k] ?? k) + ' ' + n).join('·')).join(' / '));
   console.log('소문 목록 길이 최댓값 ' + r.relations.maxRumors + ', 끝난 소문 최댓값 ' + r.relations.maxClosedExtra + ' (상한 ' + relRules.rumor.keep + ')');
   console.log('시장 x 물품: bid가 min에 붙은 시간 비율(%)');
   for (const [m, rules] of Object.entries(markets)) {
