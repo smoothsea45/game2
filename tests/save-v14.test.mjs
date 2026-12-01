@@ -69,8 +69,8 @@ test('guide: exact keys, chapter 0..9 integer, done and seen unique strings, off
 
 test('incidents: active entries {key, town, from, until > from}, last >= 0, history at most 16 of {key, day}', () => {
   const s = fresh();
-  const entry = {key: 'famine', town: 'hanseong', from: 10, until: 700};
-  assert.ok(edit(s, r => { r.incidents = {active: [entry, {key: 'monsoon', town: null, from: 1, until: 2}], last: 3, history: [{key: 'fire', day: 2}]}; }));
+  const entry = {key: 'plague', town: 'hanseong', from: 10, until: 730};   // 7-2: 종류·고을·기간(days×360)이 데이터와 맞아야 한다
+  assert.ok(edit(s, r => { r.incidents = {active: [entry], last: 2, history: [{key: 'fire', day: 1}]}; }));
   const bad = (name, fn) => assert.equal(edit(s, fn), null, name);
   bad('extra key', r => { r.incidents.extra = 1; });
   bad('active not array', r => { r.incidents.active = {}; });
@@ -83,7 +83,7 @@ test('incidents: active entries {key, town, from, until > from}, last >= 0, hist
   bad('last negative', r => { r.incidents.last = -1; });
   bad('last fraction', r => { r.incidents.last = 0.5; });
   bad('history too long', r => { r.incidents.history = Array.from({length: 17}, (_, i) => ({key: 'fire', day: i})); });
-  assert.ok(edit(s, r => { r.incidents.history = Array.from({length: 16}, (_, i) => ({key: 'fire', day: i})); }));
+  assert.ok(edit(s, r => { r.incidents.history = Array.from({length: 16}, (_, i) => ({key: 'fire', day: i + 1})); }));
   bad('history entry extra', r => { r.incidents.history = [{key: 'fire', day: 1, x: 1}]; });
   bad('history day string', r => { r.incidents.history = [{key: 'fire', day: '1'}]; });
 });
