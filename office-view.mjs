@@ -54,7 +54,10 @@ export function officeCards(game, family = 'player') {
 // {물품: {ban: 가문 id|undefined, fix: true|undefined}}
 export function edictBadges(game, market) {
   const out = {};
-  for (const e of edictsAt(game, market)) (out[e.item] ??= {})[e.kind === 'ban' ? 'ban' : 'fix'] = e.kind === 'ban' ? e.family : true;
+  for (const e of edictsAt(game, market)) {
+    if (e.kind === 'toll') continue;      // 장세 감면은 값 표시(market.mjs bid)에 이미 들어간다
+    (out[e.item] ??= {})[e.kind === 'ban' ? 'ban' : 'fix'] = e.kind === 'ban' ? e.family : true;
+  }
   return out;
 }
 export const banTip = (game, market, item, family) => '금난전 · ' + (game.families[family]?.name ?? '') + josa(game.families[family]?.name ?? '', '이/가') + ' 오늘 ' + places[market].name + '에서 ' + items[item].name + ' 난전을 금했습니다. 다른 가문은 팔 수 없습니다.';

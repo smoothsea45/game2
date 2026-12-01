@@ -157,7 +157,7 @@ export function renderPlacePanel(container,game,id,selected,act) {
       writeText(c,actor.name+detail);
     }else if(order==='workshop')c.hidden=!operating;
     else if(order==='offices'){
-      c.hidden=id!=='gwana';
+      c.hidden=places[id]?.initialType!=='office';
       if(!c.firstChild){c.append(icon('seal'),document.createTextNode('관직 보기'));}
     }else if(order==='goal')c.hidden=!scheduleActive(game)||(id!=='plot'&&(id!=='market'||game.events.yangjuAppointment.startedAt===null));
   }

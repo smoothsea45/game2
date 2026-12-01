@@ -574,9 +574,10 @@ test('opinions and gifted: holders must exist, family keys must exist and not be
 test('v12: rank, fame, offices and edicts round trip; bad values are refused', () => {
   const base = fresh();
   assert.equal(base.version, 14);
-  assert.deepEqual(Object.keys(base.offices), ['haengsu', 'pyeongsi']);
+  assert.deepEqual(Object.keys(base.offices), ['haengsu', 'pyeongsi', 'jwasu']);
   assert.deepEqual(base.offices.haengsu, {holder: null, outsider: null, since: null, until: null, next: 795, applicants: [], used: null, last: null});
   assert.equal(base.offices.pyeongsi.next, 1155);
+  assert.equal(base.offices.jwasu.next, 1515);
   assert.deepEqual(base.edicts, []);
   assert.equal(base.counters.appointments, 0);
   const mid = fresh();

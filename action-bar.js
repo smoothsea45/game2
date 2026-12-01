@@ -13,7 +13,7 @@ export const actionIcon = {
   startOpportunity: 'book', claimPlot: 'flag', meetClient: 'hand', buyBuilding: 'lot',
   hire: 'hire', assignJob: 'hire', dismiss: 'fire', court: 'propose', letter: 'scroll', gift: 'gift', feast: 'stall', breakOff: 'close', present: 'bojagi', slander: 'thorn', promise: 'pinky', deliver: 'jige', wedding: 'wedding',
   raiseAbility: 'plus', educate: 'teach', commission: 'expand', setProduct: 'make', setCounter: 'sell', stock: 'load', helpBuild: 'expand', construct: 'expand', designateHeir: 'family', seekChild: 'family', seatIn: 'plus', seatOut: 'close', napsok: 'napsok',
-  apply: 'seal', resign: 'resign', ban: 'ban', fixPrice: 'notice',   // 5단계
+  apply: 'seal', resign: 'resign', ban: 'ban', fixPrice: 'notice', toll: 'notice', denounce: 'scroll',   // 5단계·7-2
   beat: 'fist', rob: 'snatch', wreck: 'jar', hireGuard: 'shield', inquire: 'ear', inspect: 'lens', sue: 'drum', ransom: 'ransom',   // 6단계
   lendGuards: 'shield'   // 7-1
 };
@@ -21,7 +21,7 @@ export const actionIcon = {
 export const actionShort = {
   move: '이동', cancel: '중단', produce: '뜨기', produceMax: '최대', haul: '운송', haulBark: '닥운송', marketErrand: '심부름', sell: '팔기', buy: '사기', stallSell: '매대', stallBuy: '인수', pickUp: '집기', putDown: '내려놓기',
   labor: '품일', contract: '관납', buyBuilding: '매입', commission: '건축', helpBuild: '거들기', construct: '공사', hire: '고용', assignJob: '배치',
-  dismiss: '해고', court: '덕담', letter: '시문', gift: '예물', feast: '대접', breakOff: '파혼', present: '선물', slander: '헐뜯기', promise: '약속', deliver: '납품', wedding: '혼례', seekChild: '아이', raiseAbility: '올리기', setProduct: '생산품', setCounter: '판매칸', stock: '채우기', educate: '교육', designateHeir: '후계', buyCart: '수레', tradeRun: '장사', seatIn: '넣기', seatOut: '빼기', napsok: '납속', apply: '지원', resign: '사직', ban: '금난전', fixPrice: '고시', beat: '구타', rob: '강탈', wreck: '훼방', hireGuard: '호위', inquire: '탐문', inspect: '검험', sue: '고소', ransom: '속전', lendGuards: '대여',
+  dismiss: '해고', court: '덕담', letter: '시문', gift: '예물', feast: '대접', breakOff: '파혼', present: '선물', slander: '헐뜯기', promise: '약속', deliver: '납품', wedding: '혼례', seekChild: '아이', raiseAbility: '올리기', setProduct: '생산품', setCounter: '판매칸', stock: '채우기', educate: '교육', designateHeir: '후계', buyCart: '수레', tradeRun: '장사', seatIn: '넣기', seatOut: '빼기', napsok: '납속', apply: '지원', resign: '사직', ban: '금난전', fixPrice: '고시', toll: '장세', denounce: '투서', beat: '구타', rob: '강탈', wreck: '훼방', hireGuard: '호위', inquire: '탐문', inspect: '검험', sue: '고소', ransom: '속전', lendGuards: '대여',
   startOpportunity: '일정', claimPlot: '빈터', meetClient: '면담'
 };
 const badgeOf = {produceMax: '∞'};
@@ -45,24 +45,26 @@ export function splitSlots(items, slots) {
 export function collapseSocial(choices) {
   const out = [], seen = new Set();
   for (const c of choices) {
-    if (c.id !== 'present' && c.id !== 'slander') { out.push(c); continue; }
+    if (!['present', 'slander', 'denounce'].includes(c.id)) { out.push(c); continue; }
     if (seen.has(c.id)) continue;
     seen.add(c.id);
     const group = choices.filter(x => x.id === c.id), live = group.find(x => x.enabled);
-    const gift = c.id === 'present';
-    out.push({social: gift ? 'pickGift' : 'pickSlander', id: c.id, enabled: Boolean(live), count: group.length,
-      label: gift ? '선물하기' : '헐뜯기', detail: live ? (gift ? '시장 시트에서 선물할 이웃을 고릅니다.' : '다음에 헐뜯을 가문을 고릅니다.') : group[0].detail});
+    const gift = c.id === 'present', letter = c.id === 'denounce';
+    out.push({social: gift ? 'pickGift' : letter ? 'pickDenounce' : 'pickSlander', id: c.id, enabled: Boolean(live), count: group.length,
+      label: gift ? '선물하기' : letter ? '투서' : '헐뜯기',
+      detail: live ? (gift ? '시장 시트에서 선물할 이웃을 고릅니다.' : letter ? '다음에 투서할 가문을 고릅니다.' : '다음에 헐뜯을 가문을 고릅니다.') : group[0].detail});
   }
   return out;
 }
 // 헐뜯기 둘째 단계: 가문 아이콘 한 줄 + 뒤로.
-export const slanderItems = choices => choices.filter(c => c.id === 'slander').map(c => {
-  const name = c.label.replace(/ 헐뜯기$/, '');
+export const slanderItems = (choices, id = 'slander') => choices.filter(c => c.id === id).map(c => {
+  const name = c.label.replace(/ (헐뜯기|투서)$/, '');
   return {key: actionKey(c), glyph: 'family', short: [...name].slice(0, 4).join(''), label: c.label, detail: c.detail, enabled: c.enabled, badge: '', tip: c.label + ' · ' + c.detail, run: {id: c.id, target: c.target}};
 });
 // 5-4 관직 권한 묶기: 금난전(물품마다)·고시(시장×물품마다) 선택지가 바를 채우지 않게, 각각 한 칸으로 접는다.
 // 금난전 = 둘째 단계 물품 아이콘 줄 + 뒤로, 고시 = 둘째 단계 시장 둘 → 셋째 단계 물품 + 뒤로.
 const POWERS = {ban: {social: 'pickBan', glyph: 'ban', short: '금난전', label: '금난전', detail: '다음에 금할 물품을 고릅니다.'},
+  toll: {social: 'pickToll', glyph: 'notice', short: '장세', label: '장세 감면', detail: '다음에 감면할 물품을 고릅니다.'},
   fixPrice: {social: 'pickFix', glyph: 'notice', short: '고시', label: '물가 고시', detail: '다음에 고시할 시장과 물품을 고릅니다.'}};
 export function collapsePowers(choices) {
   const out = [], seen = new Set();
@@ -77,7 +79,7 @@ export function collapsePowers(choices) {
   return out;
 }
 const powerItem = (c, glyph, short) => ({key: actionKey(c), glyph, short, label: c.label, detail: c.detail, enabled: c.enabled, badge: '', tip: c.label + ' · ' + c.detail, run: {id: c.id, target: c.target}});
-export const banItems = choices => choices.filter(c => c.id === 'ban').map(c => powerItem(c, itemIcon(c.target.item), itemData[c.target.item].name));
+export const banItems = (choices, id = 'ban') => choices.filter(c => c.id === id).map(c => powerItem(c, itemIcon(c.target.item), itemData[c.target.item].name));
 // 고시 둘째 단계: 시장 칸(처음 나온 순서). 하나라도 켜져 있으면 켜짐.
 export function fixMarkets(choices) {
   const map = new Map();
@@ -212,7 +214,7 @@ export function createActionBar(root, ctx) {
     if (item.key === MORE) { bar.moreOpen = !bar.moreOpen; more.hidden = !bar.moreOpen; setAttr(target, 'aria-pressed', String(bar.moreOpen)); return; }
     if (target.getAttribute('aria-disabled') === 'true') { ctx.notify(item.detail, true); return; }
     bar.moreOpen = false; more.hidden = true;
-    const step = {pickSlander: 'slander', pickCourt: 'court', pickBan: 'ban', pickFix: 'fix', pickBeat: 'beat', pickRob: 'rob', pickInquire: 'inquire', pickInspect: 'inspect', pickRansom: 'ransom', back: null, backCourt: 'court', backFix: 'fix'}[item.run];
+    const step = {pickSlander: 'slander', pickDenounce: 'denounce', pickToll: 'toll', pickCourt: 'court', pickBan: 'ban', pickFix: 'fix', pickBeat: 'beat', pickRob: 'rob', pickInquire: 'inquire', pickInspect: 'inspect', pickRansom: 'ransom', back: null, backCourt: 'court', backFix: 'fix'}[item.run];
     const sub = typeof item.run === 'string' ? (item.run.startsWith('court:') ? 'court' : item.run.startsWith('fix:') ? 'fix' : null) : null;
     if (step !== undefined || sub) {
       bar.step = step !== undefined ? step : {[sub]: item.run.slice(sub.length + 1)};
@@ -266,6 +268,7 @@ export function createActionBar(root, ctx) {
     if ((bar.step === 'court' || bar.step?.court !== undefined) && courtKeys.length < 2) bar.step = null;   // 접히지 않으면 단계도 없다
     if (bar.step?.court !== undefined && !courtKeys.includes(bar.step.court)) bar.step = 'court';
     if (bar.step === 'ban' && !sorted.some(c => c.id === 'ban')) bar.step = null;
+    if (['denounce', 'toll'].includes(bar.step) && !sorted.some(c => c.id === bar.step)) bar.step = null;
     if (crimeSteps.has(bar.step) && sorted.filter(c => c.id === bar.step).length < CRIME[bar.step].min) bar.step = null;
     if ((bar.step === 'fix' || bar.step?.fix !== undefined) && !sorted.some(c => c.id === 'fixPrice')) bar.step = null;
     if (bar.step?.fix !== undefined && !fixMarkets(sorted).some(g => g.market === bar.step.fix)) bar.step = 'fix';
@@ -273,6 +276,12 @@ export function createActionBar(root, ctx) {
     else if (bar.step === 'slander') {
       items.length = 0;
       items.push(...slanderItems(sorted), backItem('back', '헐뜯기 그만두기'));
+    } else if (bar.step === 'denounce') {
+      items.length = 0;
+      items.push(...slanderItems(sorted, 'denounce'), backItem('back', '투서 그만두기'));
+    } else if (bar.step === 'toll') {
+      items.length = 0;
+      items.push(...banItems(sorted, 'toll'), backItem('back', '장세 감면 그만두기'));
     } else if (bar.step === 'court') {
       items.length = 0;
       items.push(...courtTargetItems(sorted), backItem('back', '혼담 그만두기'));

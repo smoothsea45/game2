@@ -163,7 +163,7 @@ test('시장 시트: 금난 띠·고시 표시, 다른 가문 팔기 줄은 꺼�
 test('낙점 칩: last.at이 바뀐 자리마다 칩 하나, 회의 장소 표찰에, 바깥 후보는 표시', () => {
   const s = fresh();
   const before = appointSnapshot(s);
-  assert.deepEqual(before, {haengsu: null, pyeongsi: null});
+  assert.deepEqual(before, {haengsu: null, pyeongsi: null, jwasu: null});
   assert.deepEqual(appointChips(before, s), []);
   until(s, 800);   // 행수 첫 낙점(지원자 없음 → 바깥 후보)
   const chips = appointChips(before, s);

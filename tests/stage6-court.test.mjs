@@ -526,7 +526,7 @@ test('court tick is free of side effects without cases or sentences (state uncha
 // 박 가문 가주가 시전에서 윤 가문 짐꾼의 짐을 강탈하는 사건 하나를 만들어 저장한다.
 function crimeSave() {
   const s = fresh();
-  s.time = 700;
+  s.time = 712;      // 7-2: 포졸이 시전에서 멀리 있는 시각(포졸이 곁이면 증인·현행범이 늘어 이 대본이 달라진다)
   for (const id of ['porter', 'choeHauler', 'choeCrafter']) delete person(s, id).job;
   stand(s, 'porter', 'market', 1.3);
   stand(s, 'choeHauler', 'market', 0.5);

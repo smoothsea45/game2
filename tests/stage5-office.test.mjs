@@ -42,7 +42,7 @@ function ready(s = fresh(), {fame = 0} = {}) {
 }
 const seat = (s, id, holder) => Object.assign(s.offices[id], {holder, outsider: null, since: Math.floor(s.time), until: Math.floor(s.time) + offices[id].term, next: null, applicants: []});
 
-test('fresh: both seats vacant with first appointments at 12:00 on days 3 and 4; nextAppointment keeps lead', () => {
+test('fresh: all three seats vacant with first appointments at 12:00 on days 3, 4 and 5; nextAppointment keeps lead', () => {
   const s = fresh();
   for (const [id, r] of Object.entries(s.offices)) {
     assert.deepEqual(r, {holder: null, outsider: null, since: null, until: null, next: appoint.first[id], applicants: [], used: null, last: null});
@@ -52,8 +52,8 @@ test('fresh: both seats vacant with first appointments at 12:00 on days 3 and 4;
   assert.equal(nextAppointment(600), 795);
   assert.equal(nextAppointment(616), 1155);
   const v = officesView(s);
-  assert.deepEqual(v.map(o => [o.id, o.holder, o.next, o.applicants.length, o.usedToday]), [['haengsu', null, 795, 0, false], ['pyeongsi', null, 1155, 0, false]]);
-  assert.deepEqual(v.map(o => [o.powerName, o.rankName, o.letters]), [['금난전', '첩지', 0], ['물가 고시', '향품', 4]]);
+  assert.deepEqual(v.map(o => [o.id, o.holder, o.next, o.applicants.length, o.usedToday]), [['haengsu', null, 795, 0, false], ['pyeongsi', null, 1155, 0, false], ['jwasu', null, 1515, 0, false]]);
+  assert.deepEqual(v.map(o => [o.powerName, o.rankName, o.letters]), [['금난전', '첩지', 0], ['물가 고시', '향품', 4], ['장세 감면', '첩지', 0]]);
 });
 
 test('apply: refusal order rank → letters → office → same family → sponsor; sponsor is the warmest neighbor, ties by order', () => {
