@@ -435,6 +435,9 @@ function pursueLife(s, family, act) {
   if (person.plans.length) return;
   if (person.at !== goal.at) { act(s, person, 'move', goal.at); return; }
   if ((r.court?.progress ?? 0) >= kinRules.court.need) {
+    // 구혼하는 동안 다른 부부가 아이를 가졌을 수 있다: 혼례 직전에 상한(태어날 아이 포함)을 다시 본다(7-3, 100일 무인에서 9명이 됨).
+    const members = kinOf(s, family);
+    if (members.length + members.filter(p => p.kin.expecting).length >= kinRules.ai.familyCap) { fam.goal = null; return; }
     const result = act(s, person, 'wedding', {resident: r.id});
     fam.goal = null;
     say(s, family, 0, 'goal wedding ' + (result.ok ? '성공' : '실패: ' + result.message));
