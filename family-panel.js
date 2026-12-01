@@ -100,7 +100,9 @@ export function renderFamilyPanel(container, game, act, select, family = 'player
     if (m.spouse) tags.append(chip('wedding', '배우자 ' + m.spouse, null, roleChips.spouse));
     if (m.courting) {
       const c = m.courting, who = c.name + (c.family ? ' · ' + c.family : ''), line = '혼담 · ' + who + ' ' + c.progress + '/' + c.need;   // 다른 가문 사람이면 가문을 함께 적는다
-      tags.append(chip('propose', line, 'court', line));
+      const short = '혼담 · ' + c.name + ' ' + c.progress + '/' + c.need, node = chip('propose', line, 'court', short);   // 좁은 화면에서는 가문을 숨긴다
+      if (c.family) { const t = node.querySelector('i'); t.textContent = '혼담 · ' + c.name; t.append(el('span', 'chip-clan', ' · ' + c.family), ' ' + c.progress + '/' + c.need); }
+      tags.append(node);
     }
     if (m.from) tags.append(chip('family', '친정 ' + m.from, null, '친정 ' + m.from));
     if (m.job) tags.append(chip('hire', '직무 ' + m.role, null, m.role));

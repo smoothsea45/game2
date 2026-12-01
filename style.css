@@ -204,14 +204,19 @@ main {height:100dvh}
 .place-actions {margin-top:10px;display:flex;flex-wrap:wrap;gap:5px}
 .place-actions button {min-height:32px;padding:4px 9px;border:1px solid #8c967b;border-radius:2px;background:#edf0df;color:#294637;font:700 12px var(--serif)}
 .place-actions button:disabled {opacity:.65}
+.place-actions button,.place-lend-toggle {min-height:32px;padding:4px 9px;border:1px solid #8c967b;border-radius:2px;background:#edf0df;color:#294637;font:700 12px var(--serif)}
+.place-lend-head {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.place-lend-head p {margin:0}
+.place-lend-legend {display:flex;align-items:center;gap:5px;margin:5px 0 0;font-size:12px;color:#5a604d}
+.place-lend-legend i {display:inline-block;width:10px;height:10px;border-radius:50%;border:1px solid #0004}
 .place-actions [data-place-order=move]:enabled {background:var(--pine);color:#fbefd3}
 
 #save-notice {
-  position: fixed; z-index: 12;
-  top: max(58px, calc(env(safe-area-inset-top) + 48px)); left: 50%; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 8px; width: max-content; max-width: 90vw;
-  border: 1px solid #bfa470; border-radius: 3px; background: #243b32; color: #fff5dd;
-  padding: 6px 9px; font-size: 12px; line-height: 1.5;
+  position: fixed; z-index: 20;   /* HUD(8)·말풍선(14)보다 위, 아래 쪽 가족 줄·하단 막대 바로 위에 띄워 상단 HUD와 겹치지 않는다 */
+  bottom: calc(var(--edge-bottom) + var(--dock-height) + 76px); left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 24px);
+  border: 1px solid #e0c985; border-radius: 3px; background: #243b32; color: #fff5dd;
+  box-shadow: 0 3px 14px #0008; padding: 8px 10px; font-size: 13px; line-height: 1.5;
 }
 #save-notice[hidden] {display: none}
 #save-notice button {flex: none; min-height: 32px; padding: 4px 7px; border: 1px solid #bfa470; color: inherit; background: transparent}
@@ -340,3 +345,5 @@ button,.resource,.person {-webkit-touch-callout:none}
 /* 7-6: 잘린 목표 문구를 눌러 펼친다 */
 .mission.open{align-items:flex-start}
 .mission.open #goal-text{white-space:normal;overflow:visible;text-overflow:clip}
+
+@media (max-width:600px){.family-chip .chip-clan{display:none}}

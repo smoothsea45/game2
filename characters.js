@@ -362,6 +362,9 @@ export function guardTokenGeometry() {
   p.box(-0.13, 0.9, 0.235, 0.015, 0.1, 0.015, dye.ink);
   p.box(-0.13, 0.78, 0.245, 0.12, 0.2, 0.03, '#ffffff');
   p.box(-0.13, 0.78, 0.262, 0.05, 0.11, 0.012, dye.ink);
+  p.box(0, 1.9, 0, 0.02, 0.14, 0.02, dye.ink);                       // 머리 위 표식: 가는 대 + 마름모(멀리서도 색이 읽힘)
+  p.box(0, 2.17, 0, 0.28, 0.28, 0.05, '#ffffff', 0, 0, Math.PI / 4);   // 마름모 둘을 십자로 세워 어느 쪽에서 봐도 보인다
+  p.box(0, 2.17, 0, 0.05, 0.28, 0.28, '#ffffff', Math.PI / 4, 0, 0);
   tokenShape = p.geometry();
   return tokenShape;
 }
