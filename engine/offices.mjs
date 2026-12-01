@@ -149,7 +149,7 @@ export function scoreOf(s, id, p) {
     else if (v <= -appoint.speak) no++;
   }
   const last = s.offices[id].last, again = last !== null && last.list[last.chosen]?.family === p.family ? appoint.again : 0;
-  return {score: appoint.base + Math.trunc(sum / appoint.speak) + appoint.letters * (lettersOf(p) - 3) + Math.min(s.families[p.family].fame, appoint.fameCap) - again, yes, no};
+  return {score: appoint.base + Math.min(Math.trunc(sum / appoint.speak), appoint.speakCap) + appoint.letters * (lettersOf(p) - 3) + Math.min(s.families[p.family].fame, appoint.fameCap) - again, yes, no};
 }
 // 출석: 회의 장소에 서 있고(경로 없음) 아직 자격이 되는 지원자만.
 const present = (s, p, id) => p.at === offices[id].place && p.path.length === 0 && eligibleBar(s, p, id) === null;
