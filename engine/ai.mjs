@@ -12,7 +12,7 @@
 //   공작·송사 규칙(6-3, t >= 615): 1 출석(매 tick, 재판 120초 전 원고·피고를 관아로, goal을 덮어씀) · 관직 규칙 다음, goal이 비었을 때 정수 초에 한 번:
 //     2 고소(피해 사건, 먼저 탐문 → 예상 점수 ≥ 4면 가주가 관아에서 sue) · 3 회유(피고로 잡힌 재판의 증인에게 선물, 재판 날까지 침묵 문턱에 닿을 수 있을 때만)
 //     4 호위(당한 사건이 있으면 그 건물 guard 또는 당한 사람 escort 1명, 가문당 1) · 5 공작(하루 한 번, 상대 호감 ≤ -30 또는 순자산 2배·지갑 ≥ 60:
-//     본 사람 없는 길 위 수레꾼이면 rob, 아니면 지킴 없는 건물 wreck). 형 집행 중인 사람은 모든 규칙에서 건너뛴다(ableHead, 각 pursue에서 goal을 버림).
+//     본 사람 없는 길 위 수레꾼이면 rob, 아니면 지킴 없는 건물 wreck — 7-3: 피해 가문 직원만 있으면 망친다). 형 집행 중인 사람은 모든 규칙에서 건너뛴다(ableHead, 각 pursue에서 goal을 버림).
 //   시나리오 가문의 aiFrom(초) 전에는 위 모두를 하지 않는다.
 import {places, activeScenario, distance} from '../world.mjs';
 import {items} from '../data/items.mjs';
@@ -779,8 +779,9 @@ function pursueCrime(s, family, act) {
   if (person.plans.length) return;
   if (person.at !== goal.at) { act(s, person, 'move', goal.at); return; }
   if (goal.action === 'wreck') {
-    const own = s.people.filter(p => p.family === family).map(p => p.id);
-    if (witnesses(s, goal.at).some(id => !own.includes(id))) return;     // 다른 가문 사람이 서 있으면 기다린다
+    // 7-3: 제3자(이웃·다른 가문)가 서 있으면 기다린다. 피해 가문 사람(건물 직원)은 기다리지 않는다 — 그들이 증인이 된다(위험 감수).
+    const victim = ownerOf(s, goal.at), own = s.people.filter(p => p.family === family || p.family === victim).map(p => p.id);
+    if (witnesses(s, goal.at).some(id => !own.includes(id))) return;
     if (patrolsNear(s, places[goal.at], law.patrol.seen).length) return;     // 포졸이 곁이면 기다린다
     const r = act(s, person, 'wreck');
     drop('훼방 ' + (r.ok ? '시도: ' : '실패: ') + places[goal.at].name);
