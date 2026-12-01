@@ -23,6 +23,11 @@ function validDeed(s, deed, place, time) {
   // asking: null 또는 다시 내놓은 매물 값(양의 정수). 값이 있으면 주인이 없는 터다.
   if (deed.asking !== null && !(Number.isSafeInteger(deed.asking) && deed.asking > 0 && deed.owner === null)) return false;
   if (deed.owner !== null && !knownFamily(s, deed.owner)) return false;
+  // 다시 내놓은 매물(7-3 건물 매각): 주인 없음 + asking, 판 가문 seller(선택). 취득 시각은 없고 사용료 일수 0.
+  if (deed.owner === null && deed.asking !== null) {
+    return deed.acquiredAt === null && deed.rentDays === 0 && (deed.seller === undefined || knownFamily(s, deed.seller)) && Object.keys(deed).length === (deed.seller === undefined ? 4 : 5);
+  }
+  if (deed.seller !== undefined) return false;
   if (deed.acquiredAt === null) return deed.owner === place.initialOwner && deed.rentDays === 0;
   return deed.owner !== null && Number.isFinite(deed.acquiredAt)
     && deed.acquiredAt >= 0 && deed.acquiredAt <= time

@@ -98,11 +98,12 @@ test('each family makes at most one judgement per day, at the first tick of the 
   assert.ok(judged.some(d => d.family === 'rival') && judged.some(d => d.family === 'choe'), 'both families judged');
 });
 
-test('the AI buys no cart (free carts exist), hires one carter on its first route, and never a second while one runs', () => {
+test('the AI hires one carter on its first route; a second cart only by the 7-3 rule (first route earns >= 20 a day)', () => {
   const {goalsSeen, decisions, s} = run();
-  assert.ok(!goalsSeen.some(g => g.goal.action === 'buyCart'));
+  const second = f => decisions.some(d => d.family === f && d.text.startsWith('두 번째 수레'));
   assert.ok(!decisions.some(d => d.text === '수레 마련 goal'));
-  assert.deepEqual(Object.keys(s.routes), ['route-0', 'route-1', 'route-2', 'route-3', 'route-4']);   // 새로 사지 않았다
+  for (const g of goalsSeen.filter(x => x.goal.action === 'buyCart')) assert.ok(second(g.family), JSON.stringify(g));
+  for (const [id, r] of Object.entries(s.routes)) if (!['route-0', 'route-1', 'route-2', 'route-3', 'route-4'].includes(id)) assert.ok(second(r.family), id);
   // 박 가문: 첫 노선(route-2)에 수레꾼 고용(규칙 2)
   const hire = decisions.find(d => d.family === 'rival' && d.rule === 2 && d.text.includes('route-2'));
   assert.ok(hire, JSON.stringify(decisions.filter(d => d.family === 'rival')));
@@ -111,7 +112,7 @@ test('the AI buys no cart (free carts exist), hires one carter on its first rout
   assert.equal(person(s, 'hire-0').family, 'rival');
   // 최 가문도 3일째 아침 이후 판단으로 수레꾼을 둔다
   assert.ok(Object.values(s.routes).some(r => r.family === 'choe' && r.driver));
-  for (const family of ['rival', 'choe']) assert.equal(Object.values(s.routes).filter(r => r.family === family && r.driver).length, 1, family);
+  for (const family of ['rival', 'choe']) assert.equal(Object.values(s.routes).filter(r => r.family === family && r.driver).length, second(family) ? 2 : 1, family);
 });
 
 test('the Choe family sells through its own mandate and keeps its tavern funded after waking', () => {

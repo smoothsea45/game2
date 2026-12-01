@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
+import {setAiTrace} from '../engine/ai.mjs';
 import {command, fresh, loadGame, options, routeCommand, tick} from '../simulation.mjs';
 import {carts, cartRules, capacityOf} from '../data/vehicles.mjs';
 import {finishWorks, startWorks} from '../engine/buildings.mjs';
@@ -204,14 +205,17 @@ test('walking pace follows the cart kind (empty and loaded)', () => {
 });
 
 // ---- AI ---------------------------------------------------------------------------
-test('AI never buys a cart; hires a carter only when no route of the family has one, on the first route in key order', () => {
+test('AI hires a carter on its first route in key order; a second cart only by the 7-3 rule (logged 두 번째 수레)', () => {
   const s = fresh();
   s.families.rival.purse = 200;
-  while (s.time < 2200) tick(s, 0.5);
-  assert.deepEqual(Object.keys(s.routes), ['route-0', 'route-1', 'route-2', 'route-3', 'route-4']);
+  const log = [];
+  setAiTrace(e => log.push(e));
+  try { while (s.time < 2200) tick(s, 0.5); } finally { setAiTrace(null); }
+  const second = f => log.some(e => e.family === f && e.text.startsWith('두 번째 수레'));
+  for (const [id, r] of Object.entries(s.routes)) if (!['route-0', 'route-1', 'route-2', 'route-3', 'route-4'].includes(id)) assert.ok(second(r.family), id);
   for (const family of ['rival', 'choe', 'han']) {
     const driven = Object.values(s.routes).filter(r => r.family === family && r.driver);
-    assert.equal(driven.length, 1, family);
+    assert.equal(driven.length, second(family) ? 2 : 1, family);
   }
   assert.notEqual(s.routes['route-2'].driver, null);                 // 박 가문 첫 노선
   assert.notEqual(s.routes['route-3'].driver, null);                 // 최 가문 첫 노선

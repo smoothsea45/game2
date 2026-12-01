@@ -13,12 +13,15 @@
 //     2 고소(피해 사건, 먼저 탐문 → 예상 점수 ≥ 4면 가주가 관아에서 sue) · 3 회유(피고로 잡힌 재판의 증인에게 선물, 재판 날까지 침묵 문턱에 닿을 수 있을 때만)
 //     4 호위(당한 사건이 있으면 그 건물 guard 또는 당한 사람 escort 1명, 가문당 1) · 5 공작(하루 한 번, 상대 호감 ≤ -30 또는 순자산 2배·지갑 ≥ 60:
 //     본 사람 없는 길 위 수레꾼이면 rob, 아니면 지킴 없는 건물 wreck — 7-3: 피해 가문 직원만 있으면 망친다). 형 집행 중인 사람은 모든 규칙에서 건너뛴다(ableHead, 각 pursue에서 goal을 버림).
+//   경제 규칙(7-3, 날마다 판단 안) 순서: 1 해고(공사 끝난 목수 포함) → 장물(강탈 사건 다음 날 그 고을 시장에서 판다) → 역병 약 생산 → 3일 연속 적자 건물 매각(마지막 건물 제외) →
+//     2 고용(공사 중 목수, 두 번째 수레) → 3 물품 → 증축(지갑 ≥ 증축비 + 80, 생산품이 하루 안에 빔) → 4 매입(판 건물은 되사지 않음).
+//     판단 첫머리에 장부 하루 손익을 센다(tally: 위임 장부 mark·losing, 노선 mark·gain).
 //   시나리오 가문의 aiFrom(초) 전에는 위 모두를 하지 않는다.
 import {places, activeScenario, distance} from '../world.mjs';
 import {items} from '../data/items.mjs';
 import {markets} from '../data/markets.mjs';
 import {labor} from '../data/labor.mjs';
-import {capacityOf} from '../data/vehicles.mjs';
+import {capacityOf, cartRules, carts} from '../data/vehicles.mjs';
 import {operationOf, ownerOf, askingOf, parked} from './actions.mjs';
 import {courtOf, scoreParts, sueBar, askLeft} from './court.mjs';
 import {isPatrol, patrolsNear} from './patrol.mjs';
@@ -27,12 +30,14 @@ import {exiled} from './body.mjs';
 import {evidence, law} from '../data/law.mjs';
 import {changeMandate} from './manager.mjs';
 import {address} from './ledger.mjs';
-import {changeRoute} from './trade.mjs';
+import {cartsAt, changeRoute} from './trade.mjs';
 import {bid, quoteBuy, quoteSell, stockOf} from './market.mjs';
+import {salePrice} from './sale.mjs';
+import {events as eventDefs} from '../data/events.mjs';
 import {isHired, lendFee, lendGuard, vacancies, waitingGuard} from './payroll.mjs';
 import {ageOf, courtPoints, fertileAge, isSuitor, marketOf, nextHeir, residentOf, spouseOf} from './kin.mjs';
 import {courtWays, kin as kinRules, openCallings} from '../data/kin.mjs';
-import {outputsOf, typeOf} from './buildings.mjs';
+import {outputsOf, productsOf, typeOf} from './buildings.mjs';
 import {rankBar} from './rank.mjs';
 import {setCounterOpen} from './counter.mjs';
 import {carried, cargoCount, carryAddress, clock, headOf} from './steps.mjs';
@@ -107,6 +112,10 @@ const setGoal = (s, family, action, target, at) => { s.families[family].goal = {
 // 1. 품삯 밀린 고용 인물 중 계획·짐이 없고 지갑이 밀린 품삯 이상이면 해고
 function ruleDismiss(s, family, act) {
   for (const p of s.people) {
+    // 공사가 끝난 목수는 일급만 나가므로 내보낸다(7-3)
+    if (p.family === family && isHired(p) && p.job?.as === 'builder' && !s.buildings[p.job.place]?.works && !p.plans.length && !cargoCount(s, p) && s.families[family].purse >= p.owed) {
+      if (act(s, p, 'dismiss').ok) return p.name + ' 해고(공사 끝)';
+    }
     if (p.family !== family || !isHired(p) || !(p.owed > 0) || p.plans.length || cargoCount(s, p) || s.families[family].purse < p.owed) continue;
     const owed = p.owed;
     if (act(s, p, 'dismiss').ok) return p.name + ' 해고(밀린 품삯 ' + owed + '말)';
@@ -129,12 +138,24 @@ function ruleHire(s, family, act) {
   }
   if (s.families[family].purse < labor.wage * 4 + PURSE_RESERVE) return null;
   for (const id of shopsOf(s, family)) {
-    const v = vacancies(s, id).find(x => x.as !== 'builder');
+    // 공사 중이고 목수가 하나도 없으면 목수 한 명을 먼저(7-3). 그 밖은 장인·짐꾼 빈자리.
+    const vs = vacancies(s, id), v = vs.find(x => x.as === 'builder' && x.free === labor.builderSlots) ?? vs.find(x => x.as !== 'builder');
     if (v) { setGoal(s, family, 'hire', {place: id, as: v.as}, labor.hireAt); return '고용 goal: ' + places[id].name + ' ' + labor.roles[v.as]; }
   }
-  // 수레꾼 있는 노선이 하나도 없을 때만 첫 노선(키 순서)에 수레꾼을 고용한다(AI는 수레 하나만 운행).
-  const [route] = routesOf(s, family).some(([, r]) => r.driver !== null) ? [] : routesOf(s, family)[0] ?? [];
-  if (route) { setGoal(s, family, 'hire', {route}, labor.hireAt); return '고용 goal: ' + route + ' 수레꾼'; }
+  // 수레꾼 있는 노선이 하나도 없으면 첫 노선(키 순서)에 수레꾼을 고용한다.
+  const routes = routesOf(s, family), driven = routes.filter(([, r]) => r.driver !== null);
+  if (!driven.length) {
+    if (routes[0]) { setGoal(s, family, 'hire', {route: routes[0][0]}, labor.hireAt); return '고용 goal: ' + routes[0][0] + ' 수레꾼'; }
+    return null;
+  }
+  // 두 번째 수레(7-3): 수레꾼 있는 노선이 하나뿐이고 그 노선의 하루 이익(gain)이 기준 이상이면 두 번째 노선에 수레꾼. 빈 노선이 없으면 손수레를 들인다.
+  if (driven.length === 1 && (driven[0][1].gain ?? 0) >= labor.ai.secondCartGain) {
+    let free = routes.find(([, r]) => r.driver === null)?.[0], bought = '';
+    const head = ableHead(s, family), kind = cartRules.free;
+    if (!free && head && cartsAt(s, driven[0][1].base).length < cartRules.max && s.families[family].purse >= carts[kind].price + labor.wage * 4 + PURSE_RESERVE
+      && act(s, head, 'buyCart', {place: driven[0][1].base, kind}).ok) { free = 'route-' + (s.counters.routes - 1); bought = carts[kind].name + ' 들임, '; }
+    if (free) { setGoal(s, family, 'hire', {route: free}, labor.hireAt); return '두 번째 수레: ' + bought + free + ' 수레꾼 고용 goal (첫 수레 하루 이익 ' + driven[0][1].gain + ')'; }
+  }
   return null;
 }
 // 3. 노선 물품 고르기
@@ -206,6 +227,7 @@ export function ruleBuy(s, family) {   // 시험에서 직접 부른다
   if (rankBar(s, family)) return null;
   for (const id of Object.keys(s.properties)) {
     const price = askingOf(s, id);
+    if (s.properties[id].seller === family) continue;   // 적자로 판 건물을 곧바로 되사지 않는다(7-3)
     if (price > 0 && typeOf(s, id)?.operation && typeOf(s, id).calling === s.families[family].calling && s.families[family].purse >= price + 30) {
       setGoal(s, family, 'buyBuilding', null, id);
       return '매입 goal: ' + places[id].name + ' ' + price + '말';
@@ -213,12 +235,97 @@ export function ruleBuy(s, family) {   // 시험에서 직접 부른다
   }
   return null;
 }
-const rules = [ruleDismiss, ruleHire, ruleGoods, ruleBuy];
+
+// ---- 경제 규칙(7-3) ----------------------------------------------------------------
+// 새 날 첫 tick 판단 때 하루 손익을 장부 차이로 센다. 건물: 하루 이익 = Δ(수입 − 재료비 − 임금)가 0 미만이면 losing + 1, 아니면 0.
+// 노선: gain = Δ(수입 − 포기한 현지 판매값 − 임금 − 재료비)(수레 하루 이익). 처음 센 날은 기준만 잡는다. 둘 다 장부에 선택 칸으로 남는다.
+function tally(s, family) {
+  for (const id of Object.keys(s.mandates)) {
+    if (ownerOf(s, id) !== family) continue;
+    const m = s.mandates[id], net = m.income - m.spent - m.wages;
+    if (m.mark === undefined) { m.mark = net; m.losing = 0; continue; }
+    m.losing = net < m.mark ? m.losing + 1 : 0;
+    m.mark = net;
+  }
+  for (const [, r] of routesOf(s, family)) {
+    const profit = r.income - r.forgone - r.wages - r.spent;
+    r.gain = r.mark === undefined ? 0 : profit - r.mark;
+    r.mark = profit;
+  }
+}
+// 강탈 장물: 사건 다음 날부터 가주가 아직 들고 있으면 그 사건 고을 시장에 가서 판다(판 뒤엔 장물 증거가 없다).
+function ruleFence(s, family) {
+  const head = ableHead(s, family);
+  if (!head) return null;
+  const day = clock(s).day, held = carried(s, head);
+  for (const c of s.cases) {
+    if (c.crime !== 'rob' || !c.loot || c.family !== family || clock({time: c.at}).day >= day || !(held[c.loot.item] > 0)) continue;
+    const market = marketOfTown(c.town);
+    if (markets[market][c.loot.item]?.base === undefined) continue;
+    setGoal(s, family, 'sell', {item: c.loot.item}, market);
+    return '장물 판매 goal: ' + items[c.loot.item].name + ' ' + held[c.loot.item] + items[c.loot.item].unit + ' → ' + places[market].name;
+  }
+  return null;
+}
+// 역병: 그 고을 약방은 역병 때 수요가 오르는 물품 생산으로 바꾼다(수요 배수가 큰 것, 같으면 높은 규모).
+function ruleEvent(s, family, act) {
+  const head = ableHead(s, family);
+  if (!head || !s.incidents.active.length) return null;
+  for (const a of s.incidents.active) {
+    const effect = eventDefs[a.key].effect;
+    if (!effect.health || !(a.from <= s.time && s.time < a.until)) continue;
+    for (const id of shopsOf(s, family)) {
+      if (a.town !== null && places[id].town !== a.town) continue;
+      const b = s.buildings[id];
+      let pick = null;
+      for (const [product, def] of productsOf(b.type)) {
+        const k = effect.need[def.sell.item];
+        if (k === undefined || def.level > b.level || (pick && pick.k > k)) continue;
+        pick = {product, k, item: def.sell.item};
+      }
+      if (pick && b.product !== pick.product && act(s, head, 'setProduct', {place: id, product: pick.product}).ok) return '역병 약 생산: ' + places[id].name + ' ' + items[pick.item].name;
+    }
+  }
+  return null;
+}
+// 3일 연속 적자 건물을 판다. 가문의 마지막 운영 건물과 공사 중인 건물은 팔지 않는다.
+function ruleSell(s, family, act) {
+  const head = ableHead(s, family), shops = shopsOf(s, family);
+  if (!head || shops.length < 2) return null;
+  for (const id of shops) {
+    if (s.mandates[id].losing >= labor.ai.loseDays && !s.buildings[id].works) {
+      const price = salePrice(s, id);
+      if (act(s, head, 'sellBuilding', {place: id}).ok) return '매각: ' + places[id].name + ' ' + labor.ai.loseDays + '일 연속 적자, ' + price + '말';
+    }
+  }
+  return null;
+}
+// 생산품 재고(선반 + 판매 칸 + 시장 매대)가 한 번 생산분 이하이면 하루 안에 빈다고 본다.
+function runsDry(s, family, id) {
+  const op = operationOf(s, id), item = op.sell.item;
+  const stock = s.ledger.get(address(family, id, 'shelf', item)) + s.ledger.get(address(family, id, 'counter', item)) + s.ledger.get(address(family, places[id].trade, op.sell.role, item));
+  return stock <= op.sell.batch;
+}
+// 증축: 가문에 공사 중인 건물이 없고, 지갑 ≥ 증축비 + 여유이며 생산품이 하루 안에 빌 것 같은 건물로 가주가 가서 commission.
+function ruleExpand(s, family) {
+  if (!ableHead(s, family) || Object.keys(s.buildings).some(id => ownerOf(s, id) === family && s.buildings[id].works)) return null;
+  const fam = s.families[family];
+  for (const id of shopsOf(s, family)) {
+    const type = typeOf(s, id), step = type.levels?.[s.buildings[id].level];
+    if (!step || (type.calling && type.calling !== fam.calling) || fam.purse < step.cost + labor.ai.expandSpare || !runsDry(s, family, id)) continue;
+    setGoal(s, family, 'commission', null, id);
+    return '증축 goal: ' + places[id].name + ' ' + step.cost + '말';
+  }
+  return null;
+}
+// 번호는 기존 규칙 1~4(시험이 읽는다), 새 규칙은 이름. 순서: 해고 → 장물 → 역병 → 매각 → 고용 → 물품 → 증축 → 매입.
+const rules = [[1, ruleDismiss], ['fence', ruleFence], ['event', ruleEvent], ['sell', ruleSell], [2, ruleHire], [3, ruleGoods], ['expand', ruleExpand], [4, ruleBuy]];
 function judge(s, family, act) {
   s.families[family].goal = null;      // 남은 goal은 조용히 버린다(관직 출석 창 12:00 전 120초는 새 날 00:00 뒤라 겹치지 않는다)
-  for (const [i, rule] of rules.entries()) {
+  tally(s, family);
+  for (const [id, rule] of rules) {
     const text = rule(s, family, act);
-    if (text) { say(s, family, i + 1, text); return; }
+    if (text) { say(s, family, id, text); return; }
   }
 }
 
@@ -238,9 +345,12 @@ function pursue(s, family, act) {
   if (goal && head && serving(head)) { fam.goal = null; return; }
   if (!goal || !head || head.plans.length) return;
   if (head.at !== goal.at) { act(s, head, 'move', goal.at); return; }
-  const result = act(s, head, goal.action);
+  const sell = goal.action === 'sell', held = sell ? carried(s, head)[goal.target.item] ?? 0 : 0;
+  const result = act(s, head, goal.action, sell ? goal.target : undefined);
   fam.goal = null;
   if (result.ok && (goal.action === 'hire' || goal.action === 'hireGuard')) assignNew(s, family, goal.target, act);
+  if (result.ok && goal.action === 'commission') say(s, family, 'economy', '증축 시작: ' + places[goal.at].name);
+  if (result.ok && sell) say(s, family, 'economy', '장물 판매: ' + items[goal.target.item].name + ' ' + held + items[goal.target.item].unit + ' @ ' + places[goal.at].name);
   say(s, family, 0, 'goal ' + goal.action + (result.ok ? ' 성공' : ' 실패: ' + result.message));
 }
 
