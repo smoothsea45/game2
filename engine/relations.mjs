@@ -44,11 +44,25 @@ export function decayDay(s) {
 export function forgetHolder(s, holder) {
   delete s.opinions[holder];
   delete s.gifted[holder];
+  delete s.gifted2[holder];
   for (const rumor of s.rumors) rumor.known = rumor.known.filter(id => id !== holder);
 }
 // 선물을 하루 한 번만: 오늘(day) 이미 했는가 / 했다고 적기
-export const giftedToday = (s, holder, family, day) => s.gifted[holder]?.[family] === day;
-export const markGifted = (s, holder, family, day) => { (s.gifted[holder] ??= {})[family] = day; };
+// 회유(7-3): 그 가문이 피고인 열린 재판(판결 전)에서 holder가 증인(c.found)이면 하루 두 번, 아니면 한 번.
+// 첫 선물은 s.gifted, 둘째 선물은 s.gifted2에 그 날을 적는다(7-2 저장에는 gifted2가 없어 불러올 때 {}로 채운다).
+export function giftLimit(s, holder, family) {
+  for (const c of s.cases) {
+    if (c.suit && c.verdict === null && c.found.includes(holder) && s.people.find(p => p.id === c.suit.accused)?.family === family) return 2;
+  }
+  return 1;
+}
+export const giftsToday = (s, holder, family, day) => (s.gifted[holder]?.[family] === day ? 1 : 0) + (s.gifted2[holder]?.[family] === day ? 1 : 0);
+// 오늘 더 줄 수 없는가(이미 한도만큼 줬는가)
+export const giftedToday = (s, holder, family, day) => giftsToday(s, holder, family, day) > 0 && giftsToday(s, holder, family, day) >= giftLimit(s, holder, family);
+export function markGifted(s, holder, family, day) {
+  if (s.gifted[holder]?.[family] === day) (s.gifted2[holder] ??= {})[family] = day;
+  else (s.gifted[holder] ??= {})[family] = day;
+}
 
 // 선물이 올리는 호감: gain + 2(눈치 − 3), 취향이 선물이면 ×2. 최소 1.
 export function presentGain(p, taste) {

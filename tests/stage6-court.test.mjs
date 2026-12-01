@@ -213,7 +213,7 @@ test('attendance: plaintiff absent = dismissed without punishment; accused absen
   assert.equal(judged(x, n).parts.plea, -2);
 });
 
-test('score: witness 3 each, silenced by opinion >= 20 or an own-family witness; caught 6; loot 4; guilty at 4; evidence only against the real culprit', () => {
+test('score: witness 3 each, silenced by opinion >= 16 or an own-family witness; caught 6; loot 4; guilty at 4; evidence only against the real culprit', () => {
   const trial = (setup, accused = 'rival', over = {}) => {
     const s = bench();
     const c = mk(s, {found: ['choeHauler', 'choeCrafter'], ...over});
@@ -228,8 +228,8 @@ test('score: witness 3 each, silenced by opinion >= 20 or an own-family witness;
   assert.deepEqual([one.parts.witness, one.score, one.guilty], [3, 4, true]);          // 증인 하나 + 변론 +1 = 문턱
   const oneWeak = trial(s => { addOpinion(s, 'choeHauler', 'rival', 20); person(s, 'master').abilities.charm = person(s, 'rival').abilities.charm; });
   assert.deepEqual([oneWeak.parts.plea, oneWeak.score, oneWeak.guilty], [0, 3, false], 'one witness is decided by the plea');
-  const kept = trial(s => addOpinion(s, 'choeHauler', 'rival', 19));
-  assert.equal(kept.parts.witness, 6, '19 is not enough to silence');
+  const kept = trial(s => addOpinion(s, 'choeHauler', 'rival', 15));
+  assert.equal(kept.parts.witness, 6, '15 is not enough to silence (7-3: line 16)');
   const none = trial(s => { addOpinion(s, 'choeHauler', 'rival', 25); addOpinion(s, 'choeCrafter', 'rival', 20); });
   assert.deepEqual([none.parts.witness, none.score, none.guilty, none.falseAccuser, none.against, none.dismissed], [0, 1, false, false, null, false]);
   const own = trial(null, 'rival', {found: ['rivalCrafter', 'rivalHauler']});
@@ -566,6 +566,7 @@ function pursue(s, accused) {
   assert.equal(c.suit.accused, accused);
   return c;
 }
+const calm = (s, c) => { for (const id of c.found) delete s.opinions[id]?.rival; };   // 7-3: AI 회유로 오른 증인 호감을 지운다
 const toTrial = (s, c, afterClear) => {
   while (s.time < c.suit.trial - 2) tick(s, 1);
   afterClear?.();
@@ -582,7 +583,8 @@ test('script (가): two witnesses by inquiry + inspection + suit = guilty; labor
   const c = pursue(s, 'rival');
   const mid = loadGame(JSON.stringify(s));                       // 고소 뒤 저장
   assert.ok(mid);
-  const v = toTrial(s, c, () => clearLoot(s, c));
+  // 7-3: 박 가문 AI가 하루 두 번 회유해 증인 호감이 침묵선(16)을 넘을 수 있다. 이 대본은 증인이 증언하는 길을 재므로 재판 직전 호감을 지운다.
+  const v = toTrial(s, c, () => { clearLoot(s, c); calm(s, c); });
   assert.deepEqual([v.guilty, v.grade, v.against, v.falseAccuser, v.dismissed], [true, 'labor', 'rival', false, false]);
   assert.ok(v.parts.witness >= 4 && v.score >= 4);
   assert.equal(v.parts.caught, 0);
@@ -592,7 +594,7 @@ test('script (가): two witnesses by inquiry + inspection + suit = guilty; labor
   assert.equal(s.families.player.purse - purse >= c.loot.qty * markets.market[c.loot.item].base - 20, true, 'paid back (day wages aside)');
   assert.ok(s.families.rival.purse < rivalPurse + 1000);
   // 저장 왕복: 고소 뒤 저장에서 이어 돌려도 같은 판결
-  const t = toTrial(mid, mid.cases[0], () => clearLoot(mid, mid.cases[0]));
+  const t = toTrial(mid, mid.cases[0], () => { clearLoot(mid, mid.cases[0]); calm(mid, mid.cases[0]); });
   assert.deepEqual(t, v);
   const back = loadGame(JSON.stringify(s));
   assert.ok(back);
@@ -602,6 +604,7 @@ test('script (가): two witnesses by inquiry + inspection + suit = guilty; labor
   const g = loadGame(saved);
   const gc = pursue(g, 'rival');
   const rv = toTrial(g, gc, () => {
+    calm(g, gc);
     const r = person(g, 'rival'), have = g.ledger.get(address('rival', 'rival', 'shelf', gc.loot.item));
     g.ledger.move(address('rival', 'rival', 'shelf', gc.loot.item), carryAddress(r, gc.loot.item), Math.min(have, gc.loot.qty));
     r.carry = r.carry ?? undefined;
