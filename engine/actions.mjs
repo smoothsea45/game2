@@ -1039,7 +1039,7 @@ registerAction('resign', {
   refuse: () => '관직에 있지 않습니다.',
   exec: (s, p, {office}) => resign(s, p, office)
 });
-for (const power of ['ban', 'fixPrice']) {
+for (const power of ['ban', 'fixPrice', 'toll']) {
   registerAction(power, {
     who: grownKin, management: true,
     option: (s, p) => powerChoices(s, p, power),

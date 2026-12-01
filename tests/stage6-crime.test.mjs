@@ -265,6 +265,7 @@ test('seenAt: a place gives its standing people, a road gives people and walkers
 
 test('case seen/found: culprit and victim families are left out of seen; victim-family witnesses go to found; crime rumor lowers opinion of the culprit family', () => {
   const s = arena();
+  s.time = 712;      // 7-2: 포졸이 시전에서 멀리 있는 시각(포졸이 곁이면 found에 포졸이 든다)
   for (const id of ['choeHauler', 'rivalCrafter', 'porter']) delete person(s, id).job;
   stand(s, 'choeHauler', 'market', 0.6);
   stand(s, 'rivalCrafter', 'market', -0.6);

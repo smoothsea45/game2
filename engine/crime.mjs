@@ -14,10 +14,12 @@ import {room} from './pack.mjs';
 import {witnesses} from './relations.mjs';
 import {spread} from './rumors.mjs';
 import {recallGuard} from './payroll.mjs';
+import {isPatrol, patrolsNear} from './patrol.mjs';
 import {bindSlanderCase, carried, carryAddress, fillText, makePlan, assign, note, registerStep} from './steps.mjs';
 
 const text = v => typeof v === 'string' && v.length > 0;
 const personOf = (s, id) => s.people.find(p => p.id === id);
+const playerFamily = s => Object.keys(s.families).find(id => !s.families[id].ai) ?? null;
 const livingFamily = (s, id) => Object.hasOwn(s.families, id) && !Number.isFinite(s.families[id].extinct);
 
 // ---- 읽기 도우미 ----------------------------------------------------------------
@@ -62,6 +64,7 @@ export function seenAt(s, {place, pos}, exclude = []) {
       if (w && distance(w, pos) <= radius) ids.push(n.id);
     }
   }
+  ids.push(...patrolsNear(s, pos ?? places[place], law.patrol.seen));     // 포졸(7-2): 반경 안이면 본 사람
   return [...new Set(ids)].filter(id => !exclude.includes(id));
 }
 
@@ -71,15 +74,21 @@ export function seenAt(s, {place, pos}, exclude = []) {
 export function recordCase(s, {crime, culprit, victim = null, victimFamily, building = null, harm = 0, loot = null, ruined = null, caught = false, rumor = true}) {
   const place = culprit.at ?? null, pos = {x: culprit.x, z: culprit.z};
   const raw = seenAt(s, {place, pos});
+  const patrols = raw.filter(isPatrol);
+  const near = patrols.length > 0 && patrolsNear(s, pos, law.patrol.caught).length > 0;
   const own = new Set(s.people.filter(q => q.family === culprit.family || q.family === victimFamily).map(q => q.id));
   const seen = raw.filter(id => !own.has(id));
-  const found = s.people.filter(q => q.family === victimFamily && q.id !== victim?.id && raw.includes(q.id)).map(q => q.id);
+  const found = [...s.people.filter(q => q.family === victimFamily && q.id !== victim?.id && raw.includes(q.id)).map(q => q.id), ...patrols];
+  // 포졸 반경 caught 안이면 현행범(매리는 말이라 붙잡지 않는다)
+  if (near && crime !== 'slander') caught = true;
   const base = place ?? nearestPlace(pos);
   const c = {id: 'case-' + s.counters.cases, crime, at: s.time, town: places[base].town, place, pos, culprit: culprit.id, family: culprit.family,
     victim: victim?.id ?? null, victimFamily, building, harm, loot, ruined, caught, seen, found, inspected: null, asked: null, stay: null, suit: null, verdict: null};
   s.counters.cases += 1;
   s.cases.push(c);
-  if (rumor && seen.length) spread(s, 'crime', {actor: culprit.family, about: victimFamily, place: base, seen});
+  if (near && crime !== 'slander' && [culprit.family, victimFamily].includes(playerFamily(s))) note(s, words.patrolCaught);
+  const heard = seen.filter(id => !isPatrol(id));      // 소문·호감에는 포졸을 넣지 않는다
+  if (rumor && heard.length) spread(s, 'crime', {actor: culprit.family, about: victimFamily, place: base, seen: heard});
   return c;
 }
 

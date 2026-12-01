@@ -29,7 +29,8 @@ const dummyPlan = () => makePlan('test', []);
 
 // ---- 데이터 -----------------------------------------------------------------------
 test('data: both markets list all six goods with a sound rule; towns own the markets', () => {
-  assert.deepEqual(towns, {hanseong: {name: '한성', population: 600, markets: ['market']}, yangju: {name: '양주', population: 300, markets: ['yangju']}});
+  assert.deepEqual(towns, {hanseong: {name: '한성', population: 600, markets: ['market'], court: {place: 'gwana', judge: '한성부 판관'}},
+    yangju: {name: '양주', population: 300, markets: ['yangju'], court: {place: 'yangjuGwana', judge: '양주 목사'}}});
   for (const market of ['market', 'yangju']) {
     for (const item of ITEMS) {
       const rule = markets[market][item];

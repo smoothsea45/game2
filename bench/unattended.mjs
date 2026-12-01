@@ -14,6 +14,8 @@ import {conservationErrors} from '../engine/ledger.mjs';
 import {ranks} from '../data/ranks.mjs';
 import {offices} from '../data/offices.mjs';
 
+import {events} from '../data/events.mjs';
+import {burnedItems} from '../engine/events.mjs';
 import {fileURLToPath} from 'node:url';
 
 // 계산: 일수만큼 돌려 {worth:{'0','1','5','last'}, low, atMin(시장:물품 → 비율), lives(가문별 세대·가족·먼 친척·단절), errors, ms, people, routes, aiFamilies, names, samples}를 돌려준다.
@@ -22,7 +24,8 @@ export function runUnattended(days = 100) {
   const CHUNK = 1;                       // 표본 간격(초). tick 안쪽 단계는 1/64초 그대로다.
   const s = fresh();
   const aiFamilies = Object.keys(s.families).filter(id => s.families[id].ai);
-  const initial = s.ledger.totals();
+  const initial = s.ledger.totals(), burnedStart = {...burnedItems}, incidentKinds = {};
+  let incidentSeen = 0;
 
   // 총량 추적: 장부 이동은 총량을 바꾸지 않는다. 생산·소비(from/to가 null)만 모아 수요 소모·입고·제작으로 가른다.
   const made = {market: {}, craft: {}}, eaten = {market: {}, craft: {}, customer: {}, request: {}};   // customer: 판매 칸 손님 소비(4.6-5), request: 부탁 납품(짐·판매대에서 소비, 7-1)
@@ -134,6 +137,7 @@ export function runUnattended(days = 100) {
     watchRelations();
     watchOffices();
     watchCrime();
+    if (s.counters.incidents !== incidentSeen) { incidentSeen = s.counters.incidents; const h = s.incidents.history.at(-1); incidentKinds[h.key] = (incidentKinds[h.key] ?? 0) + 1; }   // 사건 종류별 수(1초 표본마다 하나까지)
     for (const [m, i] of priced) if (bid(s, m, i) === markets[m][i].min) atMin[m + ':' + i]++;
     for (const f of aiFamilies) low[f] = Math.min(low[f], liquid(f));
     const d = clock(s).day - 1;               // 끝난 날 수
@@ -144,6 +148,9 @@ export function runUnattended(days = 100) {
   const ms = Math.round(performance.now() - start);
 
   // 총량: 제작 입출력이 재료 물품별로 생산법 비율에 맞는지(같은 재료를 쓰는 생산법들의 산출을 합친다. 진행 중인 제작은 한 번 분량씩 어긋날 수 있다) + 장부 행이 모두 양의 정수인지
+  // 화재 소실(7-2)은 선반 소비라 제작 소비에 섞여 들어왔다: 재료 비율 검사 전에 빼서 따로 소비로 센다
+  const burned = Object.fromEntries(Object.entries(burnedItems).map(([item, n]) => [item, n - (burnedStart[item] ?? 0)]));
+  for (const [item, n] of Object.entries(burned)) eaten.craft[item] = (eaten.craft[item] ?? 0) - n;
   const errors = [];
   const byMaterial = {};
   for (const r of Object.values(recipes)) {
@@ -157,7 +164,7 @@ export function runUnattended(days = 100) {
     if (slack < 0 || slack > 12 * row.step) errors.push({material, slack});
   }
   const expected = {};
-  for (const item of Object.keys(items)) expected[item] = (made.market[item] ?? 0) + (made.craft[item] ?? 0) - (eaten.market[item] ?? 0) - (eaten.craft[item] ?? 0) - (eaten.customer[item] ?? 0) - (eaten.request[item] ?? 0);
+  for (const item of Object.keys(items)) expected[item] = (made.market[item] ?? 0) + (made.craft[item] ?? 0) - (burned[item] ?? 0) - (eaten.market[item] ?? 0) - (eaten.craft[item] ?? 0) - (eaten.customer[item] ?? 0) - (eaten.request[item] ?? 0);
   errors.push(...conservationErrors(initial, s.ledger, expected));
   for (const [key, n] of s.ledger.rows) if (!Number.isSafeInteger(n) || n <= 0) errors.push({key, n});
   for (const [f, life] of Object.entries(lives)) {
@@ -167,7 +174,7 @@ export function runUnattended(days = 100) {
   if (maxClosedExtra > relRules.rumor.keep) errors.push({rumorsKept: maxClosedExtra, keep: relRules.rumor.keep});
   for (const f of Object.keys(s.families)) if (!Number.isSafeInteger(s.families[f].purse) || s.families[f].purse < 0) errors.push({family: f, purse: s.families[f].purse});
   for (const f of Object.keys(office.byFamily)) Object.assign(office.byFamily[f], {rank: s.families[f].rank, fame: s.families[f].fame});
-  return {office, crime, relations: {byFamily: rel, maxRumors, maxClosedExtra, towns: townIds}, lives, worth, low, atMin: Object.fromEntries(Object.entries(atMin).map(([k, n]) => [k, n / samples])), errors, ms,
+  return {office, crime, relations: {byFamily: rel, maxRumors, maxClosedExtra, towns: townIds}, lives, worth, low, atMin: Object.fromEntries(Object.entries(atMin).map(([k, n]) => [k, n / samples])), errors, ms, incidents: {total: s.counters.incidents, kinds: incidentKinds, burned: s.counters.burned},
     people: s.people.length, routes: Object.keys(s.routes).length, aiFamilies, names: Object.fromEntries(Object.keys(s.families).map(f => [f, s.families[f].name]))};
 }
 
@@ -217,6 +224,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const [m, rules] of Object.entries(markets)) {
     console.log('  ' + m.padEnd(7) + Object.keys(items).filter(i => rules[i]?.base !== undefined).map(i => i + ' ' + String(Math.round(100 * r.atMin[m + ':' + i])).padStart(3)).join('  '));
   }
+  console.log('사건 ' + r.incidents.total + '개 (' + Object.entries(r.incidents.kinds).map(([k, n]) => events[k].name + ' ' + n).join(', ') + '), 화재 소실 ' + r.incidents.burned + '개');
   console.log('총량·장부 오류: ' + (errors.length ? JSON.stringify(errors) : '없음'));
   console.log(`실행 시간 ${(ms / 1000).toFixed(1)}초 (기준 60초)`);
   if (errors.length) process.exitCode = 1;

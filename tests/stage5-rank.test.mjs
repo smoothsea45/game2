@@ -44,8 +44,8 @@ test('data: four ranks with growing caps and seats, buy only above the bottom, f
   assert.deepEqual(ranks.slice(1).map(r => r.buy.cost), [60, 150, 300]);
   assert.deepEqual(ranks.map(r => r.buy?.fame ?? 0), [0, 0, 0, 8]);
   assert.deepEqual(fameGain, {school: 1, term: 3});
-  assert.deepEqual(Object.keys(offices), ['haengsu', 'pyeongsi']);
-  assert.deepEqual(appoint.first, {haengsu: 795, pyeongsi: 1155});
+  assert.deepEqual(Object.keys(offices), ['haengsu', 'pyeongsi', 'jwasu']);
+  assert.deepEqual(appoint.first, {haengsu: 795, pyeongsi: 1155, jwasu: 1515});
   assert.ok(actions.napsok);
 });
 
@@ -154,11 +154,15 @@ test('seats: head-of-family seats follow the rank, texts show the rank seats', (
   assert.equal(familyView(s, 'player').seats ?? 5, 5);
 });
 
-test('gwana: a public office place after the starting places (herbShop follows it, 7-1); roads and doors are untouched', () => {
+test('gwana: a public office place after the starting places (herbShop follows it, 7-1; yangjuGwana is last, 7-2); roads and doors are untouched', () => {
   const s = fresh();
   const ids = Object.keys(places);
-  assert.equal(ids[ids.length - 2], 'gwana');
-  assert.equal(ids[ids.length - 1], 'herbShop');
+  assert.equal(ids[ids.length - 3], 'gwana');
+  assert.equal(ids[ids.length - 2], 'herbShop');
+  assert.equal(ids[ids.length - 1], 'yangjuGwana');
+  assert.equal(places.yangjuGwana.name, '양주 관아');
+  assert.equal(s.buildings.yangjuGwana.type, 'office');
+  assert.equal(s.properties.yangjuGwana, undefined);
   assert.equal(places.gwana.name, '한성 관아');
   assert.equal(s.buildings.gwana.type, 'office');
   assert.equal(s.properties.gwana, undefined);

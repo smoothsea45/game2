@@ -13,6 +13,7 @@ export const crimes = {
   rob: {name: '강탈', grade: 'labor'},                                  // 빼앗은 물건 반환(장물 추징)
   wreck: {name: '훼방', grade: 'rod60', repay: true},                   // 망친 물건 base값만큼 곡식 배상
   slander: {name: '매리', grade: 'cane10'},                             // 헐뜯기(사용자 결정)
+  denounce: {name: '투서', grade: 'rod60'},                             // 익명 투서가 들킴(7-2, 사용자 결정 5)
   false: {name: '무고', up: 1}                                          // 무고한 죄의 형 + 1등급(맨 위를 넘지 않음)
 };
 export const evidence = {witness: 3, caught: 6, loot: 4, verdict: 4, plea: 2};   // 판결 문턱 4, 변론 차 ±2까지
@@ -31,7 +32,12 @@ export const law = {
   // AI 공작·송사 규칙(6-3). opinion: 상대 가문 호감이 이 값 이하이면 공작 대상, envy: 상대 순자산이 내 순자산의 이 배수 이상이어도 대상,
   // purse: 공작에 필요한 지갑, chase: 강탈 추적 제한(초), wait: 훼방 대기 제한(초), near: 강탈 거리(m),
   // sueMargin: 고소 기한 이 초 전까지만 고소, lead: 재판 이 초 전에 관아로
-  ai: {opinion: -30, envy: 2, purse: 60, chase: 90, wait: 120, near: 2, sueMargin: 60, lead: 120}
+  ai: {opinion: -30, envy: 2, purse: 60, chase: 90, wait: 120, near: 2, sueMargin: 60, lead: 120},
+  // 포졸(7-2): 고을마다 1명, 경로를 왕복(양 끝에서 rest초 쉼, speed m/s). 위치는 시각만의 함수(engine/patrol.mjs, 저장 없음).
+  // 사건 순간 seen m 안이면 본 사람(id 'patrol-<고을>'), caught m 안이면 현행범.
+  patrol: {speed: 1, rest: 20, seen: 10, caught: 6, routes: {hanseong: [[-16, 0], [16, 0]], yangju: [[70, 0], [86, 0]]}},
+  // 익명 투서(7-2): 밤(18:00~06:00) 관아 문 앞에서 seconds초. 재판 없음, 대상 가문 소문 denounce(쓴 가문은 드러나지 않음).
+  denounce: {seconds: 10}                     // 들은 사람 효과는 data/relations.mjs kinds.denounce
 };
 // 문구
 export const words = {
@@ -52,5 +58,8 @@ export const words = {
   trialDismissed: '{plaintiff}의 고소가 기각되었다.',
   ransomPaid: '{name}의 속전 곡식 {n}말을 냈다.', beaten: '{name|이/가} {grade} 형을 받았다.',
   laborStart: '{name|이/가} 관아에서 노역을 시작했다.', exileStart: '{name|이/가} 유배를 떠났다.', served: '{name|이/가} 형을 마쳤다.',
-  removed: '{name|이/가} 유죄로 {office}에서 파직되었다.', restitution: '{name} 가문이 곡식 {n}말을 배상했다.'
+  removed: '{name|이/가} 유죄로 {office}에서 파직되었다.', restitution: '{name} 가문이 곡식 {n}말을 배상했다.',
+  // 투서·포졸(7-2)
+  patrol: '포졸', denounceWork: '투서하는 중', denounced: '{place} 문 앞에 {family}에 대한 익명 투서가 놓였다.',
+  denounceSeen: '{name|이/가} 투서하다 들켰다.', patrolCaught: '포졸에게 붙잡혔다.'
 };

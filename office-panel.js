@@ -1,6 +1,7 @@
 // 관직 패널(5-4): 자리마다 카드. 재직자 + 임기 막대 또는 빈자리 + 낙점 시각, 지원자 줄(찬·반), 지난 삼망 3줄(낙점은 붓),
 // 내 가문 사람이 재직 중이면 권한 안내·사직 버튼. 판단은 office-view.mjs(순수 함수)가 하고 여기는 그리기만 한다.
 import {icon} from './icons.js';
+import {places} from './world.mjs';
 import {officeCards, rankChips} from './office-view.mjs';
 
 const el = (tag, cls, text) => {
@@ -22,7 +23,7 @@ function line(glyph, text, cls) {
 function card(c, ctx) {
   const root = el('section', 'of-card'); root.dataset.office = c.id; root.dataset.mine = String(c.mine);
   const head = el('div', 'of-head');
-  head.append(icon('seal'), el('h3', null, c.name), el('span', 'of-where', c.place === 'gwana' ? '한성 관아' : '종로 시전'));
+  head.append(icon('seal'), el('h3', null, c.name), el('span', 'of-where', places[c.place].name));
   root.append(head, el('p', 'of-power', c.powerLine), el('p', 'of-need', '자격 · ' + c.need));
   if (c.holder) {
     const who = el('div', 'of-holder'); who.dataset.outsider = String(c.holder.outsider);

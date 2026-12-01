@@ -21,6 +21,8 @@ import {demandMultiplier} from './screen.mjs';
 import {isAiPerson, runAi} from './engine/ai.mjs';
 import {guardTick, pruneCases, serving} from './engine/crime.mjs';
 import {courtTick} from './engine/court.mjs';
+import {eventTick} from './engine/events.mjs';
+import {events as eventKinds, eventRules} from './data/events.mjs';
 import {grades, crimes, words as lawWords} from './data/law.mjs';
 import {chooseHeir, fillResidents, lifeDay, ageOf} from './engine/kin.mjs';
 import {bodyStep, freshBody, sick, validBody} from './engine/body.mjs';
@@ -42,6 +44,8 @@ export {requestsAt} from './engine/requests.mjs';
 export {rankView} from './engine/rank.mjs';
 export {officesView, edictsAt} from './engine/offices.mjs';
 export {casesView, courtView} from './engine/court.mjs';
+export {eventsView} from './engine/events.mjs';
+export {patrolAt} from './engine/patrol.mjs';
 
 export const price = (s, market = 'market') => bid(s, market, 'paper');
 const SIMULATION_STEP = 1 / 64;
@@ -176,7 +180,7 @@ const knownPlace = id => id === null || (typeof id === 'string' && Object.hasOwn
 const str = v => typeof v === 'string' && v.length > 0;
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const LIFE_GOALS = ['court', 'letter', 'gift', 'feast', 'wedding', 'seekChild'];
-const OFFICE_GOALS = ['apply', 'attend', 'ban', 'fixPrice'];
+const OFFICE_GOALS = ['apply', 'attend', 'ban', 'fixPrice', 'toll'];
 const CRIME_GOALS = ['appear', 'inquire', 'sue', 'rob', 'wreck'];
 function validGoal(g) {
   if (g === null) return true;
@@ -189,7 +193,7 @@ function validGoal(g) {
     const t = g.target, tk = isObj(t) ? Object.keys(t).sort().join() : '';
     if (keys !== 4) return false;
     if (g.action === 'apply' || g.action === 'attend') return tk === 'office' && Object.hasOwn(offices, t.office);
-    if (g.action === 'ban') return tk === 'item' && Object.hasOwn(items, t.item);
+    if (g.action === 'ban' || g.action === 'toll') return tk === 'item' && Object.hasOwn(items, t.item);
     return tk === 'item,market' && Object.hasOwn(markets, t.market) && Object.hasOwn(items, t.item);
   }
   // 공작·송사 goal(6-3): person(행동할 사람)이 있다. appear·inquire {case} · sue {case, accused} · rob {person, until} · wreck {place, until}
@@ -365,7 +369,7 @@ function validRumors(s, holder) {
     if (n === null || n >= s.counters.rumors || ids.has(r.id)) return false;
     ids.add(r.id);
     if (typeof r.kind !== 'string' || !Object.hasOwn(relationRules.kinds, r.kind) || !Object.hasOwn(s.families, r.actor)) return false;
-    if (['slander', 'crime'].includes(r.kind) ? !(Object.hasOwn(s.families, r.about) && r.about !== r.actor) : r.about !== null) return false;
+    if (['slander', 'crime', 'denounce'].includes(r.kind) ? !(Object.hasOwn(s.families, r.about) && r.about !== r.actor) : r.about !== null) return false;
     if (!knownPlace(r.place) || r.place === null || r.town !== places[r.place].town) return false;
     if (!Number.isFinite(r.at) || r.at < 0 || r.at > s.time || ![0, 1, 3].includes(r.wave)) return false;
     if (!Array.isArray(r.known) || new Set(r.known).size !== r.known.length || !r.known.every(id => typeof id === 'string' && holder(id))) return false;
@@ -414,7 +418,7 @@ function validCases(s) {
     const n = idNumber(c.id, 'case');
     if (n === null || n >= s.counters.cases || ids.has(c.id)) return false;
     ids.add(c.id);
-    if (!['beat', 'rob', 'wreck', 'slander'].includes(c.crime) || !Object.hasOwn(crimes, c.crime)) return false;
+    if (!['beat', 'rob', 'wreck', 'slander', 'denounce'].includes(c.crime) || !Object.hasOwn(crimes, c.crime)) return false;
     if (!Number.isFinite(c.at) || c.at < 0 || c.at > s.time || !Object.hasOwn(towns, c.town) || !knownPlace(c.place) || !finitePoint(c.pos)) return false;
     if (!str(c.culprit) || !(c.victim === null || str(c.victim)) || !Object.hasOwn(s.families, c.family) || !Object.hasOwn(s.families, c.victimFamily)) return false;
     if (!knownPlace(c.building) || !isCount(c.harm) || !stackOk(c.loot) || !stackOk(c.ruined) || typeof c.caught !== 'boolean') return false;
@@ -433,11 +437,17 @@ function validGuide(s) {
   return exactKeys(g, ['chapter', 'done', 'off', 'seen']) && isInt(g.chapter) && g.chapter >= 0 && g.chapter <= 9
     && uniqueStrings(g.done) && typeof g.off === 'boolean' && uniqueStrings(g.seen);
 }
+const longestEvent = Math.max(...Object.values(eventKinds).map(e => e.days));
 function validIncidents(s) {
   const v = s.incidents;
-  return exactKeys(v, ['active', 'last', 'history']) && isCount(v.last) && Array.isArray(v.active)
-    && v.active.every(a => exactKeys(a, ['key', 'town', 'from', 'until']) && str(a.key) && (a.town === null || str(a.town)) && isInt(a.from) && isInt(a.until) && a.until > a.from)
-    && Array.isArray(v.history) && v.history.length <= 16 && v.history.every(h => exactKeys(h, ['key', 'day']) && str(h.key) && isInt(h.day));
+  const day = clock(s).day;
+  return exactKeys(v, ['active', 'last', 'history']) && isCount(v.last) && v.last <= day + longestEvent - 1 &&   // last는 이어지는 사건의 마지막 날이라 며칠 앞설 수 있다
+     Array.isArray(v.active) && v.active.length <= 1
+    && v.active.every(a => exactKeys(a, ['key', 'town', 'from', 'until']) && str(a.key) && Object.hasOwn(eventKinds, a.key) && eventKinds[a.key].days > 0
+      && (a.town === null ? eventKinds[a.key].town === undefined : Object.hasOwn(towns, a.town) && (eventKinds[a.key].town === true || eventKinds[a.key].town === a.town))
+      && isInt(a.from) && isInt(a.until) && a.until - a.from === eventKinds[a.key].days * 360)
+    && Array.isArray(v.history) && v.history.length <= eventRules.keep
+    && v.history.every(h => exactKeys(h, ['key', 'day']) && str(h.key) && Object.hasOwn(eventKinds, h.key) && isInt(h.day) && h.day >= 1);
 }
 const validLog = log => Array.isArray(log) && log.every(v => v && Number.isFinite(v.time) && typeof v.text === 'string');
 export function loadGame(text) {
@@ -500,6 +510,7 @@ export function tick(s, seconds) {
     rumorTick(s); expireRequests(s);
     officeTick(s);
     courtTick(s);
+    eventTick(s, oldTime, newDay);
     guardTick(s);
     runAi(s, act, newDay);
     if (s.speed === 0) { s.timeRemainder = 0; break; }   // 가주를 잃어 후계를 기다린다: 이 단계까지만 돈다

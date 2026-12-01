@@ -3,11 +3,14 @@
 import {places} from './world.mjs';
 import {items} from './data/items.mjs';
 import {grades, law} from './data/law.mjs';
+import {towns} from './data/towns.mjs';
 import {clock} from './engine/steps.mjs';
 import {casesView, courtView, options} from './simulation.mjs';
 
 export const roleNames = {victim: '피해', culprit: '범인', plaintiff: '원고', accused: '피고', witness: '목격'};
-export const crimeIcon = {beat: 'fist', rob: 'snatch', wreck: 'jar', slander: 'thorn'};
+export const crimeIcon = {beat: 'fist', rob: 'snatch', wreck: 'jar', slander: 'thorn', denounce: 'scroll'};
+// 그 사건 고을 관아 이름(7-2).
+const courtName = card => places[towns[card.town].court.place].name;
 const gradeName = key => grades.find(g => g.key === key)?.name ?? '';
 export const noSpace = text => text.replace(/ /g, '');
 const clamp01 = v => Math.max(0, Math.min(1, v));
@@ -36,7 +39,7 @@ function buttonsFor(game, card, opts) {
       else {
         const late = card.inspectUntil !== null && game.time > card.inspectUntil;
         out.push({id: 'inspect', label: '검험', glyph: 'lens', enabled: false, target: {case: card.id}, person: null,
-          detail: late ? '검험 기한(사건 뒤 ' + law.inspect.window + '초)이 지났습니다.' : '피해자 본인이 관아에 서 있어야 합니다.'});
+          detail: late ? '검험 기한(사건 뒤 ' + law.inspect.window + '초)이 지났습니다.' : '피해자 본인이 ' + courtName(card) + '에 서 있어야 합니다.'});
       }
     }
     if (card.roles.includes('victim') && card.suit === null) {
@@ -47,7 +50,7 @@ function buttonsFor(game, card, opts) {
       } else {
         const late = card.deadline !== null && game.time > card.deadline;
         out.push({id: 'sue', label: '고소', glyph: 'drum', enabled: false, target: null, person: null,
-          detail: late ? '고소 기한이 지났습니다.' : game.time < law.from ? '아직 고소할 수 없습니다.' : '관아에 서 있는 우리 가문 성인이 있어야 고소할 수 있습니다.'});
+          detail: late ? '고소 기한이 지났습니다.' : game.time < law.from ? '아직 고소할 수 없습니다.' : courtName(card) + '에 서 있는 우리 가문 성인이 있어야 고소할 수 있습니다.'});
       }
     }
   } else if (card.verdict.pending !== null) {
@@ -80,14 +83,14 @@ export function courtPanel(game, family = 'player') {
   const cards = cases.map(c => {
     const e = c.evidence, culpritFamily = c.culpritFamily ? familyName(game, c.culpritFamily) : '';
     const card = {
-      id: c.id, crime: c.crime, name: c.name, icon: crimeIcon[c.crime] ?? 'scrollSeal', when: whenText(c.at), place: places[c.place]?.name ?? '길 위', roles: c.roles,
+      id: c.id, crime: c.crime, name: c.name, icon: crimeIcon[c.crime] ?? 'scrollSeal', when: whenText(c.at), town: c.town, place: places[c.place]?.name ?? '길 위', roles: c.roles,
       roleText: c.roles.map(r => roleNames[r]).join(' · '), culprit: c.culprit ? c.culprit + (culpritFamily ? ' · ' + culpritFamily : '') : '모름', culpritKnown: c.culprit !== null,
       victim: c.victim, suit: c.suit, evidence: e, deadline: c.deadline, inspectUntil: c.inspectUntil,
       chips: [
         {key: 'witness', label: '증인 ' + e.witnesses + '/' + e.seen, on: e.witnesses > 0, tip: '본 사람 ' + e.seen + '명 가운데 ' + e.witnesses + '명을 알아냈습니다. 탐문으로 더 알아냅니다.'},
         {key: 'caught', label: '현행범', on: e.caught, tip: e.caught ? '범인이 그 자리에서 붙잡혔습니다.' : '붙잡히지 않았습니다.'},
         {key: 'loot', label: '장물', on: Boolean(e.loot || e.ruined), tip: e.loot ? items[e.loot.item].name + ' ' + e.loot.qty + ' · 범인 짐에 남아 있으면 증거입니다.' : e.ruined ? items[e.ruined.item].name + ' ' + e.ruined.qty + '개를 망쳤습니다.' : '빼앗기거나 망친 물건이 없습니다.'},
-        {key: 'inspect', label: e.inspected === null ? '검험 전' : '검험 ' + Math.round(e.inspected), on: e.inspected !== null, tip: e.inspected === null ? '피해자가 관아에서 검험하지 않았습니다.' : '검험으로 상처 ' + Math.round(e.inspected) + '을 알렸습니다.'}
+        {key: 'inspect', label: e.inspected === null ? '검험 전' : '검험 ' + Math.round(e.inspected), on: e.inspected !== null, tip: e.inspected === null ? '피해자가 ' + places[towns[c.town].court.place].name + '에서 검험하지 않았습니다.' : '검험으로 상처 ' + Math.round(e.inspected) + '을 알렸습니다.'}
       ],
       bars: [],
       verdict: c.verdict
@@ -96,12 +99,12 @@ export function courtPanel(game, family = 'player') {
     if (c.inspectUntil !== null) card.bars.push({key: 'inspect', label: '검험 기한', fraction: clamp01((c.inspectUntil - game.time) / law.inspect.window), seconds: Math.max(0, Math.ceil(c.inspectUntil - game.time)), expired: game.time > c.inspectUntil});
     card.buttons = buttonsFor(game, card, opts);
     card.accusable = card.buttons.some(b => b.id === 'sue') ? accusedChoices(game, c.id, opts) : [];
-    card.trial = c.suit && !c.verdict ? '재판 ' + whenText(c.suit.trial) + ' · 원고 ' + c.suit.plaintiff + ' · 피고 ' + c.suit.accused : null;
+    card.trial = c.suit && !c.verdict ? '재판 ' + whenText(c.suit.trial) + ' · ' + courtName(card) + ' · 원고 ' + c.suit.plaintiff + ' · 피고 ' + c.suit.accused : null;
     card.verdictLine = c.verdict ? c.verdict.line : null;
     card.verdictKind = c.verdict ? (c.verdict.dismissed ? 'dismissed' : c.verdict.guilty ? 'guilty' : c.verdict.falseAccuser ? 'false' : 'clear') : null;
     return card;
   });
-  const trials = cv.trials.filter(t => cases.some(c => c.id === t.case)).map(t => ({case: t.case, text: whenText(t.trial) + ' · ' + t.name + ' · 원고 ' + t.plaintiff.name + ' · 피고 ' + t.accused.name}));
+  const trials = cv.trials.filter(t => cases.some(c => c.id === t.case)).map(t => ({case: t.case, text: whenText(t.trial) + ' · ' + places[t.place].name + ' · ' + t.name + ' · 원고 ' + t.plaintiff.name + ' · 피고 ' + t.accused.name}));
   const serving = cv.serving.filter(p => p.family === family).map(p => ({id: p.id, text: p.name + ' · ' + p.grade + ' · 남은 ' + p.days + '일', days: p.days, grade: p.grade}));
   return {cards, trials, serving, empty: cards.length === 0 && trials.length === 0 && serving.length === 0};
 }

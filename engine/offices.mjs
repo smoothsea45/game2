@@ -253,19 +253,21 @@ export function powerChoices(s, p, power) {
   const id = powerOffice(s, p, power), at = powers[power].at;
   if (!id || !parkedAt(p, at)) return null;
   const done = usedToday(s, id) ? '오늘은 이미 ' + powers[power].name + josa(powers[power].name, '을/를') + ' 했습니다.' : null;
-  const pairs = power === 'ban' ? tradable(at).map(item => ({item})) : Object.keys(markets).flatMap(m => tradable(m).map(item => ({market: m, item})));
+  const local = power === 'ban' || power === 'toll';      // 쓰는 시장 하나에 묶인 권한
+  const pairs = local ? tradable(at).map(item => ({item})) : Object.keys(markets).flatMap(m => tradable(m).map(item => ({market: m, item})));
   return pairs.map(t => {
     const market = t.market ?? at, place = places[market].name, name = items[t.item].name;
-    const detail = power === 'ban' ? '오늘 ' + place + '에서 다른 가문의 ' + name + ' 판매를 막습니다.'
+    const detail = power === 'toll' ? '오늘 ' + place + '에서 ' + name + ' 파는 값을 1말 올려 받게 합니다(장세 감면).'
+      : power === 'ban' ? '오늘 ' + place + '에서 다른 가문의 ' + name + ' 판매를 막습니다.'
       : '오늘 ' + place + ' ' + name + ' 파는 값을 ' + markets[market][t.item].base + '말로 고시합니다.';
-    return {target: t, label: power === 'ban' ? name + ' 금난전' : place + ' ' + name + ' 고시', detail: done ?? detail, enabled: done === null};
+    return {target: t, label: power === 'ban' ? name + ' 금난전' : power === 'toll' ? name + ' 장세 감면' : place + ' ' + name + ' 고시', detail: done ?? detail, enabled: done === null};
   });
 }
 export function usePower(s, p, power, target = {}) {
   const why = powerRefusal(s, p, power);
   if (why) return {ok: false, message: why};
   const id = powerOffice(s, p, power), def = offices[id];
-  const market = power === 'ban' ? powers.ban.at : target.market, item = target.item;
+  const market = power === 'ban' || power === 'toll' ? powers[power].at : target.market, item = target.item;
   if (!Object.hasOwn(markets, market ?? '') || !tradable(market).includes(item)) return {ok: false, message: '물품을 고르세요.'};
   if (usedToday(s, id)) return {ok: false, message: '오늘은 이미 ' + powers[power].name + josa(powers[power].name, '을/를') + ' 했습니다.'};
   const day = clock(s).day, place = places[market].name, name = items[item].name;
@@ -275,7 +277,8 @@ export function usePower(s, p, power, target = {}) {
   if (power === 'ban') {
     text = def.name + ' ' + p.name + josa(p.name, '이/가') + ' 오늘 ' + place + '의 ' + name + ' 난전을 금했다.';
     spread(s, 'ban', {actor: p.family, place: market});
-  } else text = def.name + ' ' + p.name + josa(p.name, '이/가') + ' 오늘 ' + place + ' ' + name + '값을 고시했다.';
+  } else if (power === 'toll') text = def.name + ' ' + p.name + josa(p.name, '이/가') + ' 오늘 ' + place + ' ' + name + ' 장세를 감면했다.';
+  else text = def.name + ' ' + p.name + josa(p.name, '이/가') + ' 오늘 ' + place + ' ' + name + '값을 고시했다.';
   note(s, text);
   return {ok: true, message: text};
 }

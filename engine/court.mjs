@@ -1,7 +1,7 @@
 // 송사(6-2): 탐문·검험·고소·속전 행동, 재판 tick(출석·판결 점수·형 집행·반좌·장물 반환·배상·파직), 읽기 casesView·courtView.
 // 사건 s.cases[]의 inspected·asked·stay·suit·verdict를 채운다(사건 자체는 crime.mjs가 만든다). 판결에 난수는 없다.
 // 이 모듈은 actions.mjs를 부르지만 actions.mjs는 이 모듈을 부르지 않는다(simulation.mjs가 불러 행동이 등록된다).
-import {doorstep} from '../world.mjs';
+import {doorstep, places} from '../world.mjs';
 import {towns} from '../data/towns.mjs';
 import {markets} from '../data/markets.mjs';
 import {offices} from '../data/offices.mjs';
@@ -9,11 +9,12 @@ import {kin as kinRules} from '../data/kin.mjs';
 import {crimes, evidence, grades, law, words} from '../data/law.mjs';
 import {exiled, hurt, sick} from './body.mjs';
 import {registerAction, parked, ownerOf} from './actions.mjs';
-import {deadlineOf, serving} from './crime.mjs';
+import {deadlineOf, recordCase, serving} from './crime.mjs';
 import {ageOf} from './kin.mjs';
 import {appointText, officeOf, vacatePerson} from './offices.mjs';
 import {room} from './pack.mjs';
 import {neighborOf, opinionOf, townOfMarket} from './relations.mjs';
+import {isPatrol, patrolsNear} from './patrol.mjs';
 import {spread} from './rumors.mjs';
 import {carried, carryAddress, clock, fillText, interruptible, makePlan, note, registerStep, runUndo} from './steps.mjs';
 
@@ -40,7 +41,10 @@ export function pleaOf(s, p) {
   return best;
 }
 const insightOf = p => p?.abilities?.insight ?? 3;
-const attends = p => p.at === 'gwana' && p.path.length === 0;
+// 재판 장소·판결 관원 = 그 사건 고을의 관아(7-2).
+export const courtOf = c => towns[c.town].court.place;
+export const judgeOf = c => towns[c.town].court.judge;
+const attends = (p, c) => p.at === courtOf(c) && p.path.length === 0;
 // 일지는 플레이어 가문이 얽힌 일만 적는다.
 const involves = (s, ...families) => families.includes(playerOf(s));
 // 재판 시각: k×360 + 30(09:00) 가운데 접수 + 180 이상인 가장 이른 값.
@@ -109,19 +113,18 @@ registerStep('inquire', {
 registerAction('inspect', {
   who: () => true, management: true,
   option(s, p) {
-    if (!parked(p, 'gwana')) return null;
     const out = [];
     for (const c of s.cases) {
-      if (c.victim !== p.id || !['beat', 'rob'].includes(c.crime) || c.verdict !== null || c.inspected !== null) continue;
+      if (c.victim !== p.id || !['beat', 'rob'].includes(c.crime) || c.verdict !== null || c.inspected !== null || !parked(p, courtOf(c))) continue;
       const late = s.time > c.at + law.inspect.window;
       out.push({target: {case: c.id}, label: '검험 · ' + crimeName(c) + ' ' + clock({time: c.at}).day + '일째', enabled: !late,
-        detail: late ? '검험 기한(사건 뒤 ' + law.inspect.window + '초)이 지났습니다.' : '입은 상처를 관아에 알립니다 · 구타는 상처가 크면 형이 무거워집니다'});
+        detail: late ? '검험 기한(사건 뒤 ' + law.inspect.window + '초)이 지났습니다.' : '입은 상처를 ' + places[courtOf(c)].name + '에 알립니다 · 구타는 상처가 크면 형이 무거워집니다'});
     }
     return out.length ? out : null;
   },
   exec(s, p, {case: id}) {
     const c = caseOf(s, id);
-    if (!c || c.victim !== p.id || c.inspected !== null || !parked(p, 'gwana') || s.time > c.at + law.inspect.window) return {ok: false, message: '검험할 수 없습니다.'};
+    if (!c || c.victim !== p.id || c.inspected !== null || !parked(p, courtOf(c)) || s.time > c.at + law.inspect.window) return {ok: false, message: '검험할 수 없습니다.'};
     c.inspected = c.harm;
     const line = fillText(words.inspected, {name: p.name});
     note(s, line);
@@ -142,11 +145,11 @@ export function sueBar(s, c, q) {
 registerAction('sue', {
   who: grown, management: true,
   option(s, p) {
-    if (!parked(p, 'gwana')) return null;
+    if (p.plans.length || !p.at) return null;
     const accused = s.people.filter(q => q.family !== p.family && livingFamily(s, q.family) && grown(q, s));
     const out = [];
     for (const c of s.cases) {
-      if (c.victimFamily !== p.family || c.verdict !== null) continue;
+      if (c.victimFamily !== p.family || c.verdict !== null || !parked(p, courtOf(c))) continue;
       for (const q of accused) {
         const why = sueBar(s, c, q);
         out.push({target: {case: c.id, accused: q.id}, label: q.name + ' 고소 · ' + crimeName(c), enabled: why === null,
@@ -157,7 +160,7 @@ registerAction('sue', {
   },
   exec(s, p, {case: id, accused: aid}) {
     const c = caseOf(s, id), q = personOf(s, aid);
-    if (!c || !q || c.victimFamily !== p.family || q.family === p.family || !parked(p, 'gwana')) return {ok: false, message: '고소할 수 없습니다.'};
+    if (!c || !q || c.victimFamily !== p.family || q.family === p.family || !parked(p, courtOf(c))) return {ok: false, message: '고소할 수 없습니다.'};
     const why = c.verdict !== null ? '이미 판결이 났습니다.' : sueBar(s, c, q);
     if (why) return {ok: false, message: why};
     const filed = Math.floor(s.time);
@@ -165,6 +168,40 @@ registerAction('sue', {
     const line = fillText(words.sued, {plaintiff: p.name, accused: q.name, crime: crimeName(c), when: appointText(c.suit.trial)});
     if (involves(s, p.family, q.family)) note(s, line);
     return {ok: true, message: line};
+  }
+});
+
+// ---- 익명 투서(7-2, 성인 가족, 밤 관아 문 앞) --------------------------------------------------
+// 관아(type office) 문 앞에서 10초 일하고 다른 가문 하나를 헐뜯는 소문을 낸다(본 사람 없음, 들은 사람만 호감 하락). 재판은 열리지 않는다.
+// 그 순간 관아에 다른 가문 사람이 있거나 포졸이 곁이면 투서가 들켜 사건 denounce가 된다(피해 = 대상 가문).
+const night = s => { const h = clock(s).hour; return h >= 18 || h < 6; };
+const atOffice = p => Boolean(p.at) && places[p.at]?.initialType === 'office';
+registerAction('denounce', {
+  who: grown,
+  option(s, p) {
+    if (!atOffice(p) || !parked(p, p.at) || !night(s)) return null;
+    return Object.keys(s.families).filter(f => f !== p.family && livingFamily(s, f)).map(f => ({
+      target: {family: f}, label: s.families[f].name + ' 투서',
+      detail: s.families[f].name + ' · ' + law.denounce.seconds + '초 · 밤에만 · 들키면 벌을 받을 수 있습니다', enabled: true}));
+  },
+  plan: (s, p, {family}) => makePlan('denounce', [
+    {kind: 'work', tag: 'denounce', at: p.at, seconds: law.denounce.seconds, interruptible: true, label: words.denounceWork},
+    {kind: 'denounce', family}
+  ], {args: {family}, done: '투서를 마침', cancel: {detail: '투서를 멈춥니다.'}})
+});
+registerStep('denounce', {
+  wait: false,
+  validate: (step, s) => text(step.family) && Object.hasOwn(s.families, step.family),
+  run(s, p, step) {
+    const family = step.family;
+    if (!atOffice(p) || !livingFamily(s, family) || family === p.family) return;
+    spread(s, 'denounce', {actor: p.family, about: family, place: p.at, seen: []});
+    note(s, fillText(words.denounced, {place: places[p.at].name, family: s.families[family].name}));
+    const others = s.people.some(q => q !== p && q.family !== p.family && q.at === p.at && q.path.length === 0 && !exiled(q));
+    if (others || patrolsNear(s, p, law.patrol.seen).length) {
+      recordCase(s, {crime: 'denounce', culprit: p, victimFamily: family, rumor: false});
+      note(s, fillText(words.denounceSeen, {name: p.name}));
+    }
   }
 });
 
@@ -202,6 +239,7 @@ function witnessCount(s, c, family) {
   let n = 0;
   for (const id of c.found) {
     const q = personOf(s, id);
+    if (isPatrol(id)) { n++; continue; }      // 포졸은 늘 증인(호감·침묵 없음)
     const here = q ? !exiled(q) && q.family !== family : s.residents.some(r => r.id === id) || neighborOf(id) !== null;
     if (here && opinionOf(s, id, family) < law.silence) n++;
   }
@@ -223,9 +261,9 @@ function restore(s, c, accused) {
   }
 }
 // 형 집행 중으로 만든다(도: 관아 노역, 유: 본가 문 앞에서 화면 밖).
-function lockUp(s, p, g) {
+function lockUp(s, p, g, c) {
   for (const plan of p.plans) runUndo(s, p, plan);
-  const place = g.key === 'labor' ? 'gwana' : null, at = place ?? s.families[p.family].home;
+  const place = g.key === 'labor' ? courtOf(c) : null, at = place ?? s.families[p.family].home;
   Object.assign(p, doorstep(p.id, at), {at, target: null, path: [], plans: [], status: place ? words.laboring : words.exiled});
   p.sentence = {grade: g.key, until: s.time + g.days * 360, place};
   note(s, fillText(place ? words.laborStart : words.exileStart, {name: p.name}));
@@ -236,7 +274,7 @@ function beaten(s, p, g) {
   if (involves(s, p.family)) note(s, fillText(words.beaten, {name: p.name, grade: g.name}));
 }
 // 벌을 받는 사람 하나에게 형을 집행하고(파직·소문 포함) 판결 기록에 적는다.
-function punish(s, p, key, v) {
+function punish(s, p, key, v, c) {
   const g = gradeOf(key), fam = s.families[p.family];
   Object.assign(v, {grade: key, against: p.id});
   if (g.ransom !== undefined) {
@@ -245,14 +283,14 @@ function punish(s, p, key, v) {
     else beaten(s, p, g);
   } else {
     hurt(p, g.hp);
-    lockUp(s, p, g);
+    lockUp(s, p, g, c);
   }
   const office = officeOf(s, p.id);
   if (office) {
     vacatePerson(s, p.id);
     note(s, fillText(words.removed, {name: p.name, office: offices[office].name}));
   }
-  spread(s, 'verdict', {actor: p.family, place: 'gwana'});
+  spread(s, 'verdict', {actor: p.family, place: courtOf(c)});
 }
 // 판결 점수 네 부분(증인·현행범·장물·변론). 판결과 AI 예상 점수가 같이 쓴다. here: 피고가 관아에 설 것인가(안 서면 변론 최대).
 export function scoreParts(s, c, plaintiff, accused, here = true) {
@@ -270,24 +308,24 @@ function judge(s, c) {
   const v = {at: s.time, guilty: false, dismissed: false, score: 0, parts: {witness: 0, caught: 0, loot: 0, plea: 0}, grade: null, against: null,
     falseAccuser: false, pending: null, paid: false};
   c.verdict = v;
-  if (!plaintiff || !accused || !attends(plaintiff)) {
+  if (!plaintiff || !accused || !attends(plaintiff, c)) {
     v.dismissed = true;
     if (plaintiff && involves(s, plaintiff.family)) note(s, fillText(words.trialDismissed, {plaintiff: plaintiff.name}));
     return;
   }
   const truth = accused.id === c.culprit;
-  v.parts = scoreParts(s, c, plaintiff, accused, attends(accused));
+  v.parts = scoreParts(s, c, plaintiff, accused, attends(accused, c));
   v.score = v.parts.witness + v.parts.caught + v.parts.loot + v.parts.plea;
   v.guilty = v.score >= evidence.verdict;
   const key = gradeFor(c), players = [plaintiff.family, accused.family];
   if (v.guilty) {
     restore(s, c, accused);
-    punish(s, accused, key, v);
+    punish(s, accused, key, v, c);
     if (involves(s, ...players)) note(s, fillText(words.trialGuilty, {accused: accused.name, crime: crimeName(c), grade: gradeOf(key).name}));
   } else if (!truth) {
     v.falseAccuser = true;
     const up = nextGrade(key);
-    punish(s, plaintiff, up, v);
+    punish(s, plaintiff, up, v, c);
     if (involves(s, ...players)) note(s, fillText(words.trialFalse, {accused: accused.name, plaintiff: plaintiff.name, grade: gradeOf(up).name}));
   } else if (involves(s, ...players)) note(s, fillText(words.trialClear, {accused: accused.name}));
 }
@@ -363,7 +401,7 @@ export function casesView(s, family) {
 }
 // 다음 재판 목록(이른 순)과 형 집행 중인 사람.
 export function courtView(s) {
-  const trials = s.cases.filter(c => c.suit && c.verdict === null).map(c => ({case: c.id, name: crimeName(c), trial: c.suit.trial,
+  const trials = s.cases.filter(c => c.suit && c.verdict === null).map(c => ({case: c.id, name: crimeName(c), trial: c.suit.trial, place: courtOf(c), judge: judgeOf(c),
     plaintiff: {id: c.suit.plaintiff, name: nameOf(s, c.suit.plaintiff), family: personOf(s, c.suit.plaintiff)?.family ?? null},
     accused: {id: c.suit.accused, name: nameOf(s, c.suit.accused), family: personOf(s, c.suit.accused)?.family ?? null}}))
     .sort((a, b) => a.trial - b.trial);

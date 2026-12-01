@@ -231,8 +231,6 @@ export function village() {
   // A rural grain market. Separate barn, thatched inn, baskets and tied rice sheaves
   // contrast with the packed tiled shops in Hanseong; both approaches remain clear.
   drawProperty(places.yangju,7.7,8.5);
-  yard(83.8,-6.9,8.8,5.5);
-  roofed(83.8,-7.4,6.6,3.8,'cottage');
   roofed(93.4,1.4,5.4,3.5,'cottage',-.10);
   fabricStall(68.4,-5.2,.04,'#b99855');
   fabricStall(69.4,-8.25,-Math.PI/2,'#829d88');
@@ -267,7 +265,7 @@ export function village() {
   box(plot.signX-.50,2.22,plot.signZ,1.20,.09,.09,'#846749');
   // Narrowing haystacks, tied with straw rope, gathered for storage.
   const straw=shape('sheaf',()=>new T.ConeGeometry(1,1,8));
-  for(const [x,z,s] of [[87.8,-4.4,1.2],[89.1,-4.8,1],[87.8,-6.1,.9],[92,4,.72],[85.6,9.1,.65]]) {
+  for(const [x,z,s] of [[90.8,-4.4,1.2],[92.1,-4.8,1],[90.8,-6.1,.9],[92,4,.72],[85.6,9.1,.65]]) {
     add(straw,'#c5a467',x,.74*s,z,.70*s,1.48*s,.70*s);
     add(cylinder,'#947a4f',x,.64*s,z,.42*s,.065,.42*s);
   }

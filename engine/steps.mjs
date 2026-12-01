@@ -20,6 +20,7 @@ import {slandered, slanderHeard, spread} from './rumors.mjs';
 import {addOpinion, giftedToday, markGifted, neighborOf, reputation, townOfMarket} from './relations.mjs';
 import {relations as relationRules} from '../data/relations.mjs';
 import {banBar} from './offices.mjs';
+import {paceScale} from './event-layer.mjs';
 
 const EPS = 0.000001;
 export const isCount = n => Number.isSafeInteger(n) && n >= 0;
@@ -217,7 +218,7 @@ registerStep('walk', {
       if (!next) { p.at = p.target; p.target = null; return {left, done: true}; }
       const length = distance(p, next);
       const loaded = cargoCount(s, p) > 0;
-      const pace = walkPace(p, p.job?.as === 'carter' ? carts[s.routes[p.job.route].kind].pace[loaded ? 'loaded' : 'empty'] : loaded ? 1.85 : 2.55);
+      const pace = paceScale(s) * walkPace(p, p.job?.as === 'carter' ? carts[s.routes[p.job.route].kind].pace[loaded ? 'loaded' : 'empty'] : loaded ? 1.85 : 2.55);
       if (length > 0.0001) p.heading = Math.atan2(next.x - p.x, next.z - p.z);
       const reach = pace * left;
       if (length <= reach) {
@@ -251,7 +252,7 @@ registerStep('follow', {
       vars.goal = {x: goal.x, z: goal.z};
     }
     const remaining = () => vars.way.reduce((sum, pt, i) => sum + distance(i ? vars.way[i - 1] : p, pt), 0);
-    let reach = walkPace(p, 2.55) * FOLLOW.pace * left;
+    let reach = walkPace(p, 2.55) * paceScale(s) * FOLLOW.pace * left;
     while (reach > EPS && vars.way.length && remaining() > stopAt + 0.0001) {
       if (p.at !== null) { p.at = null; p.target = null; }
       const next = vars.way[0], length = distance(p, next), room = Math.min(reach, remaining() - stopAt);
