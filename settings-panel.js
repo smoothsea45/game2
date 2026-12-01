@@ -1,7 +1,7 @@
 // 설정 패널: 턴당 연수(1·2·4년). setYearsPerDay는 다음 새 날부터 적용된다.
 const choices = [1, 2, 4];
 
-export function renderSettingsPanel(container, game, setYears) {
+export function renderSettingsPanel(container, game, setYears, setGuideOn) {
   container.replaceChildren();
   const box = document.createElement('section');
   box.className = 'settings-panel';
@@ -21,6 +21,22 @@ export function renderSettingsPanel(container, game, setYears) {
     b.onclick = () => setYears(n);
     row.append(b);
   }
-  box.append(h, p, row);
+  const gh = document.createElement('h3');
+  gh.textContent = '길잡이';
+  const gp = document.createElement('p');
+  gp.textContent = '목표 상자와 강조, 패널 첫 열기 안내를 켜거나 끕니다. 기록은 꺼도 계속됩니다.';
+  const grow = document.createElement('div');
+  grow.className = 'settings-guide';
+  grow.setAttribute('role', 'group');
+  for (const [on, label] of [[true, '켬'], [false, '끔']]) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.guide = on ? 'on' : 'off';
+    b.textContent = label;
+    b.setAttribute('aria-pressed', String(game.guide.off !== on));
+    b.onclick = () => setGuideOn?.(on);
+    grow.append(b);
+  }
+  box.append(h, p, row, gh, gp, grow);
   container.append(box);
 }
