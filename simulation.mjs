@@ -22,6 +22,8 @@ import {isAiPerson, runAi} from './engine/ai.mjs';
 import {guardTick, pruneCases, serving} from './engine/crime.mjs';
 import {courtTick} from './engine/court.mjs';
 import {eventTick} from './engine/events.mjs';
+import {guideTick} from './engine/guide.mjs';
+import {chapterKeys} from './data/guide.mjs';
 import {events as eventKinds, eventRules} from './data/events.mjs';
 import {grades, crimes, words as lawWords} from './data/law.mjs';
 import {chooseHeir, fillResidents, lifeDay, ageOf} from './engine/kin.mjs';
@@ -45,6 +47,7 @@ export {rankView} from './engine/rank.mjs';
 export {officesView, edictsAt} from './engine/offices.mjs';
 export {casesView, courtView} from './engine/court.mjs';
 export {eventsView} from './engine/events.mjs';
+export {guideView, setGuide, markSeen, botHint} from './engine/guide.mjs';
 export {patrolAt} from './engine/patrol.mjs';
 
 export const price = (s, market = 'market') => bid(s, market, 'paper');
@@ -431,12 +434,12 @@ function validCases(s) {
     return c.verdict === null || validVerdict(c.verdict);
   });
 }
-// 7단계 상태(7-1은 뼈대만): 길잡이 guide와 사건 incidents. 장 키 목록·사건 종류는 7-2·7-4가 채운다.
+// 7단계 상태: 길잡이 guide(장 키 data/guide.mjs, chapter 0은 7-3 저장·새 게임)와 사건 incidents.
 const uniqueStrings = list => Array.isArray(list) && list.every(str) && new Set(list).size === list.length;
 function validGuide(s) {
   const g = s.guide;
-  return exactKeys(g, ['chapter', 'done', 'off', 'seen']) && isInt(g.chapter) && g.chapter >= 0 && g.chapter <= 9
-    && uniqueStrings(g.done) && typeof g.off === 'boolean' && uniqueStrings(g.seen);
+  return exactKeys(g, ['chapter', 'done', 'off', 'seen']) && isInt(g.chapter) && g.chapter >= 0 && g.chapter <= chapterKeys.length
+    && uniqueStrings(g.done) && g.done.every(k => chapterKeys.includes(k)) && typeof g.off === 'boolean' && uniqueStrings(g.seen);
 }
 const longestEvent = Math.max(...Object.values(eventKinds).map(e => e.days));
 function validIncidents(s) {
@@ -513,6 +516,7 @@ export function tick(s, seconds) {
     officeTick(s);
     courtTick(s);
     eventTick(s, oldTime, newDay);
+    guideTick(s, oldTime);
     guardTick(s);
     runAi(s, act, newDay);
     if (s.speed === 0) { s.timeRemainder = 0; break; }   // 가주를 잃어 후계를 기다린다: 이 단계까지만 돈다

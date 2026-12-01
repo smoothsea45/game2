@@ -46,18 +46,19 @@ test('v13 and older are refused, so is a future version, and a v13-shaped docume
   assert.equal(edit(s, r => { delete r.families.han; }), null, 'the scenario family list is checked');
 });
 
-test('guide: exact keys, chapter 0..9 integer, done and seen unique strings, off boolean', () => {
+test('guide: exact keys, chapter 0..11 integer, done chapter keys (7-4) and seen unique strings, off boolean', () => {
   const s = fresh();
   const ok = fn => assert.ok(edit(s, fn));
-  ok(r => { r.guide = {chapter: 9, done: ['a', 'b'], off: true, seen: ['panel']}; });
+  ok(r => { r.guide = {chapter: 11, done: ['first', 'heir'], off: true, seen: ['panel']}; });
   const bad = (name, fn) => assert.equal(edit(s, fn), null, name);
   bad('extra key', r => { r.guide.extra = 1; });
   bad('missing key', r => { delete r.guide.seen; });
-  bad('chapter 10', r => { r.guide.chapter = 10; });
+  bad('chapter 12', r => { r.guide.chapter = 12; });
+  bad('unknown chapter key', r => { r.guide.done = ['first', 'a']; });
   bad('chapter -1', r => { r.guide.chapter = -1; });
   bad('chapter fraction', r => { r.guide.chapter = 1.5; });
   bad('chapter string', r => { r.guide.chapter = '1'; });
-  bad('done duplicate', r => { r.guide.done = ['a', 'a']; });
+  bad('done duplicate', r => { r.guide.done = ['first', 'first']; });
   bad('done not strings', r => { r.guide.done = [1]; });
   bad('done empty string', r => { r.guide.done = ['']; });
   bad('done not array', r => { r.guide.done = {}; });
