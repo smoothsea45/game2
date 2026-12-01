@@ -3,8 +3,9 @@
 // 게임 상태는 읽기만 한다(진행 확인·대기, 시간 가속 speed 설정). 명령 호출·상태 수정은 없다. 모든 진행은 DOM 클릭/탭이다.
 import {createRequire} from 'node:module';
 import {mkdirSync} from 'node:fs';
+import {tmpdir} from 'node:os';
 const {chromium} = createRequire(import.meta.url)('playwright');
-const out = new URL('../docs/screens/', import.meta.url).pathname;
+const out = (process.env.SHOTS ?? tmpdir()) + '/';   // 실패 스크린샷 위치(기본 임시 폴더)
 mkdirSync(out, {recursive: true});
 const base = 'http://localhost:' + (process.env.PORT ?? 8000) + '/index.html?bench';
 const views = {portrait: [{width: 390, height: 844}, true], landscape: [{width: 1280, height: 800}, false]};
@@ -47,9 +48,17 @@ async function play(browser, name) {
     }
     throw new Error('실시간 초과: ' + label);
   };
+  const shots = new URL('../docs/screens/', import.meta.url).pathname;
   const stamp = async () => {
-    for (const key of await done()) if (!(key in chapters)) chapters[key] = {gameSec: Math.round(await gameTime()), clicks};
+    for (const key of await done()) if (!(key in chapters)) {
+      chapters[key] = {gameSec: Math.round(await gameTime()), clicks};
+      await closeSheet(); await page.mouse.move(2, 2); await page.waitForTimeout(300);
+      await page.screenshot({path: shots + 'stage7-guide-play-' + name + '-' + key + '.png'});
+    }
   };
+  // 목표 상자가 지금 이 장을 가리키는지 확인한다(길잡이 문구를 따라가는 중인지).
+  const expectTitle = async title => { const g = await goal(); if (g.title !== title) throw new Error('목표 상자가 "' + title + '"이 아니라 "' + g.title + '"입니다'); };
+  const show = async () => { if (await page.locator('#goal-chip').evaluate(n => n.classList.contains('open'))) return; await tap(page.locator('#goal-chip'), '목표 문구 펼치기'); };
 
   const barBtn = cap => page.locator('#action-bar button:has(.ab-cap:text-is("' + cap + '"))').first();
   const selected = () => read(() => document.querySelector('#roster .person[aria-pressed=true]')?.textContent ?? '');
@@ -70,6 +79,8 @@ async function play(browser, name) {
   const goalText = async () => (await goal()).text;
   const step = ms => page.waitForTimeout(ms);
   try {
+    await expectTitle('첫 거래');
+    await show();   // 세로 화면에서 잘린 목표 문구를 눌러 펼친다
     await tap(page.locator('.speeds [data-speed="4"]'), '4배속');
     for (let n = 0; n < 40 && !(await done()).includes('first'); n++) {
       const g = await goalText();
@@ -88,26 +99,37 @@ async function play(browser, name) {
     }
     await stamp();
     // ---- 2장 맡기기: 공방 시트의 운영비 넣기 → 위임
+    await expectTitle('맡기기');
     await openSheet('한지 공방');
     await sheetBtn('.bs-btn[data-act=fund]', '넣기');
-    await page.screenshot({path: '/tmp/claude-0/x/e1.png'});
-    console.error(await read(() => [...document.querySelectorAll('#dialog-content .bs-btn')].map(b => b.textContent.trim() + '|' + b.dataset.act + '|' + b.getAttribute('aria-disabled')+'|'+b.dataset.hint).join('\n')));
     await sheetBtn('.bs-btn[data-act=delegate]', '위임');
-    await page.screenshot({path: '/tmp/claude-0/x/e2.png'});
     await closeSheet();
     await stamp();
-    // ---- 3장 수레 노선
+    // ---- 3장 수레 노선: 시전에서 일꾼 고용 → 공방 수레에 세우기 → 노선 → 운행
+    await expectTitle('수레 노선');
+    const headAt = () => read(() => globalThis.hanseongBench.game().people.find(p => p.head && p.family === 'player').at);
+    await closeSheet();
+    if (await read(() => document.getElementById('action-bar').hidden)) { await selectPerson('가주'); if (await read(() => document.getElementById('action-bar').hidden)) await selectPerson('가주'); }
+    if ((await headAt()) !== 'market') { await goTo('가주', '종로 시전'); await until('시전 도착', () => globalThis.hanseongBench.game().people.find(p => p.head && p.family === 'player').at === 'market'); }
+    await tap(barBtn('고용'), '고용');
     await openSheet('한지 공방');
+    await page.locator('.route-card').first().scrollIntoViewIfNeeded();
     const card = page.locator('.route-card').first();
-    const pick = async (field, value) => { await card.locator('[data-field=' + field + ']').selectOption(value); clicks++; await log('고르기 ' + field + '=' + value); };
-    await pick('driver', 'apprentice');
+    const pick = async (field, value) => { await card.locator('[data-field=' + field + ']').selectOption(value); clicks++; await log("고르기 " + field); };
+    await pick('driver', {label: (await card.locator('[data-field=driver] option').allTextContents()).find(t => t.includes('일꾼'))});
     await tap(card.locator('[data-order=driverSet]'), '세우기');
     await pick('from', 'workshop'); await pick('to', 'yangju'); await pick('item', 'paper');
     await tap(card.locator('[data-order=goods]'), '노선 정하기');
     await tap(card.locator('[data-order=start]'), '운행 켜기');
-    await page.screenshot({path: '/tmp/claude-0/x/f.png'});
     await closeSheet();
-    await until('노선', () => globalThis.hanseongBench.game().guide.done.includes('route'), 900);
+    // 수레가 실을 한지가 쌓이길 기다린다. 공방 시트가 "운영비가 필요합니다"라고 하면 운영비를 더 넣는다(사람이 시트 문구를 읽고 하는 일).
+    for (let n = 0; n < 60 && !(await done()).includes('route'); n++) {
+      await openSheet('한지 공방');
+      const note = await read(() => document.getElementById('dialog-content').innerText);
+      if (/운영비 \d+말이 필요/.test(note)) await sheetBtn('.bs-btn[data-act=fund]', '운영비 더 넣기');
+      await closeSheet();
+      await step(3000);
+    }
     await stamp();
   } catch (e) { failure = e.message; await page.screenshot({path: out + 'guide-play-fail-' + name + '.png'}).catch(() => {}); }
   const result = {view: name, chapters, clicks, gameSec: Math.round(await gameTime()), errors: errors.length, failure, goal: await goal(), trace};

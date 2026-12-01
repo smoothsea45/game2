@@ -612,7 +612,7 @@ landscape.addEventListener('change',()=>{
 });
 el('book-handle').onclick=dismissBook;
 const chip=el('goal-chip');
-chip.onclick=()=>{if(el('menu-goal').hidden)return;openBook('goal');};
+chip.onclick=()=>{if(el('menu-goal').hidden){chip.classList.toggle('open');return;}openBook('goal');};   // 일정이 없으면 목표 문구를 펼치거나 접는다(세로 화면에서 한 줄로 잘리는 문구)
 chip.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chip.onclick();}};
 el('book-dialog').onclick=e=>{if(e.target===el('book-dialog')){
   const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();

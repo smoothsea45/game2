@@ -336,3 +336,7 @@ button,.resource,.person {-webkit-touch-callout:none}
   /* 말풍선은 시간 멈춤 칩·시점 단추(오른쪽 열)와 겹치지 않게 그 아래, 단추 열을 비워 둔다 */
   .guide-tip {left:var(--edge-left);right:calc(var(--edge-right) + 46px);top:calc(var(--edge-top) + 156px);transform:none;width:auto;max-width:none}
 }
+
+/* 7-6: 잘린 목표 문구를 눌러 펼친다 */
+.mission.open{align-items:flex-start}
+.mission.open #goal-text{white-space:normal;overflow:visible;text-overflow:clip}
