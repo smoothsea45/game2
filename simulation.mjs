@@ -165,7 +165,7 @@ export function fresh(scn = hanji) {
     properties: freshProperties(), ledger: null, people: scenario.people.map(d => freshPerson(d)),
     routes: {}, opinions: {}, gifted: {}, gifted2: {}, rumors: [], requests: [], offices: freshOffices(), edicts: [], cases: [],
     counters: {sold: 0, crafted: 0, delivered: 0, contractDay: 0, hired: 0, routes: 0, kin: 0, residents: 0, rumors: 0, requests: 0, appointments: 0, cases: 0, trials: 0, incidents: 0, burned: 0}, events: {},
-    guide: {chapter: 0, done: [], off: false, seen: []}, incidents: {active: [], last: 0, history: []},
+    guide: {chapter: 0, done: [], off: false, seen: []}, incidents: {active: [], last: 0, history: [], fire: null},
     log: [{time: 0, text: '한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자.'}]};
   fillResidents(s);
   for (const [id, b] of Object.entries(s.buildings)) if (b.type === 'guardHouse') b.lend = Boolean(scenario.families[places[id].initialOwner]?.ai);
@@ -444,8 +444,12 @@ function validGuide(s) {
 const longestEvent = Math.max(...Object.values(eventKinds).map(e => e.days));
 function validIncidents(s) {
   const v = s.incidents;
+  if (v && typeof v === 'object' && !Array.isArray(v)) {   // fire(7-6 뒤 추가)는 없거나 잘못되면 null, 터가 없으면 null
+    const f = v.fire;
+    v.fire = f && typeof f === 'object' && typeof f.place === 'string' && Object.hasOwn(places, f.place) && Number.isFinite(f.time) && f.time >= 0 && Object.keys(f).length === 2 ? {place: f.place, time: f.time} : null;
+  }
   const day = clock(s).day;
-  return exactKeys(v, ['active', 'last', 'history']) && isCount(v.last) && v.last <= day + longestEvent - 1 &&   // last는 이어지는 사건의 마지막 날이라 며칠 앞설 수 있다
+  return exactKeys(v, ['active', 'last', 'history', 'fire']) && isCount(v.last) && v.last <= day + longestEvent - 1 &&   // last는 이어지는 사건의 마지막 날이라 며칠 앞설 수 있다
      Array.isArray(v.active) && v.active.length <= 1
     && v.active.every(a => exactKeys(a, ['key', 'town', 'from', 'until']) && str(a.key) && Object.hasOwn(eventKinds, a.key) && eventKinds[a.key].days > 0
       && (a.town === null ? eventKinds[a.key].town === undefined : Object.hasOwn(towns, a.town) && (eventKinds[a.key].town === true || eventKinds[a.key].town === a.town))

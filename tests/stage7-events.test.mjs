@@ -222,3 +222,26 @@ test('좌수 장세 감면: 그 시장·물품 값 +1(고시와 겹쳐도 +1)', 
   s.edicts.push({kind: 'fixPrice', office: 'panyun', family: 'rival', market: 'yangju', item: 'paper', day: 1});
   assert.equal(bid(s, 'yangju', 'paper'), markets.yangju.paper.base + 1);
 });
+
+test('화재 장소 기록: incidents.fire가 탄 건물, 저장 왕복, 필드 없는 저장도 읽힘', () => {
+  const s = fresh();
+  assert.equal(s.incidents.fire, null);
+  drainShelves(s);
+  s.ledger.produce(address('player', 'workshop', 'shelf', 'paper'), 11);
+  s.time = startOf(5);
+  withFireOnly(() => eventTick(s, s.time - 1 / 64, true));
+  assert.deepEqual(s.incidents.fire, {place: 'workshop', time: s.time});
+  const back = loadGame(JSON.stringify(s));
+  assert.deepEqual(back.incidents.fire, s.incidents.fire);
+  // 불탈 선반이 없으면(fireNone) 기록하지 않는다
+  const t = fresh(); drainShelves(t); t.time = startOf(5);
+  withFireOnly(() => eventTick(t, t.time - 1 / 64, true));
+  assert.equal(t.incidents.fire, null);
+  // 필드 없는 옛 저장 · 잘못된 값 · 없는 터
+  const raw = JSON.parse(JSON.stringify(fresh())); delete raw.incidents.fire;
+  assert.equal(loadGame(JSON.stringify(raw)).incidents.fire, null);
+  raw.incidents.fire = {place: 'nowhere', time: 3};
+  assert.equal(loadGame(JSON.stringify(raw)).incidents.fire, null);
+  raw.incidents.fire = 'x';
+  assert.equal(loadGame(JSON.stringify(raw)).incidents.fire, null);
+});

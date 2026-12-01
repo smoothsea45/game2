@@ -43,7 +43,7 @@ const scenes = [
   ['smoke', async page => {   // (c) 화재 연기: 한지 공방(-16,-4)
     await page.evaluate(async () => {
       const {game, cam} = __prep();
-      game.log.unshift({time: game.time - 8, text: '한지 공방에 불이 나 선반 물건 8개가 탔다.'});
+      game.incidents.fire = {place: 'workshop', time: game.time - 8};
       await cam(-16, -4, 2);
     });
   }],
