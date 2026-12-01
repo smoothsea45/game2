@@ -3,12 +3,20 @@
 // tag는 수탁 건물 구분용이며 보통 비어 있다. 정식 표기는 tag가 비면 생략한다.
 // 장부는 월드 정보를 모른다. 알려진 주소인지는 생성 때 받은 validate가 판단한다.
 
+// 같은 주소는 매 단계 수천 번 만들어진다(위임·시장·짐). 만든 문자열을 칸별 Map에 기억해 두고 같은 문자열을 돌려준다(7-3 성능).
+const made = new Map();
+let madeCount = 0;
+const badPart = part => typeof part !== 'string' || part.includes(':');
 export function address(owner, place, role, item, tag = '') {
-  for (const part of [owner, place, role, item, tag]) {
-    if (typeof part !== 'string' || part.includes(':')) throw new Error('Invalid address part');
-  }
+  const known = made.get(owner)?.get(place)?.get(role)?.get(item)?.get(tag);
+  if (known !== undefined) return known;
+  if (badPart(owner) || badPart(place) || badPart(role) || badPart(item) || badPart(tag)) throw new Error('Invalid address part');
   if (!owner || !role || !item) throw new Error('Invalid address part');
-  return tag ? `${owner}:${place}:${role}:${item}:${tag}` : `${owner}:${place}:${role}:${item}`;
+  const text = tag ? `${owner}:${place}:${role}:${item}:${tag}` : `${owner}:${place}:${role}:${item}`;
+  if (++madeCount > 100000) { made.clear(); madeCount = 1; }
+  const at = (m, k) => { let next = m.get(k); if (!next) m.set(k, next = new Map()); return next; };
+  at(at(at(at(made, owner), place), role), item).set(tag, text);
+  return text;
 }
 
 export function parseAddress(text) {
@@ -50,7 +58,11 @@ export class Ledger {
   }
 
   // 정식 표기는 입력과 같으므로(canon은 형식 검사만 한다) 있는 칸은 바로 찾는다. 없을 때만 형식을 검사한다.
-  get(text) { return this.rows.get(text) ?? this.rows.get(canon(text)) ?? 0; }
+  get(text) {
+    const n = this.rows.get(text);
+    if (n !== undefined) return n;
+    return canonical.get(text) === text ? 0 : this.rows.get(canon(text)) ?? 0;   // 정식 표기로 이미 확인한 빈 칸은 바로 0
+  }
 
   // from/to 가 null이면 생산·소비. 검사를 모두 마친 뒤에만 바꾼다.
   move(from, to, count) {

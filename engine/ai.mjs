@@ -798,7 +798,7 @@ function crimeGuard(s, family) {
     if (v && v.family === family && !serving(v)) target = {person: v.id, as: 'escort'};
   }
   if (!target) return null;
-  if (target.place && fam.purse >= lendFee() + PURSE_RESERVE) {
+  if (target.place && s.time - c.at < law.guardHouse.lendSeconds && fam.purse >= lendFee() + PURSE_RESERVE) {   // 7-3: 빌리기는 훼방당한 뒤 하루 안에만(돌아오자마자 또 빌리지 않게)
     for (const id of Object.keys(s.buildings)) {
       const owner = ownerOf(s, id);
       if (s.buildings[id].type !== 'guardHouse' || !s.buildings[id].lend || !owner || owner === family || !livingFamily(s, owner)) continue;
@@ -817,8 +817,8 @@ function crimeSabotage(s, family, head) {
   const fam = s.families[family], day = clock(s).day;
   if (fam.purse < law.ai.purse) return null;
   if (s.cases.some(c => c.family === family && HARM.includes(c.crime) && clock({time: c.at}).day === day)) return null;
-  // 7-3: 이 가문이 범인인 공작 사건이 아직 끝나지 않았으면(고소 기한 안이거나 재판 전) 새 공작을 하지 않는다.
-  if (s.cases.some(c => c.family === family && HARM.includes(c.crime) && !finished(s, c))) return null;
+  // 7-3: 이 가문이 범인인 공작 사건이 아직 끝나지 않았거나(고소 기한 안·재판 전) 그 뒤 law.ai.rest일이 안 지났으면 새 공작을 하지 않는다.
+  if (s.cases.some(c => c.family === family && HARM.includes(c.crime) && (!finished(s, c) || s.time - c.at < law.ai.rest * 360))) return null;
   const others = Object.keys(s.families).filter(f => f !== family && livingFamily(s, f)).sort((a, b) => opinionOf(s, head.id, a) - opinionOf(s, head.id, b));
   let mine = null;
   const own = s.people.filter(p => p.family === family).map(p => p.id);

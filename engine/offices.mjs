@@ -148,7 +148,7 @@ export function scoreOf(s, id, p) {
     if (v >= appoint.speak) yes++;
     else if (v <= -appoint.speak) no++;
   }
-  const last = s.offices[id].last, again = last !== null && last.list[last.chosen]?.person === p.id ? appoint.again : 0;
+  const last = s.offices[id].last, again = last !== null && last.list[last.chosen]?.family === p.family ? appoint.again : 0;
   return {score: appoint.base + Math.trunc(sum / appoint.speak) + appoint.letters * (lettersOf(p) - 3) + Math.min(s.families[p.family].fame, appoint.fameCap) - again, yes, no};
 }
 // 출석: 회의 장소에 서 있고(경로 없음) 아직 자격이 되는 지원자만.

@@ -45,7 +45,7 @@ function bench(time = 640) {
 }
 
 describe('7-3 관직·송사', () => {
-  test('scoreOf: fame share is capped at 4, and the same person chosen last time loses 2', () => {
+  test('scoreOf: fame share is capped at 4, and the family chosen last time for that seat loses 3', () => {
     const s = fresh(), master = person(s, 'master');
     s.families.player.fame = 4;
     const at4 = scoreOf(s, 'haengsu', master).score;
@@ -54,12 +54,12 @@ describe('7-3 관직·송사', () => {
     s.families.player.fame = 3;
     assert.equal(scoreOf(s, 'haengsu', master).score, at4 - 1, 'below the cap it still counts');
     s.families.player.fame = 50;
-    const entry = id => ({person: id, name: 'x', family: null, score: 1, yes: 0, no: 0});
-    s.offices.haengsu.last = {at: 0, list: [entry('rival'), entry('master')], chosen: 1};
+    const entry = (id, family) => ({person: id, name: 'x', family, score: 1, yes: 0, no: 0});
+    s.offices.haengsu.last = {at: 0, list: [entry('rival', 'rival'), entry('kin-9', 'player')], chosen: 1};   // 다른 사람이어도 같은 가문
     assert.equal(scoreOf(s, 'haengsu', master).score, at4 - appoint.again);
     s.offices.haengsu.last.chosen = 0;
-    assert.equal(scoreOf(s, 'haengsu', master).score, at4, 'someone else was chosen last time');
-    assert.deepEqual([appoint.fameCap, appoint.again], [4, 2]);
+    assert.equal(scoreOf(s, 'haengsu', master).score, at4, 'another family was chosen last time');
+    assert.deepEqual([appoint.fameCap, appoint.again], [4, 3]);
   });
 
   test('Choe napsok needs purse >= price + 120', () => {

@@ -35,9 +35,11 @@ export const newRoute = (family, base, kind) => ({family, base, kind, driver: nu
 const addCart = (s, family, base, kind) => { s.routes['route-' + s.counters.routes++] = newRoute(family, base, kind); };
 // 주인 있는 소속 건물 가운데 수레가 0대인 곳마다 무료 수레 하나(fresh 끝·tick의 runRoutes 직전).
 export function grantCarts(s) {
+  const based = new Set();
+  for (const id in s.routes) based.add(s.routes[id].base);
   for (const id of Object.keys(s.buildings)) {
     const owner = s.properties[id]?.owner;
-    if (owner && isCartBase(s, id) && !cartsAt(s, id).length) addCart(s, owner, id, cartRules.free);
+    if (owner && !based.has(id) && isCartBase(s, id)) addCart(s, owner, id, cartRules.free);
   }
 }
 const grainLabel = n => '곡식 ' + n + '말';
