@@ -63,6 +63,15 @@ const opportunityEvent = () => game.events.yangjuAppointment;
 let selected=actor(savedView?.selected)?savedView.selected:(byJob('crafter')??playerHead()).id;
 let following=actor(savedView?.following)?savedView.following:null;
 let lastSpeed=game.speed||1, visual, toastTimer;
+let soundSettings=loadSoundSettings();
+const sound=createSound({getSettings:()=>soundSettings});
+for(const type of ['pointerdown','keydown'])document.addEventListener(type,()=>sound.unlock(),{once:true,capture:true});
+let lastClick=0;
+document.addEventListener('click',event=>{
+  if(!event.target.closest?.('button'))return;
+  const t=performance.now();if(t-lastClick<60)return;lastClick=t;sound.play(clickCue);
+},true);
+
 const landscape=matchMedia('(orientation: landscape)');
 const dialog=el('book-dialog');
 let pendingMove=null,currentStep=null,floaters=null,guideGame=null,guideSec=-1,guideDirty=false,guideSig='',guideBox=null,guideLocked=false,stepSig='null',tipTimer=0;
@@ -634,14 +643,6 @@ if(savedView?.place==='yangju'&&!following)visual.focusPlace?.('yangju');
 if(game.counters.crafted===0&&game.time<8&&el('toast').hidden){
   notify('인물을 누르면 아래에 할 수 있는 일이 나옵니다.');
 }
-let soundSettings=loadSoundSettings();
-const sound=createSound({getSettings:()=>soundSettings});
-for(const type of ['pointerdown','keydown'])document.addEventListener(type,()=>sound.unlock(),{once:true,capture:true});
-let lastClick=0;
-document.addEventListener('click',event=>{
-  if(!event.target.closest?.('button'))return;
-  const t=performance.now();if(t-lastClick<60)return;lastClick=t;sound.play(clickCue);
-},true);
 let previous=0,lastHUD=0,lastSave=0,lastSound=0,soundPrev=null;
 function soundStep(){
   const next=soundSnapshot(game,visual.getFocus?.()??null);

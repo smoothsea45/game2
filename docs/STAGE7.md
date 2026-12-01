@@ -119,6 +119,13 @@
 - 성능: 100일 무인 107.8초(7-3 105.8초, +1.9%), 예외·총량 오류 0. 테스트 708개(`stage7-guide` 14, `stage7-guide-screen` 6).
 - 넘어온 것(7-6): `.goal-track` 점이 CSS로 숨겨져 화면에 안 보임(개수 텍스트만), 세로 화면 첫 열기 말풍선이 "시간이 멈췄습니다" 칩과 살짝 겹침, 2~11장 step 내용은 눈대중, 사람 클릭으로 길잡이 진행(완료 기준 다, 1~3장), 11장 hint는 납속만이고 실행 검증 없음, 수레 노선 손해 균형.
 
+### 7-5 결과 (2026-12-01)
+- `sound-cues.mjs`(순수): `soundSnapshot`·`newLogLines`·`soundCues`·`murmurLevel`. 신호 → 소리: 6시/18시 넘김 → paru/ingyeong(빨리 감기도 한 번), 플레이어 지갑 증가 → coins, `counters.crafted` 증가 → dung, 새 활성 사건 → eventBell, 새 일지 줄 키워드(판결·무고·기각 → gong, 때림·빼앗음 → drum, 혼례 → flute). 우선순위 gong>drum>flute>eventBell>종>coins>dung, 한 번에 최대 4개. 버튼 클릭 → moktak(60ms 간격).
+- `sound.js`: Web Audio 합성만, 첫 pointerdown/keydown에 AudioContext. 배경 노이즈 2개(시장 웅성 bandpass·장마 highpass)를 한 번 만들고 gain만 바꿈. 시장 웅성 = 시점(`scene.getFocus`)과 가장 가까운 시장 거리 8m↓ 1 · 60m↑ 0, 밤 ×0.2, 일시정지 0. 갱신 250ms(4Hz).
+- 설정: localStorage `hanseong-sound` `{on, volume: low|mid|high}`(0.15/0.35/0.6), 기본 켬·보통. 저장 v14·`s.settings` 그대로. 설정 패널 "소리" 켬/끔·작게/보통/크게.
+- 일지 키워드는 상수 목록, 실제 `data/law.mjs` words 문구와의 일치는 테스트가 지킴. 새 게임·분기 때 소리 스냅숏 초기화.
+- 확인: 테스트 716개(`stage7-sound` 8), Playwright 콘솔 오류 0, 클릭 뒤 AudioContext running, 설정 버튼 → localStorage 반영. 엔진 변경 없음(K 7-4 값 그대로).
+
 ## 1. 현재 구조에서 막히는 곳
 | 위치 | 지금 | 바뀔 형태 |
 | --- | --- | --- |
