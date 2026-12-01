@@ -24,7 +24,9 @@ export const scenario = {
     // 공용 관청(소유 없음). 맨 끝에 두어 장소 순서·길 그래프·문 오프셋을 바꾸지 않는다. 문은 한성 가운데 길(z=0) 위.
     gwana:{name:'한성 관아', type:'office', town:'hanseong', door:[-8,0], model:[-8,-4.6,7,4.2,0]},
     // 한 가문 약방(7-1). 동쪽 길(x=16) 위, 시전 맞은편 북쪽. 시전 문 [16,4]·모델과 마주 보는 대칭 자리.
-    herbShop:{name:'한가 약방', type:'apothecary', town:'hanseong', owner:'han', trade:'market', door:[16,-4], model:[21.3,-4.5,6.2,4.4,-quarterTurn]}
+    herbShop:{name:'한가 약방', type:'apothecary', town:'hanseong', owner:'han', trade:'market', door:[16,-4], model:[21.3,-4.5,6.2,4.4,-quarterTurn]},
+    // 양주 관아(7-2). 맨 끝(장소 순서 보존). 양주 큰길(z=0) 북쪽, 장터 맞은편 동쪽. 양주 사건의 고소·검험·재판·노역, 향청 좌수 낙점.
+    yangjuGwana:{name:'양주 관아', type:'office', town:'yangju', door:[84,0], model:[84,-4.6,6.6,4.2,0]}
   },
   people:[
     {id:'master', name:'윤서진', role:'가주', family:'player', start:'home', look:'master', portrait:'head', head:true, doorOffset:0,
