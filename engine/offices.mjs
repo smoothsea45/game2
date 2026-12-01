@@ -139,7 +139,7 @@ function speakersFor(s, id, family) {
   }
   return out;
 }
-// 후보 한 사람의 점수·찬반: 점수 = 기본 3 + trunc(발언자 호감 합 / 10) + 2(학식−3) + 가문 명성(기본 = 바깥 후보 점수, 5-3).
+// 후보 한 사람의 점수·찬반: 점수 = 기본 3 + trunc(발언자 호감 합 / 10) + 2(학식−3) + min(가문 명성, 4)(5-3, 7-3) − 연임 2.
 export function scoreOf(s, id, p) {
   let sum = 0, yes = 0, no = 0;
   for (const holder of speakersFor(s, id, p.family)) {
@@ -148,7 +148,8 @@ export function scoreOf(s, id, p) {
     if (v >= appoint.speak) yes++;
     else if (v <= -appoint.speak) no++;
   }
-  return {score: appoint.base + Math.trunc(sum / appoint.speak) + appoint.letters * (lettersOf(p) - 3) + s.families[p.family].fame, yes, no};
+  const last = s.offices[id].last, again = last !== null && last.list[last.chosen]?.person === p.id ? appoint.again : 0;
+  return {score: appoint.base + Math.trunc(sum / appoint.speak) + appoint.letters * (lettersOf(p) - 3) + Math.min(s.families[p.family].fame, appoint.fameCap) - again, yes, no};
 }
 // 출석: 회의 장소에 서 있고(경로 없음) 아직 자격이 되는 지원자만.
 const present = (s, p, id) => p.at === offices[id].place && p.path.length === 0 && eligibleBar(s, p, id) === null;

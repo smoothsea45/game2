@@ -41,7 +41,7 @@ import {relations as relationRules} from '../data/relations.mjs';
 import {towns} from '../data/towns.mjs';
 import {neighbors} from '../data/neighbors.mjs';
 import {nearMarket} from '../walkers.mjs';
-import {giftedToday, opinionOf, presentGain, reputation, townOfMarket, neighborHere, witnesses} from './relations.mjs';
+import {giftedToday, giftsToday, opinionOf, presentGain, reputation, townOfMarket, neighborHere, witnesses} from './relations.mjs';
 import {slandered} from './rumors.mjs';
 import {offices as officeDefs, appoint, powers as powersDef} from '../data/offices.mjs';
 import {nextRank} from './rank.mjs';
@@ -435,7 +435,7 @@ function pursueRelation(s, family, act) {
       if (!parked(head, goal.at)) return;
       if (q.at === head.at && q.path.length === 0) {
         const r = act(s, head, 'present', {holder: q.id});
-        say(s, family, 'crime', '회유 선물 ' + (r.ok ? '성공: ' : '실패: ') + q.name);
+        say(s, family, 'crime', '회유 ' + (r.ok ? '성공: ' : '실패: ') + q.name);
       }
       drop();
       return;
@@ -465,7 +465,8 @@ function pursueRelation(s, family, act) {
     const nb = neighbors.find(n => n.id === target.holder);
     if (nb && neighborHere(s, nb)) {
       const r = act(s, head, 'present', {holder: nb.id});
-      say(s, family, 'relation', '선물 ' + (r.ok ? '성공: ' : '실패: ') + nb.name);
+      if (target.soothe) say(s, family, 'crime', '회유 ' + (r.ok ? '성공: ' : '실패: ') + nb.name);
+      else say(s, family, 'relation', '선물 ' + (r.ok ? '성공: ' : '실패: ') + nb.name);
       drop();
     } else if (!nb || !soon(s, t => nearMarket(nb.town, nb.walker, t), 60)) drop();
   } else {
@@ -544,7 +545,7 @@ function officeRules(s, family) {
   }
   // 1 납속: 다음 칸이 명성 조건 없고 지갑 ≥ 값 + 80
   const next = nextRank(s, family);
-  if (next && !next.buy.fame && fam.purse >= next.buy.cost + appoint.ai.napsokSpare && !head.plans.length) {
+  if (next && !next.buy.fame && fam.purse >= next.buy.cost + (activeScenario.families[family]?.napsokSpare ?? appoint.ai.napsokSpare) && !head.plans.length) {
     setGoal(s, family, 'napsok', null, 'gwana');
     return '납속 goal: ' + next.name + ' ' + next.buy.cost + '말';
   }
@@ -627,6 +628,11 @@ function crimeSue(s, family, head) {
   const day = clock(s).day;
   for (const c of s.cases) {
     if (c.victimFamily !== family || c.suit !== null || c.verdict !== null || s.time > deadlineOf(c) - law.ai.sueMargin) continue;
+    // 매리(7-3): 가주 호감이 slanderOpinion 이하인 가문의 매리만 고소(탐문도 같은 조건)
+    if (c.crime === 'slander') {
+      const who = personOf(s, c.culprit);
+      if (!who || opinionOf(s, head.id, who.family) > law.ai.slanderOpinion) continue;
+    }
     if (askLeft(c).length && c.asked !== day) {
       setCrimeGoal(s, family, 'inquire', {case: c.id}, marketOfTown(c.town), head.id);
       return '탐문 goal: ' + c.id;
@@ -652,14 +658,15 @@ function crimeSoothe(s, family, head) {
       if (isPatrol(id)) continue;       // 포졸은 회유할 수 없다
       const q = personOf(s, id), nb = neighbors.find(n => n.id === id);
       if ((!q && !nb) || (q && (q.family === family || exiled(q) || serving(q))) || giftedToday(s, id, family, day)) continue;
-      const op = opinionOf(s, id, family);
-      if (op >= law.silence || op + presentGain(head, nb?.taste ?? null) * left < law.silence) continue;
+      // 하루 두 번(7-3): 남은 날 × 2 − 오늘 이미 준 횟수만큼 닿을 수 있는가
+      const op = opinionOf(s, id, family), reach = presentGain(head, nb?.taste ?? null) * (2 * left - giftsToday(s, id, family, day));
+      if (op >= law.silence || op + reach < law.silence) continue;
       if (nb) {
         if (!soon(s, t => nearMarket(nb.town, nb.walker, t), 120)) continue;
-        setRelationGoal(s, family, 'present', {holder: id}, marketOfTown(nb.town));
+        setRelationGoal(s, family, 'present', {holder: id, soothe: c.id}, marketOfTown(nb.town));
       } else {
         if (!stands(q)) continue;
-        setRelationGoal(s, family, 'present', {holder: id}, q.at);
+        setRelationGoal(s, family, 'present', {holder: id, soothe: c.id}, q.at);
       }
       return '회유 goal: ' + (q ?? nb).name + ' (' + c.id + ')';
     }
