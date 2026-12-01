@@ -132,3 +132,16 @@ export function browserSaveLock() {
     });
   };
 }
+
+// 소리 설정은 브라우저 설정이라 게임 저장(v14)과 별도 키에 둔다.
+export const soundKey = 'hanseong-sound';
+const soundDefault = {on: true, volume: 'mid'};
+export function loadSoundSettings() {
+  try {
+    const v = JSON.parse(globalThis.localStorage.getItem(soundKey));
+    return {on: v?.on !== false, volume: ['low', 'mid', 'high'].includes(v?.volume) ? v.volume : 'mid'};
+  } catch { return {...soundDefault}; }
+}
+export function saveSoundSettings(v) {
+  try { globalThis.localStorage.setItem(soundKey, JSON.stringify({on: v.on !== false, volume: v.volume})); } catch { /* 저장소 없음 */ }
+}

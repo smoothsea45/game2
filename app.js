@@ -14,6 +14,9 @@ import {renderOfficePanel, officeSignature} from './office-panel.js';
 import {renderCourtPanel, courtSignature} from './court-panel.js';
 import {caseSnapshot, quarrelPeople} from './court-view.mjs';
 import {renderSettingsPanel} from './settings-panel.js';
+import {createSound} from './sound.js';
+import {soundSnapshot,newLogLines,soundCues,clickCue} from './sound-cues.mjs';
+import {loadSoundSettings,saveSoundSettings} from './persistence.mjs';
 import {renderGuidePanel,guideSignature} from './guide-panel.js';
 import {goalBox,boxSignature,hintPocket,panelTip} from './guide-view.mjs';
 import {renderSuccession, renderExtinct, successionSignature} from './succession-panel.js';
@@ -193,7 +196,7 @@ function scheduleAction(action){
     if(!branch||!command(branch,playerHead().id,'startOpportunity').ok){notify('약속 시작 기록을 불러올 수 없습니다.',true);return;}
     persist();
     mainSession={game,selected,following,place:(visual?.getFocusX?.()??0)>50?'yangju':'home'};
-    game=branch;selected=playerHead().id;following=selected;lastSpeed=game.speed||1;
+    game=branch;soundPrev=null;selected=playerHead().id;following=selected;lastSpeed=game.speed||1;
     renderHUD();notify('다른 선택을 체험 중입니다. 일정에서 본편으로 돌아갈 수 있습니다.');return;
   }
   if(action==='plot'||action==='market'){
@@ -448,7 +451,7 @@ const successionDialog=el('succession-dialog'),extinctDialog=el('extinct-dialog'
 let successionKey=null,extinctShown=false;
 for(const d of [successionDialog,extinctDialog]){d.tabIndex=-1;d.addEventListener('cancel',e=>e.preventDefault());}
 function startNewGame(){
-  game=fresh();checkpoint=null;mainSession=null;following=null;lastSpeed=1;
+  game=fresh();soundPrev=null;checkpoint=null;mainSession=null;following=null;lastSpeed=1;
   selected=playerHead().id;rosterKey='';
   extinctDialog.close();extinctShown=false;
   persist();renderHUD();notify('새 가문을 열었습니다.');
@@ -519,10 +522,10 @@ function renderPocketBody(){
   }
   if(which==='settings'){
     el('dialog-title').textContent='설정';
-    const sig='settings|'+game.settings.yearsPerDay+'|'+game.guide.off;
+    const sig='settings|'+game.settings.yearsPerDay+'|'+game.guide.off+'|'+soundSettings.on+'|'+soundSettings.volume;
     if(sig===pocketSignature)return;
     pocketSignature=sig;
-    renderSettingsPanel(content,game,n=>{const r=setYearsPerDay(game,n);notify(r.message,!r.ok);if(r.ok)persist();pocketSignature='';renderHUD();},on=>{const r=setGuide(game,on);notify(r.message,!r.ok);persist();guideDirty=true;pocketSignature='';renderHUD();});return;
+    renderSettingsPanel(content,game,n=>{const r=setYearsPerDay(game,n);notify(r.message,!r.ok);if(r.ok)persist();pocketSignature='';renderHUD();},on=>{const r=setGuide(game,on);notify(r.message,!r.ok);persist();guideDirty=true;pocketSignature='';renderHUD();},soundSettings,change=>{soundSettings={...soundSettings,...change};saveSoundSettings(soundSettings);sound.applySettings();pocketSignature='';renderPocket();});return;
   }
   if(which==='building'){
     if(inspectedPlace&&sheetKind(inspectedPlace)!=='building'){showPlace(inspectedPlace);return;}   // 건물을 판 뒤(7-3) 같은 터를 장소 시트로
@@ -626,12 +629,27 @@ try {
   });
   floaters.reset(game,playerHead()?.id);
 }
-if(trial||query.has('bench'))globalThis.hanseongBench={visual,game:()=>game,floaters:()=>floaters,openBuilding:id=>openBuilding(id)};
+if(trial||query.has('bench'))globalThis.hanseongBench={visual,game:()=>game,floaters:()=>floaters,openBuilding:id=>openBuilding(id),sound};
 if(savedView?.place==='yangju'&&!following)visual.focusPlace?.('yangju');
 if(game.counters.crafted===0&&game.time<8&&el('toast').hidden){
   notify('인물을 누르면 아래에 할 수 있는 일이 나옵니다.');
 }
-let previous=0,lastHUD=0,lastSave=0;
+let soundSettings=loadSoundSettings();
+const sound=createSound({getSettings:()=>soundSettings});
+for(const type of ['pointerdown','keydown'])document.addEventListener(type,()=>sound.unlock(),{once:true,capture:true});
+let lastClick=0;
+document.addEventListener('click',event=>{
+  if(!event.target.closest?.('button'))return;
+  const t=performance.now();if(t-lastClick<60)return;lastClick=t;sound.play(clickCue);
+},true);
+let previous=0,lastHUD=0,lastSave=0,lastSound=0,soundPrev=null;
+function soundStep(){
+  const next=soundSnapshot(game,visual.getFocus?.()??null);
+  const cues=soundCues(soundPrev,next,soundPrev?newLogLines(soundPrev,next,game):[]);
+  soundPrev=next;
+  for(const c of cues)sound.play(c);
+  sound.setBackground(game.speed?{murmur:next.murmur,rain:next.rain}:{murmur:0,rain:false});
+}
 function frame(now){
   if(!document.hidden){
     const dt=previous?Math.min((now-previous)/1000,.25):0;
@@ -639,6 +657,7 @@ function frame(now){
     visual.render({actors:game.people.map(p=>({...p,...view(p.id),...appearance(game,p)})),selectedId:selected,followId:following,seconds:game.time,paused:!game.speed,meetingAvailable:opportunityEvent().startedAt!==null&&!opportunityEvent().closed&&!opportunityEvent().met,plotOwner:game.properties.plot.owner,buildings:game.buildings,brawl:brawlUntil});
     if(now-lastHUD>200){renderHUD();lastHUD=now;}
     if(now-lastSave>3500){persist();lastSave=now;}
+    if(now-lastSound>250){lastSound=now;soundStep();}
   }
   previous=now;requestAnimationFrame(frame);
 }
