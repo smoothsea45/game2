@@ -229,10 +229,10 @@ const nextDone = s => s.families[FAMILY].rank >= 3
 export const chapters = [
   {key: 'first', title: '첫 거래', goal: s => firstGoal(s).goal, done: s => s.counters.crafted > 0 && s.counters.delivered > 0 && s.counters.sold > 0,
     step: s => firstGoal(s).step, hint: firstHint},
-  {key: 'mandate', title: '맡기기', goal: () => '공방 건물 시트에서 운영비를 맡기고 위임을 켜 보세요.', done: mandated,
+  {key: 'mandate', title: '맡기기', goal: () => '공방 건물 시트에서 운영비를 넉넉히(10말 이상) 맡기고 위임을 켜 보세요.', done: mandated,
     step: () => ({places: ['workshop'], acts: [], panel: 'building'}), hint: mandateHint},
-  {key: 'route', title: '수레 노선', goal: () => '공방 수레에 수레꾼을 세우고 양주로 한지를 실어 파는 노선을 시작하세요.', done: routed,
-    step: () => ({places: ['workshop'], acts: [], panel: 'building'}), hint: routeHint},
+  {key: 'route', title: '수레 노선', goal: () => '종로 시전에서 일꾼을 고용해 공방 수레의 수레꾼으로 세우고, 양주로 한지를 싣는 노선을 시작하세요.', done: routed,
+    step: () => ({places: ['market', 'workshop'], acts: ['hire'], head: true, panel: 'building'}), hint: routeHint},
   {key: 'grow', title: '키우기', goal: () => '공방을 증축하거나 두 번째 생산 건물을 마련하세요.', done: grown,
     step: () => ({places: ['workshop', 'plot'], acts: ['commission', 'helpBuild'], head: true}), hint: growHint},
   {key: 'marry', title: '혼인', goal: () => '시전에서 혼처 후보의 마음을 얻어 혼례를 올리세요.', done: married,

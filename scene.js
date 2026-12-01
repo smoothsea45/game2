@@ -4,7 +4,8 @@ import {village,bakeGeometry,buildingModel} from './landscape.js';
 import {plotAppearance} from './road-map.js';
 import {places,yangjuPlot} from './world.mjs';
 import {buildingTypes} from './data/buildings.mjs';
-import {makePerson,simpleGeometry,sharedMaterial,cartGeometry} from './characters.js';
+import {makePerson,simpleGeometry,sharedMaterial} from './characters.js';
+import {createSceneExtras} from './scene-extras.js';
 import {walkerAt,walkerList} from './walkers.mjs';
 import {neighbors} from './data/neighbors.mjs';
 
@@ -82,11 +83,16 @@ export function createScene(container,{onPick,onPan}={}) {
   const flag=new T.Mesh(new T.ShapeGeometry(flagShape),new T.MeshLambertMaterial({side:T.DoubleSide}));
   flag.position.set(yangjuPlot.signX-.05,2.19,yangjuPlot.signZ);
   flag.rotation.y=.12;scene.add(flag);
-  // 형틀(6-4): 관아 앞 정적 메시. 한 번만 만들고 장면에 둔다.
+  // 형틀(6-4, 7-6): 관아 앞 정적 메시. 형상·재질은 하나를 공유하고 한성·양주 관아 앞에 한 번씩 둔다.
   {
     const wood=(w,h,d,x,y,z)=>new T.BoxGeometry(w,h,d).translate(x,y,z);
-    const stocks=new T.Mesh(mergeGeometries([wood(.16,1.15,.16,-.62,.58,0),wood(.16,1.15,.16,.62,.58,0),wood(1.5,.12,.3,0,.82,0),wood(1.5,.12,.3,0,.98,0),wood(1.9,.08,.7,0,.04,0)]),new T.MeshLambertMaterial({color:'#6d4e31'}));
-    stocks.position.set(places.gwana.x+4.6,0,places.gwana.z-1.2);stocks.rotation.y=-.2;stocks.castShadow=true;stocks.receiveShadow=true;stocks.name='stocks';scene.add(stocks);
+    const geometry=mergeGeometries([wood(.16,1.15,.16,-.62,.58,0),wood(.16,1.15,.16,.62,.58,0),wood(1.5,.12,.3,0,.82,0),wood(1.5,.12,.3,0,.98,0),wood(1.9,.08,.7,0,.04,0)]);
+    const material=new T.MeshLambertMaterial({color:'#6d4e31'});
+    for(const [id,name] of [['gwana','stocks'],['yangjuGwana','stocks-yangju']]){
+      if(!places[id])continue;
+      const stocks=new T.Mesh(geometry,material);
+      stocks.position.set(places[id].x+4.6,0,places[id].z-1.2);stocks.rotation.y=-.2;stocks.castShadow=true;stocks.receiveShadow=true;stocks.name=name;scene.add(stocks);
+    }
   }
   // 인물 모델은 인물 데이터의 look으로 처음 그릴 때 만든다.
   const peopleModels=new Map();
@@ -168,24 +174,15 @@ export function createScene(container,{onPick,onPan}={}) {
   const walkMesh=new T.InstancedMesh(simpleGeometry('resident'),sharedMaterial,walkList.length);
   walkMesh.frustumCulled=false;walkMesh.receiveShadow=true;walkMesh.count=walkList.length;scene.add(walkMesh);
   let lastSeconds=0;
-  // 수레: 수레꾼(job.as==='carter') 뒤에 한 InstancedMesh. 수레가 없으면 그리지 않는다.
-  const CART_CAP=8,cartMesh=new T.InstancedMesh(cartGeometry(),sharedMaterial,CART_CAP);
-  cartMesh.frustumCulled=false;cartMesh.castShadow=true;cartMesh.receiveShadow=true;cartMesh.count=0;scene.add(cartMesh);
-  const cartMat=new T.Matrix4();
-  function updateExtras(actors,seconds){
+  const sceneExtras=createSceneExtras(scene,{low});
+  function updateExtras(actors,seconds,state){
     lastSeconds=seconds;
     walkList.forEach((entry,i)=>{
       const w=walkerAt(entry.path,seconds,entry.flat);
       walkMesh.setMatrixAt(i,mat.makeRotationY(w.heading).setPosition(w.x,w.walking?Math.abs(Math.sin(seconds*6.8+i))*.04:0,w.z));
     });
     walkMesh.instanceMatrix.needsUpdate=true;
-    let n=0;
-    for(const a of actors){
-      if(a.job?.as!=='carter'||n>=CART_CAP)continue;
-      const h=a.heading||0;
-      cartMesh.setMatrixAt(n++,cartMat.makeRotationY(h).setPosition(a.x-Math.sin(h)*1.45,0,a.z-Math.cos(h)*1.45));
-    }
-    cartMesh.count=n;cartMesh.instanceMatrix.needsUpdate=true;
+    if(state)sceneExtras.update(state,actors,seconds,target,height/frustum,renderer.getPixelRatio());
   }
   const extras=[makePerson('vendor'),makePerson('resident'),makePerson('resident'),makePerson('vendor')];
   for(const person of extras)scene.add(person.group);
@@ -392,7 +389,7 @@ export function createScene(container,{onPick,onPan}={}) {
   canvas.addEventListener('pointercancel',e=>release(e,false));
   canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-Math.sign(e.deltaY)*.13));},{passive:false});
   let lastLight=-20,lastUpdate=0;
-  function render({actors,selectedId,followId,seconds=0,hideActorLabel:hideLabel=false,plotOwner=null,meetingAvailable=false,buildings=null,brawl=null}){
+  function render({actors,selectedId,followId,seconds=0,hideActorLabel:hideLabel=false,plotOwner=null,meetingAvailable=false,buildings=null,brawl=null,state=null}){
     refreshBuildings(buildings);
     if(meetingAvailable!==lastMeeting){
       const node=signs.market.node;
@@ -422,7 +419,7 @@ export function createScene(container,{onPick,onPan}={}) {
     }
     previousFollow=inertialFrame?null:(follow?.id??null);inertialFrame=false;
     updatePeople(actors,selectedId,seconds,brawl);
-    updateExtras(actors,seconds);
+    updateExtras(actors,seconds,state);
     if(active&&active.sentence?.grade!=='exile'){circle.visible=true;circle.position.set(active.x,.068,active.z);}else circle.visible=false;
     extras[0].animate({x:18.3,z:-3.2,mode:'work',heading:-.9,cargo:0},seconds,false);
     extras[3].animate({x:68.5,z:-6.1,mode:'work',heading:1.18,cargo:0},seconds,false);

@@ -31,7 +31,8 @@ export const markets = {
   },
   yangju: {
     bark:   {base:2,  perUnits:25, min:1, max:2,  spread:1, need:0,   restockDaily:12, cap:24},
-    paper:  {base:13, perUnits:3, min:3, max:13, spread:1, need:4},
+    // 7-6: need 4 -> 8. 양주 노선 한지 20장 하루 2운행이 수요 12장을 넘어 값이 무너져 현지 판매보다 손해였다(−52/일). 8이면 +21/일, 노선 총익 193/일 > 손 장사 160/일.
+    paper:  {base:13, perUnits:3, min:3, max:13, spread:1, need:8},
     cotton: {base:2,  perUnits:10, min:1, max:2,  spread:1, need:2,   restockDaily:6,  cap:12},
     cloth:  {base:10, perUnits:2, min:5, max:10, spread:1, need:1},
     rice:   {base:3,  perUnits:14, min:1, max:3,  spread:1, need:4,   restockDaily:24, cap:30},

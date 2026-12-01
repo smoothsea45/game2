@@ -84,3 +84,19 @@
 .family-rumor i {font:700 11px Georgia,var(--serif);font-style:normal;color:#5d5a46;white-space:nowrap}
 @media (orientation:portrait) {.family-rumor {grid-template-columns:18px minmax(0,1fr)}.family-rumor i {grid-column:2}}
 .family-chip[data-kind=sentence] {background:#f1d2c5;border-color:#a5513a;color:#5e2414}
+/* 7-6: 세로 머리 칩은 한 줄 */
+@media (orientation: portrait) {
+  .family-summary {flex-wrap: nowrap; gap: 4px; overflow: hidden}
+  .family-summary>* {flex: 0 1 auto; min-width: 0}
+  .family-summary .family-stat {gap: 2px}
+  .family-summary .family-stat .glyph {width: 14px; height: 14px}
+  .family-summary .family-stat i,.family-summary .family-stat b {font-size: 11px}
+  .family-summary .family-chip {gap: 2px; padding: 1px 4px; white-space: nowrap}
+  .family-summary .family-chip .glyph {width: 12px; height: 12px}
+  .family-summary .family-chip b,.family-summary .family-chip i {font-size: 10px; overflow: hidden; text-overflow: ellipsis}
+}
+.place-lend-head {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.place-lend-head p {margin:0;font-weight:700}
+.place-lend-list {list-style:none;margin:4px 0 0;padding:0;display:grid;gap:2px}
+.place-lend-list li {font-size:12px;color:#914f37}
+.place-lend-list:empty {display:none}
