@@ -283,7 +283,7 @@ function bear(s, mother) {
 // 이 사람이 혼담을 건 상대 하나(후보 먼저, 그다음 다른 가문 인물). 없으면 null.
 function courtingOf(s, p) {
   const x = s.residents.find(r => r.court?.by === p.id) ?? s.people.find(q => q.kin?.court?.by === p.id);
-  return x ? {name: x.name, progress: courtOf(x).progress, need: rules.court.need} : null;
+  return x ? {name: x.name, family: x.family && s.families[x.family] ? s.families[x.family].name : null, progress: courtOf(x).progress, need: rules.court.need} : null;
 }
 // 가문 화면용: 살아 있는 가족, 족보, 승계 대기.
 export function familyView(s, family) {

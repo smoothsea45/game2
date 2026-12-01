@@ -36,6 +36,7 @@
         <div id="scene" aria-label="한성과 양주의 거리와 인물"></div>
         <div class="map-plate"><span class="map-region" id="district-seal">漢城府</span><strong id="district-name">운종가</strong></div>
         <div id="pause-badge" hidden>시간이 멈췄습니다</div>
+        <div id="event-chips" class="event-chips" role="status" aria-label="진행 중인 사건" hidden></div>
         <div class="camera" id="camera-tools">
           <button type="button" id="camera-toggle" class="camera-toggle" aria-label="지도 보기 조정" aria-expanded="false" aria-controls="camera-buttons"><span data-icon="frame"></span></button>
           <div class="camera-buttons" id="camera-buttons" role="group" aria-label="지도 보기 도구" hidden>
@@ -57,7 +58,7 @@
     <aside class="desk" aria-label="가문 지휘">
       <section class="mission" id="goal-chip" role="button" tabindex="0" aria-label="길잡이 목표">
         <div class="mission-head"><h2><span data-icon="flag"></span> <span id="goal-title">첫 거래</span></h2><span id="goal-count"></span></div>
-        <p id="goal-text"></p><div class="goal-track" id="goal-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <p id="goal-text"></p><div class="goal-track" id="goal-track" aria-hidden="true"></div>
       </section>
       <section class="people">
         <h2 class="section-title">인물 선택</h2>

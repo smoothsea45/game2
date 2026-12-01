@@ -68,3 +68,4 @@
   .bs-status {display: none}
   .bs-item {min-height: 26px}
 }
+.bs-fire[data-armed="true"] {background: #b0623f; color: #fff8e2; border-color: #b0623f}

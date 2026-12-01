@@ -13,6 +13,7 @@ const costumes = {
   rival:      { jacket: '#98503e', sleeve: '#a76149', hem: '#7f4437', sash: '#dbaf64', trousers: '#aaa087', hat: 'straw', face: '#bb8661' },
   vendor:     { jacket: '#b97753', sleeve: '#d19572', hem: '#496d70', sash: '#943f40', trousers: '#5a7976', hat: 'braid', face: '#d7a17b' },
   woman:      { jacket: '#e0c07a', sleeve: '#efdcae', hem: '#a24b5c', sash: '#7b3544', trousers: '#a24b5c', hat: 'braid', face: '#d4a37f' },
+  patrol:     { jacket: '#2b3a63', sleeve: '#33436e', hem: '#26325a', sash: '#b3282a', trousers: '#3c3f45', hat: 'jeonlip', face: '#c08a66' },
   resident:   { jacket: '#a8a69b', sleeve: '#dccfba', hem: '#657785', sash: '#70745e', trousers: '#7d8c8b', hat: 'wrap', face: '#c59276' }
 };
 
@@ -87,7 +88,7 @@ function solid(geometry) {
 function torso(look, clothes) {
   const p = part();
   const woman = look === 'woman';
-  const skirt = woman || look === 'master' || look === 'vendor' || look === 'rival';
+  const skirt = woman || look === 'master' || look === 'vendor' || look === 'rival' || look === 'patrol';
   const length = woman ? 0.74 : skirt ? 0.58 : 0.28;
   // 여성: 치마가 발목까지 넓게 퍼지는 실루엣
   if (woman) p.taper(1.5, 12, 0, 0.96 - length / 2, 0, 0.43, length, 0.34, clothes.hem);
@@ -115,6 +116,13 @@ function torso(look, clothes) {
     p.box(-0.046, 1.522, 0.18, 0.077, 0.029, 0.027, dye.ink, 0, 0, 0.13);
     p.box(0.046, 1.522, 0.18, 0.077, 0.029, 0.027, dye.ink, 0, 0, -0.13);
     p.taper(2.2, 5, 0, 1.44, 0.143, 0.035, 0.085, 0.024, dye.ink);
+  } else if (clothes.hat === 'jeonlip') {
+    // 포졸 전립: 검은 벙거지(넓은 챙 + 둥근 갓모자) · 붉은 갓끈과 상모
+    p.taper(0.62, 14, 0, 1.815, -0.01, 0.42, 0.035, 0.40, '#1e2123');
+    p.taper(0.6, 12, 0, 1.92, -0.01, 0.2, 0.2, 0.19, '#25292b');
+    p.taper(1, 12, 0, 1.845, -0.01, 0.215, 0.05, 0.205, '#b3282a');
+    p.oval(0, 2.04, -0.01, 0.05, 0.05, 0.05, '#b3282a');
+    p.box(0, 1.5, 0.19, 0.04, 0.2, 0.025, '#b3282a');
   } else if (clothes.hat === 'straw') {
     p.taper(0.13, 12, 0, 1.858, -0.019, 0.356, 0.226, 0.335, dye.straw);
     p.taper(0.88, 12, 0, 1.773, -0.019, 0.363, 0.041, 0.34, dye.bamboo);
@@ -277,21 +285,83 @@ export function simpleGeometry(look) {
   return merged;
 }
 
-// 수레: 짐칸과 바퀴 2개, 끌채. 원점 = 바닥 중심, 앞(끌채) = +z. 수레꾼 뒤에 둔다(scene.js가 한 형상으로 인스턴스).
-let cartShape = null;
-export function cartGeometry() {
-  if (cartShape) return cartShape;
+// 수레 4종(손수레·짐수레·소달구지·말수레). 원점 = 바닥 중심, 앞(끌채) = +z. 수레꾼 뒤에 둔다(scene-extras.js가 종류별로 인스턴스).
+// cartBack = 수레꾼과 수레 중심의 거리(끄는 짐승이 있으면 그만큼 멀다).
+export const cartBack = {handcart: 1.25, barrow: 1.45, oxcart: 3.3, horsecart: 3.3};
+const cartShapes = new Map();
+function wheel(p, x, y, r, w, colour = dye.brown) {
+  p.taper(1, 12, x, y, 0, r, w, r, colour, 0, 0, Math.PI / 2);
+  p.taper(0.2, 6, x + Math.sign(x) * w * 0.55, y, 0, 0.07, 0.09, 0.07, dye.sole, 0, 0, Math.PI / 2);
+}
+function animal(p, kind) {
+  const ox = kind === 'ox', hide = ox ? '#7b5636' : '#8a5b3a', dark = ox ? '#4a3220' : '#2c2118';
+  const z0 = 1.95;                                              // 짐승 몸통 중심(수레 앞)
+  p.box(0, 1.0, z0, 0.55, 0.5, 1.0, hide);                      // 몸통
+  p.box(0, ox ? 0.98 : 1.28, z0 + 0.62, 0.3, ox ? 0.34 : 0.28, 0.5, hide, ox ? 0.1 : -0.7);     // 목
+  p.box(0, ox ? 0.98 : 1.5, z0 + 0.95, 0.26, 0.28, 0.42, hide, ox ? 0 : 0.5);                    // 머리
+  for (const sx of [-1, 1]) for (const sz of [-0.38, 0.38]) p.box(sx * 0.17, 0.35, z0 + sz, 0.11, 0.7, 0.11, dark);
+  p.box(0, 0.98, z0 - 0.55, 0.06, 0.4, 0.06, dark, 0.2);       // 꼬리
+  if (ox) for (const sx of [-1, 1]) p.box(sx * 0.17, 1.05, z0 + 1.0, 0.18, 0.05, 0.05, dye.sole, 0, 0, sx * 0.4); // 뿔
+  else p.box(0, 1.5, z0 + 0.5, 0.06, 0.3, 0.1, dark, 0.3);       // 갈기
+  for (const sx of [-1, 1]) p.box(sx * 0.33, 0.62, 0.6, 0.05, 0.05, z0 - 0.6, dye.bamboo, 0, 0, 0);         // 멍에 끌채
+}
+export function cartGeometry(kind = 'barrow') {
+  if (cartShapes.has(kind)) return cartShapes.get(kind);
   const p = part();
-  p.box(0, 0.52, 0, 0.92, 0.07, 1.35, dye.bamboo);                  // 바닥판
-  for (const side of [-1, 1]) {
-    p.box(side * 0.45, 0.67, 0, 0.05, 0.24, 1.35, dye.brown);        // 옆판
-    p.taper(1, 10, side * 0.6, 0.38, 0, 0.38, 0.07, 0.38, dye.brown, 0, 0, Math.PI / 2); // 바퀴
-    p.taper(0.2, 6, side * 0.66, 0.38, 0, 0.07, 0.09, 0.07, dye.sole, 0, 0, Math.PI / 2); // 바퀴통
-    p.box(side * 0.3, 0.55, 1.05, 0.05, 0.05, 0.9, dye.bamboo, 0.08); // 끌채
+  if (kind === 'handcart') {
+    // 바퀴 하나짜리 작은 손수레: 좁은 짐칸, 손잡이 두 개
+    p.box(0, 0.5, 0, 0.55, 0.06, 0.95, dye.bamboo);
+    for (const side of [-1, 1]) {
+      p.box(side * 0.27, 0.62, 0, 0.04, 0.2, 0.95, dye.brown);
+      p.box(side * 0.22, 0.55, 0.85, 0.04, 0.04, 0.8, dye.bamboo, 0.08);
+    }
+    p.box(0, 0.62, -0.46, 0.55, 0.2, 0.04, dye.brown);
+    p.box(0, 0.67, 0, 0.45, 0.17, 0.7, dye.straw);
+    wheel(p, 0, 0.32, 0.32, 0.07);
+  } else if (kind === 'barrow') {
+    p.box(0, 0.52, 0, 0.92, 0.07, 1.35, dye.bamboo);                  // 바닥판
+    for (const side of [-1, 1]) {
+      p.box(side * 0.45, 0.67, 0, 0.05, 0.24, 1.35, dye.brown);        // 옆판
+      wheel(p, side * 0.6, 0.38, 0.38, 0.07);
+      p.box(side * 0.3, 0.55, 1.05, 0.05, 0.05, 0.9, dye.bamboo, 0.08); // 끌채
+    }
+    p.box(0, 0.67, -0.66, 0.9, 0.24, 0.05, dye.brown);                // 뒤판
+    p.box(0, 0.67, 0.66, 0.9, 0.24, 0.05, dye.brown);                 // 앞판
+    p.box(0, 0.72, 0, 0.7, 0.18, 0.9, dye.straw);                     // 짐 가마니
+  } else {
+    // 소달구지·말수레: 넓고 긴 짐칸, 큰 바퀴, 앞에 짐승. 말수레는 얇은 삿갓 지붕(짐 덮개)이 있다.
+    const ox = kind === 'oxcart';
+    p.box(0, 0.62, 0, 1.15, 0.08, 1.9, dye.bamboo);
+    for (const side of [-1, 1]) {
+      p.box(side * 0.57, 0.8, 0, 0.05, 0.3, 1.9, dye.brown);
+      wheel(p, side * 0.7, 0.5, ox ? 0.5 : 0.44, 0.09);
+    }
+    p.box(0, 0.8, -0.93, 1.15, 0.3, 0.05, dye.brown);
+    p.box(0, 0.8, 0.93, 1.15, 0.3, 0.05, dye.brown);
+    if (ox) {
+      p.box(0, 0.88, 0, 0.95, 0.3, 1.5, dye.straw);                     // 짐 가마니 더미
+      p.box(0, 1.08, 0.1, 0.7, 0.18, 1.0, dye.hemp);
+    } else {
+      p.box(0, 1.28, -0.05, 1.3, 0.05, 1.7, dye.straw, 0.0);            // 덮개
+      for (const sx of [-1, 1]) for (const sz of [-0.7, 0.7]) p.box(sx * 0.55, 1.0, sz, 0.05, 0.56, 0.05, dye.bamboo);
+      p.box(0, 0.88, 0, 0.95, 0.28, 1.3, dye.hemp);
+    }
+    animal(p, ox ? 'ox' : 'horse');
   }
-  p.box(0, 0.67, -0.66, 0.9, 0.24, 0.05, dye.brown);                // 뒤판
-  p.box(0, 0.67, 0.66, 0.9, 0.24, 0.05, dye.brown);                 // 앞판
-  p.box(0, 0.72, 0, 0.7, 0.18, 0.9, dye.straw);                     // 짐 가마니
-  cartShape = p.geometry();
-  return cartShape;
+  const geometry = p.geometry();
+  cartShapes.set(kind, geometry);
+  return geometry;
+}
+
+// 호위패 표식(7-6): 호위꾼·수행 인물의 허리 띠 + 허리에 찬 작은 패. 흰색으로 만들어 두고 인스턴스 색으로 물들인다.
+let tokenShape = null;
+export function guardTokenGeometry() {
+  if (tokenShape) return tokenShape;
+  const p = part();
+  p.taper(1, 10, 0, 0.957, 0, 0.318, 0.085, 0.238, '#ffffff');
+  p.box(-0.13, 0.9, 0.235, 0.015, 0.1, 0.015, dye.ink);
+  p.box(-0.13, 0.78, 0.245, 0.12, 0.2, 0.03, '#ffffff');
+  p.box(-0.13, 0.78, 0.262, 0.05, 0.11, 0.012, dye.ink);
+  tokenShape = p.geometry();
+  return tokenShape;
 }

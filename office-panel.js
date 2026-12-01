@@ -2,7 +2,7 @@
 // 내 가문 사람이 재직 중이면 권한 안내·사직 버튼. 판단은 office-view.mjs(순수 함수)가 하고 여기는 그리기만 한다.
 import {icon} from './icons.js';
 import {places} from './world.mjs';
-import {officeCards, rankChips} from './office-view.mjs';
+import {edictList, officeCards, rankChips} from './office-view.mjs';
 
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
@@ -13,7 +13,7 @@ const el = (tag, cls, text) => {
 const tipped = (node, tip) => { node.dataset.tip = tip; node.setAttribute('aria-label', tip); return node; };
 
 // 화면을 다시 그릴지 가르는 서명. 초 단위 시각까지 넣어 낙점 카운트다운이 흐른다.
-export const officeSignature = game => JSON.stringify([officeCards(game), rankChips(game), Math.floor(game.time)]);
+export const officeSignature = game => JSON.stringify([officeCards(game), rankChips(game), edictList(game), Math.floor(game.time)]);
 
 function line(glyph, text, cls) {
   const n = el('div', cls ?? 'of-line');
@@ -82,6 +82,15 @@ export function renderOfficePanel(container, game, ctx) {
   const mine = el('div', 'of-rank'); mine.append(icon('seal'), el('b', null, game.families.player.name + ' · ' + rk.text), el('i', null, rk.buildings));
   tipped(mine, rk.tip);
   root.append(mine);
+  // 오늘 금난·고시 목록(하루가 바뀌면 비워진다)
+  const edicts = edictList(game), box = el('section', 'of-edicts'); box.setAttribute('aria-label', '오늘의 금난·고시');
+  box.append(el('h4', 'of-sub', '오늘의 금난·고시'));
+  if (edicts.length) {
+    const ul = el('ul', 'of-edict-list');
+    for (const e of edicts) { const li = el('li', 'of-edict'); li.dataset.kind = e.kind; li.dataset.mine = String(e.mine); li.append(icon(e.kind === 'ban' ? 'ban' : 'notice'), el('span', null, e.text)); ul.append(li); }
+    box.append(ul);
+  } else box.append(el('p', 'of-none', '오늘은 걸린 금난전·고시가 없습니다.'));
+  root.append(box);
   for (const c of officeCards(game)) root.append(card(c, ctx));
   container.append(root);
 }

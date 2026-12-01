@@ -1,0 +1,168 @@
+// 7-6 장면 부가물: 수레 4종·포졸·장마 비·화재 연기·호위패 표식. 형상·재질은 한 번만 만들고 프레임마다 새로 만들지 않는다.
+// 비·연기 움직임은 정점 셰이더가 하므로 CPU 비용이 없다. 낮은 화질에서는 입자 수를 줄인다.
+import * as T from './vendor/three.module.js';
+import {simpleGeometry, sharedMaterial, cartGeometry, cartBack, guardTokenGeometry} from './characters.js';
+import {patrolAt} from './engine/patrol.mjs';
+import {places} from './world.mjs';
+import {carts} from './data/vehicles.mjs';
+import {law} from './data/law.mjs';
+
+const CART_CAP = 8, TOKEN_CAP = 32, SMOKE_SECONDS = 150;
+const TOKEN_COLOR = {guard: new T.Color('#c0392b'), lent: new T.Color('#2f6fb8'), escort: new T.Color('#d8a31f')};
+
+function rainMaterial() {
+  return new T.ShaderMaterial({
+    transparent: true, depthWrite: false, fog: false,
+    uniforms: {uTime: {value: 0}, uCenter: {value: new T.Vector3()}, uColor: {value: new T.Color('#d3e3f0')}},
+    vertexShader: `
+      attribute vec3 aSeed; attribute float aEnd;
+      uniform float uTime; uniform vec3 uCenter;
+      varying float vEnd;
+      void main(){
+        const float W = 76.0, D = 56.0, H = 30.0;
+        float x = uCenter.x + mod(aSeed.x * W - uCenter.x, W) - W * .5;
+        float z = uCenter.z + mod(aSeed.z * D - uCenter.z, D) - D * .5;
+        float y = mod(aSeed.y * H - uTime * (17.0 + aSeed.x * 6.0), H);
+        vec3 p = vec3(x + aEnd * .3, y + aEnd * 1.3, z);
+        vEnd = aEnd;
+        gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+      }`,
+    fragmentShader: `
+      uniform vec3 uColor; varying float vEnd;
+      void main(){ gl_FragColor = vec4(uColor, mix(.25, .75, vEnd)); }`
+  });
+}
+
+function smokeMaterial() {
+  return new T.ShaderMaterial({
+    transparent: true, depthWrite: false, fog: false,
+    uniforms: {uTime: {value: 0}, uOrigin: {value: new T.Vector3()}, uPx: {value: 8}, uFade: {value: 1}},
+    vertexShader: `
+      attribute vec3 aSeed;
+      uniform float uTime, uPx; uniform vec3 uOrigin;
+      varying float vAge;
+      void main(){
+        float age = fract(uTime * .11 + aSeed.x);
+        vec3 p = uOrigin + vec3((aSeed.y - .5) * 1.8 + age * 2.2 + sin(uTime + aSeed.z * 9.0) * .4, 2.6 + age * 9.0, (aSeed.z - .5) * 1.8);
+        vAge = age;
+        gl_PointSize = uPx * (1.4 + age * 4.2);
+        gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+      }`,
+    fragmentShader: `
+      uniform float uFade; varying float vAge;
+      void main(){
+        float d = length(gl_PointCoord - .5) * 2.0;
+        if (d > 1.0) discard;
+        vec3 c = mix(vec3(.95, .5, .18), vec3(.3, .29, .28), smoothstep(.0, .35, vAge));
+        gl_FragColor = vec4(c, (1.0 - vAge) * (1.0 - d * d) * .62 * uFade);
+      }`
+  });
+}
+
+export function createSceneExtras(scene, {low = false} = {}) {
+  // 수레: 종류마다 한 InstancedMesh.
+  const cartMeshes = {};
+  for (const kind of Object.keys(carts)) {
+    const mesh = new T.InstancedMesh(cartGeometry(kind), sharedMaterial, CART_CAP);
+    mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true; mesh.count = 0; scene.add(mesh);
+    cartMeshes[kind] = mesh;
+  }
+  const cartMat = new T.Matrix4();
+
+  // 포졸: 고을마다 한 명. 쉬는 자세 형상을 인스턴스 하나로 그린다(걸을 때는 위아래로 가볍게 흔들림).
+  const patrolTowns = Object.keys(law.patrol.routes);
+  const patrolMesh = new T.InstancedMesh(simpleGeometry('patrol'), sharedMaterial, patrolTowns.length);
+  patrolMesh.name = 'patrols'; patrolMesh.frustumCulled = false; patrolMesh.castShadow = true; patrolMesh.receiveShadow = true;
+  patrolMesh.count = patrolTowns.length; scene.add(patrolMesh);
+  const patrolMat = new T.Matrix4();
+
+  // 호위패 표식.
+  const tokens = new T.InstancedMesh(guardTokenGeometry(), sharedMaterial, TOKEN_CAP);
+  tokens.frustumCulled = false; tokens.count = 0;
+  tokens.setColorAt(0, TOKEN_COLOR.guard); scene.add(tokens);
+  const tokenMat = new T.Matrix4(), tokenScale = new T.Vector3();
+
+  // 비.
+  const rainCount = low ? 260 : 800;
+  const rainGeo = new T.BufferGeometry(), seeds = new Float32Array(rainCount * 6), ends = new Float32Array(rainCount * 2);
+  for (let i = 0; i < rainCount; i++) {
+    const x = Math.random(), y = Math.random(), z = Math.random();
+    seeds.set([x, y, z, x, y, z], i * 6); ends[i * 2 + 1] = 1;
+  }
+  rainGeo.setAttribute('position', new T.BufferAttribute(new Float32Array(rainCount * 6), 3));
+  rainGeo.setAttribute('aSeed', new T.BufferAttribute(seeds, 3));
+  rainGeo.setAttribute('aEnd', new T.BufferAttribute(ends, 1));
+  const rain = new T.LineSegments(rainGeo, rainMaterial());
+  rain.frustumCulled = false; rain.visible = false; rain.renderOrder = 3; scene.add(rain);
+
+  // 연기.
+  const smokeCount = low ? 12 : 30;
+  const smokeGeo = new T.BufferGeometry(), smokeSeeds = new Float32Array(smokeCount * 3);
+  for (let i = 0; i < smokeCount; i++) smokeSeeds.set([i / smokeCount, Math.random(), Math.random()], i * 3);
+  smokeGeo.setAttribute('position', new T.BufferAttribute(new Float32Array(smokeCount * 3), 3));
+  smokeGeo.setAttribute('aSeed', new T.BufferAttribute(smokeSeeds, 3));
+  const smoke = new T.Points(smokeGeo, smokeMaterial());
+  smoke.frustumCulled = false; smoke.visible = false; smoke.renderOrder = 3; scene.add(smoke);
+
+  // 화재 자리: 사건 일지 줄('○○에 불이 나 …')에서 장소를 찾는다. 일지 맨 앞 줄이 바뀔 때만 다시 찾는다.
+  let logHead = null, fire = null;
+  function findFire(log) {
+    fire = null;
+    for (const line of log) {
+      if (!line.text.includes('에 불이 나 선반')) continue;
+      for (const id in places) if (line.text.startsWith(places[id].name + '에')) { fire = {id, time: line.time}; return; }
+      return;
+    }
+  }
+
+  function update(game, actors, seconds, target, pxPerMeter, pixelRatio) {
+    // 수레
+    for (const kind in cartMeshes) cartMeshes[kind].count = 0;
+    for (const a of actors) {
+      if (a.job?.as !== 'carter') continue;
+      const kind = game.routes?.[a.job.route]?.kind, mesh = cartMeshes[kind];
+      if (!mesh || mesh.count >= CART_CAP) continue;
+      const h = a.heading || 0, back = cartBack[kind];
+      mesh.setMatrixAt(mesh.count++, cartMat.makeRotationY(h).setPosition(a.x - Math.sin(h) * back, 0, a.z - Math.cos(h) * back));
+    }
+    for (const kind in cartMeshes) cartMeshes[kind].instanceMatrix.needsUpdate = true;
+
+    // 포졸
+    patrolTowns.forEach((town, i) => {
+      const at = patrolAt(game, town);
+      patrolMesh.setMatrixAt(i, patrolMat.makeRotationY(at.heading).setPosition(at.x, at.walking ? Math.abs(Math.sin(seconds * 6.8 + i)) * 0.05 : 0, at.z));
+    });
+    patrolMesh.instanceMatrix.needsUpdate = true;
+
+    // 호위패 표식: 호위꾼(job.as guard), 대여 중(job.lent), 수행(job.as escort)
+    let n = 0;
+    for (const a of actors) {
+      const as = a.job?.as;
+      if ((as !== 'guard' && as !== 'escort') || a.sentence?.grade === 'exile' || n >= TOKEN_CAP) continue;
+      const k = as === 'escort' ? 'escort' : a.job.lent ? 'lent' : 'guard', sc = a.scale || 1;
+      tokens.setColorAt(n, TOKEN_COLOR[k]);
+      tokenMat.makeRotationY(a.heading || 0).setPosition(a.x, 0, a.z).scale(tokenScale.set(sc, sc, sc));
+      tokens.setMatrixAt(n++, tokenMat);
+    }
+    tokens.count = n;
+    if (n) { tokens.instanceMatrix.needsUpdate = true; tokens.instanceColor.needsUpdate = true; }
+
+    // 장마 비
+    let raining = false;
+    for (const a of game.incidents?.active ?? []) if (a.key === 'monsoon' && a.from <= game.time && game.time < a.until) raining = true;
+    rain.visible = raining;
+    const wall = performance.now() / 1000;
+    if (raining) { rain.material.uniforms.uTime.value = wall; rain.material.uniforms.uCenter.value.set(target.x, 0, target.z); }
+
+    // 화재 연기
+    if ((game.log[0] ?? null) !== logHead) { logHead = game.log[0] ?? null; findFire(game.log); }
+    const age = fire ? seconds - fire.time : -1;
+    smoke.visible = Boolean(fire) && age >= 0 && age < SMOKE_SECONDS;
+    if (smoke.visible) {
+      const u = smoke.material.uniforms, fp = places[fire.id].footprint;
+      u.uTime.value = wall; u.uOrigin.value.set(fp.x, 0, fp.z);
+      u.uPx.value = pxPerMeter * pixelRatio; u.uFade.value = Math.min(1, (SMOKE_SECONDS - age) / 30);
+    }
+  }
+  return {update};
+}

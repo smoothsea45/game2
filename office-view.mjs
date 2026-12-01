@@ -62,6 +62,18 @@ export function edictBadges(game, market) {
 }
 export const banTip = (game, market, item, family) => '금난전 · ' + (game.families[family]?.name ?? '') + josa(game.families[family]?.name ?? '', '이/가') + ' 오늘 ' + places[market].name + '에서 ' + items[item].name + ' 난전을 금했습니다. 다른 가문은 팔 수 없습니다.';
 
+// ---- 오늘의 금난·고시 목록 ------------------------------------------------------------
+// game.edicts(그날 권한 효과)를 읽기만 한다. [{kind: 'ban'|'fixPrice'|'toll', text, mine}]
+const edictName = {ban: '금난전', fixPrice: '물가 고시', toll: '장세 감면'};
+export function edictList(game, family = 'player') {
+  return (game.edicts ?? []).map(e => {
+    const fam = game.families[e.family]?.name ?? '', where = places[e.market]?.name ?? '', what = items[e.item]?.name ?? '';
+    const text = e.kind === 'ban' ? fam + ' · ' + where + ' ' + what + ' 금난전'
+      : e.kind === 'toll' ? fam + ' · ' + where + ' ' + what + ' 장세 감면' : fam + ' · ' + where + ' ' + what + ' 물가 고시';
+    return {kind: e.kind, name: edictName[e.kind] ?? e.kind, text, mine: e.family === family};
+  });
+}
+
 // ---- 낙점 떠오름 칩 ----------------------------------------------------------------
 // 이전 상태 대비 `last.at`이 바뀐 자리마다 칩 하나: {anchor: 'place:<회의 장소>', key, text: '낙점 이름', outsider}.
 export const appointSnapshot = game => Object.fromEntries(Object.entries(game.offices).map(([id, r]) => [id, r.last?.at ?? null]));

@@ -312,3 +312,27 @@ button,.resource,.person {-webkit-touch-callout:none}
 .guide-tip {position:fixed;z-index:14;left:50%;top:calc(var(--edge-top) + 128px);transform:translateX(-50%);width:max-content;max-width:min(88vw,360px);padding:8px 12px;
   background:#21372fee;color:#fff2d6;border:1px solid #d9b873;border-radius:3px;font-size:12px;line-height:1.45;text-align:center;pointer-events:none}
 .guide-tip[hidden] {display:none}
+
+/* 7-6: 길잡이 점(목표 칩 아래 가는 줄) · 사건 칩 · 첫 열기 말풍선 자리 */
+.mission {padding-bottom:9px}
+.mission .goal-track {display:flex;position:absolute;left:9px;right:9px;bottom:3px;gap:2px;pointer-events:none}
+.mission .goal-track i {height:3px;background:#718272aa;flex:1;border-radius:1px}
+.mission .goal-track i.done {background:#ffde94}
+.event-chips {position:fixed;z-index:6;left:var(--edge-left);top:calc(var(--edge-top) + 96px);display:flex;flex-wrap:wrap;gap:4px;max-width:calc(100vw - var(--edge-left) - var(--edge-right) - 130px);pointer-events:none}
+.event-chips[hidden] {display:none}
+.event-chip {display:inline-flex;align-items:center;gap:5px;min-height:24px;padding:2px 8px;border:1px solid #d9b873;border-radius:12px;background:#6a3a2cee;color:#fff2d6;font:700 12px var(--serif);box-shadow:0 2px 8px #132b244a;white-space:nowrap}
+.event-chip i {font:700 11px Georgia,var(--serif);font-style:normal;color:#ffde94}
+.event-chip[data-event=harvest] {background:#31603fee}
+.event-chip[data-event=monsoon],.event-chip[data-event=envoy] {background:#2c4f6aee}
+@media (orientation:landscape) {
+  .event-chips {top:calc(var(--edge-top) + 96px);max-width:min(420px,40vw)}
+}
+@media (orientation:landscape) and (max-height:500px) {
+  .event-chips {top:calc(var(--edge-top) + 84px)}
+}
+@media (orientation:portrait) {
+  .event-chips {top:calc(var(--edge-top) + 116px)}
+  #pause-badge {top:calc(var(--edge-top) + 116px)}
+  /* 말풍선은 시간 멈춤 칩·시점 단추(오른쪽 열)와 겹치지 않게 그 아래, 단추 열을 비워 둔다 */
+  .guide-tip {left:var(--edge-left);right:calc(var(--edge-right) + 46px);top:calc(var(--edge-top) + 156px);transform:none;width:auto;max-width:none}
+}

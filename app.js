@@ -1,6 +1,6 @@
 import {browserSaveLock, familySlot, openFamilyStore} from './persistence.mjs';
 import {makeRoadMap} from './road-map.js';
-import {places, fresh, tick, command, options, price, clock, loadGame, districtName, held, carrying, personView, spots, headOf, workshopCommand, routeCommand, familyView, setYearsPerDay, chooseSuccessor, guideView, setGuide, markSeen} from './simulation.mjs';
+import {places, fresh, tick, command, options, price, clock, loadGame, districtName, held, carrying, personView, spots, headOf, workshopCommand, routeCommand, familyView, setYearsPerDay, chooseSuccessor, guideView, setGuide, markSeen, eventsView} from './simulation.mjs';
 
 import {renderBuildingSheet, renderHomeSheet, renderBuildingList} from './building-panel.js';
 import {typeOf} from './engine/buildings.mjs';
@@ -394,7 +394,7 @@ function trackBrawls(){
   prevCase=caseSnapshot(game);
   for(const [id,until] of brawlUntil)if(until<game.time)brawlUntil.delete(id);
 }
-let pauseState;
+let pauseState,eventSig;
 function renderHUD(){
   syncRoster();
   // 약속 사건이 끝나면 가주 일정 버튼을 거둔다. 체험 중에는 본편 복귀를 위해 남긴다.
@@ -414,6 +414,18 @@ function renderHUD(){
     b.dataset.tip=name+' (스페이스)';b.removeAttribute('title');b.setAttribute('aria-label',name);b.setAttribute('aria-pressed',String(paused));pauseState=paused;
   }
   el('pause-badge').hidden=!paused;
+  // 사건 칩: 활성 사건 이름·남은 날(서명이 바뀔 때만 DOM을 고친다)
+  {
+    const act=eventsView(game).active,esig=act.map(a=>a.key+a.town+a.daysLeft).join('|');
+    if(esig!==eventSig){
+      eventSig=esig;const box=el('event-chips');box.replaceChildren();box.hidden=!act.length;
+      for(const a of act){
+        const c=document.createElement('span');c.className='event-chip';c.dataset.event=a.key;c.dataset.tip=a.name+' · '+a.townName+' · '+a.line;c.setAttribute('aria-label',a.name+' '+a.townName+' '+(a.daysLeft>0?'남은 '+a.daysLeft+'일':'오늘까지'));
+        const n=document.createElement('b');n.textContent=a.name;const d=document.createElement('i');d.textContent=a.daysLeft>0?a.daysLeft+'일':'오늘';
+        c.append(n,d);box.append(c);
+      }
+    }
+  }
   document.querySelectorAll('[data-speed]').forEach(b=>b.setAttribute('aria-pressed',String(game.speed===Number(b.dataset.speed))));
   // 길잡이: 게임 정수 초가 바뀌거나 명령 뒤에만 다시 계산하고, 상자 서명이 바뀔 때만 DOM에 쓴다.
   const gsec=Math.floor(game.time);
@@ -427,7 +439,10 @@ function renderHUD(){
       el('goal-chip').hidden=box.hidden;
       if(!box.hidden){
         el('goal-title').textContent=box.title;el('goal-count').textContent=box.count;el('goal-text').textContent=box.text;
-        [...el('goal-track').children].forEach((v,i)=>v.classList.toggle('done',Boolean(box.dots[i])));
+        const track=el('goal-track');
+        while(track.children.length<box.dots.length)track.append(document.createElement('i'));   // 점 수는 길잡이 장 수에 맞춘다
+        while(track.children.length>box.dots.length)track.lastChild.remove();
+        [...track.children].forEach((v,i)=>v.classList.toggle('done',Boolean(box.dots[i])));
       }
     }
     guideBox=box;
@@ -502,10 +517,10 @@ function renderPocketBody(){
   const which=openPocket,content=el('dialog-content');
   if(which==='place'){
     el('dialog-title').textContent=placeLabel(game,inspectedPlace);
-    renderPlacePanel(content,game,inspectedPlace,selected,(order,target)=>{
+    renderPlacePanel(content,game,inspectedPlace,selected,(order,target,who)=>{
       if(order==='goal'||order==='offices'){openBook(order==='offices'?'office':order);return;}
       if(order==='move'){dismissBook();issue('move',inspectedPlace);return;}
-      issue(order,target);
+      issue(order,target,who);
     });return;
   }
   if(which==='family'){
@@ -655,7 +670,7 @@ function frame(now){
   if(!document.hidden){
     const dt=previous?Math.min((now-previous)/1000,.25):0;
     if (!saveBlocked) tick(game,dt*game.speed);
-    visual.render({actors:game.people.map(p=>({...p,...view(p.id),...appearance(game,p)})),selectedId:selected,followId:following,seconds:game.time,paused:!game.speed,meetingAvailable:opportunityEvent().startedAt!==null&&!opportunityEvent().closed&&!opportunityEvent().met,plotOwner:game.properties.plot.owner,buildings:game.buildings,brawl:brawlUntil});
+    visual.render({actors:game.people.map(p=>({...p,...view(p.id),...appearance(game,p)})),selectedId:selected,followId:following,seconds:game.time,paused:!game.speed,meetingAvailable:opportunityEvent().startedAt!==null&&!opportunityEvent().closed&&!opportunityEvent().met,plotOwner:game.properties.plot.owner,buildings:game.buildings,brawl:brawlUntil,state:game});
     if(now-lastHUD>200){renderHUD();lastHUD=now;}
     if(now-lastSave>3500){persist();lastSave=now;}
     if(now-lastSound>250){lastSound=now;soundStep();}

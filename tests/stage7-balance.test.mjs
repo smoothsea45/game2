@@ -91,8 +91,9 @@ describe('7-3 경제', () => {
     assert.equal(mine.filter(r => r.driver !== null).length, 2, texts(log, 'rival').join(' / '));
     assert.ok(texts(log, 'rival').some(x => x.startsWith('두 번째 수레: 손수레 들임')), texts(log, 'rival').join(' / '));
     assert.equal(s.routes[id].gain >= labor.ai.secondCartGain, true);
+    // 4일째 첫 판단의 gain이 19인 경우만 본다. 7-6에서 양주 한지 수요가 늘어 노선이 실제로 하루 20 넘게 벌 수 있으니 5일째 판단(365초 뒤) 전에 멈춘다.
     const poor = make(labor.ai.secondCartGain - 1);
-    traced(() => run(poor.s, 400));
+    traced(() => run(poor.s, 300));
     assert.equal(Object.values(poor.s.routes).filter(r => r.family === 'rival').length, 1, 'gain 19 buys nothing');
   });
 

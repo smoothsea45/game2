@@ -23,6 +23,7 @@ function newPanel(container) {
     <p class="place-revenue" hidden></p>
     <section class="place-section"><h3>이곳의 물품</h3><dl class="place-bins"></dl><p class="place-empty">보관 중인 물품이 없습니다.</p></section>
     <section class="place-section"><h3>현장과 이동</h3><ul class="place-people"></ul><p class="place-quiet">이곳에 있거나 오는 인물이 없습니다.</p></section>
+    <section class="place-section place-lend-section" hidden><h3>호위패 대여</h3><div class="place-lend-head"><button type="button" class="place-lend-toggle" hidden></button><p class="place-lend-text"></p></div><ul class="place-lend-list"></ul></section>
     <section class="place-section place-residents-section" hidden><h3>혼처</h3><ul class="place-residents"></ul><div class="place-court" role="group" aria-label="구혼"></div></section>
     <div class="place-actions">
       <button type="button" data-place-order="move"></button>
@@ -34,6 +35,7 @@ function newPanel(container) {
   const controls = [...root.querySelectorAll('[data-place-order]')];
   nodes.bar=root.querySelector('.place-bar i');nodes.worksText=root.querySelector('.place-works-text');
   nodes.residentsSection=root.querySelector('.place-residents-section');
+  nodes.lendSection=root.querySelector('.place-lend-section');nodes.lendToggle=root.querySelector('.place-lend-toggle');nodes.lendText=root.querySelector('.place-lend-text');nodes.lendList=root.querySelector('.place-lend-list');
   const panel = {root,nodes,controls,binsKey:null,peopleKey:null,tradeKey:null,residentsKey:null,courtKey:null,act:null};
   for (const button of controls) button.onclick=()=>panel.act(button.dataset.placeOrder);
   panels.set(container,panel);
@@ -114,6 +116,18 @@ export function renderPlacePanel(container,game,id,selected,act) {
       button.textContent=c.label+(c.qty?' '+c.qty:'');
       button.onclick=()=>panel.act(c.id,c.target);nodes.trade.append(button);
     }
+  }
+  // 호위패(7-1): 대여 켬/끔, 대기·빌려 간 호위꾼(누가 어느 가문 어느 건물로, 남은 시간)
+  nodes.lendSection.hidden=b.type!=='guardHouse';
+  if(b.type==='guardHouse'){
+    const guards=game.people.filter(a=>a.job?.as==='guard'&&a.job.house===id),lent=guards.filter(a=>a.job.lent),on=Boolean(b.lend);
+    const mine=game.properties[id]?.owner==='player',lines=lent.map(a=>a.name+' → '+(game.families[a.job.lent.family]?.name??'')+' '+placeLabel(game,a.job.place)+' · '+Math.max(0,Math.ceil(a.job.lent.until-game.time))+'초 남음');
+    writeText(nodes.lendText,'빌려주기 '+(on?'켬':'끔')+' · 대기 '+(guards.length-lent.length)+'명 · 빌려 감 '+lent.length+'명');
+    const head=game.people.find(a=>a.head&&a.family==='player'),toggle=mine&&head?options(game,head.id).find(c=>c.id==='lendGuards'&&c.target.place===id):null;
+    nodes.lendToggle.hidden=!toggle;
+    if(toggle){writeText(nodes.lendToggle,'빌려주기 '+(on?'끄기':'켜기'));nodes.lendToggle.title=toggle.detail;nodes.lendToggle.onclick=()=>panel.act('lendGuards',toggle.target,head.id);}
+    const lendKey=JSON.stringify(lines);
+    if(panel.lendKey!==lendKey){panel.lendKey=lendKey;nodes.lendList.replaceChildren();for(const t of lines){const li=document.createElement('li');li.textContent=t;nodes.lendList.append(li);}}
   }
   // 혼처: 이 장소가 고을 시장이면 후보 목록과, 선택한 미혼 성인 가족의 구혼 선택지
   const suitors=residentsAt(game,id);

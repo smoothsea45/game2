@@ -173,7 +173,17 @@ function buildBuilding(id, ctx) {
   listen(panel, ctx, (button, act) => {
     const {game} = panel, cx = panel.ctx;
     if (act === 'person') cx.selectPerson(button.dataset.person);
-    else if (act === 'fire') cx.issue('dismiss', undefined, button.dataset.person);
+    else if (act === 'fire') {
+      // 해고도 팔기처럼 두 번 누름(5초 안에).
+      if (panel.fireArmed !== button.dataset.person) {
+        panel.fireArmed = button.dataset.person; button.dataset.armed = 'true';
+        cx.notify(button.dataset.tip + ' · 한 번 더 누르면 해고합니다.', false);
+        setTimeout(() => { if (panel.fireArmed === button.dataset.person) panel.fireArmed = null; delete button.dataset.armed; }, 5000);
+        return;
+      }
+      panel.fireArmed = null; delete button.dataset.armed;
+      cx.issue('dismiss', undefined, button.dataset.person);
+    }
     else if (act === 'produce' || act === 'produceMax' || act === 'haul') cx.issue(act, button.dataset.target ? JSON.parse(button.dataset.target) : undefined, button.dataset.crafter);
     else if (act === 'pickUp' || act === 'putDown') cx.issue(act, JSON.parse(button.dataset.target), button.dataset.person);
     else if (act === 'delegate') cx.manageWorkshop(game.mandates[panel.id].enabled ? 'stop' : 'start', undefined, panel.id);
