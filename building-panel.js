@@ -13,6 +13,7 @@ import {icon, itemIcon, buildingIcon} from './icons.js';
 import {placeLabel} from './place-panel.js';
 import {renderRoutePanel} from './route-panel.js';
 import {cartsAt} from './engine/trade.mjs';
+import {salePrice} from './engine/sale.mjs';
 
 const panels = new WeakMap();
 const keeperNames = {shelf: '선반', counter: '판매 칸', reserved: '작업용'};
@@ -164,7 +165,10 @@ function buildBuilding(id, ctx) {
   panel.empty = el('span', 'bs-empty', '선반이 비었습니다.');
   panel.carry = el('div', 'bs-row bs-carry'); panel.carry.setAttribute('role', 'group'); panel.carry.setAttribute('aria-label', '선택 인물의 짐'); panel.carry.hidden = true;
   buildCartRow(panel);
-  panel.root.append(panel.staff, panel.products, panel.acts, panel.status, panel.counter, panel.ops, panel.stock, panel.empty, panel.carry, panel.cartRow, panel.routes);
+  // 건물 팔기(7-3): 한 번 누르면 받는 값을 보이고, 한 번 더 누르면 판다(5초 안에).
+  panel.sellRow = el('div', 'bs-row bs-sell'); panel.sellRow.setAttribute('role', 'group'); panel.sellRow.setAttribute('aria-label', '건물 팔기');
+  panel.sell = iconButton('sellBuilding', 'lot', true, '팔기'); panel.sellRow.append(panel.sell);
+  panel.root.append(panel.staff, panel.products, panel.acts, panel.status, panel.counter, panel.ops, panel.stock, panel.empty, panel.carry, panel.cartRow, panel.routes, panel.sellRow);
   panel.ctx = ctx; panel.staffNodes = new Map();
   listen(panel, ctx, (button, act) => {
     const {game} = panel, cx = panel.ctx;
@@ -179,6 +183,17 @@ function buildBuilding(id, ctx) {
     else if (act === 'setProduct') cx.issue('setProduct', JSON.parse(button.dataset.target), headOf(game, 'player').id);
     else if (act === 'buyCart') cx.issue('buyCart', JSON.parse(button.dataset.target), headOf(game, 'player').id);
     else if (act === 'expand') cx.issue('commission', {expand: true}, headOf(game, 'player').id);
+    else if (act === 'sellBuilding') {
+      if (!panel.sellArmed) {
+        panel.sellArmed = true;
+        cx.notify(button.dataset.tip + ' · 한 번 더 누르면 팝니다.', false);
+        setTimeout(() => { panel.sellArmed = false; setText(panel.sell.querySelector('.bs-cap'), '팔기'); }, 5000);
+        setText(panel.sell.querySelector('.bs-cap'), '확인');
+        return;
+      }
+      panel.sellArmed = false;
+      cx.issue('sellBuilding', {place: panel.id}, headOf(game, 'player').id);
+    }
   });
   return panel;
 }
@@ -262,6 +277,12 @@ export function renderBuildingSheet(container, game, id, ctx) {
     const opt = headOptions(game).find(o => o.id === 'commission' && o.target?.expand);
     setText(panel.expand.lastChild, String(next.cost));
     setButton(panel.expand, {tip: opt ? opt.label + ' · ' + opt.detail : '증축 · 곡식 ' + next.cost + '말 · 가주가 이 건물에 서 있어야 합니다', label: '증축', enabled: Boolean(opt?.enabled)});
+  }
+  panel.sellRow.hidden = !op || game.properties[id]?.owner !== 'player';
+  if (op && !panel.sellRow.hidden) {
+    const sale = headOptions(game).find(o => o.id === 'sellBuilding' && o.target.place === id);
+    setText(panel.sell.lastChild, String(salePrice(game, id)));
+    setButton(panel.sell, {tip: sale ? sale.label + ' · ' + sale.detail : '건물을 팔 수 없습니다.', label: '건물 팔기', enabled: Boolean(sale?.enabled)});
   }
   panel.acts.hidden = !op && !next;
   panel.status.hidden = !op;

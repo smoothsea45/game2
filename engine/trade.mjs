@@ -35,9 +35,11 @@ export const newRoute = (family, base, kind) => ({family, base, kind, driver: nu
 const addCart = (s, family, base, kind) => { s.routes['route-' + s.counters.routes++] = newRoute(family, base, kind); };
 // 주인 있는 소속 건물 가운데 수레가 0대인 곳마다 무료 수레 하나(fresh 끝·tick의 runRoutes 직전).
 export function grantCarts(s) {
+  const based = new Set();
+  for (const id in s.routes) based.add(s.routes[id].base);
   for (const id of Object.keys(s.buildings)) {
     const owner = s.properties[id]?.owner;
-    if (owner && isCartBase(s, id) && !cartsAt(s, id).length) addCart(s, owner, id, cartRules.free);
+    if (owner && !based.has(id) && isCartBase(s, id)) addCart(s, owner, id, cartRules.free);
   }
 }
 const grainLabel = n => '곡식 ' + n + '말';
@@ -243,7 +245,10 @@ export function runRoutes(s) {
 const sameKeys = (o, keys) => isObject(o) && Object.keys(o).length === keys.length && keys.every(k => Object.hasOwn(o, k));
 const ROUTE_KEYS = ['family', 'base', 'kind', 'driver', 'from', 'to', 'item', 'qty', 'back', 'budget', 'enabled', 'income', 'spent', 'wages', 'forgone', 'trips', 'lastTrip'];
 function validRoute(s, id, r) {
-  if (!sameKeys(r, ROUTE_KEYS) || !Object.hasOwn(s.families, r.family) || typeof r.enabled !== 'boolean') return false;
+  // AI는 날마다 판단 때 하루 이익 기록 gain·mark(정수)를 둘 다 붙인다(7-3).
+  const tally = Object.hasOwn(r, 'mark');
+  if (!sameKeys(r, tally ? [...ROUTE_KEYS, 'gain', 'mark'] : ROUTE_KEYS) || !Object.hasOwn(s.families, r.family) || typeof r.enabled !== 'boolean') return false;
+  if (tally && !(Number.isSafeInteger(r.gain) && Number.isSafeInteger(r.mark))) return false;
   if (!isCartBase(s, r.base) || s.properties[r.base]?.owner !== r.family || !Object.hasOwn(carts, r.kind)) return false;
   if (![r.budget, r.income, r.spent, r.wages, r.forgone, r.trips, r.qty].every(isCount)) return false;
   const none = r.from === null && r.to === null && r.item === null && r.qty === 0 && r.back === null;
@@ -257,11 +262,11 @@ function validRoute(s, id, r) {
   const p = s.people.find(q => q.id === r.driver);
   return Boolean(p) && p.family === r.family && p.job?.route === id && p.job.as === 'carter';
 }
-// 노선 키는 route-0 .. route-(counters.routes - 1) 전부. 수레꾼 job과 노선 driver는 서로 가리킨다.
+// 노선 키는 route-0 .. route-(counters.routes - 1) 가운데 일부(건물 매각으로 지워진 번호는 빈다). 수레꾼 job과 노선 driver는 서로 가리킨다.
 export function validRoutes(s) {
   if (!isObject(s.routes) || !isCount(s.counters?.routes)) return false;
   const ids = Object.keys(s.routes);
-  if (ids.length !== s.counters.routes) return false;
+  if (ids.length > s.counters.routes) return false;   // 건물을 팔면 그 건물 노선이 지워져 번호가 비는 수 있다(7-3)
   const perBase = {};
   for (const id of ids) {
     const m = /^route-(0|[1-9]\d*)$/.exec(id);

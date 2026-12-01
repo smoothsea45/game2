@@ -42,7 +42,8 @@ export const markets = {
     dyedCloth:    {base:24, perUnits:2, min:10, max:24, spread:1, need:1},
     clearWine:    {base:8,  perUnits:3, min:3, max:8,  spread:1, need:4},
     soju:         {base:16, perUnits:2, min:6, max:16, spread:1, need:2},
-    herb:         {base:2,  perUnits:10, min:1, max:2, spread:1, need:0,   restockDaily:12, cap:24},
+    // 7-3: 사 가는 곳이 한가 약방뿐이라 재고가 늘 상한에 붙어 bid가 99% min이었다. 양주 사람이 약초를 쓰게(need 3) + 입고 14로 재고가 문턱(10) 둘레에서 오르내린다(40일 측정 min 50%).
+    herb:         {base:2,  perUnits:10, min:1, max:2, spread:1, need:3,   restockDaily:14, cap:24},
     riceCake:     {base:4,  perUnits:3, min:1, max:4,  spread:1, need:3},
     jeolpyeon:    {base:9,  perUnits:3, min:3, max:9,  spread:1, need:1},
     yakgwa:       {base:18, perUnits:2, min:6, max:18, spread:1, need:1},

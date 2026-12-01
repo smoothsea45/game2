@@ -50,7 +50,8 @@ test('v14 frame: free carts and empty relations, counter keys sold crafted deliv
   assert.equal(edit(base, r => { delete r.routes; }), null);
   assert.equal(edit(base, r => { r.routes = {'route-0': {}}; }), null);       // 키가 모자라거나 모양이 틀림
   assert.equal(edit(base, r => { r.routes = []; }), null);
-  assert.equal(edit(base, r => { r.counters.routes = 6; }), null);
+  assert.equal(edit(base, r => { r.counters.routes = 4; }), null);       // 키가 카운터보다 많다. (카운터가 더 큰 쪽은 7-3 건물 매각이 노선을 지워 번호가 비므로 읽는다)
+  assert.ok(edit(base, r => { r.counters.routes = 6; }));
   assert.equal(edit(base, r => { delete r.counters.routes; }), null);
   assert.equal(edit(base, r => { r.counters.rivalSales = 0; }), null);
 });

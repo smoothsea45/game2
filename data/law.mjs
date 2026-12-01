@@ -25,14 +25,14 @@ export const law = {
   inspect: {window: 360},                     // 사건 뒤 360초 안에 피해자가 관아에 가야 검험
   sue: {window: 720, lead: 180},              // 사건 뒤 2일 안에 고소, 재판은 180초 이상 뒤 첫 09:00
   ransom: {window: 30, reserve: 40},          // 태·장 판결 뒤 30초 안에 속전, AI는 지갑 ≥ 속전 + 40이면 바로 냄
-  silence: 20,                                // 증인의 피고 가문 호감이 이 값 이상이면 침묵
+  silence: 16,                                // 증인의 피고 가문 호감이 이 값 이상이면 침묵(7-3: 20 → 16)
   guard: {wage: 4, martial: 5},               // 호위꾼 일급, 고용 호위꾼 무예
   // 호위패(7-1): martial = 호위패에서 고용하는 호위꾼 무예, fee = 빌려 쓸 때 빌린 가문이 호위패 주인에게 내는 일급 배수, lendSeconds = 빌리는 시간(하루 = 1440분 ÷ 시계 4배 = 360초)
   guardHouse: {martial: 6, fee: 2, lendSeconds: 360},
   // AI 공작·송사 규칙(6-3). opinion: 상대 가문 호감이 이 값 이하이면 공작 대상, envy: 상대 순자산이 내 순자산의 이 배수 이상이어도 대상,
-  // purse: 공작에 필요한 지갑, chase: 강탈 추적 제한(초), wait: 훼방 대기 제한(초), near: 강탈 거리(m),
+  // rest: 공작 뒤 이 일수 동안 새 공작 안 함(7-3), slanderOpinion: AI는 가주 호감이 이 값 이하인 가문의 매리만 고소(7-3), purse: 공작에 필요한 지갑(7-3: 60 → 120, 공작·회유 비용으로 한 가문 순자산이 무너져), chase: 강탈 추적 제한(초), wait: 훼방 대기 제한(초), near: 강탈 거리(m),
   // sueMargin: 고소 기한 이 초 전까지만 고소, lead: 재판 이 초 전에 관아로
-  ai: {opinion: -30, envy: 2, purse: 60, chase: 90, wait: 120, near: 2, sueMargin: 60, lead: 120},
+  ai: {opinion: -30, envy: 2, purse: 120, chase: 90, wait: 120, near: 2, sueMargin: 60, lead: 120, slanderOpinion: -10, rest: 3},
   // 포졸(7-2): 고을마다 1명, 경로를 왕복(양 끝에서 rest초 쉼, speed m/s). 위치는 시각만의 함수(engine/patrol.mjs, 저장 없음).
   // 사건 순간 seen m 안이면 본 사람(id 'patrol-<고을>'), caught m 안이면 현행범.
   patrol: {speed: 1, rest: 20, seen: 10, caught: 6, routes: {hanseong: [[-16, 0], [16, 0]], yangju: [[70, 0], [86, 0]]}},

@@ -177,7 +177,7 @@ test('(e) guard: a wrecked building gets one guard, a robbed person one escort; 
 // 공작 시험대: 최 가문이 가해자, 박 가문이 대상. 박 가문 수레꾼(hire-0)을 길 위에 세운다.
 function sabotage(time = 640) {
   const s = bench(time);
-  s.families.choe.purse = 100;
+  s.families.choe.purse = 150;                 // 공작 지갑 문턱 120(7-3) 위, 최 납속 문턱(60 + 120) 아래
   s.opinions.choe = {rival: -40};
   s.families.rival.purse = 100;
   return s;
@@ -191,16 +191,17 @@ const hauler = (s, x = 45, z = 0) => {
 };
 const freeze = s => { for (const id of ['rival', 'rivalCrafter', 'rivalHauler', 'master', 'porter', 'apprentice', 'hire-0']) stand(s, id, 'workshop', 0.2); };
 
-test('(f) sabotage: needs envy or dislike and a purse of 60; a lone cart driver on the road is robbed, otherwise an unguarded shop is wrecked; once a day', () => {
+test('(f) sabotage: needs envy or dislike and a purse of 120 (7-3); a lone cart driver on the road is robbed, otherwise an unguarded shop is wrecked; once a day', () => {
   // 조건 없음: 호감 0, 순자산 비슷 → 안 한다
   const none = sabotage();
   none.opinions.choe = {rival: 0};
+  none.families.rival.purse = 0;               // 최 지갑을 120 위로 올렸으니 시기(2배)가 안 걸리게 박 지갑을 비운다
   hauler(none);
   const l1 = traced(() => run(none, 60));
   assert.equal(l1.some(e => e.family === 'choe' && /강탈|훼방/.test(e.text)), false, text(l1, 'choe'));
-  // 지갑 60 미만 → 안 한다
+  // 지갑 120 미만 → 안 한다
   const poor = sabotage();
-  poor.families.choe.purse = 59;
+  poor.families.choe.purse = 119;
   hauler(poor);
   const l2 = traced(() => run(poor, 60));
   assert.equal(l2.some(e => e.family === 'choe' && /강탈|훼방/.test(e.text)), false);

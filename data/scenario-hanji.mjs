@@ -5,7 +5,7 @@ export const scenario = {
     player:{name:'윤 가문', purse:18, home:'home', calling:'artisan'},
     rival:{name:'박 가문', purse:40, ai:'merchant', home:'rival', calling:'artisan', rank:1},
     // aiFrom: 이 시각(초) 전에는 AI가 아무것도 하지 않는다(3일째 아침 = 615). 골든 대본 시간 밖이라 기록 줄이 밀리지 않는다.
-    choe:{name:'최 가문', purse:30, ai:'merchant', aiFrom:615, home:'tavern', calling:'victualer'},
+    choe:{name:'최 가문', purse:30, ai:'merchant', aiFrom:615, home:'tavern', calling:'victualer', napsokSpare:120},
     han:{name:'한 가문', purse:35, ai:'merchant', aiFrom:615, home:'herbShop', calling:'scholar'}
   },
   // owner 키가 있으면 소유권 이전이 가능한 터(null = 매각 전). 없으면 공용.

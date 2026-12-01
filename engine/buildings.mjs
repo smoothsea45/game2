@@ -12,7 +12,13 @@ const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const sameKeys = (o, keys) => isObject(o) && Object.keys(o).length === keys.length && keys.every(k => Object.hasOwn(o, k));
 
 // 유형의 생산품 목록 [[키, 정의], …](규모 순서). 운영 유형이 아니면 빈 목록.
-export const productsOf = type => Object.entries(buildingTypes[type]?.operation?.products ?? {});
+// 데이터는 바뀌지 않으므로 유형별로 한 번 만들어 같은 배열을 돌려준다(부르는 쪽은 고치지 않는다).
+const productLists = new Map();
+export const productsOf = type => {
+  let list = productLists.get(type);
+  if (!list) productLists.set(type, list = Object.freeze(Object.entries(buildingTypes[type]?.operation?.products ?? {})));
+  return list;
+};
 // 유형의 규모 1 생산품 키. 운영 유형이 아니면 null.
 export const baseProduct = type => productsOf(type)[0]?.[0] ?? null;
 

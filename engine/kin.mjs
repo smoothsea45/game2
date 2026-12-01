@@ -203,7 +203,7 @@ export function marryPerson(s, p, id) {
   q.kin.spouse = p.id;
   p.kin.spouse = q.id;
   p.kin.court = null;
-  for (const holder of [s.opinions, s.gifted]) {
+  for (const holder of [s.opinions, s.gifted, s.gifted2]) {
     if (!holder[q.id]) continue;
     delete holder[q.id][p.family];
     if (Object.keys(holder[q.id]).length === 0) delete holder[q.id];

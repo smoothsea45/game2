@@ -4,7 +4,7 @@
 import {markets} from '../data/markets.mjs';
 import {towns} from '../data/towns.mjs';
 import {address} from './ledger.mjs';
-import {baseShift, needScale, restockScale} from './event-layer.mjs';
+import {baseShift, lotScale, needScale, restockScale} from './event-layer.mjs';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const DAY = 360;   // 수요 계산의 하루(초)
@@ -12,6 +12,12 @@ const DAY = 360;   // 수요 계산의 하루(초)
 export const stockOf = (s, market, item) => s.ledger.get(address('market', market, 'seller', item));
 // 그날의 권한 효과(5단계 edicts) 중 kind·시장·물품이 맞는 것(없으면 null). edicts가 비면 바로 null.
 export const edictOn = (s, kind, market, item) => (s.edicts?.length ? s.edicts.find(e => e.kind === kind && e.market === market && e.item === item) ?? null : null);
+// 위임 매입 lot(7-3): AI 가문은 값 오름 사건(흉년) 중 그 물품 값이 base보다 비싸면 절반(최소 1). 그 밖엔 그대로.
+export function buyLot(s, family, market, item, lot) {
+  if (!s.families[family]?.ai || !s.incidents.active.length) return lot;
+  const scale = lotScale(s, market, item);
+  return scale < 1 && bid(s, market, item) > markets[market][item].base ? Math.max(1, Math.floor(lot * scale)) : lot;
+}
 // 파는 값(시장이 사 주는 값). stock이 몇 개일 때의 값인지 지정할 수 있다. 물가 고시(fixPrice)가 있으면 그날 base.
 export function bid(s, market, item, stock = stockOf(s, market, item)) {
   const rule = markets[market][item];

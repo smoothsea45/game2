@@ -160,7 +160,7 @@ export function fresh(scn = hanji) {
   const s = {version: 14, scenario: scn.id, time: 0, timeRemainder: 0, speed: 1, year: 1600, settings: {yearsPerDay: 4}, rng: seedOf(scn), residents: [],
     families: freshFamilies(), buildings: freshBuildings(), mandates: null,
     properties: freshProperties(), ledger: null, people: scenario.people.map(d => freshPerson(d)),
-    routes: {}, opinions: {}, gifted: {}, rumors: [], requests: [], offices: freshOffices(), edicts: [], cases: [],
+    routes: {}, opinions: {}, gifted: {}, gifted2: {}, rumors: [], requests: [], offices: freshOffices(), edicts: [], cases: [],
     counters: {sold: 0, crafted: 0, delivered: 0, contractDay: 0, hired: 0, routes: 0, kin: 0, residents: 0, rumors: 0, requests: 0, appointments: 0, cases: 0, trials: 0, incidents: 0, burned: 0}, events: {},
     guide: {chapter: 0, done: [], off: false, seen: []}, incidents: {active: [], last: 0, history: []},
     log: [{time: 0, text: '한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자.'}]};
@@ -207,8 +207,9 @@ function validGoal(g) {
   }
   if (['court', 'letter', 'gift', 'feast', 'wedding'].includes(g.action)) return isObj(g.target) && Object.keys(g.target).length === 1 && str(g.target.resident);
   if (['promise', 'deliver'].includes(g.action)) return isObj(g.target) && Object.keys(g.target).length === 1 && str(g.target.request);
-  if (g.action === 'present') return isObj(g.target) && Object.keys(g.target).length === 1 && str(g.target.holder);
+  if (g.action === 'present') return isObj(g.target) && str(g.target.holder) && (Object.keys(g.target).length === 1 || (Object.keys(g.target).length === 2 && str(g.target.soothe)));   // soothe: 회유 사건 id(7-3)
   if (g.action === 'slander') return isObj(g.target) && Object.keys(g.target).length === 1 && str(g.target.family);
+  if (g.action === 'sell') return isObj(g.target) && Object.keys(g.target).length === 1 && Object.hasOwn(items, g.target.item);   // 장물 판매(7-3)
   if (g.action !== 'hire' && g.action !== 'hireGuard') return g.target === null;
   const t = g.target;
   if (t === null) return g.action === 'hire';
@@ -397,7 +398,7 @@ function validRelations(s) {
   const table = (t, valueOk) => isObj(t) && Object.entries(t).every(([id, row]) => holder(id) && isObj(row) && Object.keys(row).length > 0
     && Object.entries(row).every(([family, v]) => Object.hasOwn(s.families, family) && familyOf.get(id) !== family && valueOk(v)));
   return table(s.opinions, v => isInt(v) && v !== 0 && Math.abs(v) <= relationRules.opinion.max)
-    && table(s.gifted, v => isCount(v))
+    && table(s.gifted, v => isCount(v)) && table(s.gifted2, v => isCount(v))
     && validRumors(s, holder) && validRequests(s);
 }
 // 형 집행 중(6-2가 채운다): {grade, until, place}. 형 등급 키, 끝나는 시각은 지금보다 뒤.
@@ -472,6 +473,7 @@ export function loadGame(text) {
     s.ledger = makeLedger(s, s.ledger);
     const counterKeys = ['sold', 'crafted', 'delivered', 'contractDay', 'hired', 'routes', 'kin', 'residents', 'rumors', 'requests', 'appointments', 'cases', 'trials', 'incidents', 'burned'];
     if (!s.counters || Object.keys(s.counters).length !== counterKeys.length || !counterKeys.every(k => isCount(s.counters[k]))) return null;
+    s.gifted2 ??= {};      // 7-2 저장에는 없는 칸(7-3 회유 둘째 선물)
     if (!validKin(s) || !validRelations(s) || !validOffices(s) || !validEdicts(s) || !validCases(s) || !validGuide(s) || !validIncidents(s)) return null;
     if (!validRoutes(s)) return null;
     if (!validMandates(s) || !validProperties(s)) return null;

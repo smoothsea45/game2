@@ -77,7 +77,9 @@ export function recordCase(s, {crime, culprit, victim = null, victimFamily, buil
   const patrols = raw.filter(isPatrol);
   const near = patrols.length > 0 && patrolsNear(s, pos, law.patrol.caught).length > 0;
   const own = new Set(s.people.filter(q => q.family === culprit.family || q.family === victimFamily).map(q => q.id));
-  const seen = raw.filter(id => !own.has(id));
+  // 매리(7-3): 혼처 후보는 증인으로 세지 않는다.
+  const suitors = crime === 'slander' ? new Set(s.residents.map(r => r.id)) : null;
+  const seen = raw.filter(id => !own.has(id) && !suitors?.has(id));
   const found = [...s.people.filter(q => q.family === victimFamily && q.id !== victim?.id && raw.includes(q.id)).map(q => q.id), ...patrols];
   // 포졸 반경 caught 안이면 현행범(매리는 말이라 붙잡지 않는다)
   if (near && crime !== 'slander') caught = true;

@@ -79,7 +79,7 @@ test('new data: every product item and recipe is defined and priced in both mark
   }
   assert.deepEqual(['riceCake', 'apothecary', 'scribe', 'guardHouse'].map(t => buildingTypes[t].calling), ['victualer', 'scholar', 'scholar', 'rogue']);
   assert.equal(markets.market.herb.restockDaily, 6);
-  assert.equal(markets.yangju.herb.restockDaily, 12);
+  assert.equal(markets.yangju.herb.restockDaily, 14);   // 7-3: 12 -> 14 (need 3 과 함께)
 });
 
 for (const [type, input, output] of [['riceCake', 'rice', 'riceCake'], ['apothecary', 'herb', 'decoction'], ['scribe', 'paper', 'copybook']]) {

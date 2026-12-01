@@ -525,6 +525,7 @@ function renderPocketBody(){
     renderSettingsPanel(content,game,n=>{const r=setYearsPerDay(game,n);notify(r.message,!r.ok);if(r.ok)persist();pocketSignature='';renderHUD();});return;
   }
   if(which==='building'){
+    if(inspectedPlace&&sheetKind(inspectedPlace)!=='building'){showPlace(inspectedPlace);return;}   // 건물을 판 뒤(7-3) 같은 터를 장소 시트로
     el('dialog-title').textContent='건물';
     renderBuildingSheet(content,game,inspectedPlace,sheetContext);return;
   }
@@ -629,7 +630,7 @@ try {
   });
   floaters.reset(game,playerHead()?.id);
 }
-if(trial||query.has('bench'))globalThis.hanseongBench={visual,game:()=>game,floaters:()=>floaters};
+if(trial||query.has('bench'))globalThis.hanseongBench={visual,game:()=>game,floaters:()=>floaters,openBuilding:id=>openBuilding(id)};
 if(savedView?.place==='yangju'&&!following)visual.focusPlace?.('yangju');
 if(game.counters.crafted===0&&game.time<8&&el('toast').hidden){
   notify('인물을 누르면 아래에 할 수 있는 일이 나옵니다.');

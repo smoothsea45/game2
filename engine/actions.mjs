@@ -14,7 +14,8 @@ import {isTrader, room, sources, dropTarget, lotOf, marketHere, tradedAt} from '
 import {assign, bindPlanner, carryAddress, josa, kinds, carried, cargoCount, clock, currentStep, fillText, interruptible, makePlan,
   note, premiumOf, runUndo} from './steps.mjs';
 import {exiled, sick} from './body.mjs';
-import {quoteBuy, quoteSell, stockOf} from './market.mjs';
+import {buyLot, quoteBuy, quoteSell, stockOf} from './market.mjs';
+import {saleBar, salePrice, sellBuilding} from './sale.mjs';
 import {seatsUsed, ageOf, breakOff, courtOf, craftSeconds, fertileAge, heirBlock, isRepeat, isSuitor, marry, marryPerson, personTargets, personWeddingBlock, residentsAt, spouseOf, tradeTotal} from './kin.mjs';
 import {abilityKeys, callings, openCallings, kin as kinRules, traitRules, traits as traitData} from '../data/kin.mjs';
 import {counterAddress, counterCap, counterTotal, fillAmounts, setCounterOpen} from './counter.mjs';
@@ -264,7 +265,7 @@ registerAction('stallBuy', {
     const shop = shopOf(s, p, args), buy = operationOf(s, shop).buy, market = places[shop].trade;
     const budget = args.funding === 'budget';
     return makePlan('buy', [
-      {kind: 'buy', market, item: buy.item, qty: buy.lot, to: pickup(s, shop, buy.item), wallet: budget ? 'budget:' + shop : 'purse:' + p.family, shop,
+      {kind: 'buy', market, item: buy.item, qty: buyLot(s, p.family, market, buy.item, buy.lot), to: pickup(s, shop, buy.item), wallet: budget ? 'budget:' + shop : 'purse:' + p.family, shop,
         ...(quiet(s, shop) ? {} : {text: words(s, shop, budget ? 'noteBuyBudget' : 'noteBuy')})}
     ], {args});
   }
@@ -541,6 +542,18 @@ registerAction('setCounter', {
     note(s, text);
     return {ok: true, message: text};
   }
+});
+// ---- 건물 팔기(7-3, 가주, 위치 무관) -----------------------------------------------
+registerAction('sellBuilding', {
+  who: isHead, management: true,
+  option(s, p) {
+    return Object.keys(s.buildings).filter(id => ownerOf(s, id) === p.family && operationOf(s, id)).map(place => {
+      const why = saleBar(s, p.family, place), price = salePrice(s, place);
+      return {target: {place}, label: typeOf(s, place).name + ' 팔기', enabled: !why,
+        detail: why ?? '시장 값의 절반, 곡식 ' + price + '말을 받고 터를 내놓습니다. 직원은 내보내고 물건은 본가로 옮깁니다.'};
+    });
+  },
+  exec(s, p, {place} = {}) { return sellBuilding(s, p.family, place); }
 });
 const fillLabel = pairs => pairs.map(([item, n]) => labelOf(item, n)).join(', ');
 registerAction('stock', {
