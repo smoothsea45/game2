@@ -295,3 +295,20 @@ button,.resource,.person {-webkit-touch-callout:none}
 @media (orientation:portrait) {
   .menu-pop {bottom:calc(var(--edge-bottom) + var(--tools-h) + 4px)}
 }
+
+/* 길잡이(7-4): 도움말 패널·설정 토글·첫 열기 말풍선 */
+.guide-panel h3,.settings-panel h3 {font:700 15px var(--serif);margin:12px 0 6px}
+.guide-now {font-size:13px;line-height:1.5;margin:0 0 8px}
+.guide-chapters {list-style:none;margin:0 0 6px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
+.guide-chapters li {font-size:12px;padding:5px 8px;border:1px solid #b8a16f66;border-radius:3px;color:#5b5a48}
+.guide-chapters li[data-state=done] {color:#2d5a43;background:#e3ead8}
+.guide-chapters li[data-state=current] {border-color:#c58a2a;background:#fbefcf;color:#3b2c0f;font-weight:700}
+.guide-chapters li[data-state=locked] {opacity:.55}
+.guide-controls {margin:0;padding-left:18px;font-size:12px;line-height:1.6}
+.guide-off {font-size:12px}
+.settings-guide {display:flex;gap:8px}
+.settings-guide button {min-height:40px;padding:4px 14px}
+.settings-guide button[aria-pressed=true] {background:#29473c;color:#f8eed4}
+.guide-tip {position:fixed;z-index:14;left:50%;top:calc(var(--edge-top) + 128px);transform:translateX(-50%);width:max-content;max-width:min(88vw,360px);padding:8px 12px;
+  background:#21372fee;color:#fff2d6;border:1px solid #d9b873;border-radius:3px;font-size:12px;line-height:1.45;text-align:center;pointer-events:none}
+.guide-tip[hidden] {display:none}

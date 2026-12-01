@@ -1,6 +1,6 @@
 import {browserSaveLock, familySlot, openFamilyStore} from './persistence.mjs';
 import {makeRoadMap} from './road-map.js';
-import {places, fresh, tick, command, options, price, clock, loadGame, districtName, held, carrying, personView, spots, headOf, workshopCommand, routeCommand, familyView, setYearsPerDay, chooseSuccessor} from './simulation.mjs';
+import {places, fresh, tick, command, options, price, clock, loadGame, districtName, held, carrying, personView, spots, headOf, workshopCommand, routeCommand, familyView, setYearsPerDay, chooseSuccessor, guideView, setGuide, markSeen} from './simulation.mjs';
 
 import {renderBuildingSheet, renderHomeSheet, renderBuildingList} from './building-panel.js';
 import {typeOf} from './engine/buildings.mjs';
@@ -14,6 +14,8 @@ import {renderOfficePanel, officeSignature} from './office-panel.js';
 import {renderCourtPanel, courtSignature} from './court-panel.js';
 import {caseSnapshot, quarrelPeople} from './court-view.mjs';
 import {renderSettingsPanel} from './settings-panel.js';
+import {renderGuidePanel,guideSignature} from './guide-panel.js';
+import {goalBox,boxSignature,hintPocket,panelTip} from './guide-view.mjs';
 import {renderSuccession, renderExtinct, successionSignature} from './succession-panel.js';
 import {renderSchedule} from './schedule-panel.js';
 import {scheduleActive} from './opportunity.mjs';
@@ -60,7 +62,7 @@ let following=actor(savedView?.following)?savedView.following:null;
 let lastSpeed=game.speed||1, visual, toastTimer;
 const landscape=matchMedia('(orientation: landscape)');
 const dialog=el('book-dialog');
-let pendingMove=null,currentStep=null,floaters=null;
+let pendingMove=null,currentStep=null,floaters=null,guideGame=null,guideSec=-1,guideDirty=false,guideSig='',guideBox=null,guideLocked=false,stepSig='null',tipTimer=0;
 const brawlUntil=new Map();let caseGame=null,prevCase=null;   // 6-4: 새 다툼 사건의 두 인물을 1초 흔든다(게임 시각)
 const barOpen=()=>!el('action-bar').hidden;
 const pocketButtons=[...document.querySelectorAll('[data-pocket]')];
@@ -156,7 +158,7 @@ function issue(id,target,person=selected){
   if (hasSaveConflict()) return;
   const before=id==='startOpportunity'&&!mainSession?JSON.stringify(game):null;
   const who=actor(person).name;
-  const result=command(game,person,id,target);
+  const result=command(game,person,id,target);guideDirty=true;
   notify(who+' · '+result.message,!result.ok);
   if(result.ok){
     if(before)checkpoint=before;
@@ -401,29 +403,27 @@ function renderHUD(){
   }
   el('pause-badge').hidden=!paused;
   document.querySelectorAll('[data-speed]').forEach(b=>b.setAttribute('aria-pressed',String(game.speed===Number(b.dataset.speed))));
-  const {crafted,delivered,sold}=game.counters;
-  const head=playerHead(),crafter=byJob('crafter')??head,hauler=byJob('hauler')??head;
-  const completed=[crafted>0,delivered>0,sold>0].filter(Boolean).length;
-  el('goal-count').textContent=completed+' / 3';
-  // 목표 문구와 할 일 강조는 같은 판정이다(step = 지금 강조할 표찰·인물·행동).
-  const toMarket={places:['market'],head:true,acts:['@here']};
-  let goal='공방 건물을 눌러 도제 '+crafter.name+'를 고르고 한 번 뜨기 또는 최대 생산을 지시하세요.',step={places:['workshop'],acts:['produce']};
-  if(completed===0&&['toCraft','craft'].includes(view(crafter.id).task)){goal='도제가 일하는 동안 가주를 고르고 종로 시전을 눌러 "여기로"를 누르세요.';step=toMarket;}
-  if(completed===1){
-    const delivering=view(hauler.id).task==='delivery';
-    goal=delivering?'짐꾼이 시전으로 향합니다. 가주를 시전에 보내세요.':'공방 건물에서 짐꾼 '+hauler.name+'에게 한지 운송을 지시하세요.';
-    step=delivering?toMarket:{places:['workshop'],acts:['haul']};
+  // 길잡이: 게임 정수 초가 바뀌거나 명령 뒤에만 다시 계산하고, 상자 서명이 바뀔 때만 DOM에 쓴다.
+  const gsec=Math.floor(game.time);
+  const locked=timeLocked();
+  if(guideGame!==game||guideSec!==gsec||guideDirty||locked!==guideLocked){
+    guideLocked=locked;
+    guideGame=game;guideSec=gsec;guideDirty=false;
+    const box=goalBox(guideView(game)),sig=boxSignature(box);
+    if(sig!==guideSig){
+      guideSig=sig;
+      el('goal-chip').hidden=box.hidden;
+      if(!box.hidden){
+        el('goal-title').textContent=box.title;el('goal-count').textContent=box.count;el('goal-text').textContent=box.text;
+        [...el('goal-track').children].forEach((v,i)=>v.classList.toggle('done',Boolean(box.dots[i])));
+      }
+    }
+    guideBox=box;
+    const step=box.hidden||locked?null:box.step,ssig=JSON.stringify(step);
+    if(ssig!==stepSig){stepSig=ssig;currentStep=step;visual?.hintPlaces?.(currentStep?.places??[]);}
+    const hp=hintPocket(box.hidden||locked?null:box.panel);
+    for(const b of pocketButtons)setHint(b,Boolean(hp)&&b.dataset.pocket===hp);
   }
-  if(completed===2){
-    goal=head.at==='market'?'시전 매대의 한지를 집기로 가주 짐에 넣고 팔기를 누르세요(매대 '+held(game,spots.stallPaper)+'장, 짐 '+held(game,carrying('player',head.id,'paper'))+'장).':'가주 '+head.name+'을 고르고 종로 시전 건물을 눌러 "여기로"를 누르세요. 건물 안에 서야 팔 수 있습니다.';
-    step=head.at==='market'?{head:true,acts:['@shop','pickUp','sell']}:toMarket;
-  }
-  if(completed===3){goal='첫 거래를 성사시켰습니다. 공방을 계속 운영해 보세요.';step=null;}
-  if(game.mandates.workshop?.enabled&&completed<3){goal='공방을 위임했습니다. 공방 건물 시트에서 다음 운송과 판매를 확인하세요.';step=null;}
-  currentStep=timeLocked()?null:step;
-  visual?.hintPlaces?.(currentStep?.places??[]);
-  el('goal-text').textContent=goal;
-  [...el('goal-track').children].forEach((v,i)=>v.classList.toggle('done',i<completed));
   for(const [key] of resources)resourceValues[key].nodeValue=String(amountOf(key));
   for(const [key,b] of Object.entries(rosterNodes)){
     const person=actor(key),pv=view(key);
@@ -438,7 +438,7 @@ function renderHUD(){
     el('news-time').textContent=clock({time:game.log[0].time}).text;
     el('news-text').textContent=logLine(game,game.log[0].text);
   }
-  if(openPocket&&openPocket!=='help')renderPocket();else applyHints();
+  if(openPocket)renderPocket();else applyHints();
   floaters?.update(game,playerHead()?.id);
   trackBrawls();
   syncSuccession();
@@ -519,10 +519,10 @@ function renderPocketBody(){
   }
   if(which==='settings'){
     el('dialog-title').textContent='설정';
-    const sig='settings|'+game.settings.yearsPerDay;
+    const sig='settings|'+game.settings.yearsPerDay+'|'+game.guide.off;
     if(sig===pocketSignature)return;
     pocketSignature=sig;
-    renderSettingsPanel(content,game,n=>{const r=setYearsPerDay(game,n);notify(r.message,!r.ok);if(r.ok)persist();pocketSignature='';renderHUD();});return;
+    renderSettingsPanel(content,game,n=>{const r=setYearsPerDay(game,n);notify(r.message,!r.ok);if(r.ok)persist();pocketSignature='';renderHUD();},on=>{const r=setGuide(game,on);notify(r.message,!r.ok);persist();guideDirty=true;pocketSignature='';renderHUD();});return;
   }
   if(which==='building'){
     if(inspectedPlace&&sheetKind(inspectedPlace)!=='building'){showPlace(inspectedPlace);return;}   // 건물을 판 뒤(7-3) 같은 터를 장소 시트로
@@ -546,25 +546,14 @@ function renderPocketBody(){
     renderSchedule(content,game,scheduleAction,{rehearsal:!!mainSession,canReplay:!!checkpoint});return;
   }
   const firstLog=game.log[0];
-  const signatures={log:firstLog?.time+'|'+firstLog?.text,help:'help'};
+  const signatures={log:firstLog?.time+'|'+firstLog?.text,help:guideSignature(game)};
   const signature=which+'|'+signatures[which];
   if(signature===pocketSignature)return;
   pocketSignature=signature;
   content.replaceChildren();
   if(which==='help'){
-    el('dialog-title').textContent='한성과 양주 오가기';
-    for(const text of [
-      '1600년 한성. 종로 지물전에서 가족과 일꾼을 지휘해 첫 한 짐을 팔아 보세요.',
-      '아래 초상은 가족입니다. 인물을 고르면 아래에 행동 아이콘 줄이 뜨고, 그 상태에서 건물이나 시장을 누르면 "여기로"(이동)와 "살펴보기"(시트)가 나옵니다. 내 공방을 누르면 건물 시트가 열려 직원 · 생산 · 선반 재고 · 운영 · 수레를 한 곳에서 봅니다. 본가를 누르면 금고와 가족, 본가의 수레가 나옵니다. 건물마다 수레가 있습니다. 다른 건물은 소유 가문과 재고를 보여 줍니다. 길을 눌러 이동하고, 마우스 오른쪽 버튼은 바로 이동입니다.',
-      '공방 시트의 생산 버튼은 한 번 뜨기와 현재 닥으로 가능한 최대 생산입니다. 한 번에 닥 1묶음을 써서 한지 4장을 뜹니다. 아이콘을 길게 누르면 설명이 나옵니다.',
-      '윤서진을 종로 시전에 보내 닥을 매입하세요. 돌석에게 닥 인수·운송을 맡겨 공방에 내려놓으면 다음 생산에 쓸 수 있습니다.',
-      '공방 시트에서 위임을 켜면 분이가 생산하고 돌석이 운송·대리 판매합니다. 운영 예산을 넣어 두면 돌석이 장터에서 닥도 사 옵니다. 직원에게 직접 지시하면 위임이 멈춥니다.',
-      '가주 일정의 두 약속을 열면 양주 빈터와 종로 거래처가 같은 시각에 접수합니다. 가주가 도착하면 일정에서 매입 또는 면담을 신청하세요.',
-      '가주를 고른 뒤 장면의 양주 장터를 누르고 "여기로"를 눌러 보내세요. 한성을 비운 동안에도 공방과 운송은 이어집니다. 시점의 한성·양주 버튼은 지도만 옮깁니다.',
-      '하단 내 건물에서 건물 카드를 누르면 그 건물로 이동해 시트를 엽니다. 카드의 점은 공사 중 · 일하는 중 · 재료 없음 · 쉬는 중입니다. 운송을 멈추면 짐은 돌석에게 남고, 한지 운송 재개로 남은 한지를 시전에 가져갑니다.',
-      '지도를 끌어 시점을 옮기고, 휠이나 두 손가락으로 확대하세요. 시점 버튼으로 회전하고, 따라가기로 선택한 인물을 추적합니다.',
-      '스페이스는 일시정지, 숫자 1–4는 인물 선택입니다. 정지 중에도 명령을 내릴 수 있고, 다른 탭으로 이동하면 시간이 멈춥니다. 진행 상황은 이 브라우저에 저장됩니다.'
-    ]){const p=document.createElement('p');p.textContent=text;content.append(p);}
+    el('dialog-title').textContent='도움말';
+    renderGuidePanel(content,game);
   }else{
     el('dialog-title').textContent='가문 일지';
     const list=document.createElement('ol');
@@ -574,10 +563,17 @@ function renderPocketBody(){
     }content.append(list);
   }
 }
+function showPanelTip(key){
+  const text=panelTip(game,key);
+  if(!text)return;
+  const tip=el('guide-tip');tip.textContent=text;tip.hidden=false;
+  markSeen(game,key);persist();
+  clearTimeout(tipTimer);tipTimer=setTimeout(()=>{tip.hidden=true;},4000);
+}
 function openBook(which){
   if(which===openPocket&&dialog.open){dismissBook();return;}
   dismissBar();setCameraMenu(false);openPocket=which;pocketSignature='';
-  renderPocket();
+  renderPocket();showPanelTip(which);
   for(const b of pocketButtons)b.setAttribute('aria-expanded',String(b.dataset.pocket===which));
   if(!dialog.open)dialog.show();
 }
