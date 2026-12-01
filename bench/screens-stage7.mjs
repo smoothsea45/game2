@@ -43,7 +43,7 @@ const scenes = [
   ['smoke', async page => {   // (c) 화재 연기: 한지 공방(-16,-4)
     await page.evaluate(async () => {
       const {game, cam} = __prep();
-      game.log.unshift({time: game.time - 8, text: '한지 공방에 불이 나 선반 물건 8개가 탔다.'});
+      game.incidents.fire = {place: 'workshop', time: game.time - 8};
       await cam(-16, -4, 2);
     });
   }],
@@ -116,6 +116,15 @@ const scenes = [
     await page.waitForTimeout(600);
     await page.locator('.bs-fire').first().click(); await page.waitForTimeout(400);
     if (await page.locator('.bs-fire[data-armed=true]').count() !== 1) throw new Error('해고 첫 누름 강조가 없다');
+  }],
+  ['save-fail', async page => {   // (m) 저장 실패 알림: 저장소 쓰기를 모두 막고 자동 저장이 알림을 띄울 때까지 기다린다
+    await page.evaluate(() => {
+      for (const s of document.querySelectorAll('style')) if (s.textContent === '#save-notice{display:none!important}') s.remove();
+      Storage.prototype.setItem = () => { throw new DOMException('quota', 'QuotaExceededError'); };
+    });
+    await page.click('[data-speed="2"]');
+    await page.waitForSelector('#save-notice:not([hidden])', {timeout: 30000});
+    await page.waitForTimeout(300);
   }],
   ['first-tip', async page => {   // (l) 첫 열기 말풍선 + 멈춤 칩(소프트웨어 렌더링 캡처가 4초보다 느려 말풍선 사라짐 시간을 늘린다)
     await page.evaluate(() => { const st = setTimeout; window.setTimeout = (fn, ms, ...a) => st(fn, ms === 4000 ? 60000 : ms, ...a); });

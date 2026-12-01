@@ -104,17 +104,6 @@ export function createSceneExtras(scene, {low = false} = {}) {
   const smoke = new T.Points(smokeGeo, smokeMaterial());
   smoke.frustumCulled = false; smoke.visible = false; smoke.renderOrder = 3; scene.add(smoke);
 
-  // 화재 자리: 사건 일지 줄('○○에 불이 나 …')에서 장소를 찾는다. 일지 맨 앞 줄이 바뀔 때만 다시 찾는다.
-  let logHead = null, fire = null;
-  function findFire(log) {
-    fire = null;
-    for (const line of log) {
-      if (!line.text.includes('에 불이 나 선반')) continue;
-      for (const id in places) if (line.text.startsWith(places[id].name + '에')) { fire = {id, time: line.time}; return; }
-      return;
-    }
-  }
-
   function update(game, actors, seconds, target, pxPerMeter, pixelRatio) {
     // 수레
     for (const kind in cartMeshes) cartMeshes[kind].count = 0;
@@ -155,11 +144,11 @@ export function createSceneExtras(scene, {low = false} = {}) {
     if (raining) { rain.material.uniforms.uTime.value = wall; rain.material.uniforms.uCenter.value.set(target.x, 0, target.z); }
 
     // 화재 연기
-    if ((game.log[0] ?? null) !== logHead) { logHead = game.log[0] ?? null; findFire(game.log); }
+    const fire = game.incidents?.fire && places[game.incidents.fire.place] ? game.incidents.fire : null;
     const age = fire ? seconds - fire.time : -1;
     smoke.visible = Boolean(fire) && age >= 0 && age < SMOKE_SECONDS;
     if (smoke.visible) {
-      const u = smoke.material.uniforms, fp = places[fire.id].footprint;
+      const u = smoke.material.uniforms, fp = places[fire.place].footprint;
       u.uTime.value = wall; u.uOrigin.value.set(fp.x, 0, fp.z);
       u.uPx.value = pxPerMeter * pixelRatio; u.uFade.value = Math.min(1, (SMOKE_SECONDS - age) / 30);
     }

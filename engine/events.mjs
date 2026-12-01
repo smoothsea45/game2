@@ -42,6 +42,7 @@ export function burn(s, state, townKey) {   // townKey: 사건이 난 고을(없
     total += n; burnedItems[item] = (burnedItems[item] ?? 0) + n;
   }
   s.counters.burned += total;
+  s.incidents.fire = {place: hit.id, time: s.time};
   note(s, fillText(eventWords.fire, {place: places[hit.id].name, n: total}));
 }
 

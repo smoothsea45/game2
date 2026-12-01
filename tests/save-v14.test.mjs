@@ -25,7 +25,7 @@ test('fresh: version 14, guide and incidents start empty, counters incidents and
   const s = fresh();
   assert.equal(s.version, 14);
   assert.deepEqual(s.guide, {chapter: 0, done: [], off: false, seen: []});
-  assert.deepEqual(s.incidents, {active: [], last: 0, history: []});
+  assert.deepEqual(s.incidents, {active: [], last: 0, history: [], fire: null});
   assert.deepEqual(s.events, {yangjuAppointment: s.events.yangjuAppointment}, 'the old opportunity events keep their name');
   assert.equal(s.counters.incidents, 0);
   assert.equal(s.counters.burned, 0);

@@ -23,7 +23,7 @@ function newPanel(container) {
     <p class="place-revenue" hidden></p>
     <section class="place-section"><h3>이곳의 물품</h3><dl class="place-bins"></dl><p class="place-empty">보관 중인 물품이 없습니다.</p></section>
     <section class="place-section"><h3>현장과 이동</h3><ul class="place-people"></ul><p class="place-quiet">이곳에 있거나 오는 인물이 없습니다.</p></section>
-    <section class="place-section place-lend-section" hidden><h3>호위패 대여</h3><div class="place-lend-head"><button type="button" class="place-lend-toggle" hidden></button><p class="place-lend-text"></p></div><ul class="place-lend-list"></ul></section>
+    <section class="place-section place-lend-section" hidden><h3>호위패 대여</h3><div class="place-lend-head"><button type="button" class="place-lend-toggle" hidden></button><p class="place-lend-text"></p></div><p class="place-lend-legend" aria-label="호위패 색"><i style="background:#c0392b"></i>지킴 <i style="background:#2f6fb8"></i>대여 <i style="background:#d8a31f"></i>수행</p><ul class="place-lend-list"></ul></section>
     <section class="place-section place-residents-section" hidden><h3>혼처</h3><ul class="place-residents"></ul><div class="place-court" role="group" aria-label="구혼"></div></section>
     <div class="place-actions">
       <button type="button" data-place-order="move"></button>

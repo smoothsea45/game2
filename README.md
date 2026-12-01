@@ -34,6 +34,6 @@
 
 ## 실행
 
-정적 파일을 제공하는 웹 서버에서 저장소 루트의 `index.html`을 엽니다. 별도 빌드가 필요하지 않습니다. 예를 들어 저장소에서 `python3 -m http.server 8080`을 실행한 뒤 브라우저로 `http://localhost:8080`에 접속합니다. GitHub Pages에서는 `main` 브랜치의 루트를 배포 대상으로 선택합니다.
+정적 파일을 제공하는 웹 서버에서 저장소 루트의 `index.html`을 엽니다. 별도 빌드가 필요하지 않습니다. 예를 들어 저장소에서 `python3 -m http.server 8080`을 실행한 뒤 브라우저로 `http://localhost:8080`에 접속합니다. GitHub Pages에서는 `main` 브랜치의 루트를 배포 대상으로 선택합니다. 현재 `main`이 병합될 때마다 https://smoothsea45.github.io/game2/ 에 자동 배포됩니다.
 
 3D 그래픽은 저장소에 포함된 Three.js를 사용합니다. 라이선스는 [vendor/three-LICENSE.txt](vendor/three-LICENSE.txt)에 있습니다.

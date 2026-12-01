@@ -7,7 +7,7 @@ import {events, eventRules} from '../data/events.mjs';
 import {markets} from '../data/markets.mjs';
 import {towns} from '../data/towns.mjs';
 import {bid, dailyDemand, demandDue, marketTurn, stockOf} from '../engine/market.mjs';
-import {eventTick, paceScale} from '../engine/events.mjs';
+import {burn, eventTick, paceScale} from '../engine/events.mjs';
 import {address} from '../engine/ledger.mjs';
 import {townOfPerson} from '../engine/relations.mjs';
 import {goTo, person} from './support/operating.mjs';
@@ -37,7 +37,7 @@ test('3일째(615초) 전에는 사건이 없다', () => {
   const s = fresh();
   for (let i = 0; i < 614; i++) tick(s, 1);
   assert.equal(s.counters.incidents, 0);
-  assert.deepEqual(s.incidents, {active: [], last: 0, history: []});
+  assert.deepEqual(s.incidents, {active: [], last: 0, history: [], fire: null});
 });
 
 test('흉년: 쌀 값 +2·입고 절반 / 풍년: 쌀 값 −1·입고 1.5배', () => {
@@ -221,4 +221,27 @@ test('좌수 장세 감면: 그 시장·물품 값 +1(고시와 겹쳐도 +1)', 
   assert.equal(bid(s, 'yangju', 'paper', 0), markets.yangju.paper.base + 1);
   s.edicts.push({kind: 'fixPrice', office: 'panyun', family: 'rival', market: 'yangju', item: 'paper', day: 1});
   assert.equal(bid(s, 'yangju', 'paper'), markets.yangju.paper.base + 1);
+});
+
+test('화재 장소 기록: incidents.fire가 탄 건물, 저장 왕복, 필드 없는 저장도 읽힘', () => {
+  const s = atDay3();
+  assert.equal(s.incidents.fire, null);
+  drainShelves(s);
+  s.ledger.produce(address('player', 'workshop', 'shelf', 'paper'), 11);
+  burn(s, {rng: 7}, 'hanseong');
+  assert.deepEqual(s.incidents.fire, {place: 'workshop', time: s.time});
+  const back = loadGame(JSON.stringify(s));
+  assert.ok(back, '저장 허용');
+  assert.deepEqual(back.incidents.fire, s.incidents.fire);
+  // 불탈 선반이 없으면(fireNone) 기록하지 않는다
+  const t = atDay3(); drainShelves(t);
+  burn(t, {rng: 7}, 'hanseong');
+  assert.equal(t.incidents.fire, null);
+  // 필드 없는 옛 저장 · 잘못된 값 · 없는 터
+  const raw = JSON.parse(JSON.stringify(atDay3())); delete raw.incidents.fire;
+  assert.equal(loadGame(JSON.stringify(raw))?.incidents.fire, null);
+  raw.incidents.fire = {place: 'nowhere', time: 3};
+  assert.equal(loadGame(JSON.stringify(raw))?.incidents.fire, null);
+  raw.incidents.fire = 'x';
+  assert.equal(loadGame(JSON.stringify(raw))?.incidents.fire, null);
 });
