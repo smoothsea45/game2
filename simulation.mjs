@@ -369,7 +369,7 @@ function validRumors(s, holder) {
     if (n === null || n >= s.counters.rumors || ids.has(r.id)) return false;
     ids.add(r.id);
     if (typeof r.kind !== 'string' || !Object.hasOwn(relationRules.kinds, r.kind) || !Object.hasOwn(s.families, r.actor)) return false;
-    if (['slander', 'crime'].includes(r.kind) ? !(Object.hasOwn(s.families, r.about) && r.about !== r.actor) : r.about !== null) return false;
+    if (['slander', 'crime', 'denounce'].includes(r.kind) ? !(Object.hasOwn(s.families, r.about) && r.about !== r.actor) : r.about !== null) return false;
     if (!knownPlace(r.place) || r.place === null || r.town !== places[r.place].town) return false;
     if (!Number.isFinite(r.at) || r.at < 0 || r.at > s.time || ![0, 1, 3].includes(r.wave)) return false;
     if (!Array.isArray(r.known) || new Set(r.known).size !== r.known.length || !r.known.every(id => typeof id === 'string' && holder(id))) return false;

@@ -195,7 +195,7 @@ registerStep('denounce', {
   run(s, p, step) {
     const family = step.family;
     if (!atOffice(p) || !livingFamily(s, family) || family === p.family) return;
-    spread(s, 'slander', {actor: p.family, about: family, place: p.at, seen: [], heard: law.denounce.heard});
+    spread(s, 'denounce', {actor: p.family, about: family, place: p.at, seen: []});
     note(s, fillText(words.denounced, {place: places[p.at].name, family: s.families[family].name}));
     const others = s.people.some(q => q !== p && q.family !== p.family && q.at === p.at && q.path.length === 0 && !exiled(q));
     if (others || patrolsNear(s, p, law.patrol.seen).length) {

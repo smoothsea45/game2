@@ -149,7 +149,7 @@ function quietNight(from) {
   throw new Error('no quiet night');
 }
 
-test('투서: 낮엔 선택지 없음, 밤 관아에서 10초 뒤 소문 slander(들은 사람만 -3), 아무도 없으면 사건 없음', () => {
+test('투서: 낮엔 선택지 없음, 밤 관아에서 10초 뒤 소문 denounce(들은 사람만 -3, 문구에 쓴 가문 없음), 아무도 없으면 사건 없음', () => {
   const day = bench(700 - 700 % 360 + 20);
   stand(day, 'master', 'gwana');
   assert.equal(opt(day, 'master', 'denounce'), undefined);
@@ -165,7 +165,7 @@ test('투서: 낮엔 선택지 없음, 밤 관아에서 10초 뒤 소문 slander
   run(s, law.denounce.seconds + 1);
   assert.equal(s.rumors.length, rumors + 1);
   const r = s.rumors.at(-1);
-  assert.deepEqual([r.kind, r.actor, r.about, r.heard, r.seen], ['slander', 'player', 'rival', law.denounce.heard, 0]);
+  assert.deepEqual([r.kind, r.actor, r.about, r.heard, r.seen], ['denounce', 'player', 'rival', -3, 0]);
   assert.equal(s.cases.length, cases, 'nobody there: no case');
 });
 

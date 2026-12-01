@@ -36,8 +36,8 @@ export const law = {
   // 포졸(7-2): 고을마다 1명, 경로를 왕복(양 끝에서 rest초 쉼, speed m/s). 위치는 시각만의 함수(engine/patrol.mjs, 저장 없음).
   // 사건 순간 seen m 안이면 본 사람(id 'patrol-<고을>'), caught m 안이면 현행범.
   patrol: {speed: 1, rest: 20, seen: 10, caught: 6, routes: {hanseong: [[-16, 0], [16, 0]], yangju: [[70, 0], [86, 0]]}},
-  // 익명 투서(7-2): 밤(18:00~06:00) 관아 문 앞에서 seconds초. 재판 없음, 대상 가문 소문 slander(들은 사람만 heard).
-  denounce: {seconds: 10, heard: -3}
+  // 익명 투서(7-2): 밤(18:00~06:00) 관아 문 앞에서 seconds초. 재판 없음, 대상 가문 소문 denounce(쓴 가문은 드러나지 않음).
+  denounce: {seconds: 10}                     // 들은 사람 효과는 data/relations.mjs kinds.denounce
 };
 // 문구
 export const words = {

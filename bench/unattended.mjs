@@ -148,6 +148,9 @@ export function runUnattended(days = 100) {
   const ms = Math.round(performance.now() - start);
 
   // 총량: 제작 입출력이 재료 물품별로 생산법 비율에 맞는지(같은 재료를 쓰는 생산법들의 산출을 합친다. 진행 중인 제작은 한 번 분량씩 어긋날 수 있다) + 장부 행이 모두 양의 정수인지
+  // 화재 소실(7-2)은 선반 소비라 제작 소비에 섞여 들어왔다: 재료 비율 검사 전에 빼서 따로 소비로 센다
+  const burned = Object.fromEntries(Object.entries(burnedItems).map(([item, n]) => [item, n - (burnedStart[item] ?? 0)]));
+  for (const [item, n] of Object.entries(burned)) eaten.craft[item] = (eaten.craft[item] ?? 0) - n;
   const errors = [];
   const byMaterial = {};
   for (const r of Object.values(recipes)) {
@@ -160,9 +163,6 @@ export function runUnattended(days = 100) {
     const slack = (eaten.craft[material] ?? 0) - row.used;
     if (slack < 0 || slack > 12 * row.step) errors.push({material, slack});
   }
-  // 화재 소실(7-2)은 선반 소비라 제작 소비에 섞여 들어왔다: 빼서 따로 소비로 센다
-  const burned = Object.fromEntries(Object.entries(burnedItems).map(([item, n]) => [item, n - (burnedStart[item] ?? 0)]));
-  for (const [item, n] of Object.entries(burned)) eaten.craft[item] = (eaten.craft[item] ?? 0) - n;
   const expected = {};
   for (const item of Object.keys(items)) expected[item] = (made.market[item] ?? 0) + (made.craft[item] ?? 0) - (burned[item] ?? 0) - (eaten.market[item] ?? 0) - (eaten.craft[item] ?? 0) - (eaten.customer[item] ?? 0) - (eaten.request[item] ?? 0);
   errors.push(...conservationErrors(initial, s.ledger, expected));
