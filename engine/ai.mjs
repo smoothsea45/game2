@@ -25,7 +25,7 @@ import {capacityOf, cartRules, carts} from '../data/vehicles.mjs';
 import {operationOf, ownerOf, askingOf, parked} from './actions.mjs';
 import {courtOf, scoreParts, sueBar, askLeft} from './court.mjs';
 import {isPatrol, patrolsNear} from './patrol.mjs';
-import {deadlineOf, guardOf, seenAt, serving, wreckable} from './crime.mjs';
+import {deadlineOf, finished, guardOf, seenAt, serving, wreckable} from './crime.mjs';
 import {exiled} from './body.mjs';
 import {evidence, law} from '../data/law.mjs';
 import {changeMandate} from './manager.mjs';
@@ -817,6 +817,8 @@ function crimeSabotage(s, family, head) {
   const fam = s.families[family], day = clock(s).day;
   if (fam.purse < law.ai.purse) return null;
   if (s.cases.some(c => c.family === family && HARM.includes(c.crime) && clock({time: c.at}).day === day)) return null;
+  // 7-3: 이 가문이 범인인 공작 사건이 아직 끝나지 않았으면(고소 기한 안이거나 재판 전) 새 공작을 하지 않는다.
+  if (s.cases.some(c => c.family === family && HARM.includes(c.crime) && !finished(s, c))) return null;
   const others = Object.keys(s.families).filter(f => f !== family && livingFamily(s, f)).sort((a, b) => opinionOf(s, head.id, a) - opinionOf(s, head.id, b));
   let mine = null;
   const own = s.people.filter(p => p.family === family).map(p => p.id);

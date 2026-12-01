@@ -103,6 +103,7 @@ export function runUnattended(days = 100) {
   };
   // 공작·송사 표본(6-3): 사건 id를 처음 볼 때·suit/verdict가 처음 생길 때 센다.
   const crime = {byFamily: Object.fromEntries(Object.keys(s.families).map(f => [f, {ops: 0, won: 0, harmed: 0, slander: 0, sued: 0, guilty: 0, false: 0}])), trials: 0, rob: {tries: 0, won: 0}};
+  const ruinedItems = {};
   const seenCase = new Set(), seenSuit = new Set(), seenVerdict = new Set();
   const familyOf = id => s.people.find(p => p.id === id)?.family;
   const watchCrime = () => {
@@ -110,6 +111,7 @@ export function runUnattended(days = 100) {
       const row = crime.byFamily[c.family], victim = crime.byFamily[c.victimFamily];
       if (!seenCase.has(c.id)) {
         seenCase.add(c.id);
+        if (c.ruined) ruinedItems[c.ruined.item] = (ruinedItems[c.ruined.item] ?? 0) + c.ruined.qty;
         if (c.crime === 'slander') { if (row) row.slander++; } else {
           const won = c.crime === 'wreck' || c.harm > 0 || c.loot !== null || c.ruined !== null;
           if (row) { row.ops++; if (won) row.won++; }
@@ -168,6 +170,8 @@ export function runUnattended(days = 100) {
   // 화재 소실(7-2)은 선반 소비라 제작 소비에 섞여 들어왔다: 재료 비율 검사 전에 빼서 따로 소비로 센다
   const burned = Object.fromEntries(Object.entries(burnedItems).map(([item, n]) => [item, n - (burnedStart[item] ?? 0)]));
   for (const [item, n] of Object.entries(burned)) eaten.craft[item] = (eaten.craft[item] ?? 0) - n;
+  // 훼방으로 망친 선반 물건(7-3부터 실제로 일어남)도 제작 소비에 섞여 들어왔다: 사건 c.ruined를 모아 같은 방식으로 뺀다(판결 정리로 지워진 사건은 seenRuin에 남김)
+  for (const [item, n] of Object.entries(ruinedItems)) { eaten.craft[item] = (eaten.craft[item] ?? 0) - n; burned[item] = (burned[item] ?? 0) + n; }
   const errors = [];
   const byMaterial = {};
   for (const r of Object.values(recipes)) {
