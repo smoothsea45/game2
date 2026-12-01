@@ -82,6 +82,6 @@ export function sellBuilding(s, family, id) {
   Object.assign(s.buildings[id], {invested: 0, counter: newCounter()});
   s.properties[id] = {owner: null, acquiredAt: null, rentDays: 0, asking: value, seller: family};
   const name = places[id].name;
-  note(s, fam.name + '이(가) ' + name + josa(name, '을/를') + ' 곡식 ' + price + '말에 팔았다.');
+  note(s, fam.name + josa(fam.name, '이/가') + ' ' + name + josa(name, '을/를') + ' 곡식 ' + price + '말에 팔았다.');
   return {ok: true, message: name + josa(name, '을/를') + ' 곡식 ' + price + '말에 팔았습니다.'};
 }

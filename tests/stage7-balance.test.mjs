@@ -282,3 +282,20 @@ describe('7-3 경제', () => {
     assert.match(list.find(o => o.target.place === id).detail, /35/);
   });
 });
+
+// 9절 기준의 30일 축약(100일 기준은 bench/unattended.mjs 100으로 잰다). 결정적이라 수치가 바뀌면 원인을 보고 고친다.
+describe('7-3 무인 30일 축약 기준', () => {
+  test('no errors, three AI families in profit, no family over 60% of haengsu, slander suits <= 50%, soothe and AI expansion happen, 6-12 incidents', async () => {
+    const {runUnattended} = await import('../bench/unattended.mjs');
+    const r = runUnattended(30);
+    assert.deepEqual(r.errors, []);
+    for (const f of r.aiFamilies) assert.ok(r.worth.last[f] > r.worth['0'][f], f + ' ' + r.worth['0'][f] + ' -> ' + r.worth.last[f]);
+    const seats = Object.values(r.seatFamily.haengsu), total = seats.reduce((a, n) => a + n, 0);
+    for (const [who, n] of Object.entries(r.seatFamily.haengsu)) if (who !== '바깥') assert.ok(n <= 0.6 * total, who + ' ' + n + '/' + total);
+    assert.ok(r.suits.all > 0 && r.suits.slander <= 0.5 * r.suits.all, JSON.stringify(r.suits));
+    const sum = k => r.aiFamilies.reduce((a, f) => a + r.acts[f][k], 0);
+    assert.ok(sum('soothe') >= 1, 'soothe');
+    assert.ok(sum('expand') >= 1, 'AI expansion');
+    assert.ok(r.incidents.total >= 6 && r.incidents.total <= 12, 'incidents ' + r.incidents.total);
+  });
+});
