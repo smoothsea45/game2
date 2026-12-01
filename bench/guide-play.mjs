@@ -2,7 +2,7 @@
 // 실행: python3 -m http.server 8000 & NODE_PATH=$(npm root -g) node bench/guide-play.mjs   (PORT, VIEW=portrait|landscape|both)
 // 게임 상태는 읽기만 한다(진행 확인·대기, 시간 가속 speed 설정). 명령 호출·상태 수정은 없다. 모든 진행은 DOM 클릭/탭이다.
 import {createRequire} from 'node:module';
-import {mkdirSync} from 'node:fs';
+import {mkdirSync, readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 const {chromium} = createRequire(import.meta.url)('playwright');
 const out = (process.env.SHOTS ?? tmpdir()) + '/';   // 실패 스크린샷 위치(기본 임시 폴더)
@@ -14,6 +14,8 @@ const want = (process.env.VIEW ?? 'both') === 'both' ? ['portrait', 'landscape']
 async function play(browser, name) {
   const [viewport, mobile] = views[name];
   const context = await browser.newContext({viewport, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile});
+  // 개발용: RESUME=저장기록.json 이면 그 판에서 시작한다(이미 끝난 장은 건너뜀). 평소에는 새 게임.
+  if (process.env.RESUME) { const raw = readFileSync(process.env.RESUME, 'utf8'); await context.addInitScript(r => { if (!localStorage.getItem('hanseong-garok-family')) localStorage.setItem('hanseong-garok-family', r); }, raw); }
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
   const errors = [], chapters = {}, trace = [];
@@ -26,7 +28,7 @@ async function play(browser, name) {
   await page.waitForTimeout(1500);
 
   // ---- 읽기 전용 도우미 ----
-  const read = fn => page.evaluate(fn);
+  const read = (fn, arg) => page.evaluate(fn, arg);
   const gameTime = () => read(() => globalThis.hanseongBench.game().time);
   const goal = () => read(() => ({title: document.getElementById('goal-title').textContent, count: document.getElementById('goal-count').textContent, text: document.getElementById('goal-text').textContent}));
   const done = () => read(() => [...globalThis.hanseongBench.game().guide.done]);
@@ -39,10 +41,10 @@ async function play(browser, name) {
   const sheetBtn = (sel, why) => tap(page.locator('#dialog-content ' + sel).first(), why);
   const selectPerson = async text => { await closeSheet(); await tap(page.locator('#roster .person', {hasText: text}).first(), '인물 ' + text); };
   // 게임 시간이 조건을 만족할 때까지 기다린다(읽기만). maxSec: 게임 초.
-  const until = async (label, fn, maxSec = 600) => {
+  const until = async (label, fn, maxSec = 600, arg) => {
     const t0 = await gameTime();
     for (let i = 0; i < 4000; i++) {
-      if (await read(fn)) return;
+      if (await read(fn, arg)) return;
       if ((await gameTime()) - t0 > maxSec) throw new Error('시간 초과: ' + label);
       await page.waitForTimeout(150);
     }
@@ -76,9 +78,24 @@ async function play(browser, name) {
     if (await dialogOpen()) return;
     await tap(barBtn('건물보기'), '건물보기');
   };
+  const headNow = () => read(() => globalThis.hanseongBench.game().people.find(p => p.head && p.family === 'player'));
+  const headAt = async () => (await headNow()).at;
+  const selectHead = async () => {
+    await closeSheet();
+    if (await read(() => document.getElementById('action-bar').hidden) || !(await selected()).includes('가주')) await selectPerson('가주');
+    if (await read(() => document.getElementById('action-bar').hidden)) await selectPerson('가주');
+  };
+  // 가주를 장소(표찰 이름)로 걸어 보내고 도착을 기다린다(읽기만).
+  const headTo = async (label, id) => {
+    if ((await headAt()) === id) return;
+    await goTo('가주', label);
+    await until(label + ' 도착', at => globalThis.hanseongBench.game().people.find(p => p.head && p.family === 'player').at === at, 600, id);
+  };
   const goalText = async () => (await goal()).text;
   const step = ms => page.waitForTimeout(ms);
   try {
+    const todo = async key => !(await done()).includes(key);
+    if (await todo('first')) {
     await expectTitle('첫 거래');
     await show();   // 세로 화면에서 잘린 목표 문구를 눌러 펼친다
     await tap(page.locator('.speeds [data-speed="4"]'), '4배속');
@@ -98,14 +115,18 @@ async function play(browser, name) {
       else await step(500);
     }
     await stamp();
+    }
     // ---- 2장 맡기기: 공방 시트의 운영비 넣기 → 위임
+    if (await todo('mandate')) {
     await expectTitle('맡기기');
     await openSheet('한지 공방');
     await sheetBtn('.bs-btn[data-act=fund]', '넣기');
     await sheetBtn('.bs-btn[data-act=delegate]', '위임');
     await closeSheet();
     await stamp();
+    }
     // ---- 3장 수레 노선: 시전에서 일꾼 고용 → 공방 수레에 세우기 → 노선 → 운행
+    if (await todo('route')) {
     await expectTitle('수레 노선');
     const headAt = () => read(() => globalThis.hanseongBench.game().people.find(p => p.head && p.family === 'player').at);
     await closeSheet();
@@ -131,6 +152,20 @@ async function play(browser, name) {
       await step(3000);
     }
     await stamp();
+    }
+    // ---- 4장 키우기: 가주가 공방에 서서 증축 → 거들기로 공사
+    if (await todo('grow')) {
+      await expectTitle('키우기');
+      await headTo('한지 공방', 'workshop');
+      await openSheet('한지 공방');
+      await sheetBtn('.bs-btn[data-act=expand]', '증축');
+      await closeSheet();
+      await selectHead();
+      await tap(barBtn('거들기'), '거들기');
+      await until('증축 공사', () => globalThis.hanseongBench.game().guide.done.includes('grow'), 900);
+      await stamp();
+    }
+
   } catch (e) { failure = e.message; await page.screenshot({path: out + 'guide-play-fail-' + name + '.png'}).catch(() => {}); }
   const result = {view: name, chapters, clicks, gameSec: Math.round(await gameTime()), errors: errors.length, failure, goal: await goal(), trace};
   await context.close();
