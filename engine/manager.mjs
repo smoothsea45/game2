@@ -6,7 +6,7 @@ import {address} from './ledger.mjs';
 import {newMandate, outputsOf, wordsOf} from './buildings.mjs';
 import {isCount, josa, currentStep, fillText} from './steps.mjs';
 import {operationOf, ownerOf, startAction} from './actions.mjs';
-import {quoteBuy} from './market.mjs';
+import {buyLot, quoteBuy} from './market.mjs';
 import {needsFill} from './counter.mjs';
 import {banBar} from './offices.mjs';
 
@@ -22,6 +22,8 @@ export function freshMandates(s) {
 export function validMandate(shop) {
   if (!shop || typeof shop.enabled !== 'boolean' || typeof shop.manualPause !== 'boolean') return false;
   if (![shop.budget, shop.sales, shop.spent, shop.income, shop.wages].every(isCount)) return false;
+  // AI는 날마다 판단 때 하루 손익 기록 mark(정수)·losing(연속 적자 일수)을 붙인다(7-3). 둘 다 있거나 둘 다 없다.
+  if (Object.hasOwn(shop, 'mark') ? !(Number.isSafeInteger(shop.mark) && isCount(shop.losing)) : Object.hasOwn(shop, 'losing')) return false;
   const sale = shop.lastSale;
   if (sale === null) return shop.sales === 0;
   return shop.sales > 0 && Number.isFinite(sale.time) && sale.time >= 0
@@ -116,8 +118,9 @@ function runMandate(s, id) {
   const hauler = haulers.find(h => !(h.owed > 0));
   if (!hauler) return;
   const waiting = pickupAt(s, id);
-  const canBuy = shelfAt(s, id, op.buy.item) <= restockAt(s, id) && supplyAt(s, id) >= op.buy.lot
-    && w.budget >= quoteBuy(s, places[id].trade, op.buy.item, op.buy.lot);
+  const lot = buyLot(s, ownerOf(s, id), places[id].trade, op.buy.item, op.buy.lot);   // AI 가문은 흉년에 절반(7-3)
+  const canBuy = shelfAt(s, id, op.buy.item) <= restockAt(s, id) && supplyAt(s, id) >= lot
+    && w.budget >= quoteBuy(s, places[id].trade, op.buy.item, lot);
   // 없는 한지를 기다리는 일은 끊을 수 있다. 판매대에 이전 운송분이 있으면 판매가 먼저다.
   const waitingForPaper = currentStep(hauler)?.tag === 'waitPaper' && !shelfOutputs(s, id);
   if (hauler.plans.length && !waitingForPaper) return;

@@ -15,6 +15,16 @@ function layer(s, market, key, item, fold, base) {
 export const baseShift = (s, market, item) => (s.incidents?.active.length ? layer(s, market, 'base', item, (v, m) => v + m, 0) : 0);
 export const restockScale = (s, market, item) => (s.incidents?.active.length ? layer(s, market, 'restock', item, (v, m) => v * m, 1) : 1);
 export const needScale = (s, market, item) => (s.incidents?.active.length ? layer(s, market, 'need', item, (v, m) => v * m, 1) : 1);
+// AI 위임 매입 lot 배수(7-3): 값 오름 사건(흉년)이 그 시장·물품에 살아 있으면 aiLot, 아니면 1.
+export function lotScale(s, market, item) {
+  if (!s.incidents?.active.length) return 1;
+  let v = 1;
+  for (const a of s.incidents.active) {
+    const e = events[a.key].effect;
+    if (e.aiLot !== undefined && e.base?.[item] > 0 && live(a, s.time) && reaches(a, market)) v *= e.aiLot;
+  }
+  return v;
+}
 export function paceScale(s) {
   if (!s.incidents.active.length) return 1;
   let v = 1;

@@ -209,6 +209,7 @@ function validGoal(g) {
   if (['promise', 'deliver'].includes(g.action)) return isObj(g.target) && Object.keys(g.target).length === 1 && str(g.target.request);
   if (g.action === 'present') return isObj(g.target) && Object.keys(g.target).length === 1 && str(g.target.holder);
   if (g.action === 'slander') return isObj(g.target) && Object.keys(g.target).length === 1 && str(g.target.family);
+  if (g.action === 'sell') return isObj(g.target) && Object.keys(g.target).length === 1 && Object.hasOwn(items, g.target.item);   // 장물 판매(7-3)
   if (g.action !== 'hire' && g.action !== 'hireGuard') return g.target === null;
   const t = g.target;
   if (t === null) return g.action === 'hire';

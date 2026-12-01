@@ -21,7 +21,7 @@ const living = (s, id) => Object.hasOwn(s.families, id) && !Number.isFinite(s.fa
 const townName = town => (town ? towns[town].name : eventWords.everywhere);
 
 // 화재: 주인 있는 건물 중 선반 재고가 있는 곳 하나(난수)를 골라 선반 물품마다 일부를 태운다.
-function burn(s, state, townKey) {   // townKey: 사건이 난 고을(없으면 null)
+export function burn(s, state, townKey) {   // townKey: 사건이 난 고을(없으면 null)
   const candidates = [];
   for (const id of Object.keys(s.buildings)) {
     const owner = s.properties[id]?.owner;
@@ -36,7 +36,7 @@ function burn(s, state, townKey) {   // townKey: 사건이 난 고을(없으면 
   let total = 0;
   for (const item of hit.stock) {
     const addr = address(hit.owner, hit.id, 'shelf', item);
-    const n = Math.floor(s.ledger.get(addr) * share);
+    const n = Math.min(Math.floor(s.ledger.get(addr) * share), rule.itemCap ?? Infinity);
     if (n <= 0) continue;
     s.ledger.consume(addr, n);
     total += n; burnedItems[item] = (burnedItems[item] ?? 0) + n;
