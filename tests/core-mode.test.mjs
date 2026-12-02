@@ -33,6 +33,8 @@ test('hidden list: the Yangju place, plot, other-industry buildings and offices 
 
 test('market view in core lists only the paper-shop goods; full still lists everything', () => {
   const core = fresh(undefined, 'core'), full = fresh();
+  assert.deepEqual(marketView(core, 'market').rows.map(r => r.item), ['bark', 'paper', 'patternPaper'], 'thick paper waits for star 4 (C-6)');
+  core.renown.star = 4;
   assert.deepEqual(marketView(core, 'market').rows.map(r => r.item), ['bark', 'paper', 'thickPaper', 'patternPaper']);
   assert.ok(marketView(full, 'market').rows.length > 10);
 });

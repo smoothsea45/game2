@@ -28,7 +28,7 @@ import {relations as relationRules} from '../data/relations.mjs';
 import {slandered} from './rumors.mjs';
 import {assaultOdds, guardOf, serving, wreckable} from './crime.mjs';
 import {law, words as lawWords} from '../data/law.mjs';
-import {isCore} from './mode.mjs';
+import {isCore, lockedProduct} from './mode.mjs';
 import {giftedToday, neighborHere, neighborsOfTown, presentGain, townOfMarket} from './relations.mjs';
 
 export const actions = {};
@@ -447,7 +447,7 @@ function commissions(s, p) {
       list.push({target: {type}, to: {type, level: 1}, cost: def.build.cost, labor: def.build.labor, label: def.name + ' 신축', bar,
         detail: bar ?? places[id].name + '에 새로 짓기 · 곡식 ' + def.build.cost + '말 · 공사 ' + def.build.labor + '초'});
     }
-  } else if (typeOf(s, id).levels?.[b.level]) {
+  } else if (typeOf(s, id).levels?.[b.level] && !isCore(s)) {   // 핵심 모드는 평판 별(C-6)로만 증축한다
     const {cost, labor} = typeOf(s, id).levels[b.level];
     const bar = callingBar(s, p.family, typeOf(s, id), true);
     list.push({target: {expand: true}, to: {type: b.type, level: b.level + 1}, cost, labor, label: typeOf(s, id).name + ' 증축', bar,
@@ -506,6 +506,7 @@ registerAction('setProduct', {
     for (const place of productChoices(s, p.family)) {
       const b = s.buildings[place], type = typeOf(s, place);
       for (const [product, def] of productsOf(b.type)) {
+        if (lockedProduct(s, product)) continue;   // 평판 별 해금 전(C-6)
         const {item} = def.sell, rec = recipes[product], [inItem, inQty] = Object.entries(rec.inputs)[0], [, outQty] = Object.entries(rec.outputs)[0];
         const why = def.level > b.level ? '규모 ' + def.level + '에서 만들 수 있습니다.' : b.product === product ? '지금 만드는 생산품입니다.' : null;
         out.push({target: {place, product}, label: type.name + ' · ' + items[item].name,
@@ -517,7 +518,7 @@ registerAction('setProduct', {
   exec(s, p, {place, product}) {
     const b = typeof place === 'string' && Object.hasOwn(s.buildings, place) ? s.buildings[place] : null;
     const def = b && productChoices(s, p.family).includes(place) ? productsOf(b.type).find(([key]) => key === product)?.[1] : null;
-    if (!def || def.level > b.level || b.product === product) return {ok: false, message: '바꿀 수 있는 생산품을 고르세요.'};
+    if (!def || def.level > b.level || b.product === product || lockedProduct(s, product)) return {ok: false, message: '바꿀 수 있는 생산품을 고르세요.'};
     b.product = product;
     const {name} = items[def.sell.item], text = places[place].name + '에서 이제 ' + name + josa(name, '을/를') + ' 만든다.';
     note(s, text);
