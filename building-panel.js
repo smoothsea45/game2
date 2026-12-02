@@ -14,6 +14,7 @@ import {placeLabel} from './place-panel.js';
 import {renderRoutePanel} from './route-panel.js';
 import {cartsAt} from './engine/trade.mjs';
 import {salePrice} from './engine/sale.mjs';
+import {workshopCard} from './workshop-view.mjs';
 
 const panels = new WeakMap();
 const keeperNames = {shelf: '선반', counter: '판매 칸', reserved: '작업용'};
@@ -174,11 +175,16 @@ function buildBuilding(id, ctx) {
   // 건물 팔기(7-3): 한 번 누르면 받는 값을 보이고, 한 번 더 누르면 판다(5초 안에).
   panel.sellRow = el('div', 'bs-row bs-sell'); panel.sellRow.setAttribute('role', 'group'); panel.sellRow.setAttribute('aria-label', '건물 팔기');
   panel.sell = iconButton('sellBuilding', 'lot', true, '팔기'); panel.sellRow.append(panel.sell);
-  panel.root.append(panel.staff, panel.products, panel.acts, panel.headRow, panel.status, panel.counter, panel.ops, panel.stock, panel.empty, panel.carry, panel.cartRow, panel.routes, panel.sellRow);
+  buildCore(panel);
+  panel.fullNodes = [panel.staff, panel.products, panel.acts, panel.headRow, panel.status, panel.counter, panel.ops, panel.stock, panel.empty, panel.carry];
+  panel.root.append(panel.core, panel.details, ...panel.fullNodes, panel.cartRow, panel.routes, panel.sellRow);
+  panel.layout = 'full';
   panel.ctx = ctx; panel.staffNodes = new Map();
   listen(panel, ctx, (button, act) => {
     const {game} = panel, cx = panel.ctx;
     if (act === 'person') cx.selectPerson(button.dataset.person);
+    else if (act === 'pickWorker') { panel.worker = button.dataset.worker; renderBuildingSheet(panel.container, game, panel.id, cx); }
+    else if (act === 'bigAct') bigAct(panel, button);
     else if (act === 'fire') {
       // 해고도 팔기처럼 두 번 누름(5초 안에).
       if (panel.fireArmed !== button.dataset.person) {
@@ -220,9 +226,117 @@ function buildBuilding(id, ctx) {
   return panel;
 }
 
+
+// ---- 핵심 모드 공방 시트(C-3): 일꾼 줄 · 큰 버튼 3개 · 재고 그림 · "자세히" 접기 ----------
+const RING = 2 * Math.PI * 19;
+function workerChip(w) {
+  const b = el('button', 'ws-chip'); b.type = 'button'; b.dataset.act = 'pickWorker'; b.dataset.worker = w.id;
+  const img = el('img'); img.alt = ''; img.draggable = false; img.src = './portraits/' + w.portrait + '.webp';
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 44 44'); svg.setAttribute('class', 'ws-ring'); svg.setAttribute('aria-hidden', 'true');
+  const track = document.createElementNS(svg.namespaceURI, 'circle'), arc = document.createElementNS(svg.namespaceURI, 'circle');
+  for (const [c, cls] of [[track, 'ws-ring-track'], [arc, 'ws-ring-arc']]) { c.setAttribute('cx', '22'); c.setAttribute('cy', '22'); c.setAttribute('r', '19'); c.setAttribute('class', cls); svg.append(c); }
+  arc.setAttribute('stroke-dasharray', String(RING));
+  b.append(img, svg, el('span', 'ws-name'), el('i', 'ws-badge', '가주'));
+  return b;
+}
+function bigButton(act) {
+  const b = el('button', 'ws-big'); b.type = 'button'; b.dataset.act = 'bigAct'; b.dataset.big = act;
+  const box = el('span', 'ws-big-icon');
+  b.append(box, el('span', 'ws-big-text'));
+  const t = b.lastChild; t.append(el('b', 'ws-verb'), el('span', 'ws-result'), el('i', 'ws-small'));
+  return b;
+}
+function buildCore(panel) {
+  panel.core = el('div', 'ws-core'); panel.core.hidden = true;
+  panel.workers = el('div', 'ws-workers'); panel.workers.setAttribute('role', 'group'); panel.workers.setAttribute('aria-label', '일꾼');
+  panel.bigs = el('div', 'ws-bigs'); panel.bigs.setAttribute('role', 'group'); panel.bigs.setAttribute('aria-label', '공방 일');
+  panel.pic = el('div', 'ws-pic'); panel.pic.setAttribute('role', 'group'); panel.pic.setAttribute('aria-label', '공방 재고');
+  panel.picRows = el('div', 'ws-pic-rows'); panel.pic.append(panel.picRows);
+  panel.core.append(panel.workers, panel.bigs, panel.pic);
+  panel.details = el('details', 'ws-details'); panel.details.hidden = true;
+  panel.details.append(el('summary', null, '자세히'));
+  panel.lastPaper = null;
+}
+// 핵심 모드에서는 옛 줄들을 "자세히" 안으로, 그 밖에는 시트 맨 위 그대로 둔다. 부모만 바꾼다(노드는 다시 만들지 않는다).
+function setLayout(panel, core) {
+  const want = core ? 'core' : 'full';
+  if (panel.layout === want) return;
+  panel.layout = want;
+  if (core) panel.details.append(...panel.fullNodes);
+  else panel.root.insertBefore(panel.fullNodes[0], panel.cartRow), panel.fullNodes.forEach(n => panel.root.insertBefore(n, panel.cartRow));
+}
+function pressFx(button) {
+  button.dataset.pressedAt = String(Math.round(performance.now()));
+  button.classList.add('ws-pressed');
+  setTimeout(() => { button.classList.remove('ws-pressed'); delete button.dataset.pressedAt; }, 200);
+}
+function bigAct(panel, button) {
+  const card = panel.card, cx = panel.ctx;
+  if (!card) return;
+  const a = card.actions.find(x => x.act === button.dataset.big);
+  if (!a) return;
+  pressFx(button);
+  const worker = card.selected;
+  if (a.needsAssign) {
+    const r = cx.issue('assignJob', card.assignTarget, card.bossId);
+    if (!r?.ok) return;
+    cx.issue(a.act, undefined, worker);
+  } else cx.issue(a.act, a.target, worker);
+}
+function floatPlus(panel, n) {
+  const chip = el('span', 'ws-plus', '+' + n); chip.setAttribute('aria-hidden', 'true');
+  panel.pic.append(chip);
+  setTimeout(() => chip.remove(), 1000);
+}
+function fillCore(panel, game, id) {
+  const card = workshopCard(game, id, panel.worker);
+  panel.card = card;
+  if (!card) return;
+  const wn = sync(panel.workers, card.workers.map(w => w.id), key => workerChip(card.workers.find(w => w.id === key)));
+  wn.forEach((chip, i) => {
+    const w = card.workers[i], prog = card.progress.find(x => x.id === w.id), left = prog ? Math.ceil(prog.remaining) : 0;
+    const state = prog ? '일하는 중 · 남은 ' + left + '초' : w.mode === 'walk' ? '오가는 중' : w.busy ? '움직이는 중' : '쉬는 중';
+    setData(chip, 'mode', w.mode); setData(chip, 'head', String(w.head));
+    setText(chip.querySelector('.ws-name'), w.name);
+    setAttr(chip, 'aria-pressed', String(w.selected));
+    setData(chip, 'tip', w.name + ' · ' + w.role + ' · ' + state + (w.head && !w.onJob ? ' · 눌러 고르면 가주가 공방 일에 나섭니다' : ''));
+    setAttr(chip, 'aria-label', w.name + ' ' + w.role + ' · ' + state + (w.selected ? ' · 고른 일꾼' : ''));
+    chip.querySelector('.ws-badge').hidden = !w.head;
+    const arc = chip.querySelector('.ws-ring-arc');
+    const dash = prog ? String(Math.max(0, Math.min(1, prog.remaining / prog.duration)) * RING) : '0';
+    if (arc.dataset.d !== dash) { arc.dataset.d = dash; arc.setAttribute('stroke-dashoffset', String(RING - Number(dash))); }
+  });
+  const bn = sync(panel.bigs, card.actions.map(a => a.act), bigButton);
+  bn.forEach((b, i) => {
+    const a = card.actions[i];
+    if (b.dataset.icon !== a.icon) { b.dataset.icon = a.icon; b.firstChild.replaceChildren(icon(a.icon)); }
+    const t = b.lastChild;
+    setText(t.children[0], a.verb); setText(t.children[1], '→ ' + a.result); setText(t.children[2], a.small);
+    setButton(b, {tip: a.tip, label: a.verb + ' → ' + a.result, enabled: a.enabled});
+  });
+  // 재고 그림: 물품 아이콘을 개수만큼(최대 12개 + "+n").
+  const rows = card.stock.shelf.filter(r => r.item === card.items.bark || r.item === card.items.paper);
+  const rn = sync(panel.picRows, rows.map(r => r.item), item => {
+    const row = el('div', 'ws-pic-row'); row.dataset.item = item;
+    row.append(el('span', 'ws-pic-name'), el('span', 'ws-pic-icons'), el('i', 'ws-pic-more'));
+    return row;
+  });
+  rn.forEach((row, i) => {
+    const r = rows[i], shown = Math.min(r.qty, 12), key = r.item + shown;
+    setText(row.children[0], r.name + ' ' + r.qty);
+    const icons = row.children[1];
+    if (icons.dataset.k !== key) { icons.dataset.k = key; icons.replaceChildren(...Array.from({length: shown}, () => icon(itemIcon(r.item)))); }
+    setText(row.children[2], r.qty > 12 ? '+' + (r.qty - 12) : '');
+    setAttr(row, 'aria-label', r.name + ' ' + r.qty + items[r.item].unit);
+  });
+  const paper = rows.find(r => r.item === card.items.paper)?.qty ?? 0;
+  if (panel.lastPaper !== null && paper > panel.lastPaper) floatPlus(panel, paper - panel.lastPaper);
+  panel.lastPaper = paper;
+}
+
 export function renderBuildingSheet(container, game, id, ctx) {
   const panel = panelFor(container, 'building', id, () => buildBuilding(id, ctx));
-  panel.ctx = ctx; panel.game = game;
+  panel.ctx = ctx; panel.game = game; panel.container = container;
   const b = game.buildings[id], type = typeOf(game, id), op = operationOf(game, id), mandate = game.mandates[id];
   setHeadIcon(panel, buildingIcon(b.type));
   setText(panel.name, placeLabel(game, id));
@@ -382,6 +496,10 @@ export function renderBuildingSheet(container, game, id, ctx) {
   panel.stock.hidden = rows.length === 0;
   panel.empty.hidden = rows.length > 0 || !op;
   fillCartRow(panel, game, id);
+  const coreSheet = isCore(game) && Boolean(op) && game.properties[id]?.owner === 'player';
+  setLayout(panel, coreSheet);
+  panel.core.hidden = panel.details.hidden = !coreSheet;
+  if (coreSheet) fillCore(panel, game, id);
 }
 
 // ---- 본가 시트 ----------------------------------------------------------------

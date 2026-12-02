@@ -183,7 +183,7 @@ window.addEventListener('storage', event => {
   if (event.key === slotOf(entryMode) || event.key === null) hasSaveConflict();
 });
 function issue(id,target,person=selected){
-  if (hasSaveConflict()) return;
+  if (hasSaveConflict()) return {ok:false,message:'저장 충돌'};
   const before=id==='startOpportunity'&&!mainSession?JSON.stringify(game):null;
   const who=actor(person).name;
   const result=command(game,person,id,target);guideDirty=true;
@@ -195,6 +195,7 @@ function issue(id,target,person=selected){
     if(id==='startOpportunity'&&openPocket!=='goal')openBook('goal');
   }
   renderHUD();
+  return result;
 }
 function manageWorkshop(action,amount,id){
   if (hasSaveConflict()) return;
