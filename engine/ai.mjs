@@ -51,6 +51,7 @@ import {slandered} from './rumors.mjs';
 import {offices as officeDefs, appoint, powers as powersDef} from '../data/offices.mjs';
 import {nextRank} from './rank.mjs';
 import {applyBar, officeOf, sponsorOf} from './offices.mjs';
+import {coreAi, isCore} from './mode.mjs';
 
 const PURSE_RESERVE = 10;
 const evidenceVerdict = evidence.verdict;
@@ -910,6 +911,8 @@ function pursueCrime(s, family, act) {
 export const ai = {
   merchant(s, family, act, newDay) {
     if (!awake(s, family)) return;
+    // 핵심 모드(C-1): 경쟁 지물전 하나만 시장에서 사고판다(상시 규칙: 위임 켜기·판매 칸·운영비). 공작·고소·회유·혼담·관직·노선·증축·매입은 하지 않는다.
+    if (isCore(s)) { if (coreAi()?.includes(family) ?? true) standing(s, family); return; }
     standing(s, family);
     if (newDay && s.time >= JUDGE_FROM) judge(s, family, act);
     if (s.time >= JUDGE_FROM) appear(s, family);

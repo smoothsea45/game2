@@ -1,7 +1,7 @@
 // 건물 시트(내 생산 건물)·본가 시트·내 건물 목록. 3.6-2.
 // 버튼에는 아이콘 + 숫자만 두고 설명은 data-tip(길게 누르기)에 둔다. 모든 아이콘 버튼은 aria-label.
 // 한 번 만든 노드를 다시 쓰고 바뀐 값만 쓴다(HUD가 0.2초마다 다시 그려도 길게 누르는 중인 버튼이 사라지지 않는다).
-import {buildingsOf, clock, headOf, holdingsAtPlace, options, personView, places, refillShortage, staffOf, workshopStatus} from './simulation.mjs';
+import {buildingsOf, clock, headOf, holdingsAtPlace, isCore, options, personView, places, refillShortage, staffOf, workshopStatus} from './simulation.mjs';
 import {items} from './data/items.mjs';
 import {markets} from './data/markets.mjs';
 import {recipes} from './data/recipes.mjs';
@@ -129,7 +129,8 @@ function buildCartRow(panel) {
 }
 function fillCartRow(panel, game, id) {
   const mine = cartsAt(game, id).filter(([, r]) => r.family === 'player');
-  panel.cartRow.hidden = game.properties[id]?.owner !== 'player';
+  const carts_ = !isCore(game);   // 핵심 모드: 수레 노선은 숨긴다
+  panel.cartRow.hidden = game.properties[id]?.owner !== 'player' || !carts_;
   setText(panel.cartCount, '수레 ' + mine.length + '/' + cartRules.max);
   const choices = headOptions(game).filter(o => o.id === 'buyCart' && o.target.place === id);
   for (const b of panel.cartRow.querySelectorAll('button[data-kind]')) {
@@ -138,8 +139,8 @@ function fillCartRow(panel, game, id) {
     setText(b.lastChild, String(carts[kind].price));
     setButton(b, {tip: o ? o.label + ' · ' + o.detail : carts[kind].name + ' 들이기', label: carts[kind].name + ' 들이기', enabled: Boolean(o?.enabled)});
   }
-  panel.routes.hidden = mine.length === 0;
-  if (mine.length) renderRoutePanel(panel.routes, game, panel.ctx.manageRoute, {filter: ([, r]) => r.base === id});
+  panel.routes.hidden = mine.length === 0 || !carts_;
+  if (mine.length && carts_) renderRoutePanel(panel.routes, game, panel.ctx.manageRoute, {filter: ([, r]) => r.base === id});
 }
 
 // ---- 건물 시트 ----------------------------------------------------------------
@@ -152,6 +153,10 @@ function buildBuilding(id, ctx) {
   panel.haul = iconButton('haul', 'load', false, '운송');
   panel.delegate = iconButton('delegate', 'delegate', false, '위임'); panel.expand = iconButton('expand', 'expand', true, '증축');
   panel.acts.append(panel.make, panel.makeMax, panel.haul, panel.delegate, panel.expand);
+  // 핵심 모드(C-1): 가주도 일꾼이다. 장인·짐꾼 자리에 가주를 세우고, 다시 누르면 물러난다.
+  panel.headRow = el('div', 'bs-row bs-headwork'); panel.headRow.setAttribute('role', 'group'); panel.headRow.setAttribute('aria-label', '가주 일'); panel.headRow.hidden = true;
+  panel.headWork = iconButton('headJob', 'hire', false, '가주일'); panel.headWork.dataset.as = 'crafter';
+  panel.headRow.append(panel.headWork);
   panel.status = el('p', 'bs-status'); panel.status.setAttribute('role', 'status');
   panel.counter = el('div', 'bs-row bs-counter'); panel.counter.setAttribute('role', 'group'); panel.counter.setAttribute('aria-label', '판매 칸'); panel.counter.hidden = true;
   panel.counterOpen = iconButton('setCounter', 'sell', false, '판매칸'); panel.counterFill = iconButton('stock', 'load', true, '채우기');
@@ -169,7 +174,7 @@ function buildBuilding(id, ctx) {
   // 건물 팔기(7-3): 한 번 누르면 받는 값을 보이고, 한 번 더 누르면 판다(5초 안에).
   panel.sellRow = el('div', 'bs-row bs-sell'); panel.sellRow.setAttribute('role', 'group'); panel.sellRow.setAttribute('aria-label', '건물 팔기');
   panel.sell = iconButton('sellBuilding', 'lot', true, '팔기'); panel.sellRow.append(panel.sell);
-  panel.root.append(panel.staff, panel.products, panel.acts, panel.status, panel.counter, panel.ops, panel.stock, panel.empty, panel.carry, panel.cartRow, panel.routes, panel.sellRow);
+  panel.root.append(panel.staff, panel.products, panel.acts, panel.headRow, panel.status, panel.counter, panel.ops, panel.stock, panel.empty, panel.carry, panel.cartRow, panel.routes, panel.sellRow);
   panel.ctx = ctx; panel.staffNodes = new Map();
   listen(panel, ctx, (button, act) => {
     const {game} = panel, cx = panel.ctx;
@@ -187,6 +192,11 @@ function buildBuilding(id, ctx) {
     }
     else if (act === 'produce' || act === 'produceMax' || act === 'haul') cx.issue(act, button.dataset.target ? JSON.parse(button.dataset.target) : undefined, button.dataset.crafter);
     else if (act === 'pickUp' || act === 'putDown') cx.issue(act, JSON.parse(button.dataset.target), button.dataset.person);
+    else if (act === 'headJob') {
+      const h = headOf(game, 'player');
+      if (h.job?.place === panel.id) cx.issue('releaseJob', undefined, h.id);
+      else cx.issue('assignJob', {place: panel.id, as: button.dataset.as}, h.id);
+    }
     else if (act === 'delegate') cx.manageWorkshop(game.mandates[panel.id].enabled ? 'stop' : 'start', undefined, panel.id);
     else if (act === 'refill') cx.manageWorkshop('refill', !game.mandates[panel.id].refill, panel.id);
     else if (act === 'fund' || act === 'withdraw') cx.manageWorkshop(act, Number(button.dataset.amount), panel.id);
@@ -290,11 +300,13 @@ export function renderBuildingSheet(container, game, id, ctx) {
     setText(panel.expand.lastChild, String(next.cost));
     setButton(panel.expand, {tip: opt ? opt.label + ' · ' + opt.detail : '증축 · 곡식 ' + next.cost + '말 · 가주가 이 건물에 서 있어야 합니다', label: '증축', enabled: Boolean(opt?.enabled)});
   }
-  panel.sellRow.hidden = !op || game.properties[id]?.owner !== 'player';
-  if (op && !panel.sellRow.hidden) {
-    const sale = headOptions(game).find(o => o.id === 'sellBuilding' && o.target.place === id);
-    setText(panel.sell.lastChild, String(salePrice(game, id)));
-    setButton(panel.sell, {tip: sale ? sale.label + ' · ' + sale.detail : '건물을 팔 수 없습니다.', label: '건물 팔기', enabled: Boolean(sale?.enabled)});
+  panel.sellRow.hidden = !op || game.properties[id]?.owner !== 'player' || isCore(game);   // 건물 팔기는 핵심 모드에서 숨긴다
+  const boss = headOf(game, 'player');
+  panel.headRow.hidden = !(op && isCore(game) && boss && game.properties[id]?.owner === 'player' && !b.works);
+  if (!panel.headRow.hidden) {
+    const on = boss.job?.place === id, o = options(game, boss.id).find(c => c.id === 'assignJob' && c.target.place === id);
+    setButton(panel.headWork, {tip: on ? boss.name + ' · 가주도 일하는 중 · 누르면 일에서 물러납니다' : o ? o.label + ' · ' + o.detail : boss.name + ' · 지금은 일에 나설 수 없습니다.',
+      label: on ? '가주 일에서 물러나기' : '가주도 일하기', enabled: on || Boolean(o?.enabled), pressed: on});
   }
   panel.acts.hidden = !op && !next;
   panel.status.hidden = !op;

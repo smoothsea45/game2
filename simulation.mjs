@@ -37,6 +37,7 @@ import {relations as relationRules} from './data/relations.mjs';
 import {recipes} from './data/recipes.mjs';
 import {abilityKeys, callingKeys, openCallings, defaultAbilities, defaultGrowth, courtWays, kin as kinRules, traitKeys, traitRules} from './data/kin.mjs';
 import {towns} from './data/towns.mjs';
+import {coreAllows, hiddenItem, hiddenMarket, hiddenPlace, hiddenPlaces, isCore, modeOf, modes} from './engine/mode.mjs';
 import './opportunity.mjs';
 export {places, roads, districtName} from './world.mjs';
 export {clock, headOf};
@@ -49,6 +50,7 @@ export {casesView, courtView} from './engine/court.mjs';
 export {eventsView} from './engine/events.mjs';
 export {guideView, setGuide, markSeen, botHint} from './engine/guide.mjs';
 export {patrolAt} from './engine/patrol.mjs';
+export {modeOf, isCore, hiddenPlace, hiddenPlaces, hiddenMarket, hiddenItem};
 
 export const price = (s, market = 'market') => bid(s, market, 'paper');
 const SIMULATION_STEP = 1 / 64;
@@ -110,7 +112,7 @@ export function marketView(s, market) {
   if (!rules) return null;
   const town = Object.keys(towns).find(id => towns[id].markets.includes(market));
   return {market, town, name: places[market].name,
-    rows: Object.keys(rules).filter(item => rules[item]?.base !== undefined).map(item => {
+    rows: Object.keys(rules).filter(item => rules[item]?.base !== undefined && !hiddenItem(s, item)).map(item => {
       const b = bid(s, market, item), base = rules[item].base;
       return {item, name: items[item].name, unit: items[item].unit, bid: b, ask: ask(s, market, item), stock: stockOf(s, market, item),
         daily: dailyDemand(market, item), multiplier: demandMultiplier(s, market, item), price: b > base ? 'high' : b < base ? 'low' : 'even'};
@@ -158,7 +160,9 @@ function freshFamilies() {
   }
   return families;
 }
-export function fresh(scn = hanji) {
+// mode: 'full'(전체 게임, 기본) 또는 'core'(핵심 5분, C-1). core만 s.mode에 적는다. 칸이 없으면 full이다.
+export function fresh(scn = hanji, mode = 'full') {
+  if (!modes.includes(mode)) throw new Error('Unknown mode: ' + mode);
   registerScenario(scn);
   useScenario(scn);
   const s = {version: 14, scenario: scn.id, time: 0, timeRemainder: 0, speed: 1, year: 1600, settings: {yearsPerDay: 4}, rng: seedOf(scn), residents: [],
@@ -168,13 +172,14 @@ export function fresh(scn = hanji) {
     counters: {sold: 0, crafted: 0, delivered: 0, contractDay: 0, hired: 0, routes: 0, kin: 0, residents: 0, rumors: 0, requests: 0, appointments: 0, cases: 0, trials: 0, incidents: 0, burned: 0}, events: {},
     guide: {chapter: 0, done: [], off: false, seen: []}, incidents: {active: [], last: 0, history: [], fire: null},
     log: [{time: 0, text: '한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자.'}]};
+  if (mode === 'core') s.mode = 'core';
   fillResidents(s);
   for (const [id, b] of Object.entries(s.buildings)) if (b.type === 'guardHouse') b.lend = Boolean(scenario.families[places[id].initialOwner]?.ai);
   s.mandates = freshMandates(s);
   s.ledger = makeLedger(s);
   for (const [addr, qty] of scenario.stock) s.ledger.produce(addr, qty);
   for (const name of scenario.events) s.events[name] = eventHooks[name].fresh(s);
-  grantCarts(s);
+  if (!isCore(s)) grantCarts(s);
   runAi(s, act);
   return s;
 }
@@ -468,6 +473,7 @@ export function loadGame(text) {
     if (!scn) return null;
     useScenario(scn);
     s.scenario = scn.id;
+    if (s?.mode !== undefined && !modes.includes(s.mode)) return null;   // 칸이 없는 옛 저장(v14)은 full
     if (s?.version !== 14 || !Number.isFinite(s.time) || s.time < 0 || ![0, 1, 2, 4].includes(s.speed)
       || !Number.isFinite(s.timeRemainder) || s.timeRemainder < 0 || s.timeRemainder >= SIMULATION_STEP
       || !validLog(s.log) || !Number.isSafeInteger(s.year) || !isObj(s.settings) || Object.keys(s.settings).length !== 1
@@ -504,7 +510,7 @@ export function tick(s, seconds) {
   const nearest = Math.round(accruedSteps);
   const tolerance = 32 * Number.EPSILON * Math.max(1, accruedSteps);
   const aligned = nearest > 0 && Math.abs(accruedSteps - nearest) <= tolerance ? nearest : accruedSteps;
-  const steps = Math.floor(aligned);
+  const steps = Math.floor(aligned), core = isCore(s);
   s.timeRemainder = (aligned - steps) * SIMULATION_STEP;
   for (let step = 0; step < steps; step++) {
     const oldTime = s.time, oldDay = clock(s).day;
@@ -512,18 +518,15 @@ export function tick(s, seconds) {
     const newDay = clock(s).day !== oldDay;
     marketTurn(s, oldTime, newDay);
     counterTurn(s, oldTime);
-    if (newDay) { payDay(s); lifeDay(s); decayDay(s); requestDay(s); edictDay(s); pruneCases(s); }
-    for (const name of Object.keys(s.events)) eventHooks[name]?.tick?.(s);
+    // 핵심 모드(C-1)는 생애(노화·혼인)·호감 감쇠·관직 고시·송사·사건·길잡이·수레·소문·호위를 건너뛴다. 연도도 흐르지 않는다.
+    if (newDay) { payDay(s); if (!core) { lifeDay(s); decayDay(s); } requestDay(s); if (!core) { edictDay(s); pruneCases(s); } }
+    if (!core) for (const name of Object.keys(s.events)) eventHooks[name]?.tick?.(s);
     settlePlotRent(s, note);
     for (const p of s.people) { bodyStep(s, p, SIMULATION_STEP); progress(s, p, SIMULATION_STEP); }
     runMandates(s);
-    runRoutes(s);
-    rumorTick(s); expireRequests(s);
-    officeTick(s);
-    courtTick(s);
-    eventTick(s, oldTime, newDay);
-    guideTick(s, oldTime);
-    guardTick(s);
+    if (!core) { runRoutes(s); rumorTick(s); }
+    expireRequests(s);
+    if (!core) { officeTick(s); courtTick(s); eventTick(s, oldTime, newDay); guideTick(s, oldTime); guardTick(s); }
     runAi(s, act, newDay);
     if (s.speed === 0) { s.timeRemainder = 0; break; }   // 가주를 잃어 후계를 기다린다: 이 단계까지만 돈다
   }
@@ -557,12 +560,14 @@ function optionsFor(s, p) {
   const out = [];
   const cancel = actions.cancel.option(s, p);
   if (cancel) out.push(...make('cancel', cancel));
-  for (const name of Object.keys(s.events)) out.push(...(eventHooks[name]?.options?.(s, p) ?? []));
+  if (!isCore(s)) for (const name of Object.keys(s.events)) out.push(...(eventHooks[name]?.options?.(s, p) ?? []));
   for (const [name, action] of Object.entries(actions)) {
-    if (name === 'cancel' || !action.option || !action.who?.(p, s)) continue;
+    if (name === 'cancel' || (isCore(s) && !coreAllows(name)) || !action.option || !action.who?.(p, s)) continue;
     const choice = action.option(s, p);
     if (choice) out.push(...make(name, choice));
   }
+  // 핵심 모드: 한지 공방 물품이 아닌 거래 선택지(다른 업종 물품)는 버린다.
+  if (isCore(s)) for (let i = out.length - 1; i >= 0; i--) if (out[i].target?.item !== undefined && hiddenItem(s, out[i].target.item)) out.splice(i, 1);
   // 품삯이 밀린 인물은 새 일을 받지 않는다(중단·해고·재배정·이동은 허용).
   if (p.owed > 0) for (const o of out) if (!['cancel', 'dismiss', 'assignJob'].includes(o.id)) Object.assign(o, {enabled: false, detail: '품삯이 밀려 일하지 않습니다.'});
   // 병든 인물은 중단·해고·재배정 외 새 일을 받지 않는다(이동은 act가 따로 허용).
@@ -615,7 +620,7 @@ function act(s, p, cmd, target) {
     return result(true, named ? places[target].name + ' 이동 지시' : '이동 지시');
   }
   if (sick(p) && !BODY_FREE.includes(cmd)) return result(false, '앓아누웠습니다.');
-  for (const name of Object.keys(s.events)) {
+  for (const name of isCore(s) ? [] : Object.keys(s.events)) {
     const response = eventHooks[name]?.command?.(s, p, cmd, target);
     if (response) return response;
   }

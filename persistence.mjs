@@ -3,6 +3,9 @@ import {fresh, loadGame} from './simulation.mjs';
 
 export const familySlot = 'hanseong-garok-family';
 export const backupSlot = familySlot + '-previous';
+// 핵심 모드(C-1)는 전체 게임과 저장 칸을 나눈다(?full 로 열어도 핵심 기록을 덮지 않는다).
+export const coreSlot = familySlot + '-core';
+export const slotOf = mode => (mode === 'core' ? coreSlot : familySlot);
 
 function parse(text) {
   try { return JSON.parse(text); } catch { return null; }
@@ -28,18 +31,19 @@ function newerThanReader(raw, version) {
   return record?.format > 1 || parse(record?.game)?.version > version;
 }
 
-export function openFamilyStore(getStorage, exclusiveWrite) {
+export function openFamilyStore(getStorage, exclusiveWrite, mode = 'full') {
+  const slot = slotOf(mode), backupKey = slot + '-previous';
   let storage, expected, lastGood, recovery = '', needsArchive = false, frozen = false;
   let loaded = null;
   try {
     storage = getStorage();
-    expected = storage.getItem(familySlot);
+    expected = storage.getItem(slot);
     loaded = readRecord(expected);
     if (loaded) lastGood = expected;
     else {
-      const backupRaw = storage.getItem(backupSlot);
+      const backupRaw = storage.getItem(backupKey);
       const backup = readRecord(backupRaw);
-      const currentVersion = fresh().version;
+      const currentVersion = fresh(undefined, mode).version;
       loaded = backup;
       lastGood = backup ? backupRaw : null;
       const priorData = expected !== null || backupRaw !== null;
@@ -60,12 +64,12 @@ export function openFamilyStore(getStorage, exclusiveWrite) {
   function stale() {
     if (!storage || frozen) return false;
     // Do not let a denied read masquerade as a deleted or empty save.
-    try { return storage.getItem(familySlot) !== expected; } catch { return false; }
+    try { return storage.getItem(slot) !== expected; } catch { return false; }
   }
 
   function write(record) {
     if (frozen) return 'blocked';
-    const actual = storage.getItem(familySlot);
+    const actual = storage.getItem(slot);
     if (actual !== expected) {
       if (record === actual) { expected = lastGood = actual; return 'saved'; }
       frozen = true;
@@ -75,12 +79,12 @@ export function openFamilyStore(getStorage, exclusiveWrite) {
     if (needsArchive) {
       // Never discard an unrecognized primary, even when storage quota is full.
       let suffix = 1;
-      while (storage.getItem(familySlot + '-damaged-' + suffix) !== null) suffix++;
-      storage.setItem(familySlot + '-damaged-' + suffix, actual);
+      while (storage.getItem(slot + '-damaged-' + suffix) !== null) suffix++;
+      storage.setItem(slot + '-damaged-' + suffix, actual);
       needsArchive = false;
     }
-    if (lastGood && lastGood === expected) storage.setItem(backupSlot, lastGood);
-    storage.setItem(familySlot, record);
+    if (lastGood && lastGood === expected) storage.setItem(backupKey, lastGood);
+    storage.setItem(slot, record);
     expected = record;
     lastGood = record;
     return 'saved';
@@ -100,7 +104,7 @@ export function openFamilyStore(getStorage, exclusiveWrite) {
       return Promise.resolve('unavailable');
     }
   }
-  return {loaded:loaded ?? {game:fresh(), view:null, checkpoint:null}, recovery, frozen, save, stale};
+  return {loaded:loaded ?? {game:fresh(undefined, mode), view:null, checkpoint:null}, recovery, frozen, save, stale};
 }
 
 // Web Locks serialize compare-and-write across tabs on HTTPS. Browsers lacking
