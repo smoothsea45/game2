@@ -80,9 +80,9 @@ const barOpen=()=>!el('action-bar').hidden;
 const pocketButtons=[...document.querySelectorAll('[data-pocket]')];
 let openPocket=null,pocketSignature='', inspectedPlace=null, inspectedMarket=null;
 const rosterNodes = {}, resourceValues = {};
-// 명단은 가족(p.kin)만. 직원은 건물 시트, 경쟁 상인은 장면에서 눌러 고른다. 가족이 바뀌면 다시 만든다.
+// 명단은 가족(p.kin)과 아직 일이 없는 고용 일꾼(7-8: 건물 시트에 없어 장면에서 겹친 가주 곁에 서 있는 그를 누를 수 없었다). 직무가 있는 직원은 건물 시트, 경쟁 상인은 장면에서 눌러 고른다. 가족이 바뀌면 다시 만든다.
 // 4.6-8: 기다리는·뺀 성인은 명단에서 빠진다(가족 패널에만). 아이는 그대로.
-const isFamily=p=>p.family==='player'&&Boolean(p.kin)&&(p.kin.seat==='in'||appearance(game,p).scale<1);
+const isFamily=p=>p.family==='player'&&(p.kin?(p.kin.seat==='in'||appearance(game,p).scale<1):p.wage!==undefined&&!p.job);
 let rosterKey='';
 function buildRoster(){
   for(const k of Object.keys(rosterNodes))delete rosterNodes[k];
@@ -97,10 +97,12 @@ function buildRoster(){
     b.append(img,label);b.onclick=()=>selectPerson(id);b.setAttribute('aria-controls','action-bar');
     el('roster').append(b);rosterNodes[id]=b;
   }
-  rosterKey=Object.keys(rosterNodes).join();
+  rosterKey=rosterKeyOf();
 }
+// 7-8: 역할 글자와 초상도 키에 넣는다(대를 이으면 같은 사람의 이름표가 "자녀"에서 "가주"로 바뀌어야 하는데 명단이 옛 이름표를 그대로 보였다).
+const rosterKeyOf=()=>game.people.filter(isFamily).map(p=>p.id+':'+p.role+':'+portraitOf(p)).join();
 function syncRoster(){
-  const key=game.people.filter(isFamily).map(p=>p.id).join();
+  const key=rosterKeyOf();
   if(key===rosterKey)return;
   if(!actor(selected)){selected=playerHead().id;}
   if(following&&!actor(following))following=null;
