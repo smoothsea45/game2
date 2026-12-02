@@ -116,8 +116,12 @@ export function createSceneExtras(scene, {low = false} = {}) {
     mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true; mesh.count = 0; scene.add(mesh);
     return mesh;
   });
+  // 자리(home)는 시전 앞에 줄지어(앞줄 6·둘째 줄 5·셋째 줄 3, 간격 1m·0.85m) 겹치지 않는다. 앞줄부터 채우고, 줄 안에서는 가운데부터.
+  // (전에는 무작위 자리라 몸이 겹치고, 시전을 등지고 서서 "끼어 있는" 것처럼 보였다.)
+  const rows = [[18.0, [2, 3, 1, 4, 0, 5], 2.3, 1.0], [17.15, [2, 1, 3, 0, 4], 2.8, 1.0], [16.3, [1, 0, 2], 3.8, 1.0]];
+  const seats = rows.flatMap(([x, order, z0, dz], r) => order.map(c => ({x: x + (rnd(r * 10 + c) - .5) * .16, z: z0 + c * dz + (rnd(r * 10 + c + 60) - .5) * .2})));
   const slots = Array.from({length: CROWD_MAX}, (_, i) => ({
-    home: {x: 13.9 + rnd(i) * 4.4, z: 2.0 + rnd(i + 40) * 5.4}, out: {x: 11.5 + rnd(i + 80) * 4.5, z: -0.5 + rnd(i + 120) * 1.3},
+    home: seats[i], out: {x: 11.5 + rnd(i + 80) * 4.5, z: -0.5 + rnd(i + 120) * 1.3},
     p: 0, heading: -Math.PI / 2, tint: new T.Color().setHSL(0.08 + rnd(i + 5) * 0.1, 0.1, 0.78 + rnd(i + 9) * 0.22)
   }));
   const crowdMat = new T.Matrix4();
@@ -144,9 +148,11 @@ export function createSceneExtras(scene, {low = false} = {}) {
       else slot.p = goal > slot.p ? Math.min(1, slot.p + dt / WALK_SECONDS) : Math.max(0, slot.p - dt / WALK_SECONDS);
       if (slot.p <= 0) return;
       const moving = slot.p < 1, u = ease(slot.p);
-      const x = slot.out.x + (slot.home.x - slot.out.x) * u, z = slot.out.z + (slot.home.z - slot.out.z) * u;
+      // 자리에 선 손님은 시전(+x)을 보고, 물건을 고르듯 옆으로 조금씩 오간다(±0.12m, 이웃 간격 1m라 안 겹침).
+      const browse = moving ? 0 : Math.sin(seconds * 0.25 + i * 1.7) * 0.12;
+      const x = slot.out.x + (slot.home.x - slot.out.x) * u, z = slot.out.z + (slot.home.z - slot.out.z) * u + browse;
       if (moving) slot.heading = Math.atan2((slot.home.x - slot.out.x) * (goal ? 1 : -1), (slot.home.z - slot.out.z) * (goal ? 1 : -1));
-      else slot.heading = -Math.PI / 2 + Math.sin(i * 2.1) * 0.5 + Math.sin(seconds * 0.4 + i) * 0.08;
+      else slot.heading = Math.PI / 2 + Math.sin(i * 2.1) * 0.35 + Math.sin(seconds * 0.4 + i) * 0.08;
       const k = i % 2, mesh = crowdKinds[k], n = counts[k]++;
       mesh.setMatrixAt(n, crowdMat.makeRotationY(slot.heading).setPosition(x, moving ? Math.abs(Math.sin(seconds * 6.8 + i)) * 0.05 : 0, z));
       mesh.setColorAt(n, slot.tint);
