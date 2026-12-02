@@ -20,7 +20,7 @@ async function play(browser, name) {
   page.setDefaultTimeout(15000);
   const errors = [], chapters = {}, trace = [];
   let clicks = 0, failure = null;
-  const nextInfo = {applications: 0, note: null};   // 11장(평시서 낙점은 추첨이라 오래 걸림) 시도 기록
+  const nextInfo = {applications: 0, note: null};   // 11장 납속 시도 기록
   page.on('pageerror', e => errors.push(e.message));
   page.on('crash', () => { failure = '페이지 충돌'; });
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
@@ -273,14 +273,8 @@ async function play(browser, name) {
     await tap(card.locator('[data-order=goods]'), '노선 정하기');
     await tap(card.locator('[data-order=start]'), '운행 켜기');
     await closeSheet();
-    // 수레가 실을 한지가 쌓이길 기다린다. 공방 시트가 "운영비가 필요합니다"라고 하면 운영비를 더 넣는다(사람이 시트 문구를 읽고 하는 일).
-    for (let n = 0; n < 60 && !(await done()).includes('route'); n++) {
-      await openSheet('한지 공방');
-      const note = await read(() => document.getElementById('dialog-content').innerText);
-      if (/운영비 \d+말이 필요/.test(note)) await sheetBtn('.bs-btn[data-act=fund]', '운영비 더 넣기');
-      await closeSheet();
-      await step(3000);
-    }
+    // 수레가 실을 한지가 쌓이길 기다린다(운영비는 자동 보충이 채운다: 사람이 더 넣을 일 없음).
+    await until('수레 노선 완료', () => globalThis.hanseongBench.game().guide.done.includes('route'), 900);
     await stamp();
     }
     calm = true;
@@ -420,55 +414,22 @@ async function play(browser, name) {
       laterHeirs = true;
       await stamp();
     }
-    // ---- 11장 다음 대: 새 가주(새벽, 학식 4)로 평시서 관원을 노린다. 납속으로 향품(2등)이 되고, 한성 이웃의 천거를 얻어, 평시서가 빈 틈에 한성 관아에서 지원한다(낙점은 점수에 비례하는 추첨이라 안 되면 다음 임기에 다시).
+    // ---- 11장 다음 대: 새 가주가 한성 관아에서 "납속"으로 향품(2등)이 된다(goal 문구의 첫 길). 곡식이 모자라면 장터 품일로 번다.
     if (await todo('next')) try {
       await expectTitle('다음 대');
-      const nextT0 = await gameTime(), tries = Number(process.env.NEXT_TRIES ?? 8), budget = Number(process.env.NEXT_BUDGET ?? 16000);
-      const read_ = {
-        rank: () => read(() => globalThis.hanseongBench.game().families.player.rank),
-        sponsor: () => read(() => ['nb-0', 'nb-1', 'nb-2', 'nb-3'].some(id => (globalThis.hanseongBench.game().opinions[id]?.player ?? 0) >= 20)),
-        vacant: () => read(() => { const o = globalThis.hanseongBench.game().offices.pyeongsi; return !o.holder && !o.outsider; }),
-        applied: () => read(() => globalThis.hanseongBench.game().offices.pyeongsi.applicants.some(a => globalThis.hanseongBench.game().people.find(p => p.id === a.person)?.family === 'player'))
-      };
-      const giftRound = async () => {
-        await earnTo(25);   // 일급이 가산에서 계속 나가 선물 값(3말)마저 바닥난다: 장터 품일로 채운다
-        await headTo('종로 시전', 'market'); await waitIdle('선물 대기'); await pause(); await selectHead();
-        await giftOne([0, 3]);   // 한성 이웃 중 선물을 좋아하는 억쇠·갑순
-      };
-      // 평시서 낙점은 추첨이고 1080초마다 한 번뿐이라 새 가주의 수명(하루 4년 → 약 8일) 안에는 두세 번밖에 못 건다: 설정에서 하루에 흐르는 해를 1년으로 늦춘다.
+      const nextT0 = await gameTime();
       await closeSheet();
-      await tap(page.locator('#menu-open'), '메뉴');
-      await tap(page.locator('button[data-pocket=settings]'), '설정');
-      await tap(page.locator('#dialog-content [data-years="1"]'), '하루 1년');
-      await closeSheet();
-      for (let n = 0; n < 120 && await todo('next') && nextInfo.applications < tries && (await gameTime()) - nextT0 < budget; n++) {
+      for (let n = 0; n < 40 && await todo('next'); n++) {
         await heirGuard();
-        if ((await read_.rank()) < 2) {
-          await earnTo(150 + 15);   // 납속 150말 + 선물 몇 번 값
-          await headTo('한성 관아', 'gwana'); await waitIdle('납속 대기'); await pause(); await selectHead();
-          await until('납속 가능', () => globalThis.hanseongBench.game().people.find(p => p.head && p.family === 'player')?.at !== 'gwana' || [...document.querySelectorAll('#action-bar button')].some(b => b.querySelector('.ab-cap')?.textContent === '납속' && b.getAttribute('aria-disabled') !== 'true'), 6000);
-          if ((await headAt()) !== 'gwana') continue;
-          await pickBar('납속', '납속'); await step(500); continue;
-        }
-        if (!(await read_.sponsor())) { await giftRound(); const d = Math.floor((await gameTime()) / 360); if (!(await read_.sponsor())) await until('다음 날', x => Math.floor(globalThis.hanseongBench.game().time / 360) > x, 700, d); continue; }
-        if (!(await read_.vacant())) {
-          // 빈자리가 날 때까지 하루에 한 번 선물로 천거를 지키며 기다린다.
-          const d = Math.floor((await gameTime()) / 360);
-          await giftRound();
-          await until('평시서 빈자리 또는 다음 날', x => { const g = globalThis.hanseongBench.game(), o = g.offices.pyeongsi; return (!o.holder && !o.outsider) || Math.floor(g.time / 360) > x; }, 700, d);
-          continue;
-        }
-        if (!(await read_.applied())) {
-          await headTo('한성 관아', 'gwana'); await waitIdle('지원 대기'); await pause(); await selectHead();
-          if (await enabledBar('지원')) { await pickBar('지원', '지원'); nextInfo.applications++; await step(500); }
-        }
-        // 낙점 자리에 서서 기다린다(자리를 뜨면 후보에서 빠진다).
-        await until('낙점', () => { const o = globalThis.hanseongBench.game().offices.pyeongsi; return Boolean(o.holder || o.outsider); }, 900);
+        await earnTo(150 + 15);   // 납속 150말
+        await headTo('한성 관아', 'gwana'); await waitIdle('납속 대기'); await pause(); await selectHead();
+        await until('납속 가능', () => globalThis.hanseongBench.game().people.find(p => p.head && p.family === 'player')?.at !== 'gwana' || [...document.querySelectorAll('#action-bar button')].some(b => b.querySelector('.ab-cap')?.textContent === '납속' && b.getAttribute('aria-disabled') !== 'true'), 6000);
+        if ((await headAt()) !== 'gwana') continue;
+        await pickBar('납속', '납속'); nextInfo.applications++; await step(500);
       }
-      if (await todo('next')) nextInfo.note = '지원 ' + nextInfo.applications + '회 · 낙점에서 떨어져 중단(게임 ' + Math.round((await gameTime()) - nextT0) + '초)';
+      if (await todo('next')) nextInfo.note = '납속 ' + nextInfo.applications + '회 · 미완(게임 ' + Math.round((await gameTime()) - nextT0) + '초)';
       await stamp();
     } catch (e) {
-      // 11장이 안 풀려도 1~10장 기록은 남긴다: 이유(가주 사망으로 대 끊김 등)를 적는다.
       nextInfo.note = e.message; await page.screenshot({path: out + 'guide-play-next-' + name + '.png'}).catch(() => {});
     }
     //CHAPTERS
@@ -483,7 +444,7 @@ const results = [];
 for (const name of want) results.push((await play(browser, name)).result);
 await browser.close();
 console.log(JSON.stringify(results, null, 1));
-// 1~10장은 모두 끝나야 하고(11장 "다음 대"가 열린다), 11장은 평시서 낙점 추첨이라 시도 기록(next)을 남긴다. STRICT=1이면 11장 완료까지 요구한다.
+// 1~10장은 모두 끝나야 하고(11장 "다음 대"가 열린다), STRICT=1이면 11장 완료까지 요구한다.
 const keys10 = ['first', 'mandate', 'route', 'grow', 'marry', 'child', 'rank', 'office', 'guard', 'heir'];
 const ok = results.every(r => !r.failure && keys10.every(k => k in r.chapters) && (!process.env.STRICT || 'next' in r.chapters));
 process.exit(ok ? 0 : 1);
