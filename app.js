@@ -1,6 +1,6 @@
 import {browserSaveLock, openFamilyStore, slotOf} from './persistence.mjs';
 import {makeRoadMap} from './road-map.js';
-import {places, fresh, tick, command, options, price, clock, loadGame, districtName, held, carrying, personView, spots, headOf, workshopCommand, routeCommand, familyView, setYearsPerDay, chooseSuccessor, guideView, setGuide, markSeen, eventsView, isCore, hiddenPlaces} from './simulation.mjs';
+import {places, fresh, tick, command, options, price, clock, loadGame, districtName, held, carrying, personView, spots, headOf, workshopCommand, routeCommand, familyView, setYearsPerDay, chooseSuccessor, guideView, setGuide, markSeen, eventsView, isCore, hiddenPlaces, cardView, chooseCard} from './simulation.mjs';
 
 import {renderBuildingSheet, renderHomeSheet, renderBuildingList} from './building-panel.js';
 import {typeOf} from './engine/buildings.mjs';
@@ -17,6 +17,8 @@ import {renderSettingsPanel} from './settings-panel.js';
 import {createSound} from './sound.js';
 import {createDayBook} from './dusk-view.mjs';
 import {createDuskCard} from './dusk-card.js';
+import {createEventCard} from './event-card.js';
+import {cardText,orderChip} from './event-card-view.mjs';
 import {soundSnapshot,newLogLines,soundCues,clickCue} from './sound-cues.mjs';
 import {loadSoundSettings,saveSoundSettings} from './persistence.mjs';
 import {renderGuidePanel,guideSignature} from './guide-panel.js';
@@ -367,6 +369,7 @@ function setSpeed(n){
   game.speed=n;renderHUD();persist();
 }
 const duskCard=core?createDuskCard({dialog:el('dusk-dialog'),icon,pause:()=>{const was=game.speed;setSpeed(0);return was;},resume:n=>setSpeed(n||lastSpeed||1),gong:()=>sound.play('gong')}):null;
+const eventCard=core?createEventCard({dialog:el('event-dialog'),icon,pause:()=>{const was=game.speed;setSpeed(0);return was;},resume:n=>setSpeed(n||lastSpeed||1),bell:()=>sound.play('eventBell'),choose:c=>chooseCard(game,c),notify:(t,e)=>notify(t,e)}):null;
 el('pause').onclick=()=>setSpeed(game.speed?0:lastSpeed);
 document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>setSpeed(Number(b.dataset.speed)));
 document.querySelectorAll('[data-view]').forEach(button=>button.onclick=()=>{
@@ -531,6 +534,7 @@ function coinsFly(gain){
     if(i===0)setTimeout(()=>vault.animate([{transform:'scale(1)'},{transform:'scale(1.3)'},{transform:'scale(1)'}],{duration:280}),600);
   }
 }
+let orderSig=null;
 function marketLife(){
   if(!pulse)return;
   pulse.sample(game);
@@ -539,6 +543,14 @@ function marketLife(){
   const {sale,dusk}=dayBook.observe(game);
   if(sale&&sale.gain>0){coinsFly(sale.gain);if(sale.regular)heartFloat(sale.streak);}
   if(dusk)duskCard.show(dusk);
+  const cv=cardView(game),duskOpen=el('dusk-dialog').open;
+  if(!cv&&eventCard.open)eventCard.close();
+  else if(cv&&!duskOpen)eventCard.show(cardText(cv),cv.key+'@'+cv.at);
+  const oc=orderChip(game),osig=oc?oc.text:'';
+  if(osig!==orderSig){
+    orderSig=osig;const box=el('order-chip');box.replaceChildren();box.hidden=!oc;
+    if(oc){const c=document.createElement('span');c.className='event-chip';const n=document.createElement('b');n.textContent=oc.text;c.append(icon('scrollSeal'),n);box.append(c);}
+  }
 }
 // 승계 창·단절 화면: 가문 상태가 있는 동안 닫을 수 없는 모달로 띄운다.
 const successionDialog=el('succession-dialog'),extinctDialog=el('extinct-dialog');

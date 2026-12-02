@@ -11,7 +11,7 @@ export const actionIcon = {
   produce: 'make', produceMax: 'make', haul: 'load', haulBark: 'load', tradeRun: 'load', buyCart: 'load',
   sell: 'sell', buy: 'buy', stallSell: 'sell', stallBuy: 'buy', pickUp: 'load', putDown: 'unload', marketErrand: 'buy', labor: 'hand', contract: 'book', cancel: 'close', move: 'move',
   startOpportunity: 'book', claimPlot: 'flag', meetClient: 'hand', buyBuilding: 'lot',
-  hire: 'hire', assignJob: 'hire', releaseJob: 'close', dismiss: 'fire', court: 'propose', letter: 'scroll', gift: 'gift', feast: 'stall', breakOff: 'close', present: 'bojagi', slander: 'thorn', promise: 'pinky', deliver: 'jige', wedding: 'wedding',
+  hire: 'hire', assignJob: 'hire', releaseJob: 'close', dismiss: 'fire', court: 'propose', letter: 'scroll', gift: 'gift', feast: 'stall', breakOff: 'close', present: 'bojagi', slander: 'thorn', promise: 'pinky', deliver: 'jige', fillOrder: 'scrollSeal', wedding: 'wedding',
   raiseAbility: 'plus', educate: 'teach', commission: 'expand', setProduct: 'make', setCounter: 'sell', stock: 'load', helpBuild: 'expand', construct: 'expand', designateHeir: 'family', seekChild: 'family', seatIn: 'plus', seatOut: 'close', napsok: 'napsok',
   apply: 'seal', resign: 'resign', ban: 'ban', fixPrice: 'notice', toll: 'notice', denounce: 'scroll',   // 5단계·7-2
   beat: 'fist', rob: 'snatch', wreck: 'jar', hireGuard: 'shield', inquire: 'ear', inspect: 'lens', sue: 'drum', ransom: 'ransom',   // 6단계
@@ -22,7 +22,7 @@ export const actionIcon = {
 export const actionShort = {
   move: '이동', cancel: '중단', produce: '뜨기', produceMax: '최대', haul: '운송', haulBark: '닥운송', marketErrand: '심부름', sell: '팔기', buy: '사기', stallSell: '매대', stallBuy: '인수', pickUp: '집기', putDown: '내려놓기',
   labor: '품일', contract: '관납', buyBuilding: '매입', commission: '건축', helpBuild: '거들기', construct: '공사', hire: '고용', assignJob: '배치', releaseJob: '물러남',
-  dismiss: '해고', court: '덕담', letter: '시문', gift: '예물', feast: '대접', breakOff: '파혼', present: '선물', slander: '헐뜯기', promise: '약속', deliver: '납품', wedding: '혼례', seekChild: '아이', raiseAbility: '올리기', setProduct: '생산품', setCounter: '판매칸', stock: '채우기', educate: '교육', designateHeir: '후계', buyCart: '수레', tradeRun: '장사', seatIn: '넣기', seatOut: '빼기', napsok: '납속', apply: '지원', resign: '사직', ban: '금난전', fixPrice: '고시', toll: '장세', denounce: '투서', beat: '구타', rob: '강탈', wreck: '훼방', hireGuard: '호위', inquire: '탐문', inspect: '검험', sue: '고소', ransom: '속전', lendGuards: '대여', sellBuilding: '매각',
+  dismiss: '해고', court: '덕담', letter: '시문', gift: '예물', feast: '대접', breakOff: '파혼', present: '선물', slander: '헐뜯기', promise: '약속', deliver: '납품', fillOrder: '주문', wedding: '혼례', seekChild: '아이', raiseAbility: '올리기', setProduct: '생산품', setCounter: '판매칸', stock: '채우기', educate: '교육', designateHeir: '후계', buyCart: '수레', tradeRun: '장사', seatIn: '넣기', seatOut: '빼기', napsok: '납속', apply: '지원', resign: '사직', ban: '금난전', fixPrice: '고시', toll: '장세', denounce: '투서', beat: '구타', rob: '강탈', wreck: '훼방', hireGuard: '호위', inquire: '탐문', inspect: '검험', sue: '고소', ransom: '속전', lendGuards: '대여', sellBuilding: '매각',
   startOpportunity: '일정', claimPlot: '빈터', meetClient: '면담'
 };
 const badgeOf = {produceMax: '∞'};

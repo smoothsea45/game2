@@ -20,7 +20,7 @@ import {slandered, slanderHeard, spread} from './rumors.mjs';
 import {addOpinion, giftedToday, markGifted, neighborOf, reputation, townOfMarket} from './relations.mjs';
 import {relations as relationRules} from '../data/relations.mjs';
 import {banBar} from './offices.mjs';
-import {paceScale} from './event-layer.mjs';
+import {paceScale, workPace} from './event-layer.mjs';
 
 const EPS = 0.000001;
 export const isCount = n => Number.isSafeInteger(n) && n >= 0;
@@ -276,6 +276,15 @@ registerStep('work', {
     return false;
   },
   run(s, p, step, plan, left) {
+    const k = workPace(s, p);   // 카드 도제 지침(C-5): 쉬게 0 · 밀어붙이기 1.5, 보통 1
+    if (k !== 1) {
+      const used = Math.min(left * k, plan.remaining);
+      plan.remaining -= used; left = k > 0 ? left - used / k : 0;
+      if (left < EPS) left = 0;
+      gainWork(p, used);
+      if (plan.remaining <= EPS) { plan.remaining = 0; return {left, done: true}; }
+      return {left, done: false};
+    }
     const used = Math.min(left, plan.remaining);
     plan.remaining -= used; left -= used;
     gainWork(p, used);

@@ -8,7 +8,7 @@ export const isCore = s => s?.mode === 'core';
 
 // 핵심 모드에서 허용하는 행동(optionsFor가 이 밖의 선택지를 버린다). 관직·송사·혼인·건물 매입·수레·호위 등은 빠진다.
 export const coreActions = ['move', 'cancel', 'produce', 'produceMax', 'haul', 'haulBark', 'sell', 'buy', 'pickUp', 'putDown', 'stock',
-  'setCounter', 'setProduct', 'labor', 'commission', 'helpBuild', 'construct', 'hire', 'assignJob', 'releaseJob', 'dismiss'];
+  'setCounter', 'setProduct', 'labor', 'commission', 'helpBuild', 'construct', 'hire', 'assignJob', 'releaseJob', 'dismiss', 'fillOrder'];
 
 // 시나리오가 core 칸으로 핵심 모드의 범위를 적는다. 없으면 숨기는 것이 없다.
 const scope = () => activeScenario?.core ?? null;

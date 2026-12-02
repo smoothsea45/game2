@@ -4,7 +4,7 @@
 import {markets} from '../data/markets.mjs';
 import {towns} from '../data/towns.mjs';
 import {address} from './ledger.mjs';
-import {baseShift, lotScale, needScale, restockScale} from './event-layer.mjs';
+import {baseShift, layered, lotScale, needScale, restockScale} from './event-layer.mjs';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const DAY = 360;   // 수요 계산의 하루(초)
@@ -21,7 +21,7 @@ export function buyLot(s, family, market, item, lot) {
 // 파는 값(시장이 사 주는 값). stock이 몇 개일 때의 값인지 지정할 수 있다. 물가 고시(fixPrice)가 있으면 그날 base.
 export function bid(s, market, item, stock = stockOf(s, market, item)) {
   const rule = markets[market][item];
-  const d = s.incidents?.active.length ? baseShift(s, market, item) : 0;   // 사건 보정(없으면 0)
+  const d = layered(s) ? baseShift(s, market, item) : 0;   // 사건·카드 보정(없으면 0)
   const toll = s.edicts?.length && edictOn(s, 'toll', market, item) ? 1 : 0;   // 좌수 장세 감면 +1
   if (s.edicts?.length && edictOn(s, 'fixPrice', market, item)) return rule.base + d + toll;
   return clamp(rule.base + d - Math.floor(stock / rule.perUnits), d ? Math.max(1, rule.min + d) : rule.min, rule.max + d) + toll;
@@ -61,7 +61,7 @@ export function affordable(s, market, item, qty, funds) {
 export function dailyDemand(market, item, s = null) {
   const rule = markets[market]?.[item];
   const town = Object.values(towns).find(t => t.markets.includes(market));
-  return rule?.need && town ? town.population * rule.need / 100 * (s?.incidents?.active.length ? needScale(s, market, item) : 1) : 0;
+  return rule?.need && town ? town.population * rule.need / 100 * (layered(s) ? needScale(s, market, item) : 1) : 0;
 }
 
 // 한 단계의 수요 소모량. stock = 그 단계 시작 때(소모 전) 시장 재고. 값이 base의 절반 이하면 두 배, 1/3 이하면 세 배 사 간다.
@@ -69,7 +69,7 @@ export function demandDue(market, item, stock, oldTime, newTime, s = null) {
   const demand = dailyDemand(market, item, s);
   if (!demand) return 0;
   const rule = markets[market][item];
-  const d = s?.incidents?.active.length ? baseShift(s, market, item) : 0;
+  const d = layered(s) ? baseShift(s, market, item) : 0;
   const k = d === 0 ? Math.max(1, Math.floor(rule.base / clamp(rule.base - Math.floor(stock / rule.perUnits), rule.min, rule.max)))
     : Math.max(1, Math.floor((rule.base + d) / clamp(rule.base + d - Math.floor(stock / rule.perUnits), Math.max(1, rule.min + d), rule.max + d)));
   return Math.min(stock, k * (Math.floor(newTime * demand / DAY) - Math.floor(oldTime * demand / DAY)));
@@ -92,7 +92,7 @@ export function marketTurn(s, oldTime, newDay) {
   for (const [market, rules] of Object.entries(markets)) {
     for (const [item, rule] of Object.entries(rules)) {
       if (!rule?.restockDaily) continue;
-      const arriving = Math.min(s.incidents.active.length ? Math.floor(rule.restockDaily * restockScale(s, market, item)) : rule.restockDaily, rule.cap - stockOf(s, market, item));
+      const arriving = Math.min(layered(s) ? Math.floor(rule.restockDaily * restockScale(s, market, item)) : rule.restockDaily, rule.cap - stockOf(s, market, item));
       if (arriving > 0) s.ledger.produce(address('market', market, 'seller', item), arriving);
     }
   }

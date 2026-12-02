@@ -11,6 +11,7 @@ import {spread} from './rumors.mjs';
 import {clock, headOf, josa, note} from './steps.mjs';
 import {next as draw, seedOf} from './random.mjs';
 import {edictOn} from './market.mjs';
+import {isCore} from './mode.mjs';
 
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isInt = n => Number.isSafeInteger(n);
@@ -32,7 +33,7 @@ export function validOffices(s) {
   const o = s.offices, ids = Object.keys(offices);
   if (!isObj(o) || Object.keys(o).length !== ids.length || !ids.every(id => Object.hasOwn(o, id))) return false;
   const alive = id => s.people.some(p => p.id === id && p.kin);
-  const holders = new Set();
+  const holders = new Set(), frozen = isCore(s);   // 핵심 모드는 관직 시계가 멈춰 next·until이 지난 값으로 남는다(C-5에서 고침)
   return ids.every(id => {
     const r = o[id], def = offices[id];
     if (!exact(r, OFFICE_KEYS) || !validLast(r.last) || !(r.used === null || (isInt(r.used) && r.used >= 1))) return false;
@@ -42,10 +43,10 @@ export function validOffices(s) {
         if (!str(r.holder) || !alive(r.holder) || holders.has(r.holder)) return false;
         holders.add(r.holder);
       } else if (!str(r.outsider)) return false;
-      return isInt(r.since) && isInt(r.until) && r.since <= s.time && s.time < r.until && r.next === null && Array.isArray(r.applicants) && r.applicants.length === 0;
+      return isInt(r.since) && isInt(r.until) && r.since <= s.time && (frozen || s.time < r.until) && r.next === null && Array.isArray(r.applicants) && r.applicants.length === 0;
     }
     // 빈자리
-    if (r.since !== null || r.until !== null || !isInt(r.next) || !(r.next > s.time - 1) || !Array.isArray(r.applicants)) return false;
+    if (r.since !== null || r.until !== null || !isInt(r.next) || !(frozen || r.next > s.time - 1) || !Array.isArray(r.applicants)) return false;
     const people = new Set(), families = new Set();
     return r.applicants.every(a => {
       if (!exact(a, ['person', 'sponsor']) || !str(a.person) || people.has(a.person) || neighborOf(a.sponsor)?.town !== def.town) return false;
