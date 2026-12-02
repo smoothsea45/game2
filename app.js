@@ -15,6 +15,8 @@ import {renderCourtPanel, courtSignature} from './court-panel.js';
 import {caseSnapshot, quarrelPeople} from './court-view.mjs';
 import {renderSettingsPanel} from './settings-panel.js';
 import {createSound} from './sound.js';
+import {createDayBook} from './dusk-view.mjs';
+import {createDuskCard} from './dusk-card.js';
 import {soundSnapshot,newLogLines,soundCues,clickCue} from './sound-cues.mjs';
 import {loadSoundSettings,saveSoundSettings} from './persistence.mjs';
 import {renderGuidePanel,guideSignature} from './guide-panel.js';
@@ -58,7 +60,8 @@ if (trial) {
 const core = isCore(game);   // 핵심 모드: 관직·송사·길잡이·양주 등을 화면에서 숨긴다
 document.body.dataset.mode = core ? 'core' : 'full';
 const pulse=core?createPulse():null,reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');   // C-2 살아 있는 시장(아래 marketLife)
-let seenDump=0,lastPurse=null;
+const dayBook=core?createDayBook():null;
+let seenDump=0;
 let saveNotice = '', mainSession = null;
 const actor = id => game.people.find(a => a.id===id);
 const view = id => personView(game,id);
@@ -363,6 +366,7 @@ function setSpeed(n){
   if(n>0)lastSpeed=n;
   game.speed=n;renderHUD();persist();
 }
+const duskCard=core?createDuskCard({dialog:el('dusk-dialog'),icon,pause:()=>{const was=game.speed;setSpeed(0);return was;},resume:n=>setSpeed(n||lastSpeed||1),gong:()=>sound.play('gong')}):null;
 el('pause').onclick=()=>setSpeed(game.speed?0:lastSpeed);
 document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>setSpeed(Number(b.dataset.speed)));
 document.querySelectorAll('[data-view]').forEach(button=>button.onclick=()=>{
@@ -500,10 +504,23 @@ function dumpChip(d){
   group.append(chip);layer.append(group);setTimeout(()=>group.remove(),2600);
 }
 // 지갑이 늘면(판 값) 엽전 몇 개가 판 사람 머리 위에서 금고 버튼으로 날아간다.
+function sellerPoint(){
+  const seller=game.people.find(p=>p.family==='player'&&p.at==='market');
+  return sceneToPage((seller&&visual?.projectActor?.(seller.id))||visual?.projectPlace?.('market')||{x:el('scene').clientWidth/2,y:el('scene').clientHeight/2});
+}
+// 단골 손님: 같은 무리에 연속으로 팔면 하트가 떠올라 사라진다(3연속부터 ×n).
+function heartFloat(streak){
+  if(reducedMotion.matches)return;
+  const from=sellerPoint(),h=document.createElement('span');h.className='heart-float';h.setAttribute('aria-hidden','true');h.append(icon('heart'));
+  if(streak>=3){const b=document.createElement('b');b.textContent='×'+streak;h.append(b);}
+  h.style.left=(from.x-11)+'px';h.style.top=(from.y-34)+'px';document.body.append(h);
+  const run=h.animate([{transform:'translateY(0) scale(.7)',opacity:0},{transform:'translateY(-10px) scale(1.1)',opacity:1,offset:.2},{transform:'translateY(-40px) scale(1)',opacity:0}],{duration:1200,easing:'ease-out'});
+  run.onfinish=()=>h.remove();run.oncancel=()=>h.remove();
+}
 function coinsFly(gain){
   const vault=el('pocket-vault'),to=vault.getBoundingClientRect();
   if(reducedMotion.matches||vault.hidden||!to.width)return;
-  const seller=game.people.find(p=>p.family==='player'&&p.at==='market'),from=sceneToPage((seller&&visual?.projectActor?.(seller.id))||visual?.projectPlace?.('market')||{x:el('scene').clientWidth/2,y:el('scene').clientHeight/2});
+  const from=sellerPoint();
   const tx=to.left+to.width/2,ty=to.top+to.height/2,n=Math.max(2,Math.min(6,Math.round(gain/4)));
   for(let i=0;i<n;i++){
     const coin=document.createElement('span');coin.className='coin-fly';coin.setAttribute('aria-hidden','true');coin.append(icon('coin'));
@@ -519,9 +536,9 @@ function marketLife(){
   pulse.sample(game);
   visual?.setMarket?.({crowd:crowdSize(game,'market'),piles:pulse.piles(game),shop:{paper:held(game,spots.shopPaper),bark:held(game,spots.shopBark)}});
   for(const d of pulse.dumps)if(d.id>seenDump){seenDump=d.id;dumpChip(d);}
-  const purse=game.families.player.purse;
-  if(lastPurse!==null&&purse>lastPurse)coinsFly(purse-lastPurse);
-  lastPurse=purse;
+  const {sale,dusk}=dayBook.observe(game);
+  if(sale&&sale.gain>0){coinsFly(sale.gain);if(sale.regular)heartFloat(sale.streak);}
+  if(dusk)duskCard.show(dusk);
 }
 // 승계 창·단절 화면: 가문 상태가 있는 동안 닫을 수 없는 모달로 띄운다.
 const successionDialog=el('succession-dialog'),extinctDialog=el('extinct-dialog');

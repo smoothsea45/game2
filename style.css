@@ -351,3 +351,19 @@ button,.resource,.person {-webkit-touch-callout:none}
 /* C-2 엽전 날기·금고 튐 */
 .coin-fly {position: fixed; z-index: 40; width: 22px; height: 22px; pointer-events: none; color: #c99a2c}
 .coin-fly svg {width: 22px; height: 22px; fill: #f3d77a; stroke: #8a6a1c; stroke-width: 1.6; filter: drop-shadow(0 1px 2px #33291266)}
+
+/* C-4 단골 하트 · 해 질 녘 정산 카드 */
+.heart-float {position: fixed; z-index: 41; display: flex; align-items: center; gap: 2px; pointer-events: none; color: #c0504a; font-weight: 700; font-size: 13px}
+.heart-float svg {width: 22px; height: 22px; fill: #ee8f86; stroke: #a53a33; stroke-width: 1.6; filter: drop-shadow(0 1px 2px #33291266)}
+#dusk-dialog {width: min(360px, 90vw); text-align: center}
+#dusk-dialog[open] {display: flex; flex-direction: column; gap: 10px}
+.dusk-title {margin: 0; font-size: 1.15rem}
+.dusk-rows {list-style: none; margin: 0; padding: 0; display: grid; gap: 6px}
+.dusk-row {display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #8a8d7466; border-radius: 8px}
+.dusk-ic svg {width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; display: block}
+.dusk-label {flex: 1; text-align: left}
+.dusk-value {font-variant-numeric: tabular-nums}
+.dusk-purse, .dusk-rumor {margin: 0; font-size: .9rem}
+.dusk-rumor {opacity: .8}
+.dusk-next {min-height: 52px; font-size: 1.1rem; font-weight: 700; border-radius: 10px; cursor: pointer}
+@media (max-height: 420px) {#dusk-dialog[open] {gap: 6px; padding: 12px} .dusk-row {padding: 4px 10px} .dusk-next {min-height: 44px}}
