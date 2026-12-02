@@ -1,6 +1,6 @@
 // 시장 시트(마을별 시세 + 선택 인물의 사기·팔기). 3.6-3.
 // 글은 숫자만, 설명은 data-tip(길게 누르기). 노드를 만들어 두고 바뀐 값만 쓴다(HUD 재그림에도 길게 누르는 버튼 유지).
-import {marketView, neighborsAt, options, places, requestsAt} from './simulation.mjs';
+import {hiddenMarket, isCore, marketView, neighborsAt, options, places, requestsAt} from './simulation.mjs';
 import {items} from './data/items.mjs';
 import {towns} from './data/towns.mjs';
 import {josa} from './engine/steps.mjs';
@@ -10,7 +10,8 @@ import {neighborRows, requestCard} from './social-view.mjs';
 import {banTip, edictBadges} from './office-view.mjs';
 
 const panels = new WeakMap();
-export const marketIds = () => Object.values(towns).flatMap(t => t.markets);
+// 핵심 모드(C-1)는 한성 시장 하나만 보인다. game을 안 주면 전부.
+export const marketIds = game => Object.values(towns).flatMap(t => t.markets).filter(m => !(game && hiddenMarket(game, m)));
 const townOf = market => towns[Object.keys(towns).find(id => towns[id].markets.includes(market))];
 const arrows = {high: '↑', low: '↓', even: ''};
 const arrowTip = {high: '평소보다 비쌉니다', low: '평소보다 쌉니다(수요가 늘어납니다)', even: '평소 값입니다'};
@@ -208,13 +209,15 @@ export function renderMarketSheet(container, game, market, selectedId, ctx) {
   if (panel.root.parentElement !== container) container.replaceChildren(panel.root);
   panel.ctx = ctx;
   const view = marketView(game, market);
-  sync(panel.towns, marketIds(), makeTown).forEach(b => {
+  const ids = marketIds(game);
+  panel.towns.hidden = ids.length < 2;   // 시장이 하나뿐이면 마을 탭을 두지 않는다
+  sync(panel.towns, ids, makeTown).forEach(b => {
     const m = b.dataset.market, name = townOf(m).name + ' ' + places[m].name;
     setText(b.lastChild, townOf(m).name);
     setButton(b, {tip: name, label: name, pressed: m === market});
   });
   setText(panel.title, view.name);
-  panel.offices.hidden = market !== 'market' || !ctx.openOffices;
+  panel.offices.hidden = market !== 'market' || !ctx.openOffices || isCore(game);
   const person = game.people.find(p => p.id === selectedId), choices = person?.family === 'player' ? options(game, selectedId) : [];
   if (ctx.focus) { panel.neighbor = ctx.focus; ctx.focus = null; }
   const folks = neighborRows(neighborsAt(game, market), choices, {atMarket: person?.at === market, giver: choices.some(c => c.id === 'present') || Boolean(person?.kin)});

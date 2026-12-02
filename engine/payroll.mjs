@@ -9,6 +9,7 @@ import {defaultAbilities, defaultGrowth} from '../data/kin.mjs';
 import {carried, carryAddress, cargoCount, josa, note, runUndo} from './steps.mjs';
 import {forgetHolder} from './relations.mjs';
 import {spread} from './rumors.mjs';
+import {isCore} from './mode.mjs';
 
 export const isHired = p => p?.wage !== undefined;
 // 호위 직무의 서기·따라가기 계획만 있는 인물은 쉬는 것으로 본다(해고 가능).
@@ -25,7 +26,9 @@ export function vacancies(s, place) {
   if (typeOf(s, place)?.operation || isHouse(s, place)) Object.assign(staff, typeOf(s, place).levels?.[b.level - 1]?.staff ?? {});
   if (b.works) staff.builder = labor.builderSlots;
   const count = (as, q) => (isHouse(s, place) && as === 'guard' ? q.job?.house === place : q.job?.place === place && q.job.as === as);
-  return Object.entries(staff).map(([as, slots]) => ({as, free: slots - s.people.filter(q => count(as, q)).length}))
+  // 핵심 모드(C-1): 일에 나선 가주는 자리를 차지하지 않는다(도제·짐꾼과 함께 일한다).
+  const seat = q => !(isCore(s) && q.head === true);
+  return Object.entries(staff).map(([as, slots]) => ({as, free: slots - s.people.filter(q => count(as, q) && seat(q)).length}))
     .filter(v => v.free > 0);
 }
 
@@ -62,7 +65,7 @@ export function assignJob(s, p, target) {
   const house = as === 'escort' || as === 'guard' ? (as === 'guard' && isHouse(s, target.place) ? target.place : p.job?.house) : undefined;
   const job = as === 'escort' ? {as, person: target.person} : {place: target.place, as};
   if (house !== undefined) job.house = house;
-  Object.assign(p, {path: [], target: null, status: '명령 대기', job, role: labor.roles[as]});
+  Object.assign(p, {path: [], target: null, status: '명령 대기', job, ...(p.head === true ? {} : {role: labor.roles[as]})});   // 가주(핵심 모드)는 직함을 바꾸지 않는다
   if (as === 'escort') {
     const who = s.people.find(q => q.id === target.person);
     note(s, p.name + ' · ' + (who?.name ?? '') + '의 ' + labor.roles[as] + '로 배정되었다.');
@@ -70,6 +73,17 @@ export function assignJob(s, p, target) {
   }
   note(s, p.name + ' · ' + places[target.place].name + '의 ' + labor.roles[as] + '로 배정되었다.');
   return {ok: true, message: p.name + ' · ' + places[target.place].name + ' ' + labor.roles[as] + ' 배정'};
+}
+
+// 가주가 일자리에서 물러난다(핵심 모드). 직무 칸을 지우고 하던 계획을 취소한다.
+export function releaseJob(s, p) {
+  const where = places[p.job.place].name, as = labor.roles[p.job.as];
+  for (const plan of p.plans) runUndo(s, p, plan);
+  p.plans = [];
+  delete p.job;
+  Object.assign(p, {path: [], target: null, status: '명령 대기'});
+  note(s, p.name + ' · ' + where + ' ' + as + ' 일에서 물러났다.');
+  return {ok: true, message: p.name + ' · ' + where + ' ' + as + ' 일에서 물러남'};
 }
 
 // 해고: 밀린 품삯을 치르고 명단에서 뺀다.

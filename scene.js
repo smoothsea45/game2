@@ -19,7 +19,9 @@ const labelStyles = {
 const clamp=T.MathUtils.clamp;
 const elevation=.65;
 
-export function createScene(container,{onPick,onPan}={}) {
+// hiddenPlaces: 핵심 모드(C-1)에서 숨기는 장소 id. 표찰을 그리지 않고 누름도 건물 판정에서 뺀다(3D 건물은 그대로).
+export function createScene(container,{onPick,onPan,hiddenPlaces=[]}={}) {
+  const hidden=new Set(hiddenPlaces);
   const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.outputColorSpace=T.SRGBColorSpace;
   // 화질 단계: 휴대폰류는 low(해상도·그림자 낮춤). ?quality=low|high로 강제.
@@ -197,6 +199,7 @@ export function createScene(container,{onPick,onPan}={}) {
   for(const [id,p] of Object.entries(places)){
     const node=document.createElement('button');node.type='button';node.textContent=p.name;
     node.setAttribute('aria-label',p.name+' 살펴보기');Object.assign(node.style,labelStyles);
+    if(hidden.has(id)){node.hidden=true;node.tabIndex=-1;node.style.display='none';}
     node.addEventListener('click',e=>{e.stopPropagation();onPick?.({type:'place',id,x:p.x,z:p.z},0);});
     node.addEventListener('contextmenu',e=>{e.preventDefault();onPick?.({type:'place',id,x:p.x,z:p.z},2);});
     labels.appendChild(node);
@@ -301,6 +304,7 @@ export function createScene(container,{onPick,onPan}={}) {
     }else activeLabel.style.visibility='hidden';
     for(const [id,{node}] of Object.entries(signs)){
       // At phone overview scale, leave the rival roof pickable without its extra placard.
+      if(hidden.has(id)){node.style.visibility='hidden';continue;}
       if(id==='rival'&&height<520&&zoomLevel<1.18){node.style.visibility='hidden';continue;}
       const {x,z}=places[id].footprint;
       positionLabel(node,projected(x,id==='plot'&&placeTypes.get(id)==='lot'?2.60:4.25,z),node.textContent.length*11+14,occupied,false);
@@ -330,7 +334,7 @@ export function createScene(container,{onPick,onPan}={}) {
     if(near){onPick?.({type:'neighbor',id:near.neighbor,town:near.town},button);return;}
     pointer.set(px/width*2-1,1-py/height*2);cast.setFromCamera(pointer,camera);
     let placeId=null,nearest=Infinity;
-    for(const [id,boxes] of placeBoxes)for(const box of boxes){
+    for(const [id,boxes] of placeBoxes)for(const box of hidden.has(id)?[]:boxes){
       if(cast.ray.intersectBox(box,hitPoint)){
         const distance=cast.ray.origin.distanceToSquared(hitPoint);
         if(distance<nearest){nearest=distance;placeId=id;}

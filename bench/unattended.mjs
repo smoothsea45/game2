@@ -1,4 +1,4 @@
-// node bench/unattended.mjs [일수=100]
+// node bench/unattended.mjs [일수=100] [모드=full|core]
 // 플레이어 무행동으로 AI 가문이 일수만큼 돌린다. 가문별 순자산(1일·5일·마지막 날 끝), 지갑 + 운영비 최솟값,
 // 시장 x 물품 bid가 min에 붙은 시간 비율, 실행 시간, 예외·총량 오류를 출력한다(STAGE2 8절 K: 100일 60초 이내).
 import {fresh, tick, clock, headOf, chooseSuccessor} from '../simulation.mjs';
@@ -20,9 +20,9 @@ import {fileURLToPath} from 'node:url';
 
 // 계산: 일수만큼 돌려 {worth:{'0','1','5','last'}, low, atMin(시장:물품 → 비율), lives(가문별 세대·가족·먼 친척·단절), errors, ms, people, routes, aiFamilies, names, samples}를 돌려준다.
 // 세대 수 = 실행 중 가주가 바뀐 횟수 + 처음 가주 1(1초 표본마다 가주 id 변화를 센다). 가족 수 상한 8(data/kin.mjs ai.familyCap).
-export function runUnattended(days = 100) {
+export function runUnattended(days = 100, mode = 'full') {
   const CHUNK = 1;                       // 표본 간격(초). tick 안쪽 단계는 1/64초 그대로다.
-  const s = fresh();
+  const s = fresh(undefined, mode);
   const aiFamilies = Object.keys(s.families).filter(id => s.families[id].ai);
   const initial = s.ledger.totals(), burnedStart = {...burnedItems}, incidentKinds = {};
   let incidentSeen = 0;
@@ -201,7 +201,7 @@ export function runUnattended(days = 100) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const days = Number(process.argv[2] ?? 100);
-  const r = runUnattended(days);
+  const r = runUnattended(days, process.argv[3] ?? 'full');
   const {worth, low, errors, ms} = r;
   console.log(`무인 ${days}일, 인물 ${r.people}명, 노선 ${r.routes}개`);
   console.log('가문별 순자산(말)            시작   1일 끝   5일 끝   ' + days + '일 끝   지갑+운영비 최솟값');

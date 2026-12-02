@@ -11,7 +11,8 @@ export function plotAppearance(owner){
 }
 
 // The road diagram still accepts orders on devices without a working WebGL context.
-export function makeRoadMap(mount,pick,onPan){
+export function makeRoadMap(mount,pick,onPan,hiddenPlaces=[]){
+  const hidden=new Set(hiddenPlaces);   // 핵심 모드: 숨긴 장소는 표찰·누름을 막는다
   mount.replaceChildren();
   const canvas=document.createElement('canvas');mount.append(canvas);
   canvas.setAttribute('aria-label','한성 · 양주 길 지도. 드래그하여 둘러보고 인물을 선택하거나 건물을 눌러 살펴보세요.');
@@ -72,6 +73,7 @@ export function makeRoadMap(mount,pick,onPan){
     for(const [from,to] of roads){const a=project(from),b=project(to);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
     hitBoxes=[];
     for(const [id,p] of Object.entries(places)){
+      if(hidden.has(id))continue;
       const parcel=id==='plot',meeting=id==='market'&&meetingAvailable;
       let title=p.name;
       if(parcel)title+=' · '+deed.state;
@@ -95,7 +97,7 @@ export function makeRoadMap(mount,pick,onPan){
     const {w,h,cx,sx,scale}=transform,dx=(x-w/2)/scale,dy=(y-h/2)/scale;
     const ground={x:focus.x+cx*dx+sx*dy,z:focus.z-sx*dx+cx*dy};
     const id=placeAtGround(ground);
-    if(id){pick({type:'place',id,x:places[id].x,z:places[id].z},e.button);return;}
+    if(id&&!hidden.has(id)){pick({type:'place',id,x:places[id].x,z:places[id].z},e.button);return;}
     pick({type:'ground',...ground},e.button);
   }
   let drag=null;

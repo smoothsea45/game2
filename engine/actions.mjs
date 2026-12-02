@@ -28,6 +28,7 @@ import {relations as relationRules} from '../data/relations.mjs';
 import {slandered} from './rumors.mjs';
 import {assaultOdds, guardOf, serving, wreckable} from './crime.mjs';
 import {law, words as lawWords} from '../data/law.mjs';
+import {isCore} from './mode.mjs';
 import {giftedToday, neighborHere, neighborsOfTown, presentGain, townOfMarket} from './relations.mjs';
 
 export const actions = {};
@@ -118,7 +119,9 @@ registerAction('cancel', {
 });
 
 // ---- 제작 ------------------------------------------------------------------
-const isCrafter = p => p.job?.as === 'crafter';
+// 핵심 모드(C-1): 공방에 나선 가주는 뜨기와 운송을 둘 다 한다(직원과 같은 일 버튼).
+const headWorks = (p, s) => p.head === true && isCore(s) && Boolean(p.job?.place);
+const isCrafter = (p, s) => p.job?.as === 'crafter' || headWorks(p, s);
 function craftPlan(s, p, batches) {
   const shop = p.job.place, rec = recipes[operationOf(s, shop).recipe];
   const inputs = Object.entries(rec.inputs), outputs = Object.entries(rec.outputs);
@@ -161,7 +164,7 @@ registerAction('produceMax', {
 });
 
 // ---- 운송 ------------------------------------------------------------------
-const isHauler = p => p.job?.as === 'hauler';
+const isHauler = (p, s) => p.job?.as === 'hauler' || headWorks(p, s);
 const barkItem = (s, shop) => operationOf(s, shop).buy.item;
 // 짐꾼이 진 생산품(없으면 undefined).
 const heldOutput = (s, p, shop) => outputsOf(s, shop).find(item => carried(s, p)[item]);
@@ -592,7 +595,10 @@ registerAction('hire', {
 });
 // 직무 배정 대상이 맞는가: 건물 직무(빈자리), 호위 지킴(자기 가문 건물, 정원 1), 호위 수행(같은 가문 다른 인물).
 // 호위패(7-1) 자리는 정원이 그 등급의 guard 수이고, 그 호위패 직원(job.house)은 정원 검사 없이 돌아올 수 있다. 호위패 직원도 다른 건물 지킴은 한 건물 한 명.
+// 핵심 모드의 가주는 정원과 상관없이 자기 가문 생산 건물의 장인·짐꾼 자리에 설 수 있다.
+const headSeats = (s, place) => (ownerOf(s, place) && operationOf(s, place) ? Object.keys(typeOf(s, place).levels?.[s.buildings[place].level - 1]?.staff ?? {}).filter(as => as === 'crafter') : []);
 const staffable = (s, p, target) => {
+  if (isCore(s) && p.head === true) return Object.hasOwn(s.buildings, target?.place) && ownerOf(s, target.place) === p.family && !s.buildings[target.place].works && headSeats(s, target.place).includes(target.as);
   if (target?.as === 'escort') return typeof target.person === 'string' && target.person !== p.id && s.people.some(q => q.id === target.person && q.family === p.family);
   if (target?.as === 'guard') {
     if (ownerOf(s, target.place) !== p.family || !Object.hasOwn(s.buildings, target.place)) return false;
@@ -651,11 +657,23 @@ registerAction('lendGuards', {
     return {ok: true, message: text};
   }
 });
+// 핵심 모드(C-1)에서는 가주도 일꾼이다: 도제·짐꾼 자리에 스스로 배정한다(직무 이름은 가주 그대로).
 registerAction('assignJob', {
-  who: p => !p.head,
+  who: (p, s) => !p.head || isCore(s),
   management: true,
   option(s, p) {
     const out = [];
+    if (isCore(s) && p.head === true) {   // 가주: 정원 대신 자리 종류(장인·짐꾼)를 고른다. 이미 선 자리는 뺀다.
+      for (const place of Object.keys(s.buildings)) {
+        if (ownerOf(s, place) !== p.family || s.buildings[place].works) continue;
+        for (const as of headSeats(s, place)) {
+          if (p.job?.place === place && p.job.as === as) continue;
+          out.push({target: {place, as}, label: places[place].name + ' 일하기',
+            detail: p.name + ' · 가주도 뜨기·운송을 직접 함 · 하던 일은 취소', enabled: interruptible(p) && cargoCount(s, p) === 0});
+        }
+      }
+      return out;
+    }
     for (const place of Object.keys(s.buildings)) {
       if (ownerOf(s, place) !== p.family) continue;
       for (const {as, free} of payroll.vacancies(s, place)) {
@@ -666,7 +684,7 @@ registerAction('assignJob', {
           enabled: interruptible(p) && cargoCount(s, p) === 0});
       }
     }
-    if (s.time >= law.from) {   // 호위 직무(6단계, 615초 뒤): 지킴(건물) · 수행(사람)
+    if (s.time >= law.from && !isCore(s)) {   // 호위 직무(6단계, 615초 뒤): 지킴(건물) · 수행(사람)
       for (const place of Object.keys(s.buildings)) {
         if (ownerOf(s, place) !== p.family || (p.job?.as === 'guard' && p.job.place === place)) continue;
         if (payroll.isHouse(s, place)) {
@@ -690,6 +708,19 @@ registerAction('assignJob', {
   exec(s, p, target) {
     if (!staffable(s, p, target) || !interruptible(p) || cargoCount(s, p)) return {ok: false, message: '빈자리가 있고 짐 없이 멈출 수 있어야 합니다.'};
     return payroll.assignJob(s, p, target);
+  }
+});
+// 핵심 모드: 일에 나선 가주가 일에서 물러난다(위임 공방의 자리를 비운다).
+registerAction('releaseJob', {
+  who: (p, s) => isCore(s) && p.head === true && Boolean(p.job),
+  management: true,
+  option(s, p) {
+    return {label: '일에서 물러나기', detail: p.name + ' · ' + places[p.job.place].name + ' ' + labor.roles[p.job.as] + ' 자리를 비웁니다 · 하던 일은 취소',
+      enabled: interruptible(p) && cargoCount(s, p) === 0};
+  },
+  exec(s, p) {
+    if (!p.job || !interruptible(p) || cargoCount(s, p)) return {ok: false, message: '짐 없이 멈출 수 있어야 합니다.'};
+    return payroll.releaseJob(s, p);
   }
 });
 registerAction('dismiss', {
