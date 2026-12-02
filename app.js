@@ -183,7 +183,7 @@ window.addEventListener('storage', event => {
   if (event.key === slotOf(entryMode) || event.key === null) hasSaveConflict();
 });
 function issue(id,target,person=selected){
-  if (hasSaveConflict()) return;
+  if (hasSaveConflict()) return {ok:false,message:'저장 충돌'};
   const before=id==='startOpportunity'&&!mainSession?JSON.stringify(game):null;
   const who=actor(person).name;
   const result=command(game,person,id,target);guideDirty=true;
@@ -195,6 +195,7 @@ function issue(id,target,person=selected){
     if(id==='startOpportunity'&&openPocket!=='goal')openBook('goal');
   }
   renderHUD();
+  return result;
 }
 function manageWorkshop(action,amount,id){
   if (hasSaveConflict()) return;
@@ -516,7 +517,7 @@ function coinsFly(gain){
 function marketLife(){
   if(!pulse)return;
   pulse.sample(game);
-  visual?.setMarket?.({crowd:crowdSize(game,'market'),piles:pulse.piles(game)});
+  visual?.setMarket?.({crowd:crowdSize(game,'market'),piles:pulse.piles(game),shop:{paper:held(game,spots.shopPaper),bark:held(game,spots.shopBark)}});
   for(const d of pulse.dumps)if(d.id>seenDump){seenDump=d.id;dumpChip(d);}
   const purse=game.families.player.purse;
   if(lastPurse!==null&&purse>lastPurse)coinsFly(purse-lastPurse);

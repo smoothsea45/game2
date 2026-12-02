@@ -69,3 +69,56 @@
   .bs-item {min-height: 26px}
 }
 .bs-fire[data-armed="true"] {background: #b0623f; color: #fff8e2; border-color: #b0623f}
+
+/* 핵심 모드 공방 시트(C-3) */
+.ws-core {display: grid; gap: 8px}
+.ws-workers {display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 4px; scrollbar-width: none}
+.ws-workers::-webkit-scrollbar {display: none}
+.ws-chip {position: relative; flex: none; width: 60px; min-height: 68px; display: grid; justify-items: center; align-content: start; gap: 1px; padding: 3px 2px; border: 1px solid #b7ae97; border-radius: 4px; background: #f1ead9; color: var(--ink)}
+.ws-chip img {width: 40px; height: 40px; border-radius: 50%; object-fit: cover; margin-top: 4px}
+.ws-ring {position: absolute; top: 2px; left: 50%; width: 44px; height: 44px; margin-left: -22px; transform: rotate(-90deg); pointer-events: none; fill: none}
+.ws-ring circle {stroke-width: 3}
+.ws-ring-track {stroke: transparent}
+.ws-ring-arc {stroke: transparent; stroke-linecap: round}
+.ws-chip[data-mode="work"] .ws-ring-track {stroke: #d5cdb6}
+.ws-chip[data-mode="work"] .ws-ring-arc {stroke: var(--copper, #ac672e)}
+.ws-name {margin-top: 4px; font: 700 11px var(--serif); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.ws-badge {position: absolute; top: 0; right: 0; padding: 0 4px; border-radius: 3px; background: var(--pine); color: #fff8e2; font: 700 10px/16px var(--serif); font-style: normal}
+.ws-badge[hidden] {display: none}
+.ws-chip[aria-pressed="true"] {border-color: var(--pine); background: #e3ebd7; box-shadow: 0 0 0 2px var(--pine)}
+.ws-chip:focus-visible, .ws-big:focus-visible {outline: 2px solid var(--copper); outline-offset: 1px}
+.ws-bigs {display: grid; gap: 6px}
+.ws-big {display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 6px 12px; border: 1px solid #b7ae97; border-radius: 4px; background: #f1ead9; color: var(--ink); text-align: left;
+  transition: transform .2s ease, background-color .2s ease}
+.ws-big-icon .glyph {width: 28px; height: 28px}
+.ws-big-text {display: grid; gap: 0; min-width: 0}
+.ws-verb {font: 700 16px var(--serif)}
+.ws-result {font: 700 14px Georgia, var(--serif); color: var(--pine)}
+.ws-small {font: 12px var(--serif); font-style: normal; color: var(--muted)}
+.ws-big[aria-disabled="true"] {color: #8c887b; background: #eee9da; opacity: .75}
+.ws-big[aria-disabled="true"] .ws-result {color: #8c887b}
+.ws-big.ws-pressed {animation: ws-press .2s ease-out}
+@keyframes ws-press {0% {transform: scale(1)} 40% {transform: scale(.96); background: #d9e4c9} 100% {transform: scale(1)}}
+.ws-pic {position: relative; display: grid; gap: 4px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: #f6f0df}
+.ws-pic-rows {display: grid; gap: 4px}
+.ws-pic-row {display: flex; align-items: center; gap: 8px; min-height: 26px}
+.ws-pic-name {flex: none; width: 64px; font: 700 12px var(--serif)}
+.ws-pic-icons {display: flex; flex-wrap: wrap; gap: 1px; min-width: 0}
+.ws-pic-icons .glyph {width: 18px; height: 18px; color: #6a795d}
+.ws-pic-more {font: 700 12px Georgia, var(--serif); font-style: normal}
+.ws-plus {position: absolute; right: 10px; top: -4px; font: 700 20px Georgia, var(--serif); color: var(--pine); text-shadow: 0 1px 0 #fff8e2; pointer-events: none; animation: ws-plus 1s ease-out forwards}
+@keyframes ws-plus {0% {opacity: 0; transform: translateY(8px)} 20% {opacity: 1} 100% {opacity: 0; transform: translateY(-26px)}}
+.ws-details > summary {min-height: 36px; display: flex; align-items: center; cursor: pointer; font: 700 13px var(--serif); color: var(--muted)}
+.ws-details[open] {display: grid; gap: 8px}
+.ws-details[hidden] {display: none}
+.ws-core[hidden] {display: none}
+@media (prefers-reduced-motion: reduce) {
+  .ws-big.ws-pressed {animation: none; background: #d9e4c9}
+  .ws-plus {animation: none; opacity: 1; transform: translateY(-12px)}
+  .ws-big {transition: none}
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .ws-chip {width: 54px; min-height: 62px}
+  .ws-big {min-height: 48px; padding: 4px 10px}
+  .ws-small {display: none}
+}

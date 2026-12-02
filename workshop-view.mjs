@@ -1,0 +1,85 @@
+// 핵심 모드 공방 시트의 순수 뷰(C-3): 일꾼 칩·큰 버튼 3개·진행 원·재고 그림. DOM 없음, 게임 상태는 읽기만 한다.
+import {headOf, held, options, personView, places, staffOf} from './simulation.mjs';
+import {items} from './data/items.mjs';
+import {recipes} from './data/recipes.mjs';
+import {operationOf} from './engine/buildings.mjs';
+
+export const ACTS = ['produce', 'haulBark', 'haul'];
+const portraitOf = p => p.portrait ?? p.look;
+
+// 선반·인수대 재고(플레이어 소유).
+export function workshopStock(game, placeId) {
+  const op = operationOf(game, placeId);
+  if (!op) return {shelf: [], pickupBark: 0};
+  const trade = places[placeId].trade, bark = op.buy.item;
+  const outputs = Object.keys(recipes[op.recipe].outputs);
+  const shelf = [bark, ...outputs].map(item => ({item, name: items[item].name, qty: held(game, {owner: 'player', place: placeId, role: 'shelf', item})}));
+  return {shelf, pickupBark: held(game, {owner: 'player', place: trade, role: 'pickup', item: bark})};
+}
+
+export function workshopCard(game, placeId, workerId) {
+  const op = operationOf(game, placeId);
+  if (!op) return null;
+  const recipe = recipes[op.recipe], bark = op.buy.item, paper = Object.keys(recipe.outputs)[0], outQty = recipe.outputs[paper];
+  const inQty = recipe.inputs[bark] ?? 1, mandate = game.mandates?.[placeId];
+  const boss = headOf(game, 'player');
+  const staff = staffOf(game, placeId);
+  const people = boss && !staff.some(p => p.id === boss.id) ? [...staff, boss] : staff;
+  const view = p => personView(game, p);
+  const workers = people.map(p => {
+    const v = view(p), head = p.id === boss?.id;
+    return {id: p.id, name: p.name, role: p.role, portrait: portraitOf(p), head, onJob: head ? p.job?.place === placeId : true,
+      mode: v.mode, remaining: v.remaining, duration: v.duration, busy: v.mode !== 'idle' || p.plans.length > 0, selected: false};
+  });
+  const idle = w => w.mode === 'idle' && !w.busy;
+  const crafters = people.filter(p => !p.head && p.job?.as === 'crafter');
+  const chosen = workers.find(w => w.id === workerId)
+    ?? workers.find(w => idle(w) && crafters.some(p => p.id === w.id))
+    ?? workers.find(w => crafters.some(p => p.id === w.id))
+    ?? workers.find(w => w.head) ?? workers[0];
+  if (chosen) chosen.selected = true;
+  const who = chosen && people.find(p => p.id === chosen.id);
+  const needsAssign = Boolean(chosen?.head && !chosen.onJob);
+  const opts = who ? options(game, who.id) : [];
+  const assign = needsAssign ? opts.find(o => o.id === 'assignJob' && o.target?.place === placeId && o.target.as === 'crafter') : null;
+  const stock = workshopStock(game, placeId);
+  const shelfOf = item => stock.shelf.find(r => r.item === item)?.qty ?? 0;
+  const note = mandate?.enabled ? ' · 직접 지시하면 위임이 멈춥니다' : '';
+  const asBoss = needsAssign ? ' · 가주가 공방 일에 나섭니다' : '';
+  const capOf = item => who?.carry?.[item] ?? op.carry[item];
+  const defs = {
+    produce: {verb: recipe.name, result: items[paper].name + ' ' + outQty + items[paper].unit,
+      small: items[bark].name + ' ' + inQty + items[bark].unit + ' 들어감', icon: 'make'},
+    haulBark: {verb: items[bark].name + ' 받아 오기', result: items[bark].name + ' ' + Math.min(stock.pickupBark, capOf(bark)) + items[bark].unit,
+      small: '시전 인수대에 ' + stock.pickupBark + items[bark].unit + ' 기다림', icon: 'load'},
+    haul: {verb: '시전에 나르기', result: items[paper].name + ' ' + Math.min(shelfOf(paper), capOf(paper)) + items[paper].unit,
+      small: '선반 ' + items[paper].name + ' ' + shelfOf(paper) + items[paper].unit, icon: 'unload'}
+  };
+  const noRole = '이 일은 짐꾼(또는 가주)이 합니다';
+  const actions = ACTS.map(act => {
+    const d = defs[act], o = opts.find(x => x.id === act);
+    let enabled, tip;
+    if (!who) { enabled = false; tip = '일꾼이 없습니다.'; }
+    else if (needsAssign) {
+      enabled = Boolean(assign?.enabled);
+      tip = assign ? d.small + asBoss : '가주가 지금은 일에 나설 수 없습니다.';
+    } else if (!o) {
+      enabled = false;
+      tip = act === 'produce' ? '이 일은 장인(또는 가주)이 합니다' : noRole;
+    } else {
+      enabled = Boolean(o.enabled); tip = d.small;
+      if (!enabled) {
+        if (act === 'produce' && shelfOf(bark) < inQty) tip = items[bark].name + '이(가) 선반에 없습니다. 먼저 받아 오세요.';
+        else if (act === 'haulBark' && stock.pickupBark <= 0) tip = '시전에서 닥을 사 두면 받아 올 수 있습니다';
+        else tip = who.name + '은(는) 지금 이 일을 받을 수 없습니다.';
+      }
+    }
+    if (act === 'haulBark' && needsAssign && stock.pickupBark <= 0) { enabled = false; tip = '시전에서 닥을 사 두면 받아 올 수 있습니다'; }
+    if (act === 'produce' && needsAssign && shelfOf(bark) < inQty) { enabled = false; tip = items[bark].name + '이(가) 선반에 없습니다. 먼저 받아 오세요.'; }
+    return {act, verb: d.verb, result: d.result, small: d.small, icon: d.icon, enabled, needsAssign: needsAssign && enabled,
+      tip: tip + (enabled ? note : ''), target: o?.target};
+  });
+  const progress = workers.filter(w => w.mode === 'work' && w.duration > 0).map(w => ({id: w.id, remaining: w.remaining, duration: w.duration}));
+  return {placeId, workers, selected: chosen?.id ?? null, actions, progress, stock, needsAssign, assignTarget: {place: placeId, as: 'crafter'}, bossId: boss?.id ?? null,
+    items: {bark, paper}};
+}
