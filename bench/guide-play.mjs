@@ -50,7 +50,14 @@ async function play(browser, name) {
       for (let k = 0; k < 3 && await read(() => Boolean(globalThis.hanseongBench.game().families.player.succession)); k++) { try { await pickHeir(); } catch { /* 창이 막 닫히는 중 */ } }
     } finally { heirBusy = false; }
   };
-  const tap = async (locator, why, timeout) => { await heirGuard(); await locator.click(timeout ? {timeout} : undefined); clicks++; await log('탭 ' + why); await page.waitForTimeout(250); };
+  const tap = async (locator, why, timeout) => {
+    await heirGuard();
+    try { await locator.click(timeout ? {timeout} : undefined); }
+    catch (e) {   // 누르는 사이 가주가 죽어 승계 창이 가로막았으면 후계를 세우고 한 번 더 누른다
+      if (!(await read(() => Boolean(globalThis.hanseongBench.game().families.player.succession)))) throw e;
+      await heirGuard(); await locator.click(timeout ? {timeout} : undefined);
+    }
+    clicks++; await log('탭 ' + why); await page.waitForTimeout(250); };
   const dialogOpen = () => page.locator('#book-dialog').evaluate(d => d.open);
   const closeSheet = async () => { if (await dialogOpen()) await tap(page.locator('#close'), '닫기'); };
   // 표찰이 화면 밖이면 지도를 끌어 옮긴다(사람이 손가락으로 지도를 미는 것과 같다). 목표 장소(world.mjs footprint)와 지금 화면 중심의 차이로 끄는 방향을 정하고,
@@ -60,7 +67,14 @@ async function play(browser, name) {
     const loc = page.locator('#scene button[aria-label="' + name + ' 살펴보기"]');
     let lastFocus = null;
     for (let i = 0; i < 16; i++) {
-      if ((await loc.count()) && await loc.first().isVisible()) return;
+      if ((await loc.count()) && await loc.first().isVisible()) {
+        // 목표 상자·행동 바 같은 화면 위 물건이 표찰을 가리면 눌러도 안 된다: 그때는 지도를 아래·오른쪽으로 조금 끌어 표찰을 빈 곳으로 옮긴다.
+        const covered = await loc.first().evaluate(b => { const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !(e && (e === b || b.contains(e))); });
+        if (!covered) return;
+        const box = await page.locator('#scene canvas').boundingBox(), x0 = box.x + box.width * 0.4, y0 = box.y + box.height * 0.4;
+        await page.mouse.move(x0, y0); await page.mouse.down(); await page.mouse.move(x0 + 160, y0 + 160, {steps: 8}); await page.mouse.up();
+        clicks++; await log('지도 끌기(가려진 표찰) ' + name); await page.waitForTimeout(500); continue;
+      }
       const follow = page.locator('#action-bar [data-act=follow]');
       if ((await follow.count()) && await follow.isVisible() && (await follow.getAttribute('aria-pressed')) === 'true') await tap(follow, '따라가기 끄기');
       const f = await read(() => globalThis.hanseongBench.visual.getFocus()), [wx, wz] = placeXZ[name];
@@ -102,7 +116,10 @@ async function play(browser, name) {
       // 10장 뒤에는 가주가 또 세상을 떠날 수 있다(승계 창이 시간을 멈춘다): 첫 후계를 세운다.
       if (laterHeirs) await heirGuard();
       if (await read(() => Number.isFinite(globalThis.hanseongBench.game().families.player.extinct))) throw new Error('가문이 끊겼습니다(대를 이을 어른이 없음): ' + label);
-      if ((await gameTime()) - t0 > maxSec) throw new Error('시간 초과: ' + label);
+      if ((await gameTime()) - t0 > maxSec) {
+        const snap = await read(() => { const g = globalThis.hanseongBench.game(), h = g.people.find(p => p.head && p.family === 'player'); return JSON.stringify({purse: g.families.player.purse, head: h && {id: h.id, at: h.at, plans: h.plans.length, job: h.job}, bar: [...document.querySelectorAll('#action-bar button')].map(b => (b.querySelector('.ab-cap')?.textContent ?? b.getAttribute('aria-label')) + (b.getAttribute('aria-disabled') === 'true' ? '(x)' : ''))}); }).catch(() => '?');
+        throw new Error('시간 초과: ' + label + ' ' + snap);
+      }
       await page.waitForTimeout(150);
     }
     throw new Error('실시간 초과: ' + label);
@@ -151,10 +168,14 @@ async function play(browser, name) {
   const selectHead = () => selectWho('가주');
   // 가주를 장소(표찰 이름)로 걸어 보내고 도착을 기다린다(읽기만).
   const headTo = async (label, id) => {
-    if ((await headAt()) === id) return;
-    await waitIdle('이동 전 대기'); await pause();
-    await goTo('가주', label);
-    await until(label + ' 도착', at => globalThis.hanseongBench.game().people.find(p => p.head && p.family === 'player')?.at === at, 600, id);
+    // 가는 도중 가주가 세상을 떠나 새 가주가 집에서 일어나면 길이 끊긴다: 새 가주가 놀고 있으면(계획 없음) 다시 보낸다.
+    for (let k = 0; k < 4; k++) {
+      if ((await headAt()) === id) return;
+      await waitIdle('이동 전 대기'); await pause();
+      await goTo('가주', label);
+      await until(label + ' 도착', at => { const h = globalThis.hanseongBench.game().people.find(p => p.head && p.family === 'player'); return h?.at === at || h?.plans.length === 0; }, 600, id);
+    }
+    if ((await headAt()) !== id) throw new Error('가주가 ' + label + '에 닿지 못함');
   };
   const headIdle = () => read(() => globalThis.hanseongBench.game().people.find(p => p.head && p.family === 'player').plans.length === 0);
   const waitIdle = label => until(label, () => globalThis.hanseongBench.game().people.find(p => p.head && p.family === 'player')?.plans.length === 0, 600);
@@ -195,7 +216,7 @@ async function play(browser, name) {
   const earnTo = async target => {
     for (let n = 0; n < 300 && (await purseNow()) < target; n++) {
       await headTo('종로 시전', 'market'); await waitIdle('품일 대기'); await pause(); await selectHead();
-      if (await enabledBar('품일')) await pickBar('품일', '장터 품일'); else await step(1000);
+      if (await enabledBar('품일')) { try { await pickBar('품일', '장터 품일'); } catch (e) { if (!(await read(() => Boolean(globalThis.hanseongBench.game().families.player.succession))) && (await enabledBar('품일'))) throw e; await step(1000); } } else await step(1000);   // 누르는 사이 앓아눕거나(앓아누웠습니다) 가주가 바뀌면 다시 본다
       await step(300);
     }
   };
@@ -365,7 +386,8 @@ async function play(browser, name) {
         const idle_ = await hiredName();
         if (!idle_) {
           await headTo('종로 시전', 'market'); await waitIdle('고용 대기'); await pause(); await selectHead();
-          await until('호위 고용 가능', () => [...document.querySelectorAll('#action-bar button')].some(b => b.querySelector('.ab-cap')?.textContent === '호위' && b.getAttribute('aria-disabled') !== 'true'), 1500);
+          await until('호위 고용 가능', () => globalThis.hanseongBench.game().people.find(p => p.head && p.family === 'player')?.at !== 'market' || [...document.querySelectorAll('#action-bar button')].some(b => b.querySelector('.ab-cap')?.textContent === '호위' && b.getAttribute('aria-disabled') !== 'true'), 1500);
+          if ((await headAt()) !== 'market') continue;   // 기다리는 사이 가주가 바뀌었다(새 가주는 집에서 일어난다): 다시 시전으로 보낸다
           await pickBar('호위', '호위꾼 고용'); await step(600);
           continue;
         }
@@ -401,7 +423,7 @@ async function play(browser, name) {
     // ---- 11장 다음 대: 새 가주(새벽, 학식 4)로 평시서 관원을 노린다. 납속으로 향품(2등)이 되고, 한성 이웃의 천거를 얻어, 평시서가 빈 틈에 한성 관아에서 지원한다(낙점은 점수에 비례하는 추첨이라 안 되면 다음 임기에 다시).
     if (await todo('next')) try {
       await expectTitle('다음 대');
-      const nextT0 = await gameTime(), tries = Number(process.env.NEXT_TRIES ?? 4), budget = Number(process.env.NEXT_BUDGET ?? 7000);
+      const nextT0 = await gameTime(), tries = Number(process.env.NEXT_TRIES ?? 8), budget = Number(process.env.NEXT_BUDGET ?? 16000);
       const read_ = {
         rank: () => read(() => globalThis.hanseongBench.game().families.player.rank),
         sponsor: () => read(() => ['nb-0', 'nb-1', 'nb-2', 'nb-3'].some(id => (globalThis.hanseongBench.game().opinions[id]?.player ?? 0) >= 20)),
@@ -424,7 +446,8 @@ async function play(browser, name) {
         if ((await read_.rank()) < 2) {
           await earnTo(150 + 15);   // 납속 150말 + 선물 몇 번 값
           await headTo('한성 관아', 'gwana'); await waitIdle('납속 대기'); await pause(); await selectHead();
-          await until('납속 가능', () => [...document.querySelectorAll('#action-bar button')].some(b => b.querySelector('.ab-cap')?.textContent === '납속' && b.getAttribute('aria-disabled') !== 'true'), 6000);
+          await until('납속 가능', () => globalThis.hanseongBench.game().people.find(p => p.head && p.family === 'player')?.at !== 'gwana' || [...document.querySelectorAll('#action-bar button')].some(b => b.querySelector('.ab-cap')?.textContent === '납속' && b.getAttribute('aria-disabled') !== 'true'), 6000);
+          if ((await headAt()) !== 'gwana') continue;
           await pickBar('납속', '납속'); await step(500); continue;
         }
         if (!(await read_.sponsor())) { await giftRound(); const d = Math.floor((await gameTime()) / 360); if (!(await read_.sponsor())) await until('다음 날', x => Math.floor(globalThis.hanseongBench.game().time / 360) > x, 700, d); continue; }
