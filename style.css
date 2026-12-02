@@ -384,3 +384,21 @@ button,.resource,.person {-webkit-touch-callout:none}
 #order-chip {top: calc(var(--edge-top) + 70px)}
 #order-chip .event-chip {background: #6a3a2cee}
 #order-chip .event-chip svg {width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7}
+
+/* 평판 별 줄·해금 카드(C-6) */
+.star-row {position:fixed;z-index:6;left:var(--edge-left);top:calc(var(--edge-top) + 70px);display:inline-flex;align-items:center;gap:6px;min-height:24px;padding:2px 8px;border:1px solid #d9b873;border-radius:12px;background:#4a3a2cee;color:#fff2d6;font:700 12px var(--serif);box-shadow:0 2px 8px #132b244a;white-space:nowrap;max-width:calc(100vw - var(--edge-left) - var(--edge-right) - 130px);pointer-events:none}
+.star-row[hidden] {display:none}
+.star-row .stars {display:inline-flex;gap:1px}
+.star-row svg {width:14px;height:14px;fill:none;stroke:#b9a27a;stroke-width:1.7;display:block}
+.star-row svg.on {fill:#ffde94;stroke:#ffde94}
+.star-row .star-next {overflow:hidden;text-overflow:ellipsis}
+body[data-mode=core] #order-chip {top:calc(var(--edge-top) + 98px)}
+.star-float {position:fixed;z-index:41;display:flex;align-items:center;gap:2px;pointer-events:none;color:#ffde94;font:700 14px var(--serif);text-shadow:0 1px 3px #132b24}
+.star-float svg {width:22px;height:22px;fill:#ffde94;stroke:#a8832c;stroke-width:1.6}
+#unlock-dialog {width: min(380px, 92vw); text-align: center}
+#unlock-dialog[open] {display: flex; flex-direction: column; gap: 10px}
+.unlock-title {margin: 0; font-size: 1.15rem; display: flex; align-items: center; justify-content: center; gap: 8px}
+.unlock-title svg {width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.7}
+.unlock-body {margin: 0; font-size: .95rem}
+.unlock-next {min-height: 52px; font-size: 1.1rem; font-weight: 700; border-radius: 10px; cursor: pointer}
+@media (max-height: 420px) {#unlock-dialog[open] {gap: 6px; padding: 12px} .unlock-next {min-height: 44px}}

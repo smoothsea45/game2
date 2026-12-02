@@ -1,6 +1,6 @@
 import {browserSaveLock, openFamilyStore, slotOf} from './persistence.mjs';
 import {makeRoadMap} from './road-map.js';
-import {places, fresh, tick, command, options, price, clock, loadGame, districtName, held, carrying, personView, spots, headOf, workshopCommand, routeCommand, familyView, setYearsPerDay, chooseSuccessor, guideView, setGuide, markSeen, eventsView, isCore, hiddenPlaces, cardView, chooseCard} from './simulation.mjs';
+import {renownView, places, fresh, tick, command, options, price, clock, loadGame, districtName, held, carrying, personView, spots, headOf, workshopCommand, routeCommand, familyView, setYearsPerDay, chooseSuccessor, guideView, setGuide, markSeen, eventsView, isCore, hiddenPlaces, cardView, chooseCard} from './simulation.mjs';
 
 import {renderBuildingSheet, renderHomeSheet, renderBuildingList} from './building-panel.js';
 import {typeOf} from './engine/buildings.mjs';
@@ -17,6 +17,8 @@ import {renderSettingsPanel} from './settings-panel.js';
 import {createSound} from './sound.js';
 import {createDayBook} from './dusk-view.mjs';
 import {createDuskCard} from './dusk-card.js';
+import {starRow,cardsFor,createStarWatch} from './renown-view.mjs';
+import {createUnlockCard} from './unlock-card.js';
 import {createEventCard} from './event-card.js';
 import {cardText,orderChip} from './event-card-view.mjs';
 import {soundSnapshot,newLogLines,soundCues,clickCue} from './sound-cues.mjs';
@@ -62,7 +64,7 @@ if (trial) {
 const core = isCore(game);   // 핵심 모드: 관직·송사·길잡이·양주 등을 화면에서 숨긴다
 document.body.dataset.mode = core ? 'core' : 'full';
 const pulse=core?createPulse():null,reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');   // C-2 살아 있는 시장(아래 marketLife)
-const dayBook=core?createDayBook():null;
+const dayBook=core?createDayBook():null,starWatch=core?createStarWatch():null;
 let seenDump=0;
 let saveNotice = '', mainSession = null;
 const actor = id => game.people.find(a => a.id===id);
@@ -369,6 +371,7 @@ function setSpeed(n){
   game.speed=n;renderHUD();persist();
 }
 const duskCard=core?createDuskCard({dialog:el('dusk-dialog'),icon,pause:()=>{const was=game.speed;setSpeed(0);return was;},resume:n=>setSpeed(n||lastSpeed||1),gong:()=>sound.play('gong')}):null;
+const unlockCard=core?createUnlockCard({dialog:el('unlock-dialog'),icon,pause:()=>{const was=game.speed;setSpeed(0);return was;},resume:n=>setSpeed(n||lastSpeed||1),gong:()=>sound.play('gong'),blocked:()=>el('dusk-dialog').open||el('event-dialog').open}):null;
 const eventCard=core?createEventCard({dialog:el('event-dialog'),icon,pause:()=>{const was=game.speed;setSpeed(0);return was;},resume:n=>setSpeed(n||lastSpeed||1),bell:()=>sound.play('eventBell'),choose:c=>chooseCard(game,c),notify:(t,e)=>notify(t,e)}):null;
 el('pause').onclick=()=>setSpeed(game.speed?0:lastSpeed);
 document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>setSpeed(Number(b.dataset.speed)));
@@ -534,7 +537,25 @@ function coinsFly(gain){
     if(i===0)setTimeout(()=>vault.animate([{transform:'scale(1)'},{transform:'scale(1.3)'},{transform:'scale(1)'}],{duration:280}),600);
   }
 }
-let orderSig=null;
+let orderSig=null,starSig=null;
+function starFloat(star){
+  if(reducedMotion.matches)return;
+  const r=el('star-row').getBoundingClientRect(),f=document.createElement('span');f.className='star-float';f.setAttribute('aria-hidden','true');
+  f.append(icon('star'));const b=document.createElement('b');b.textContent='★'+star;f.append(b);
+  f.style.left=(r.left+8)+'px';f.style.top=(r.bottom+4)+'px';document.body.append(f);
+  const run=f.animate([{transform:'translateY(0) scale(.7)',opacity:0},{transform:'translateY(8px) scale(1.15)',opacity:1,offset:.2},{transform:'translateY(36px) scale(1)',opacity:0}],{duration:1600,easing:'ease-out'});
+  run.onfinish=()=>f.remove();run.oncancel=()=>f.remove();
+}
+function renderStarRow(){
+  const v=starRow(renownView(game)),box=el('star-row'),sig=v?v.sig+'|'+game.renown.star:'';
+  if(sig===starSig)return;
+  starSig=sig;box.replaceChildren();box.hidden=!v;if(!v)return;
+  box.setAttribute('aria-label',v.aria);
+  const st=document.createElement('span');st.className='stars';
+  for(const on of v.stars){const i=icon('star');if(on)i.classList.add('on');st.append(i);}
+  const t=document.createElement('span');t.className='star-next';t.textContent=v.text;
+  box.append(st,t);
+}
 function marketLife(){
   if(!pulse)return;
   pulse.sample(game);
@@ -543,9 +564,13 @@ function marketLife(){
   const {sale,dusk}=dayBook.observe(game);
   if(sale&&sale.gain>0){coinsFly(sale.gain);if(sale.regular)heartFloat(sale.streak);}
   if(dusk)duskCard.show(dusk);
+  renderStarRow();
+  const {rose}=starWatch.observe(game);
+  if(rose.length){sound.play('gong');starFloat(rose[rose.length-1]);unlockCard.push(rose.flatMap(st=>cardsFor(game,st)));}
   const cv=cardView(game),duskOpen=el('dusk-dialog').open;
   if(!cv&&eventCard.open)eventCard.close();
-  else if(cv&&!duskOpen)eventCard.show(cardText(cv),cv.key+'@'+cv.at);
+  else if(cv&&!duskOpen&&!unlockCard.open)eventCard.show(cardText(cv),cv.key+'@'+cv.at);
+  unlockCard.pump();
   const oc=orderChip(game),osig=oc?oc.text:'';
   if(osig!==orderSig){
     orderSig=osig;const box=el('order-chip');box.replaceChildren();box.hidden=!oc;

@@ -2,7 +2,7 @@
 // createDayBook().observe(game)를 HUD 갱신마다 부르면
 //   sale  = 플레이어가 방금 판 것(counters.sold 증가 → 엽전), regular = 같은 손님 무리에 연속 판매(단골 하트)
 //   dusk  = 하루(clock day)가 넘어갔을 때 그날 정산 카드
-import {clock, marketView, cardsAhead} from './simulation.mjs';
+import {clock, marketView, cardsAhead, renownView} from './simulation.mjs';
 import {items} from './data/items.mjs';
 import {cardRules} from './data/cards.mjs';
 
@@ -13,7 +13,8 @@ const bidOf = (game, item) => marketView(game, 'market')?.rows.find(r => r.item 
 
 export function dayStats(game) {
   return {day: clock(game).day, time: game.time, purse: game.families.player.purse,
-    sold: game.counters.sold, crafted: game.counters.crafted, bid: bidOf(game, RUMOR_ITEM)};
+    sold: game.counters.sold, crafted: game.counters.crafted, bid: bidOf(game, RUMOR_ITEM),
+    fame: game.renown ? game.families.player.fame : null, star: renownView(game)?.star ?? null};
 }
 
 // 내일 소문 한 줄: 하루 동안 한지 값이 어디로 움직였나(C-5 "내일 장날" 전 대용).
@@ -35,13 +36,18 @@ export function rumorLine(startBid, endBid, item = RUMOR_ITEM, ahead = []) {
 export function duskCard(start, end, income, ahead = cardsAhead(end.day)) {
   const sold = Math.max(0, end.sold - start.sold), crafted = Math.max(0, end.crafted - start.crafted);
   const rumor = rumorLine(start.bid, end.bid, RUMOR_ITEM, ahead);
+  const rows = [
+    {key: 'income', icon: 'coin', label: '오늘 번 돈', value: income + '말'},
+    {key: 'sold', icon: 'sell', label: '판 장수', value: sold + '장'},
+    {key: 'crafted', icon: 'sheet', label: '만든 장수', value: crafted + '장'},
+  ];
+  if (end.star != null && end.fame != null) {
+    const d = end.fame - (start.fame ?? end.fame);
+    rows.push({key: 'fame', icon: 'star', label: '평판', value: '★' + end.star + ' · 오늘 ' + (d < 0 ? '−' : '+') + Math.abs(d)});
+  }
   return {
     day: start.day, title: start.day + '일째 해 질 녘',
-    rows: [
-      {key: 'income', icon: 'coin', label: '오늘 번 돈', value: income + '말'},
-      {key: 'sold', icon: 'sell', label: '판 장수', value: sold + '장'},
-      {key: 'crafted', icon: 'sheet', label: '만든 장수', value: crafted + '장'},
-    ],
+    rows,
     purse: end.purse, net: end.purse - start.purse, rumor, button: '다음 날',
   };
 }
