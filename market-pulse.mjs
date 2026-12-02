@@ -7,7 +7,7 @@ import {stockOf} from './engine/market.mjs';
 export const CROWD_CAP = 14;       // 시전 앞 손님 최대 수
 export const SAMPLE = 15;          // 값 표본 간격(게임초)
 export const DAY_SECONDS = 360;    // 하루(게임초). 날은 engine/market.mjs의 DAY와 같다.
-export const DUMP_MIN = 4;         // 이만큼 시장 재고가 늘고 경쟁 가문 보유가 줄면 덤핑
+export const DUMP_MIN = 6;         // 이만큼 시장 재고가 늘고 경쟁 가문 보유가 줄면 덤핑
 export const DUMP_KEEP = 4;        // 보관하는 덤핑 사건 수
 export const PILE_CAP = 48;        // 종이 더미 낱장 상한
 

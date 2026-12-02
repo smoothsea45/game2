@@ -347,3 +347,7 @@ button,.resource,.person {-webkit-touch-callout:none}
 .mission.open #goal-text{white-space:normal;overflow:visible;text-overflow:clip}
 
 @media (max-width:600px){.family-chip .chip-clan{display:none}}
+
+/* C-2 엽전 날기·금고 튐 */
+.coin-fly {position: fixed; z-index: 40; width: 22px; height: 22px; pointer-events: none; color: #c99a2c}
+.coin-fly svg {width: 22px; height: 22px; fill: #f3d77a; stroke: #8a6a1c; stroke-width: 1.6; filter: drop-shadow(0 1px 2px #33291266)}

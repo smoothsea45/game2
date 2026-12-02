@@ -1,7 +1,7 @@
 // 설정 패널: 턴당 연수(1·2·4년). setYearsPerDay는 다음 새 날부터 적용된다.
 const choices = [1, 2, 4];
 
-export function renderSettingsPanel(container, game, setYears, setGuideOn, sound, setSound) {
+export function renderSettingsPanel(container, game, setYears, setGuideOn, sound, setSound, core = false) {
   container.replaceChildren();
   const box = document.createElement('section');
   box.className = 'settings-panel';
@@ -63,6 +63,7 @@ export function renderSettingsPanel(container, game, setYears, setGuideOn, sound
     b.onclick = () => setSound?.({volume: v});
     vrow.append(b);
   }
-  box.append(h, p, row, gh, gp, grow, sh, srow, vrow);
+  // 핵심 모드(C-2): 해 흐름·길잡이 설정은 의미가 없어 소리만 둔다.
+  box.append(...(core ? [] : [h, p, row, gh, gp, grow]), sh, srow, vrow);
   container.append(box);
 }

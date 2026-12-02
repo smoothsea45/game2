@@ -8,6 +8,11 @@ import {carts} from './data/vehicles.mjs';
 import {law} from './data/law.mjs';
 
 const CART_CAP = 8, TOKEN_CAP = 32, SMOKE_SECONDS = 150;
+const CROWD_MAX = 14, SHEET_CAP = 48, WALK_SECONDS = 5.5;
+// 종이 더미 색(물품별). 낱장은 얇은 판이라 InstancedMesh 하나로 그린다.
+const SHEET_COLOR = {paper: '#f6efdb', thickPaper: '#d9c08c', patternPaper: '#e7d2d0', bark: '#a7835a'};
+const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const ease = u => u * u * (3 - 2 * u);
 const TOKEN_COLOR = {guard: new T.Color('#c0392b'), lent: new T.Color('#2f6fb8'), escort: new T.Color('#d8a31f')};
 
 function rainMaterial() {
@@ -104,7 +109,71 @@ export function createSceneExtras(scene, {low = false} = {}) {
   const smoke = new T.Points(smokeGeo, smokeMaterial());
   smoke.frustumCulled = false; smoke.visible = false; smoke.renderOrder = 3; scene.add(smoke);
 
+  // 시전 손님 무리(C-2): 슬롯마다 바깥 길 자리(out)에서 시전 앞 자리(home)로 걸어 들어오고 나간다. 목표 수는 setMarket이 준다.
+  const crowdKinds = ['resident', 'vendor'].map(look => {
+    const mesh = new T.InstancedMesh(simpleGeometry(look), sharedMaterial, CROWD_MAX);
+    mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true; mesh.count = 0; scene.add(mesh);
+    return mesh;
+  });
+  const slots = Array.from({length: CROWD_MAX}, (_, i) => ({
+    home: {x: 13.9 + rnd(i) * 4.4, z: 2.0 + rnd(i + 40) * 5.4}, out: {x: 11.5 + rnd(i + 80) * 4.5, z: -0.5 + rnd(i + 120) * 1.3},
+    p: 0, heading: -Math.PI / 2, tint: new T.Color().setHSL(0.08 + rnd(i + 5) * 0.1, 0.1, 0.78 + rnd(i + 9) * 0.22)
+  }));
+  const crowdMat = new T.Matrix4();
+  let crowdTarget = 0, crowdFirst = true, crowdAt = null;
+
+  // 덤핑 종이 더미: 경쟁 지물전 문 앞. 낱장 수 = 남은 물량.
+  const sheetGeo = new T.BoxGeometry(1.25, 0.08, 0.9);
+  sheetGeo.setAttribute('color', new T.BufferAttribute(new Float32Array(sheetGeo.attributes.position.count * 3).fill(1), 3));
+  const sheets = new T.InstancedMesh(sheetGeo, sharedMaterial, SHEET_CAP);
+  sheets.frustumCulled = false; sheets.castShadow = true; sheets.receiveShadow = true; sheets.count = 0; sheets.setColorAt(0, new T.Color('#fff')); scene.add(sheets);
+  const sheetMat = new T.Matrix4(), sheetColors = Object.fromEntries(Object.entries(SHEET_COLOR).map(([k, c]) => [k, new T.Color(c)]));
+  let pileKey = '', pileState = {};
+
+  // 화면용 시장 상태: {crowd: 손님 수, piles: {물품: 낱장}}. 없으면 아무것도 안 그린다(전체 게임).
+  function setMarket(state) { crowdTarget = state ? Math.min(CROWD_MAX, state.crowd) : 0; pileState = state?.piles ?? {}; }
+
+  function updateMarketLife(seconds) {
+    const dt = crowdAt === null ? 0 : Math.max(0, Math.min(0.25, seconds - crowdAt));
+    crowdAt = seconds;
+    const counts = [0, 0];
+    slots.forEach((slot, i) => {
+      const goal = i < crowdTarget ? 1 : 0;
+      if (crowdFirst) slot.p = goal;
+      else slot.p = goal > slot.p ? Math.min(1, slot.p + dt / WALK_SECONDS) : Math.max(0, slot.p - dt / WALK_SECONDS);
+      if (slot.p <= 0) return;
+      const moving = slot.p < 1, u = ease(slot.p);
+      const x = slot.out.x + (slot.home.x - slot.out.x) * u, z = slot.out.z + (slot.home.z - slot.out.z) * u;
+      if (moving) slot.heading = Math.atan2((slot.home.x - slot.out.x) * (goal ? 1 : -1), (slot.home.z - slot.out.z) * (goal ? 1 : -1));
+      else slot.heading = -Math.PI / 2 + Math.sin(i * 2.1) * 0.5 + Math.sin(seconds * 0.4 + i) * 0.08;
+      const k = i % 2, mesh = crowdKinds[k], n = counts[k]++;
+      mesh.setMatrixAt(n, crowdMat.makeRotationY(slot.heading).setPosition(x, moving ? Math.abs(Math.sin(seconds * 6.8 + i)) * 0.05 : 0, z));
+      mesh.setColorAt(n, slot.tint);
+    });
+    crowdFirst = false;
+    crowdKinds.forEach((mesh, k) => { mesh.count = counts[k]; mesh.instanceMatrix.needsUpdate = true; if (counts[k] && mesh.instanceColor) mesh.instanceColor.needsUpdate = true; });
+
+    // 종이 더미: 한 더미에 10장씩 쌓고 더미를 옆으로 늘어놓는다.
+    const key = JSON.stringify(pileState);
+    if (key === pileKey) return;
+    pileKey = key;
+    const door = places.rival ?? {x: -16, z: 5}, base = {x: door.x + 1.6, z: door.z + 1.4};
+    let n = 0, stack = 0;
+    for (const [item, qty] of Object.entries(pileState)) {
+      for (let i = 0; i < Math.min(qty, SHEET_CAP - n); i++) {
+        const col = stack + Math.floor(i / 10), layer = i % 10;
+        sheets.setMatrixAt(n, sheetMat.makeRotationY((rnd(n) - 0.5) * 0.35).setPosition(base.x + (col % 3) * 1.45, 0.05 + layer * 0.085, base.z + Math.floor(col / 3) * 1.1));
+        sheets.setColorAt(n, sheetColors[item] ?? sheetColors.paper);
+        n++;
+      }
+      stack += Math.ceil(Math.min(qty, SHEET_CAP) / 10);
+    }
+    sheets.count = n;
+    sheets.instanceMatrix.needsUpdate = true; if (sheets.instanceColor) sheets.instanceColor.needsUpdate = true;
+  }
+
   function update(game, actors, seconds, target, pxPerMeter, pixelRatio) {
+    updateMarketLife(seconds);
     // 수레
     for (const kind in cartMeshes) cartMeshes[kind].count = 0;
     for (const a of actors) {
@@ -153,5 +222,5 @@ export function createSceneExtras(scene, {low = false} = {}) {
       u.uPx.value = pxPerMeter * pixelRatio; u.uFade.value = Math.min(1, (SMOKE_SECONDS - age) / 30);
     }
   }
-  return {update};
+  return {update, setMarket};
 }
