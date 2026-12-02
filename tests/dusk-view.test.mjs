@@ -86,3 +86,19 @@ test('duskCard: negative counts never show', () => {
   const s = core(), a = dayStats(s), b = {...a, sold: a.sold - 1};
   assert.equal(duskCard(a, b, 0).rows[1].value, '0장');
 });
+
+test('rumorLine: a planned card comes first (fair > rain > blight), else the price direction', () => {
+  assert.deepEqual(rumorLine(10, 14, 'paper', ['rain', 'fair']), {dir: 'fair', text: '소문: 내일 장날이다. 손님이 몰린다.'});
+  assert.equal(rumorLine(10, 14, 'paper', ['blight', 'rain']).dir, 'rain');
+  assert.match(rumorLine(10, 10, 'paper', ['blight']).text, /닥 흉작/);
+  assert.equal(rumorLine(10, 14, 'paper', ['order', 'push']).dir, 'up');
+});
+
+test('duskCard: day 2 fair is announced when day 1 ends', () => {
+  const s = core(), book = createDayBook();
+  book.observe(s);
+  nextDay(s);
+  assert.equal(clock(s).day, 2);
+  const card = book.observe(s).dusk;
+  assert.equal(card.rumor.dir, 'fair');
+});

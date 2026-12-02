@@ -6,6 +6,7 @@ import {patrolAt} from './engine/patrol.mjs';
 import {places} from './world.mjs';
 import {carts} from './data/vehicles.mjs';
 import {law} from './data/law.mjs';
+import {activeCards} from './engine/cards.mjs';
 
 const CART_CAP = 8, TOKEN_CAP = 32, SMOKE_SECONDS = 150;
 const CROWD_MAX = 14, SHEET_CAP = 96, WALK_SECONDS = 5.5;
@@ -216,6 +217,7 @@ export function createSceneExtras(scene, {low = false} = {}) {
     // 장마 비
     let raining = false;
     for (const a of game.incidents?.active ?? []) if (a.key === 'monsoon' && a.from <= game.time && game.time < a.until) raining = true;
+    if (!raining && game.cards) for (const a of activeCards(game)) if (a.key === 'rain') raining = true;
     rain.visible = raining;
     const wall = performance.now() / 1000;
     if (raining) { rain.material.uniforms.uTime.value = wall; rain.material.uniforms.uCenter.value.set(target.x, 0, target.z); }

@@ -37,6 +37,7 @@
         <div class="map-plate"><span class="map-region" id="district-seal">漢城府</span><strong id="district-name">운종가</strong></div>
         <div id="pause-badge" hidden>시간이 멈췄습니다</div>
         <div id="event-chips" class="event-chips" role="status" aria-label="진행 중인 사건" hidden></div>
+        <div id="order-chip" class="event-chips" role="status" aria-label="받은 관아 주문" hidden></div>
         <div class="camera" id="camera-tools">
           <button type="button" id="camera-toggle" class="camera-toggle" aria-label="지도 보기 조정" aria-expanded="false" aria-controls="camera-buttons"><span data-icon="frame"></span></button>
           <div class="camera-buttons" id="camera-buttons" role="group" aria-label="지도 보기 도구" hidden>
@@ -88,6 +89,8 @@
 <dialog id="book-dialog" aria-labelledby="dialog-title"><button type="button" class="sheet-handle" id="book-handle" aria-label="시트 닫기"></button><div class="dialog-head"><h2 id="dialog-title"></h2><button type="button" id="close" aria-label="닫기"><span data-icon="close"></span></button></div><div id="dialog-content"></div></dialog>
 <dialog id="succession-dialog" aria-labelledby="succession-title"></dialog>
 <dialog id="dusk-dialog" aria-labelledby="dusk-title"></dialog>
+<dialog id="event-dialog" aria-labelledby="event-title"></dialog>
+
 <dialog id="extinct-dialog" aria-labelledby="extinct-title"></dialog>
 <script type="module" src="./app.js"></script>
 </body>

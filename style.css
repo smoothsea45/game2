@@ -367,3 +367,20 @@ button,.resource,.person {-webkit-touch-callout:none}
 .dusk-rumor {opacity: .8}
 .dusk-next {min-height: 52px; font-size: 1.1rem; font-weight: 700; border-radius: 10px; cursor: pointer}
 @media (max-height: 420px) {#dusk-dialog[open] {gap: 6px; padding: 12px} .dusk-row {padding: 4px 10px} .dusk-next {min-height: 44px}}
+
+/* 이벤트 카드(C-5) */
+#event-dialog {width: min(380px, 92vw); text-align: center}
+#event-dialog[open] {display: flex; flex-direction: column; gap: 10px}
+.event-title {margin: 0; font-size: 1.15rem; display: flex; align-items: center; justify-content: center; gap: 8px}
+.event-title svg {width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.7}
+.event-body {margin: 0; font-size: .95rem}
+.event-choices {display: grid; gap: 8px}
+.event-choice {min-height: 58px; padding: 8px 12px; border-radius: 10px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; align-items: center; justify-content: center; font: inherit}
+.event-verb {font-size: 1.1rem}
+.event-result {font-size: .85rem; opacity: .85}
+.event-choice[aria-disabled=true] {opacity: .5; cursor: not-allowed}
+.event-timer {margin: 0; font-size: .8rem; opacity: .7}
+@media (max-height: 420px) {#event-dialog[open] {gap: 6px; padding: 12px} .event-choices {grid-template-columns: 1fr 1fr} .event-choice {min-height: 48px}}
+#order-chip {top: calc(var(--edge-top) + 70px)}
+#order-chip .event-chip {background: #6a3a2cee}
+#order-chip .event-chip svg {width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7}
