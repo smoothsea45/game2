@@ -68,7 +68,7 @@ test('fresh: every place has a building in its starting type; version 14; hire c
     assert.deepEqual(s.buildings[id], {type: inst.type, level: 1, invested: 0, works: null, product: baseProduct(inst.type), counter: baseProduct(inst.type) ? {...newCounter(), open: id === 'rival'} : null}, id)  // 경쟁 상인(rival)은 시작 때 standing으로 판매 칸을 연다. 최 가문은 깨어난 뒤;
   }
   assert.deepEqual(Object.keys(s.mandates), ['workshop', 'rival', 'tavern', 'weaver', 'herbShop']);
-  assert.deepEqual(s.mandates.workshop, {enabled: false, manualPause: false, budget: 0, sales: 0, spent: 0, income: 0, wages: 0, lastSale: null});
+  assert.deepEqual(s.mandates.workshop, {enabled: false, manualPause: false, budget: 0, refill: true, sales: 0, spent: 0, income: 0, wages: 0, lastSale: null});
   assert.equal(operationOf(s, 'workshop').recipe, 'hanji');
   assert.equal(operationOf(s, 'market'), null);
 });

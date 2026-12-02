@@ -28,6 +28,7 @@ test('market settlements and worker schedules agree across frame rates, speed an
     runFrames(s, 5, fps, speed);
     assert.ok(workshopCommand(s, 'fund', 15).ok);
     assert.ok(workshopCommand(s, 'start').ok);
+    s.mandates.workshop.refill = false;
     runFrames(s, 600, fps, speed);
     s.speed = 1;
     return s;
@@ -120,6 +121,7 @@ test('a delegated porter abandons an empty wait to sell paper already at the sta
   assert.equal(personView(s, porter).task, 'waitPaper');
   assert.equal(porter.at, 'workshop');
   assert.ok(workshopCommand(s, 'start').ok);
+  s.mandates.workshop.refill = false;
   tick(s, 3);
   assert.equal(s.counters.sold, 0, 'the porter must reach the stall to sell');
   const restored = restore(s);

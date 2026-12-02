@@ -120,21 +120,17 @@ export function refillShort(s, id) {
   const w = s.mandates[id];
   if (!w?.enabled || !w.refill) return false;
   const base = refillBase(s, id);
-  return base > 0 && w.budget < base && s.families[ownerOf(s, id)].purse < base;
+  return ownerOf(s, id) === 'player' && base > 0 && w.budget < base && s.families.player.purse < base;
 }
 const loggedToday = (s, text) => s.log.some(l => l.text === text && clock(s).day === clock({time: l.time}).day);
 function refillMandate(s, id) {
   const w = s.mandates[id];
-  if (!w.enabled || !w.refill) return;
-  const base = refillBase(s, id);
-  if (base <= 0 || w.budget >= base) return;
-  const family = ownerOf(s, id), purse = s.families[family];
-  if (purse.purse < base) return;
+  if (!w.enabled || !w.refill || ownerOf(s, id) !== 'player') return;   // AI 가문은 ai.mjs가 자기 예비금 규칙으로 보충한다
+  const base = refillBase(s, id), purse = s.families.player;
+  if (base <= 0 || w.budget >= base || purse.purse < base) return;
   w.budget += base; purse.purse -= base;
-  if (family === 'player') {
-    const text = words(s, id, 'mandateFund', {amount: base}) + ' (자동 보충)';
-    if (!loggedToday(s, text)) note(s, text);
-  }
+  const text = words(s, id, 'mandateFund', {amount: base}) + ' (자동 보충)';
+  if (!loggedToday(s, text)) note(s, text);
 }
 // 일 없는 직원에게만 일을 준다. 판매대에 쌓인 한지는 짐꾼이 시전에 가 있을 때만 판다.
 function runMandate(s, id) {

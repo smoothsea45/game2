@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fresh, tick, workshopCommand, loadGame, serializeGame, refillShortage} from '../simulation.mjs';
+import {fresh, tick, workshopCommand, loadGame, refillShortage} from '../simulation.mjs';
 
 const start = () => { const s = fresh(); assert.ok(workshopCommand(s, 'start').ok); return s; };
 
@@ -36,8 +36,8 @@ test('refill off leaves the budget alone', () => {
 test('refill flag saves, loads, and defaults to true when missing', () => {
   const s = start();
   workshopCommand(s, 'refill', false);
-  assert.equal(loadGame(serializeGame(s)).mandates.workshop.refill, false);
-  const raw = JSON.parse(serializeGame(s));
+  assert.equal(loadGame(JSON.stringify(s)).mandates.workshop.refill, false);
+  const raw = JSON.parse(JSON.stringify(s));
   delete raw.mandates.workshop.refill;
   assert.equal(loadGame(JSON.stringify(raw)).mandates.workshop.refill, true);
   raw.mandates.workshop.refill = 'yes';
