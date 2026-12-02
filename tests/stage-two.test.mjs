@@ -147,6 +147,7 @@ test('two delegation purchases are collected, processed, delivered and sold whil
   const previousSold = state.counters.sold;
   manage(state, 'fund', 30);
   manage(state, 'start');
+  state.mandates.workshop.refill = false;
   let game = state;
   let grossSales = 0;
   let bought = 0;
@@ -207,6 +208,7 @@ test('delegation waits for a top-up and a stopped mandate spends nothing after a
   assert.equal(state.mandates.workshop.budget, 0);
   assert.equal(workshopCommand(state, 'withdraw', 5).ok, false);
   manage(state, 'start');
+  state.mandates.workshop.refill = false;
   tick(state, 60);
   assert.equal(state.mandates.workshop.spent, 0);
   assert.equal(state.mandates.workshop.sales, 0);
@@ -266,6 +268,7 @@ test('the seller cannot charge for missing bark and tomorrow’s delivery can be
 test('a direct employee cancellation pauses delegation across reload and returns its reservation', () => {
   const state = fresh();
   manage(state, 'start');
+  state.mandates.workshop.refill = false;
   tick(state, 1);
   assert.equal(bark(state, 'workshop:reserved'), 1);
   order(state, 'apprentice', 'cancel');

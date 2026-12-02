@@ -27,6 +27,7 @@ test('two delegated workshops each buy, craft and sell from their own pickup tag
   for (const shop of Object.keys(shops)) {
     assert.equal(workshopCommand(s, 'fund', 9, shop).ok, true);
     assert.equal(workshopCommand(s, 'start', 0, shop).ok, true);
+    s.mandates[shop].refill = false;
   }
   const crafted = {workshop:0, workshop2:0};
   for (let i = 0; i < 520 * 2; i++) {

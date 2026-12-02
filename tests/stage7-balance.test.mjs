@@ -130,7 +130,7 @@ describe('7-3 경제', () => {
     assert.ok(kinStaff, 'kin stay');
     assert.deepEqual(s.properties[id], {owner: null, acquiredAt: null, rentDays: 0, asking: 70, seller: 'player'});
     assert.equal(s.routes[cart], undefined, 'the cart of that building is gone');
-    assert.deepEqual(s.mandates[id], {enabled: false, manualPause: false, budget: 0, sales: 0, spent: 0, income: 0, wages: 0, lastSale: null});
+    assert.deepEqual(s.mandates[id], {enabled: false, manualPause: false, budget: 0, refill: true, sales: 0, spent: 0, income: 0, wages: 0, lastSale: null});
     assert.deepEqual(conservationErrors(totals, s.ledger), []);
     assert.equal(s.ledger.entries({owner: 'player'}).some(e => e.place === id || e.tag === id), false);
     assert.ok(s.ledger.get(address('player', 'home', 'shelf', 'cloth')) >= 7);

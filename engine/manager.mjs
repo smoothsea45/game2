@@ -4,7 +4,7 @@ import {places} from '../world.mjs';
 import {recipes} from '../data/recipes.mjs';
 import {address} from './ledger.mjs';
 import {newMandate, outputsOf, wordsOf} from './buildings.mjs';
-import {isCount, josa, currentStep, fillText} from './steps.mjs';
+import {isCount, josa, currentStep, fillText, note, clock} from './steps.mjs';
 import {operationOf, ownerOf, startAction} from './actions.mjs';
 import {buyLot, quoteBuy} from './market.mjs';
 import {needsFill} from './counter.mjs';
@@ -21,6 +21,7 @@ export function freshMandates(s) {
 
 export function validMandate(shop) {
   if (!shop || typeof shop.enabled !== 'boolean' || typeof shop.manualPause !== 'boolean') return false;
+  if (typeof shop.refill !== 'boolean') return false;
   if (![shop.budget, shop.sales, shop.spent, shop.income, shop.wages].every(isCount)) return false;
   // AI는 날마다 판단 때 하루 손익 기록 mark(정수)·losing(연속 적자 일수)을 붙인다(7-3). 둘 다 있거나 둘 다 없다.
   if (Object.hasOwn(shop, 'mark') ? !(Number.isSafeInteger(shop.mark) && isCount(shop.losing)) : Object.hasOwn(shop, 'losing')) return false;
@@ -56,6 +57,11 @@ export function changeMandate(s, cmd, amount, id = 'workshop', family = 'player'
     const [crafter] = staffOf(s, id).crafter, [hauler] = staffOf(s, id).hauler;
     const pair = crafter && hauler ? crafter.name + josa(crafter.name, '와/과') + ' ' + hauler.name : '직원';
     return {ok: true, message: enable ? words(s, id, 'mandateStart', {pair}) : '위임을 멈췄습니다. 진행 중인 일은 마무리합니다.'};
+  }
+  if (cmd === 'refill') {
+    if (typeof amount !== 'boolean') return {ok: false, message: '자동 보충을 켜거나 끄세요.'};
+    shop.refill = amount;
+    return {ok: true, message: amount ? '운영비를 자동으로 보충합니다.' : '운영비 자동 보충을 껐습니다.'};
   }
   if (!['fund', 'withdraw'].includes(cmd) || !isCount(amount) || amount === 0) {
     return {ok: false, message: '옮길 운영비를 확인하세요.'};
@@ -101,10 +107,36 @@ export function workshopStatus(s, id = 'workshop') {
   return words(s, id, 'statusIdle', vars);
 }
 
+// 저장에 refill이 없으면 켬(8-1).
+export function fillRefill(s) {
+  for (const shop of Object.values(s.mandates ?? {})) if (shop && typeof shop === 'object' && !Object.hasOwn(shop, 'refill')) shop.refill = true;
+}
+// 자동 보충: 위임 중이고 운영비가 매입 한 번 값(기준) 아래면 가산에서 기준만큼 옮긴다. 가산이 모자라면 안 옮긴다.
+export function refillBase(s, id) {
+  const op = operationOf(s, id);
+  return quoteBuy(s, places[id].trade, op.buy.item, buyLot(s, ownerOf(s, id), places[id].trade, op.buy.item, op.buy.lot));
+}
+export function refillShort(s, id) {
+  const w = s.mandates[id];
+  if (!w?.enabled || !w.refill) return false;
+  const base = refillBase(s, id);
+  return ownerOf(s, id) === 'player' && base > 0 && w.budget < base && s.families.player.purse < base;
+}
+const loggedToday = (s, text) => s.log.some(l => l.text === text && clock(s).day === clock({time: l.time}).day);
+function refillMandate(s, id) {
+  const w = s.mandates[id];
+  if (!w.enabled || !w.refill || ownerOf(s, id) !== 'player') return;   // AI 가문은 ai.mjs가 자기 예비금 규칙으로 보충한다
+  const base = refillBase(s, id), purse = s.families.player;
+  if (base <= 0 || w.budget >= base || purse.purse < base) return;
+  w.budget += base; purse.purse -= base;
+  const text = words(s, id, 'mandateFund', {amount: base}) + ' (자동 보충)';
+  if (!loggedToday(s, text)) note(s, text);
+}
 // 일 없는 직원에게만 일을 준다. 판매대에 쌓인 한지는 짐꾼이 시전에 가 있을 때만 판다.
 function runMandate(s, id) {
   const w = s.mandates[id];
   if (!w.enabled) return;
+  refillMandate(s, id);
   const op = operationOf(s, id), {crafter: crafters, hauler: haulers} = staffOf(s, id);
   // 놀고 있는 제작자마다 선반 재료가 한 번 분량 이상이면 생산을 시킨다. 시작하면 재료가 예약돼 다음 사람은 남은 것으로 판단한다.
   const need = recipes[op.recipe].inputs[op.buy.item];

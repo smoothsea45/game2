@@ -155,7 +155,7 @@ test('chapter 11 opens only after chapter 10; any one of the three goals complet
   // 건물 4채 / 평시서 관원도 각각 완료
   const a = fresh();
   a.families.player.lineage.push({name: 'x', born: 1580, died: 1640, head: true});
-  a.families.player.rank = 2;
+  a.families.player.rank = 1;
   for (const id of ['weaver', 'tavern']) a.properties[id] = {owner: 'player', acquiredAt: 0, rentDays: 0, asking: null};
   tick(a, 1);
   assert.equal(chapters[10].done(a), false, 'workshop + weaver + tavern are three');
@@ -166,6 +166,16 @@ test('chapter 11 opens only after chapter 10; any one of the three goals complet
   b.families.player.lineage.push({name: 'x', born: 1580, died: 1640, head: true});
   b.offices.pyeongsi.holder = 'master';
   assert.equal(chapters[10].done(b), true);
+  // 8-2: 향품(rank 2) 또는 아무 관직이나 맡아도 완료
+  const c = fresh();
+  assert.equal(chapters[10].done(c), false);
+  c.families.player.rank = 2;
+  assert.equal(chapters[10].done(c), true, 'rank 2');
+  const d = fresh();
+  d.offices.jwasu.holder = 'master';
+  assert.equal(chapters[10].done(d), true, 'any office holder');
+  d.offices.jwasu.holder = null;
+  assert.equal(chapters[10].done(d), false);
 });
 
 test('off still records progress (off only hides the screen)', () => {

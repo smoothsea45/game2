@@ -112,7 +112,7 @@ test('buy weaver -> build a brewery on the plot by hand -> rent stops -> mandate
   run(s, 85);
   // 신축 완료
   assert.deepEqual(s.buildings.plot, {type: 'brewery', level: 1, invested: 50, works: null, product: 'brew', counter: {open: false, day: 1, served: 0, missed: 0}});
-  assert.deepEqual(s.mandates.plot, {enabled: false, manualPause: false, budget: 0, sales: 0, spent: 0, income: 0, wages: 0, lastSale: null});
+  assert.deepEqual(s.mandates.plot, {enabled: false, manualPause: false, budget: 0, refill: true, sales: 0, spent: 0, income: 0, wages: 0, lastSale: null});
   assert.match(s.log.map(l => l.text).find(t => /술도가/.test(t) && /지어졌다/.test(t)), /양주 빈터에 술도가가 지어졌다/);
   assert.equal(person(s, 'master').plans.length, 0);
   assert.equal(command(s, 'master', 'helpBuild').ok, false);

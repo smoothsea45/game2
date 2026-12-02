@@ -1,7 +1,7 @@
 // 건물 시트(내 생산 건물)·본가 시트·내 건물 목록. 3.6-2.
 // 버튼에는 아이콘 + 숫자만 두고 설명은 data-tip(길게 누르기)에 둔다. 모든 아이콘 버튼은 aria-label.
 // 한 번 만든 노드를 다시 쓰고 바뀐 값만 쓴다(HUD가 0.2초마다 다시 그려도 길게 누르는 중인 버튼이 사라지지 않는다).
-import {buildingsOf, clock, headOf, holdingsAtPlace, options, personView, places, staffOf, workshopStatus} from './simulation.mjs';
+import {buildingsOf, clock, headOf, holdingsAtPlace, options, personView, places, refillShortage, staffOf, workshopStatus} from './simulation.mjs';
 import {items} from './data/items.mjs';
 import {markets} from './data/markets.mjs';
 import {recipes} from './data/recipes.mjs';
@@ -158,9 +158,10 @@ function buildBuilding(id, ctx) {
   panel.counterText = el('span', 'bs-counter-text'); panel.counter.append(panel.counterOpen, panel.counterFill, panel.counterText);
   panel.ops = el('div', 'bs-row bs-ops'); panel.ops.setAttribute('role', 'group'); panel.ops.setAttribute('aria-label', '운영');
   panel.fund = iconButton('fund', 'plus', true, '넣기'); panel.withdraw = iconButton('withdraw', 'minus', true, '빼기');
+  panel.refill = iconButton('refill', 'delegate', false, '보충');
   panel.budget = stat('coin', '예산'); panel.budget.classList.add('bs-budget');
   panel.income = stat('sell', '수입'); panel.spent = stat('buy', '재료'); panel.wages = stat('hand', '임금'); panel.profit = stat('coin', '이익'); panel.profit.classList.add('bs-profit');
-  panel.ops.append(panel.budget, panel.fund, panel.withdraw, panel.income, panel.spent, panel.wages, panel.profit);
+  panel.ops.append(panel.budget, panel.fund, panel.withdraw, panel.refill, panel.income, panel.spent, panel.wages, panel.profit);
   panel.stock = el('div', 'bs-row bs-stock'); panel.stock.setAttribute('role', 'group'); panel.stock.setAttribute('aria-label', '선반 재고');
   panel.empty = el('span', 'bs-empty', '선반이 비었습니다.');
   panel.carry = el('div', 'bs-row bs-carry'); panel.carry.setAttribute('role', 'group'); panel.carry.setAttribute('aria-label', '선택 인물의 짐'); panel.carry.hidden = true;
@@ -187,6 +188,7 @@ function buildBuilding(id, ctx) {
     else if (act === 'produce' || act === 'produceMax' || act === 'haul') cx.issue(act, button.dataset.target ? JSON.parse(button.dataset.target) : undefined, button.dataset.crafter);
     else if (act === 'pickUp' || act === 'putDown') cx.issue(act, JSON.parse(button.dataset.target), button.dataset.person);
     else if (act === 'delegate') cx.manageWorkshop(game.mandates[panel.id].enabled ? 'stop' : 'start', undefined, panel.id);
+    else if (act === 'refill') cx.manageWorkshop('refill', !game.mandates[panel.id].refill, panel.id);
     else if (act === 'fund' || act === 'withdraw') cx.manageWorkshop(act, Number(button.dataset.amount), panel.id);
     else if (act === 'setCounter') cx.issue('setCounter', JSON.parse(button.dataset.target), headOf(game, 'player').id);
     else if (act === 'stock') cx.issue('stock', undefined, button.dataset.crafter);
@@ -296,7 +298,7 @@ export function renderBuildingSheet(container, game, id, ctx) {
   }
   panel.acts.hidden = !op && !next;
   panel.status.hidden = !op;
-  if (op) setText(panel.status, workshopStatus(game, id));
+  if (op) setText(panel.status, workshopStatus(game, id) + (refillShortage(game, id) ? ' 가산이 모자라 운영비를 보충하지 못했습니다.' : ''));
   // 판매 칸 줄: 열기/닫기(가주) · 채우기(장인) · 상태 글
   panel.counter.hidden = !op;
   if (op) {
@@ -328,6 +330,9 @@ export function renderBuildingSheet(container, game, id, ctx) {
       setButton(node, {tip: '운영 예산 ' + verb + (amount ? ' · ' + amount + '말' : ' · ' + (act === 'fund' ? '가산이 없습니다' : '뺄 예산이 없습니다')),
         label: '운영 예산 ' + verb, enabled: amount > 0});
     }
+    const short = refillShortage(game, id);
+    setButton(panel.refill, {tip: '자동 보충 ' + (mandate.refill ? '켬' : '끔') + ' · 운영비가 모자라면 가산에서 옮깁니다' + (short ? ' · 가산이 모자라 옮기지 못했습니다' : ''),
+      label: mandate.refill ? '자동 보충 끄기' : '자동 보충 켜기', pressed: mandate.refill});
   }
   // 선반 재고
   const rows = holdingsAtPlace(game, id).filter(r => r.owner === 'player')
