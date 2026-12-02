@@ -122,3 +122,28 @@
   .ws-big {min-height: 48px; padding: 4px 10px}
   .ws-small {display: none}
 }
+/* 고용인 메뉴(staff-panel.js) */
+.staff-panel {display:grid;gap:8px}
+.sf-none {margin:0;color:var(--muted)}
+.sf-card {display:flex;gap:10px;align-items:flex-start;width:100%;padding:8px;border:1px solid #b7ae97;border-radius:4px;background:#f1ead9;color:var(--ink);text-align:left}
+.sf-card:focus-visible {outline:2px solid var(--copper);outline-offset:1px}
+.sf-face {flex:none;width:48px;height:48px;border-radius:50%;object-fit:cover;object-position:50% 28%;background:#c5c4ac}
+.sf-body {display:grid;gap:3px;min-width:0;flex:1}
+.sf-head {display:flex;align-items:baseline;gap:6px}
+.sf-name {font:700 15px var(--serif)}
+.sf-role {font:12px var(--serif);color:var(--muted)}
+.sf-pick {margin-left:auto;font:700 12px var(--serif);color:var(--pine)}
+.sf-meta,.sf-wage {font:12px var(--serif);color:var(--muted)}
+.sf-now {font:600 13px var(--serif)}
+.sf-bar {display:block;height:4px;border-radius:2px;background:#d8cfb8;overflow:hidden}
+.sf-bar[hidden] {display:none}
+.sf-bar i {display:block;height:100%;background:var(--pine)}
+.sf-pack {display:grid;gap:3px;margin-top:2px}
+.sf-pack-row {display:flex;align-items:center;gap:6px}
+.sf-pack-name {flex:none;width:30px;font:700 12px var(--serif)}
+.sf-slots {display:flex;flex-wrap:wrap;gap:2px}
+.sf-slot {width:20px;height:20px;border:1px dashed #a99d78;border-radius:3px;display:grid;place-items:center;background:#f8f3e6}
+.sf-slot.on {border-style:solid;border-color:#7d6a45;background:#fff9e8}
+.sf-slot .glyph,.sf-slot svg {width:15px;height:15px}
+.sf-pack-qty {font:12px Georgia,var(--serif);color:var(--muted)}
+.sf-empty {font:12px var(--serif);color:var(--muted)}

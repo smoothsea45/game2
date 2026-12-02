@@ -23,7 +23,7 @@ test('index.html의 data-icon과 하단 도구 aria-label', () => {
   for (const [, name] of html.matchAll(/data-icon="(\w+)"/g)) assert.ok(glyphs[name], name);
   const bar = html.match(/<nav class="pocket-bar".*?<\/nav>/s)[0];
   const buttons = [...bar.matchAll(/<button[^>]*>/g)].map(m => m[0]);
-  assert.equal(buttons.length, 8);   // 5-4: 관직 버튼, 6-4: 송사 버튼, C-1: 핵심 모드 전용 금고 버튼(full에서는 hidden)
-  assert.equal(buttons.filter(b => b.includes(' hidden')).length, 1);
+  assert.equal(buttons.length, 9);   // 5-4: 관직 버튼, 6-4: 송사 버튼, C-1: 핵심 모드 전용 금고 버튼, 고용인 버튼(둘 다 full에서는 hidden)
+  assert.equal(buttons.filter(b => b.includes(' hidden')).length, 2);
   for (const b of buttons) assert.match(b, /aria-label="[^"]+"/);
 });

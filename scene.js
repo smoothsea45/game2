@@ -9,6 +9,7 @@ import {createSceneExtras} from './scene-extras.js';
 import {createInterior} from './interior.js';
 import {walkerAt,walkerList} from './walkers.mjs';
 import {neighbors} from './data/neighbors.mjs';
+import {items} from './data/items.mjs';
 
 const labelStyles = {
   position:'absolute',whiteSpace:'nowrap',display:'block',margin:'0',padding:'3px 6px',
@@ -209,6 +210,30 @@ export function createScene(container,{onPick,onPan,hiddenPlaces=[]}={}) {
     node.addEventListener('contextmenu',e=>{e.preventDefault();onPick?.({type:'place',id,x:p.x,z:p.z},2);});
     labels.appendChild(node);
     signs[id]={node};
+  }
+  // 짐 표(인물별 인벤토리를 장면에서): 내 가문 사람이 물건을 들면 머리 위에 "한지 4" 같은 작은 표. 누름은 통과한다.
+  const cargoTags=new Map();
+  function cargoTag(id){
+    let node=cargoTags.get(id);
+    if(!node){
+      node=document.createElement('span');node.className='cargo-tag';
+      Object.assign(node.style,labelStyles,{pointerEvents:'none',font:'700 10px/1.2 "Nanum Myeongjo","Noto Serif KR",Georgia,serif',padding:'1px 5px',
+        background:'#3b4f3feb',color:'#fff4d8',borderColor:'#c9b37a',boxShadow:'0 1px 3px #0003'});
+      labels.appendChild(node);cargoTags.set(id,node);
+    }
+    return node;
+  }
+  function positionCargo(){
+    const seen=new Set();
+    for(const a of currentActors){
+      if(a.family!=='player'||!(a.cargo>0)||a.sentence?.grade==='exile'||!a.cargoItem)continue;
+      const p=projected(a.x,2.55,a.z);
+      if(screen.z<-1||screen.z>1||p.x<0||p.x>width||p.y<0||p.y>height)continue;
+      const node=cargoTag(a.id),text=(items[a.cargoItem]?.name??'')+' '+a.cargo;
+      if(node.textContent!==text)node.textContent=text;
+      node.style.left=Math.round(p.x)+'px';node.style.top=Math.round(p.y)+'px';node.style.visibility='visible';seen.add(a.id);
+    }
+    for(const [id,node] of cargoTags)if(!seen.has(id))node.style.visibility='hidden';
   }
   const activeLabel=document.createElement('span');
   Object.assign(activeLabel.style,labelStyles,{color:'#fff7dc',background:'#244939ed',borderColor:'#c7b277',pointerEvents:'none'});
@@ -500,7 +525,7 @@ export function createScene(container,{onPick,onPan,hiddenPlaces=[]}={}) {
       scene.background.setHSL(.12,.31,.58+light*.26);
       scene.fog.color.copy(scene.background);lastLight=seconds;
     }
-    positionLabels();renderer.render(scene,camera);
+    positionLabels();positionCargo();renderer.render(scene,camera);
   }
   return {render,info:()=>({...renderer.info.render,pixelRatio:renderer.getPixelRatio(),quality}),rotate,zoom,projectActor,projectPlace,projectNeighbor,hintPlaces,focusPlace,enter,leave,insideId:()=>inside?.id??null,setMarket:state=>sceneExtras.setMarket(state),getFocusX:()=>target.x,getFocus:()=>({x:target.x,z:target.z}),reset(){if(inside)leave(true);tween=null;target.set(0,0,-.5);topShare=.53;angle=.30;zoomLevel=homeZoom();updateCamera();},
     dispose(){observer.disconnect();flag.geometry.dispose();flag.material.dispose();renderer.dispose();canvas.remove();labels.remove();}};

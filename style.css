@@ -392,7 +392,16 @@ button,.resource,.person {-webkit-touch-callout:none}
 .star-row svg {width:14px;height:14px;fill:none;stroke:#b9a27a;stroke-width:1.7;display:block}
 .star-row svg.on {fill:#ffde94;stroke:#ffde94}
 .star-row .star-next {overflow:hidden;text-overflow:ellipsis}
-body[data-mode=core] #order-chip {top:calc(var(--edge-top) + 98px)}
+body[data-mode=core] #order-chip {top:calc(var(--edge-top) + 150px)}
+/* 핵심 모드 "지금 할 일" 칩(core-goal.mjs): 별 줄 아래, 누르면 그 일로 간다 */
+.next-chip {position:fixed;z-index:6;left:var(--edge-left);top:calc(var(--edge-top) + 98px);display:grid;gap:1px;max-width:min(430px,calc(100vw - var(--edge-left) - var(--edge-right) - 60px));
+  padding:5px 10px 6px;border:1px solid #d9b873;border-radius:8px;background:#fff7e3f2;color:#3b2f22;text-align:left;box-shadow:0 2px 8px #132b244a;cursor:pointer}
+.next-chip[hidden] {display:none}
+.next-chip small {font:600 11px var(--serif);color:#7a5c2e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.next-chip span {font:700 13px var(--serif);line-height:1.3}
+.next-chip.next-new {animation:next-pop .5s ease-out}
+@keyframes next-pop {0%{transform:scale(.96);box-shadow:0 0 0 3px #ffd77a}100%{transform:none}}
+.next-chip:focus-visible {outline:2px solid var(--copper);outline-offset:1px}
 .star-float {position:fixed;z-index:41;display:flex;align-items:center;gap:2px;pointer-events:none;color:#ffde94;font:700 14px var(--serif);text-shadow:0 1px 3px #132b24}
 .star-float svg {width:22px;height:22px;fill:#ffde94;stroke:#a8832c;stroke-width:1.6}
 #unlock-dialog {width: min(380px, 92vw); text-align: center}
@@ -404,5 +413,7 @@ body[data-mode=core] #order-chip {top:calc(var(--edge-top) + 98px)}
 @media (max-height: 420px) {#unlock-dialog[open] {gap: 6px; padding: 12px} .unlock-next {min-height: 44px}}
 @media (orientation:portrait) {
   .star-row {top:calc(var(--edge-top) + 96px)}
-  body[data-mode=core] #order-chip {top:calc(var(--edge-top) + 124px)}
+  .next-chip {top:calc(var(--edge-top) + 124px)}
+  body[data-mode=core] #order-chip {top:calc(var(--edge-top) + 180px)}
+  body[data-mode=core] #pause-badge {top:calc(var(--edge-top) + 180px)}
 }
