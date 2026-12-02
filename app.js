@@ -517,7 +517,7 @@ function coinsFly(gain){
 function marketLife(){
   if(!pulse)return;
   pulse.sample(game);
-  visual?.setMarket?.({crowd:crowdSize(game,'market'),piles:pulse.piles(game)});
+  visual?.setMarket?.({crowd:crowdSize(game,'market'),piles:pulse.piles(game),shop:{paper:held(game,spots.shopPaper),bark:held(game,spots.shopBark)}});
   for(const d of pulse.dumps)if(d.id>seenDump){seenDump=d.id;dumpChip(d);}
   const purse=game.families.player.purse;
   if(lastPurse!==null&&purse>lastPurse)coinsFly(purse-lastPurse);

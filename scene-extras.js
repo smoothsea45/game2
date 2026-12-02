@@ -8,7 +8,7 @@ import {carts} from './data/vehicles.mjs';
 import {law} from './data/law.mjs';
 
 const CART_CAP = 8, TOKEN_CAP = 32, SMOKE_SECONDS = 150;
-const CROWD_MAX = 14, SHEET_CAP = 48, WALK_SECONDS = 5.5;
+const CROWD_MAX = 14, SHEET_CAP = 96, WALK_SECONDS = 5.5;
 // 종이 더미 색(물품별). 낱장은 얇은 판이라 InstancedMesh 하나로 그린다.
 const SHEET_COLOR = {paper: '#f6efdb', thickPaper: '#d9c08c', patternPaper: '#e7d2d0', bark: '#a7835a'};
 const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -128,10 +128,10 @@ export function createSceneExtras(scene, {low = false} = {}) {
   const sheets = new T.InstancedMesh(sheetGeo, sharedMaterial, SHEET_CAP);
   sheets.frustumCulled = false; sheets.castShadow = true; sheets.receiveShadow = true; sheets.count = 0; sheets.setColorAt(0, new T.Color('#fff')); scene.add(sheets);
   const sheetMat = new T.Matrix4(), sheetColors = Object.fromEntries(Object.entries(SHEET_COLOR).map(([k, c]) => [k, new T.Color(c)]));
-  let pileKey = '', pileState = {};
+  let pileKey = '', pileState = {}, shopState = {};
 
   // 화면용 시장 상태: {crowd: 손님 수, piles: {물품: 낱장}}. 없으면 아무것도 안 그린다(전체 게임).
-  function setMarket(state) { crowdTarget = state ? Math.min(CROWD_MAX, state.crowd) : 0; pileState = state?.piles ?? {}; }
+  function setMarket(state) { crowdTarget = state ? Math.min(CROWD_MAX, state.crowd) : 0; pileState = state?.piles ?? {}; shopState = state?.shop ?? {}; }
 
   function updateMarketLife(seconds) {
     const dt = crowdAt === null ? 0 : Math.max(0, Math.min(0.25, seconds - crowdAt));
@@ -154,19 +154,27 @@ export function createSceneExtras(scene, {low = false} = {}) {
     crowdKinds.forEach((mesh, k) => { mesh.count = counts[k]; mesh.instanceMatrix.needsUpdate = true; if (counts[k] && mesh.instanceColor) mesh.instanceColor.needsUpdate = true; });
 
     // 종이 더미: 한 더미에 10장씩 쌓고 더미를 옆으로 늘어놓는다.
-    const key = JSON.stringify(pileState);
+    const key = JSON.stringify([pileState, shopState]);
     if (key === pileKey) return;
     pileKey = key;
-    const door = places.rival ?? {x: -16, z: 5}, base = {x: door.x + 1.6, z: door.z + 1.4};
-    let n = 0, stack = 0;
-    for (const [item, qty] of Object.entries(pileState)) {
-      for (let i = 0; i < Math.min(qty, SHEET_CAP - n); i++) {
-        const col = stack + Math.floor(i / 10), layer = i % 10;
-        sheets.setMatrixAt(n, sheetMat.makeRotationY((rnd(n) - 0.5) * 0.35).setPosition(base.x + (col % 3) * 1.45, 0.05 + layer * 0.085, base.z + Math.floor(col / 3) * 1.1));
-        sheets.setColorAt(n, sheetColors[item] ?? sheetColors.paper);
-        n++;
+    // 더미 두 곳: 경쟁 지물전 문 앞(덤핑)과 내 공방 문 앞(선반 한지·닥). 한 곳에 낱장 36장까지.
+    const spots = [
+      {door: places.rival ?? {x: -16, z: 5}, dx: 1.6, dz: 1.4, state: pileState},
+      {door: places.workshop ?? {x: 0, z: 0}, dx: 1.6, dz: 1.9, state: {paper: shopState.paper ?? 0, bark: shopState.bark ?? 0}}
+    ];
+    let n = 0;
+    for (const {door, dx, dz, state} of spots) {
+      const base = {x: door.x + dx, z: door.z + dz}, room = n + 48;
+      let stack = 0;
+      for (const [item, qty] of Object.entries(state)) {
+        for (let i = 0; i < Math.min(qty, 36, Math.min(SHEET_CAP, room) - n); i++) {
+          const col = stack + Math.floor(i / 10), layer = i % 10;
+          sheets.setMatrixAt(n, sheetMat.makeRotationY((rnd(n) - 0.5) * 0.35).setPosition(base.x + (col % 3) * 1.45, 0.05 + layer * 0.085, base.z + Math.floor(col / 3) * 1.1));
+          sheets.setColorAt(n, sheetColors[item] ?? sheetColors.paper);
+          n++;
+        }
+        stack += Math.ceil(Math.min(qty, 36) / 10);
       }
-      stack += Math.ceil(Math.min(qty, SHEET_CAP) / 10);
     }
     sheets.count = n;
     sheets.instanceMatrix.needsUpdate = true; if (sheets.instanceColor) sheets.instanceColor.needsUpdate = true;
