@@ -4,6 +4,8 @@ import {renownView, places, fresh, tick, command, options, price, clock, loadGam
 
 import {renderBuildingSheet, renderHomeSheet, renderBuildingList} from './building-panel.js';
 import {interiorKind, interiorStock, interiorPoses, interiorBand} from './interior-view.mjs';
+import {renderStaffPanel} from './staff-panel.js';
+import {nextStep} from './core-goal.mjs';
 import {typeOf} from './engine/buildings.mjs';
 import {carried} from './engine/steps.mjs';
 import {items} from './data/items.mjs';
@@ -95,7 +97,7 @@ const barOpen=()=>!el('action-bar').hidden;
 const pocketButtons=[...document.querySelectorAll('[data-pocket]')];
 // 핵심 모드(C-1): 하단 메뉴는 시장·금고(본가 시트) 둘뿐이다. 길잡이 목표 상자·양주 보기도 숨긴다. 코드와 시트는 그대로 둔다.
 if(core){
-  for(const b of document.querySelectorAll('.pocket-bar [data-pocket]'))b.hidden=!['market','home'].includes(b.dataset.pocket);
+  for(const b of document.querySelectorAll('.pocket-bar [data-pocket]'))b.hidden=!['market','home','staff'].includes(b.dataset.pocket);
   // 하단 세 번째 버튼 ⋯(C-2): 설정·소리와 시점 초기화만 남긴다(도움·일정은 길잡이용이라 숨김).
   document.querySelector('#menu-pop [data-pocket="help"]').hidden=true;
   el('goal-chip').hidden=true;el('view-yangju').hidden=true;
@@ -467,9 +469,30 @@ function trackBrawls(){
   for(const [id,until] of brawlUntil)if(until<game.time)brawlUntil.delete(id);
 }
 let pauseState,eventSig;
+// 핵심 모드 "지금 할 일" 칩(별 줄 아래): 큰 목표(평판 ★5)와 다음 한 걸음. 누르면 그 일을 하러 간다.
+let nextSig='',nextNow=null;
+function renderNext(){
+  const chip=el('next-chip');
+  nextNow=nextStep(game);
+  const sig=nextNow.goal+'|'+nextNow.text;
+  if(sig!==nextSig){
+    nextSig=sig;el('next-goal').textContent=nextNow.goal;el('next-text').textContent='할 일 ▸ '+nextNow.text;
+    chip.dataset.act=nextNow.act??'';chip.setAttribute('aria-label','지금 할 일 · '+nextNow.text);
+    chip.classList.remove('next-new');void chip.offsetWidth;chip.classList.add('next-new');
+  }
+  if(chip.hidden)chip.hidden=false;
+}
+el('next-chip').onclick=()=>{
+  const n=nextNow;if(!n)return;
+  if(n.act==='enter'){if(n.place)enterPlace(n.place);return;}
+  if(insideId)leavePlace();
+  if(n.act==='select'&&n.who){selectPerson(n.who);return;}
+  if(n.act==='market'){openShop();return;}
+  if(n.act==='move'&&n.who){selectPerson(n.who);issue('move',n.place,n.who);}
+};
 function renderHUD(){
   syncRoster();
-  if(core)renderInterior();
+  if(core){renderInterior();renderNext();}
   // 약속 사건이 끝나면 가주 일정 버튼을 거둔다. 체험 중에는 본편 복귀를 위해 남긴다.
   const showSchedule=!core&&(!!mainSession||scheduleActive(game));
   for(const b of pocketButtons){if(b.dataset.pocket==='goal')b.hidden=!showSchedule;}
@@ -628,6 +651,17 @@ function marketLife(){
 const successionDialog=el('succession-dialog'),extinctDialog=el('extinct-dialog');
 let successionKey=null,extinctShown=false;
 for(const d of [successionDialog,extinctDialog]){d.tabIndex=-1;d.addEventListener('cancel',e=>e.preventDefault());}
+// 설정 "처음부터 다시 시작": 새 상태를 저장 칸에 쓰고 페이지를 다시 연다(정산·별·카드 같은 화면 상태도 처음부터).
+function resetGame(){
+  if(hasSaveConflict())return;
+  const next=fresh(undefined,entryMode);
+  if(trial){game=next;startNewGame();dismissBook();return;}
+  const head=headOf(next,'player')??next.people[0];
+  familyStore.save(next,{selected:head.id,following:null,place:'home'},null).then(result=>{
+    if(result==='conflict'||result==='unavailable'||result==='invalid'){notify('초기화를 저장하지 못했습니다.',true);return;}
+    game=next;location.reload();
+  });
+}
 function startNewGame(){
   game=fresh(undefined,entryMode);soundPrev=null;checkpoint=null;mainSession=null;following=null;lastSpeed=1;
   selected=playerHead().id;rosterKey='';
@@ -677,6 +711,10 @@ function renderPocketBody(){
       issue(order,target,who);
     });return;
   }
+  if(which==='staff'){
+    el('dialog-title').textContent='고용인';
+    renderStaffPanel(content,game,{select:id=>{dismissBook();selectPerson(id);}});return;
+  }
   if(which==='family'){
     el('dialog-title').textContent=game.families.player.name;
     const sig='family|'+familySignature(game);
@@ -703,7 +741,7 @@ function renderPocketBody(){
     const sig='settings|'+game.settings.yearsPerDay+'|'+game.guide.off+'|'+soundSettings.on+'|'+soundSettings.volume;
     if(sig===pocketSignature)return;
     pocketSignature=sig;
-    renderSettingsPanel(content,game,n=>{const r=setYearsPerDay(game,n);notify(r.message,!r.ok);if(r.ok)persist();pocketSignature='';renderHUD();},on=>{const r=setGuide(game,on);notify(r.message,!r.ok);persist();guideDirty=true;pocketSignature='';renderHUD();},soundSettings,change=>{soundSettings={...soundSettings,...change};saveSoundSettings(soundSettings);sound.applySettings();pocketSignature='';renderPocket();},core);return;
+    renderSettingsPanel(content,game,n=>{const r=setYearsPerDay(game,n);notify(r.message,!r.ok);if(r.ok)persist();pocketSignature='';renderHUD();},on=>{const r=setGuide(game,on);notify(r.message,!r.ok);persist();guideDirty=true;pocketSignature='';renderHUD();},soundSettings,change=>{soundSettings={...soundSettings,...change};saveSoundSettings(soundSettings);sound.applySettings();pocketSignature='';renderPocket();},core,resetGame);return;
   }
   if(which==='building'){
     if(inspectedPlace&&sheetKind(inspectedPlace)!=='building'){showPlace(inspectedPlace);return;}   // 건물을 판 뒤(7-3) 같은 터를 장소 시트로

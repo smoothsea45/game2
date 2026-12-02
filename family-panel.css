@@ -100,3 +100,5 @@
 .place-lend-list {list-style:none;margin:4px 0 0;padding:0;display:grid;gap:2px}
 .place-lend-list li {font-size:12px;color:#914f37}
 .place-lend-list:empty {display:none}
+.settings-reset {border:1px solid #9b4a3a;background:#f3e2d8;color:#7a2e22;border-radius:2px;padding:8px 10px;font:700 13px var(--serif);min-height:36px}
+.settings-reset[data-armed=true] {background:#9b4a3a;color:#fff3e6}

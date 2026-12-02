@@ -13,7 +13,7 @@
 - `engine/steps.mjs` 단계·계획 실행기 · `engine/actions.mjs` 행동 등록부 · `engine/manager.mjs` 공방 위임 · `engine/ai.mjs` 경쟁 상인 · `engine/ledger.mjs` 재고 장부
 - `data/*.mjs` 물품·건물·생산법·시장·시나리오 · `world.mjs` 장소·도로·길찾기(`useScenario`) · `estate.mjs` 토지
 - `opportunity.mjs` 빈터·면담 약속 사건 · `persistence.mjs` 브라우저 저장
-- `app.js` UI 진입점 · `action-bar.js` 인물 행동 바 · `*-panel.js`·`market-sheet.js` 패널·시트 · `scene.js` 3D 장면 · `interior.js`·`interior-view.mjs` 건물 내부 단면(C-7) · `architecture.js` 한옥 · `landscape.js` 지형 · `characters.js` 인물 모델
+- `app.js` UI 진입점 · `action-bar.js` 인물 행동 바 · `*-panel.js`·`market-sheet.js` 패널·시트 · `scene.js` 3D 장면 · `interior.js`·`interior-view.mjs` 건물 내부 단면(C-7) · `core-goal.mjs` 지금 할 일 · `staff-view.mjs`·`staff-panel.js` 고용인 메뉴 · `architecture.js` 한옥 · `landscape.js` 지형 · `characters.js` 인물 모델
 - `tests/*.test.mjs` 규칙 테스트
 
 ## 규칙

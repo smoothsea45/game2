@@ -39,6 +39,7 @@
         <div id="pause-badge" hidden>시간이 멈췄습니다</div>
         <div id="event-chips" class="event-chips" role="status" aria-label="진행 중인 사건" hidden></div>
         <div id="star-row" class="star-row" role="status" aria-label="평판 별" hidden></div>
+        <button type="button" id="next-chip" class="next-chip" aria-label="지금 할 일" hidden><small id="next-goal"></small><span id="next-text"></span></button>
         <div id="order-chip" class="event-chips" role="status" aria-label="받은 관아 주문" hidden></div>
         <div class="camera" id="camera-tools">
           <button type="button" id="camera-toggle" class="camera-toggle" aria-label="지도 보기 조정" aria-expanded="false" aria-controls="camera-buttons"><span data-icon="frame"></span></button>
@@ -79,6 +80,7 @@
     <button type="button" data-pocket="buildings" aria-label="내 건물" aria-expanded="false" aria-controls="book-dialog"><span data-icon="hanok"></span></button>
     <button type="button" data-pocket="market" aria-label="시장" aria-expanded="false" aria-controls="book-dialog"><span data-icon="stall"></span></button>
     <button type="button" data-pocket="home" id="pocket-vault" aria-label="금고" aria-expanded="false" aria-controls="book-dialog" hidden><span data-icon="grain"></span></button>
+    <button type="button" data-pocket="staff" id="pocket-staff" aria-label="고용인" aria-expanded="false" aria-controls="book-dialog" hidden><span data-icon="hand"></span></button>
     <button type="button" data-pocket="office" aria-label="관직" aria-expanded="false" aria-controls="book-dialog"><span data-icon="seal"></span></button>
     <button type="button" data-pocket="court" aria-label="송사" aria-expanded="false" aria-controls="book-dialog"><span data-icon="scrollSeal"></span></button>
     <button type="button" data-pocket="log" aria-label="일지" aria-expanded="false" aria-controls="book-dialog"><span data-icon="scroll"></span></button>

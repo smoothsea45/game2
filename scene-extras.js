@@ -120,10 +120,18 @@ export function createSceneExtras(scene, {low = false} = {}) {
   // (전에는 무작위 자리라 몸이 겹치고, 시전을 등지고 서서 "끼어 있는" 것처럼 보였다.)
   const rows = [[18.0, [2, 3, 1, 4, 0, 5], 2.3, 1.0], [17.15, [2, 1, 3, 0, 4], 2.8, 1.0], [16.3, [1, 0, 2], 3.8, 1.0]];
   const seats = rows.flatMap(([x, order, z0, dz], r) => order.map(c => ({x: x + (rnd(r * 10 + c) - .5) * .16, z: z0 + c * dz + (rnd(r * 10 + c + 60) - .5) * .2})));
+  const tintOf = k => new T.Color().setHSL(0.08 + rnd(k + 5) * 0.1, 0.1, 0.78 + rnd(k + 9) * 0.22);
+  const outOf = k => ({x: 11.5 + rnd(k + 80) * 4.5, z: -0.5 + rnd(k + 120) * 1.3});
+  // 손님은 한 자리에 계속 서 있지 않는다: 멀리(away) → 걸어 옴(in) → 고르며 머묾(stay 12~32초) → 떠남(out) → 다른 손님으로 다시.
+  // (C-2는 하루 내내 같은 자리에 서 있어 "끼어 있는" 것처럼 보였다.) 길은 길가 → 줄 옆 통로(x 15.4) → 자리, 두 토막이라 선 사람을 가로지르지 않는다.
   const slots = Array.from({length: CROWD_MAX}, (_, i) => ({
-    home: seats[i], out: {x: 11.5 + rnd(i + 80) * 4.5, z: -0.5 + rnd(i + 120) * 1.3},
-    p: 0, heading: -Math.PI / 2, tint: new T.Color().setHSL(0.08 + rnd(i + 5) * 0.1, 0.1, 0.78 + rnd(i + 9) * 0.22)
+    home: seats[i], out: outOf(i), visit: i, state: 'away', wait: rnd(i + 400) * 8, p: 0, heading: Math.PI / 2, tint: tintOf(i)
   }));
+  const AISLE = 15.4;
+  function crowdPoint(slot, u) {
+    const a = {x: AISLE, z: slot.home.z}, from = u < .5 ? slot.out : a, to = u < .5 ? a : slot.home, k = ease(u < .5 ? u * 2 : (u - .5) * 2);
+    return {x: from.x + (to.x - from.x) * k, z: from.z + (to.z - from.z) * k, dx: to.x - from.x, dz: to.z - from.z};
+  }
   const crowdMat = new T.Matrix4();
   let crowdTarget = 0, crowdFirst = true, crowdAt = null;
 
@@ -142,19 +150,33 @@ export function createSceneExtras(scene, {low = false} = {}) {
     const dt = crowdAt === null ? 0 : Math.max(0, Math.min(0.25, seconds - crowdAt));
     crowdAt = seconds;
     const counts = [0, 0];
+    // 손님 수(crowdTarget)는 "지금 서 있는 사람" 평균이 되도록 순환 자리를 1.4배 연다.
+    const open = Math.min(CROWD_MAX, Math.ceil(crowdTarget * 1.4));
     slots.forEach((slot, i) => {
-      const goal = i < crowdTarget ? 1 : 0;
-      if (crowdFirst) slot.p = goal;
-      else slot.p = goal > slot.p ? Math.min(1, slot.p + dt / WALK_SECONDS) : Math.max(0, slot.p - dt / WALK_SECONDS);
+      const wanted = i < open;
+      if (crowdFirst && wanted && rnd(i + 200) < .72) { slot.state = 'stay'; slot.p = 1; slot.wait = 4 + rnd(i + 300) * 24; }
+      if (slot.state === 'away') {
+        slot.wait -= dt;
+        if (wanted && slot.wait <= 0) { slot.state = 'in'; slot.visit += CROWD_MAX; slot.out = outOf(slot.visit); slot.tint = tintOf(slot.visit); }
+      } else if (slot.state === 'in') {
+        slot.p = Math.min(1, slot.p + dt / WALK_SECONDS);
+        if (slot.p >= 1) { slot.state = 'stay'; slot.wait = 12 + rnd(slot.visit + 7) * 20; }
+        if (!wanted) slot.state = 'out';
+      } else if (slot.state === 'stay') {
+        slot.wait -= dt;
+        if (slot.wait <= 0 || !wanted) slot.state = 'out';
+      } else {
+        slot.p = Math.max(0, slot.p - dt / WALK_SECONDS);
+        if (slot.p <= 0) { slot.state = 'away'; slot.wait = 3 + rnd(slot.visit + 11) * 9; }
+      }
       if (slot.p <= 0) return;
-      const moving = slot.p < 1, u = ease(slot.p);
+      const moving = slot.state === 'in' || slot.state === 'out', at = crowdPoint(slot, slot.p), back = slot.state === 'out' ? -1 : 1;
       // 자리에 선 손님은 시전(+x)을 보고, 물건을 고르듯 옆으로 조금씩 오간다(±0.12m, 이웃 간격 1m라 안 겹침).
       const browse = moving ? 0 : Math.sin(seconds * 0.25 + i * 1.7) * 0.12;
-      const x = slot.out.x + (slot.home.x - slot.out.x) * u, z = slot.out.z + (slot.home.z - slot.out.z) * u + browse;
-      if (moving) slot.heading = Math.atan2((slot.home.x - slot.out.x) * (goal ? 1 : -1), (slot.home.z - slot.out.z) * (goal ? 1 : -1));
+      if (moving) slot.heading = Math.atan2(at.dx * back, at.dz * back);
       else slot.heading = Math.PI / 2 + Math.sin(i * 2.1) * 0.35 + Math.sin(seconds * 0.4 + i) * 0.08;
       const k = i % 2, mesh = crowdKinds[k], n = counts[k]++;
-      mesh.setMatrixAt(n, crowdMat.makeRotationY(slot.heading).setPosition(x, moving ? Math.abs(Math.sin(seconds * 6.8 + i)) * 0.05 : 0, z));
+      mesh.setMatrixAt(n, crowdMat.makeRotationY(slot.heading).setPosition(at.x, moving ? Math.abs(Math.sin(seconds * 6.8 + i)) * 0.05 : 0, at.z + browse));
       mesh.setColorAt(n, slot.tint);
     });
     crowdFirst = false;

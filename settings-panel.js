@@ -1,7 +1,7 @@
 // 설정 패널: 턴당 연수(1·2·4년). setYearsPerDay는 다음 새 날부터 적용된다.
 const choices = [1, 2, 4];
 
-export function renderSettingsPanel(container, game, setYears, setGuideOn, sound, setSound, core = false) {
+export function renderSettingsPanel(container, game, setYears, setGuideOn, sound, setSound, core = false, reset = null) {
   container.replaceChildren();
   const box = document.createElement('section');
   box.className = 'settings-panel';
@@ -63,7 +63,23 @@ export function renderSettingsPanel(container, game, setYears, setGuideOn, sound
     b.onclick = () => setSound?.({volume: v});
     vrow.append(b);
   }
+  // 게임 초기화: 두 번 눌러야 지운다(5초 안에). 이 기기의 지금 기록을 지우고 1일째 처음부터 다시 연다.
+  const rh = document.createElement('h3');
+  rh.textContent = '게임 초기화';
+  const rp = document.createElement('p');
+  rp.textContent = '지금 가문 기록을 지우고 1일째 아침부터 완전히 새로 시작합니다. 되돌릴 수 없습니다.';
+  const rb = document.createElement('button');
+  rb.type = 'button'; rb.className = 'settings-reset'; rb.textContent = '처음부터 다시 시작';
+  let armed = 0;
+  rb.onclick = () => {
+    if (Date.now() - armed > 5000) {
+      armed = Date.now(); rb.dataset.armed = 'true'; rb.textContent = '한 번 더 누르면 지웁니다';
+      setTimeout(() => { if (Date.now() - armed >= 5000) { delete rb.dataset.armed; rb.textContent = '처음부터 다시 시작'; } }, 5000);
+      return;
+    }
+    rb.disabled = true; reset?.();
+  };
   // 핵심 모드(C-2): 해 흐름·길잡이 설정은 의미가 없어 소리만 둔다.
-  box.append(...(core ? [] : [h, p, row, gh, gp, grow]), sh, srow, vrow);
+  box.append(...(core ? [] : [h, p, row, gh, gp, grow]), sh, srow, vrow, ...(reset ? [rh, rp, rb] : []));
   container.append(box);
 }
