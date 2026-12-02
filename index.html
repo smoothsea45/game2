@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="./action-bar.css">
   <link rel="stylesheet" href="./floats.css">
   <link rel="stylesheet" href="./vitals.css">
+  <link rel="stylesheet" href="./interior.css">
 </head>
 <body>
 <header class="masthead">
@@ -51,6 +52,10 @@
           </div>
         </div>
         <div id="save-notice" role="status" hidden><span id="save-notice-text"></span><button type="button" id="save-notice-action">닫기</button></div>
+        <section class="interior-bar" id="interior-bar" aria-label="건물 안" hidden>
+          <div class="ib-head"><h2 id="interior-title"></h2><button type="button" class="ib-more" id="interior-more"></button><button type="button" class="ib-exit" id="interior-exit" aria-label="나오기 (Esc)"><span data-icon="arrowRight"></span>나오기</button></div>
+          <div class="ib-body" id="interior-body"></div>
+        </section>
         <div class="world-toast" role="status" aria-live="polite" id="toast" hidden></div>
         <div class="guide-tip" role="status" aria-live="polite" id="guide-tip" hidden></div>
       </div>

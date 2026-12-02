@@ -3,6 +3,7 @@ import {makeRoadMap} from './road-map.js';
 import {renownView, places, fresh, tick, command, options, price, clock, loadGame, districtName, held, carrying, personView, spots, headOf, workshopCommand, routeCommand, familyView, setYearsPerDay, chooseSuccessor, guideView, setGuide, markSeen, eventsView, isCore, hiddenPlaces, cardView, chooseCard} from './simulation.mjs';
 
 import {renderBuildingSheet, renderHomeSheet, renderBuildingList} from './building-panel.js';
+import {interiorKind, interiorStock, interiorPoses, interiorBand} from './interior-view.mjs';
 import {typeOf} from './engine/buildings.mjs';
 import {carried} from './engine/steps.mjs';
 import {items} from './data/items.mjs';
@@ -327,15 +328,59 @@ function showPlace(id){
   if(same||openPocket!==kind)openBook(kind);
   else renderPocket();
 }
+// 건물 내부 보기(C-7, 핵심 모드만): 건물을 누르면 시트 대신 단면 내부로 들어간다. 아래 띠 = 큰 버튼(공방) 또는 시트 열기 + 나오기.
+let insideId=null;
+const canEnter=id=>core&&Boolean(visual?.enter)&&Boolean(interiorKind(game,id));
+function openPlace(id){if(canEnter(id))enterPlace(id);else showPlace(id);}
+function enterPlace(id){
+  following=null;dismissBook();dismissBar();setCameraMenu(false);
+  // 가로 화면은 띠가 오른쪽 기둥(interior.css)이라 그만큼 건물을 왼쪽으로 민다.
+  const side=landscape.matches?Math.min(340,innerWidth*.42)/Math.max(1,el('scene').clientWidth):0;
+  if(!visual.enter(id,interiorKind(game,id),game.buildings[id].level,{side})){showPlace(id);return;}
+  insideId=id;document.body.dataset.inside=interiorKind(game,id);
+  sound.play(clickCue);renderInterior();
+}
+function leavePlace(){
+  if(!insideId)return;
+  insideId=null;delete document.body.dataset.inside;
+  visual?.leave?.();dismissBook();renderInterior();
+}
+function renderInterior(){
+  const band=el('interior-bar');
+  if(insideId&&visual?.insideId?.()!==insideId){insideId=null;delete document.body.dataset.inside;}   // 시점 초기화 등으로 장면이 먼저 나왔다
+  const info=insideId?interiorBand(game,insideId):null;
+  const hide=!info||dialog.open||(!landscape.matches&&barOpen());
+  if(band.hidden!==hide)band.hidden=hide;
+  if(!info)return;
+  el('interior-title').textContent=info.name;
+  const more=el('interior-more');more.textContent=info.open;more.dataset.sheet=info.sheet;
+  const body=el('interior-body');
+  if(info.kind==='workshop')renderBuildingSheet(body,game,insideId,sheetContext);
+  else if(body.firstChild)body.replaceChildren();
+  body.hidden=info.kind!=='workshop';
+}
+el('interior-exit').onclick=()=>leavePlace();
+el('interior-more').onclick=()=>{
+  const id=insideId,sheet=el('interior-more').dataset.sheet;if(!id)return;
+  if(sheet==='market'){inspectedMarket=id;marketContext.pick=false;marketContext.focus=null;}
+  inspectedPlace=id;openBook(sheet);renderInterior();
+};
 function pick(hit,button){
   if(!hit)return;
   setCameraMenu(false);
+  if(insideId&&button!==2){
+    // 안에서: 사람은 고르고, 같은 건물·빈 땅은 바만 닫고, 다른 건물은 그리로 들어간다.
+    if(hit.type==='actor'){if(openPocket)dismissBook();selectPerson(hit.id);return;}
+    if(hit.type==='place'&&hit.id!==insideId&&canEnter(hit.id)){enterPlace(hit.id);return;}
+    if(openPocket)dismissBook();else dismissBar();
+    renderInterior();return;
+  }
   if(hit.type==='neighbor'&&button!==2){openNeighbor(hit.id,hit.town);return;}
   if(hit.type==='place'&&button!==2){
     // 행동 바가 열려 있고 명령할 수 있는 내 인물이면 시트 대신 "여기로 이동 / 건물 보기 / 취소"만 바에 올린다.
     if(barOpen()&&commandable()){pendingMove=hit.id;renderHUD();return;}
     pendingMove=null;
-    showPlace(hit.id);
+    openPlace(hit.id);
     return;
   }
   if(openPocket){
@@ -358,7 +403,7 @@ const actionBar=createActionBar(el('action-bar'),{
   issue:(id,target)=>issue(id,target),notify:(text,error)=>notify(text,error),
   pickGift:()=>pickGift(),shop:()=>openShop(),openCourt:()=>openBook('court'),
   moveHere:()=>{const id=pendingMove;pendingMove=null;if(id)issue('move',id);},
-  look:()=>{const id=pendingMove;pendingMove=null;if(id){dismissBar();showPlace(id);}},
+  look:()=>{const id=pendingMove;pendingMove=null;if(id){dismissBar();openPlace(id);}},
   unpend:()=>{pendingMove=null;renderHUD();},
   follow:()=>{following=following===selected?null:selected;notify(following?actor(selected).name+' 따라가기':'인물 따라가기 해제');renderHUD();},
   close:()=>{dismissBar();rosterNodes[selected]?.focus({preventScroll:true});}
@@ -424,6 +469,7 @@ function trackBrawls(){
 let pauseState,eventSig;
 function renderHUD(){
   syncRoster();
+  if(core)renderInterior();
   // 약속 사건이 끝나면 가주 일정 버튼을 거둔다. 체험 중에는 본편 복귀를 위해 남긴다.
   const showSchedule=!core&&(!!mainSession||scheduleActive(game));
   for(const b of pocketButtons){if(b.dataset.pocket==='goal')b.hidden=!showSchedule;}
@@ -718,6 +764,7 @@ el('help').onclick=()=>openBook('help');el('journal-open').onclick=()=>openBook(
 dialog.addEventListener('close',()=>{if(!dialog.open)dismissBook();});
 landscape.addEventListener('change',()=>{
   dismissBook();dismissBar();setCameraMenu(false);
+  if(insideId)requestAnimationFrame(()=>{if(insideId)enterPlace(insideId);});
 });
 el('book-handle').onclick=dismissBook;
 const chip=el('goal-chip');
@@ -728,8 +775,9 @@ el('book-dialog').onclick=e=>{if(e.target===el('book-dialog')){
 }};
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&(barOpen()||dialog.open||!el('menu-pop').hidden)){
-    e.preventDefault();dismissBar();dismissBook();setCameraMenu(false);return;
+    e.preventDefault();dismissBar();dismissBook();setCameraMenu(false);renderInterior();return;
   }
+  if(e.key==='Escape'&&insideId&&!e.target.closest?.('dialog')){e.preventDefault();leavePlace();return;}
   if(e.defaultPrevented||e.altKey||e.metaKey||e.ctrlKey||el('book-dialog').open||e.target.matches('input,select,textarea'))return;
   if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();if(!e.repeat)setSpeed(game.speed?0:lastSpeed);}
   const key=Number(e.key);if(key>=1&&key<=4)selectPerson(Object.keys(rosterNodes)[key-1]);
@@ -762,7 +810,7 @@ try {
   });
   floaters.reset(game,playerHead()?.id);
 }
-if(trial||query.has('bench'))globalThis.hanseongBench={visual,pulse,game:()=>game,floaters:()=>floaters,openBuilding:id=>openBuilding(id),sound};
+if(trial||query.has('bench'))globalThis.hanseongBench={visual,pulse,game:()=>game,floaters:()=>floaters,openBuilding:id=>openBuilding(id),enterPlace:id=>enterPlace(id),leavePlace:()=>leavePlace(),insideId:()=>insideId,sound};
 if(savedView?.place==='yangju'&&!following&&!core)visual.focusPlace?.('yangju');
 if(game.counters.crafted===0&&game.time<8&&el('toast').hidden){
   notify('인물을 누르면 아래에 할 수 있는 일이 나옵니다.');
@@ -779,7 +827,8 @@ function frame(now){
   if(!document.hidden){
     const dt=previous?Math.min((now-previous)/1000,.25):0;
     if (!saveBlocked) tick(game,dt*game.speed);
-    visual.render({actors:game.people.map(p=>({...p,...view(p.id),...appearance(game,p)})),selectedId:selected,followId:following,seconds:game.time,paused:!game.speed,meetingAvailable:opportunityEvent().startedAt!==null&&!opportunityEvent().closed&&!opportunityEvent().met,plotOwner:game.properties.plot.owner,buildings:game.buildings,brawl:brawlUntil,state:game});
+    visual.render({actors:game.people.map(p=>({...p,...view(p.id),...appearance(game,p)})),selectedId:selected,followId:following,seconds:game.time,paused:!game.speed,meetingAvailable:opportunityEvent().startedAt!==null&&!opportunityEvent().closed&&!opportunityEvent().met,plotOwner:game.properties.plot.owner,buildings:game.buildings,brawl:brawlUntil,state:game,
+      interior:insideId?{stock:interiorStock(game,insideId),poses:interiorPoses(game,insideId)}:null});
     if(now-lastHUD>200){renderHUD();lastHUD=now;}
     if(now-lastSave>3500){persist();lastSave=now;}
     if(now-lastSound>250){lastSound=now;soundStep();}

@@ -1,0 +1,41 @@
+/* 건물 내부 보기(C-7): 단면 내부 위 아래 띠. 공방은 일꾼 칩 + 큰 버튼 3개, 그 밖은 시트 열기 버튼. 나오기는 늘 오른쪽 위. */
+.interior-bar {position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(var(--edge-bottom) + var(--dock-height) + 8px);
+  width:min(640px,58vw);display:grid;gap:6px;padding:7px 10px 9px;border:1px solid #8c805b;border-radius:6px;background:#f8f1e1f2;
+  box-shadow:0 4px 16px #152c2445;color:var(--ink)}
+.interior-bar[hidden] {display:none}
+.ib-head {display:flex;align-items:center;gap:8px;min-width:0}
+.ib-head h2 {flex:1;min-width:0;margin:0;font:700 15px var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib-more,.ib-exit {flex:none;min-height:36px;padding:4px 10px;border:1px solid #b7ae97;border-radius:4px;background:#f1ead9;color:var(--ink);font:700 12px var(--serif)}
+.ib-exit {display:inline-flex;align-items:center;gap:4px;background:#244939;color:#fff7dc;border-color:#c7b277}
+.ib-exit svg {width:14px;height:14px;transform:scaleX(-1)}
+.ib-more:focus-visible,.ib-exit:focus-visible {outline:2px solid var(--copper);outline-offset:1px}
+.ib-body[hidden] {display:none}
+/* 공방 시트를 띠 안에 그리되 일꾼 칩과 큰 버튼만 보인다(재고는 3D 더미, 장부는 "자세히"). */
+#interior-body > * > :not(.ws-core) {display:none !important}
+#interior-body .ws-pic {display:none}
+#interior-body .ws-core {gap:6px}
+#interior-body .ws-bigs {grid-template-columns:repeat(3,minmax(0,1fr))}
+#interior-body .ws-big {min-height:48px;padding:5px 8px;gap:6px}
+#interior-body .ws-chip {width:54px;min-height:60px}
+#interior-body .ws-chip img {width:34px;height:34px}
+/* 가로: 오른쪽 기둥(건물은 왼쪽에, scene.js insideGoal side). 큰 버튼은 세로로 쌓는다. */
+@media (orientation:landscape) {
+  .interior-bar {left:auto;right:var(--edge-right);transform:none;width:min(340px,42vw);bottom:calc(var(--edge-bottom) + var(--dock-height) + 6px);
+    max-height:calc(100dvh - var(--edge-top) - var(--edge-bottom) - var(--dock-height) - 64px);overflow-y:auto;overscroll-behavior:contain}
+  #interior-body .ws-bigs {grid-template-columns:1fr;gap:4px}
+  #interior-body .ws-big {min-height:40px;padding:3px 8px}
+  #interior-body .ws-verb {font-size:13px}
+  #interior-body .ws-result {font-size:12px}
+  #interior-body .ws-small {display:none}
+  #interior-body .ws-chip {width:48px;min-height:52px}
+  #interior-body .ws-chip img {width:28px;height:28px;margin-top:2px}
+}
+/* 안에 있는 동안 시전 손님 표찰 등 장면 위 칩은 그대로, 목표 칩·관아 주문 칩은 띠와 겹치지 않는다(위쪽). */
+@media (orientation:portrait) {
+  .interior-bar {left:0;right:0;transform:none;width:auto;bottom:calc(var(--stack) + 2px);border-width:1px 0;border-radius:8px 8px 0 0;padding:6px 10px 8px}
+  #interior-body .ws-big {flex-direction:column;align-items:flex-start;gap:2px;min-height:58px}
+  #interior-body .ws-big-icon .glyph {width:22px;height:22px}
+  #interior-body .ws-small {display:none}
+  #interior-body .ws-verb {font-size:12px}
+  #interior-body .ws-result {font-size:11px}
+}
