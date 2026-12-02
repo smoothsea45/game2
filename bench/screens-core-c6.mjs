@@ -51,9 +51,11 @@ for (const [name, options] of views) {
     if (!(await page.evaluate(() => document.querySelector('#unlock-dialog').open))) break;
   }
   r.seen = seen; r.rowAfter = await page.innerText('#star-row');
-  // 정산 카드: 하루 경계까지
+  // 정산 카드: 하루 경계까지(남은 해금·이벤트 카드는 닫는다 — 정산 카드는 해금 카드가 닫힌 뒤에 뜬다)
+  r.unlockLeft = await page.evaluate(() => document.querySelector('#unlock-dialog').open);
+  for (let i = 0; i < 6 && await page.evaluate(() => document.querySelector('#unlock-dialog').open); i++) { await page.click('.unlock-next'); await page.waitForTimeout(400); }
   await page.evaluate(() => { const g = globalThis.hanseongBench.game(); g.time = 360 + 14; g.speed = 1; });
-  await page.waitForSelector('#dusk-dialog[open]', {timeout: 8000});
+  await page.waitForSelector('#dusk-dialog[open]', {timeout: 8000}).catch(async e => { console.log('DEBUG', errors, await page.evaluate(() => ({t: globalThis.hanseongBench.game().time, sp: globalThis.hanseongBench.game().speed, d: [...document.querySelectorAll('dialog[open]')].map(x => x.id)}))); throw e; });
   await page.waitForTimeout(300);
   r.fameRow = await page.innerText('.dusk-row[data-key="fame"]');
   await page.screenshot({path: out + 'core-c6-dusk-' + name + '.png'});

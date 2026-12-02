@@ -537,7 +537,7 @@ function coinsFly(gain){
     if(i===0)setTimeout(()=>vault.animate([{transform:'scale(1)'},{transform:'scale(1.3)'},{transform:'scale(1)'}],{duration:280}),600);
   }
 }
-let orderSig=null,starSig=null;
+let orderSig=null,starSig=null,heldDusk=null;
 function starFloat(star){
   if(reducedMotion.matches)return;
   const r=el('star-row').getBoundingClientRect(),f=document.createElement('span');f.className='star-float';f.setAttribute('aria-hidden','true');
@@ -563,7 +563,8 @@ function marketLife(){
   for(const d of pulse.dumps)if(d.id>seenDump){seenDump=d.id;dumpChip(d);}
   const {sale,dusk}=dayBook.observe(game);
   if(sale&&sale.gain>0){coinsFly(sale.gain);if(sale.regular)heartFloat(sale.streak);}
-  if(dusk)duskCard.show(dusk);
+  if(dusk)heldDusk=dusk;   // 해금 카드(C-6)가 열려 있으면 닫힌 뒤에 띄운다
+  if(heldDusk&&!unlockCard.open){const d=heldDusk;heldDusk=null;duskCard.show(d);}   // show가 멈춤으로 화면을 다시 그려 이 줄을 되부르므로 먼저 비운다
   renderStarRow();
   const {rose}=starWatch.observe(game);
   if(rose.length){sound.play('gong');starFloat(rose[rose.length-1]);unlockCard.push(rose.flatMap(st=>cardsFor(game,st)));}

@@ -402,3 +402,7 @@ body[data-mode=core] #order-chip {top:calc(var(--edge-top) + 98px)}
 .unlock-body {margin: 0; font-size: .95rem}
 .unlock-next {min-height: 52px; font-size: 1.1rem; font-weight: 700; border-radius: 10px; cursor: pointer}
 @media (max-height: 420px) {#unlock-dialog[open] {gap: 6px; padding: 12px} .unlock-next {min-height: 44px}}
+@media (orientation:portrait) {
+  .star-row {top:calc(var(--edge-top) + 96px)}
+  body[data-mode=core] #order-chip {top:calc(var(--edge-top) + 124px)}
+}

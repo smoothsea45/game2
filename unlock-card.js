@@ -5,9 +5,9 @@ export function createUnlockCard({dialog, icon, pause, resume, gong, blocked = (
   dialog.addEventListener('cancel', e => e.preventDefault());   // Esc로는 닫지 않는다: 버튼으로만
   const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   const queue = [];
-  let was = 0;
+  let was = 0, opening = false;   // pause()가 화면을 다시 그리며 pump를 되부를 수 있어 열리는 동안은 막는다
   function open(card, first) {
-    if (first) { was = pause(); gong(); }
+    if (first) { opening = true; try { was = pause(); gong(); } finally { opening = false; } }
     dialog.replaceChildren();
     dialog.dataset.card = card.key;
     const title = mk('h2', 'unlock-title'); title.id = 'unlock-title';
@@ -22,7 +22,7 @@ export function createUnlockCard({dialog, icon, pause, resume, gong, blocked = (
     next.focus();
   }
   function pump() {
-    if (dialog.open || !queue.length || blocked()) return;
+    if (opening || dialog.open || !queue.length || blocked()) return;
     open(queue.shift(), true);
   }
   function push(cards) { queue.push(...cards); pump(); }
