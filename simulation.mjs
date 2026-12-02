@@ -10,7 +10,7 @@ import {freshBuildings, typeOf, validBuildings, wordsOf} from './engine/building
 import {clock, eventHooks, headOf, interruptible, isCount, note, personHolds, personView as viewOf, progress, validPlan}
   from './engine/steps.mjs';
 import {actions, startAction, operationOf, ownerOf} from './engine/actions.mjs';
-import {changeMandate, freshMandates, runMandates, validMandates, workshopStatus as mandateStatus} from './engine/manager.mjs';
+import {changeMandate, fillRefill, freshMandates, runMandates, validMandates, refillShort, workshopStatus as mandateStatus} from './engine/manager.mjs';
 import {payDay} from './engine/payroll.mjs';
 import {rumorTick} from './engine/rumors.mjs';
 import {expireRequests, requestDay} from './engine/requests.mjs';
@@ -133,6 +133,7 @@ export function buildingsOf(s, family) {
   return out;
 }
 export const workshopStatus = (s, id = 'workshop') => mandateStatus(s, id);
+export const refillShortage = (s, id) => refillShort(s, id);   // 자동 보충이 켜졌는데 가산이 모자람(8-1)
 
 // ---- 새 게임 ----------------------------------------------------------------
 function freshPerson(def) {
@@ -483,6 +484,7 @@ export function loadGame(text) {
     s.gifted2 ??= {};      // 7-2 저장에는 없는 칸(7-3 회유 둘째 선물)
     if (!validKin(s) || !validRelations(s) || !validOffices(s) || !validEdicts(s) || !validCases(s) || !validGuide(s) || !validIncidents(s)) return null;
     if (!validRoutes(s)) return null;
+    fillRefill(s);   // 8-1: refill 없는 저장은 켬
     if (!validMandates(s) || !validProperties(s)) return null;
     if (!s.people.every(p => p.plans.every(plan => validPlan(plan, s)))) return null;
     if (!s.events || Object.keys(s.events).length !== scenario.events.length || !scenario.events.every(name => Object.hasOwn(s.events, name))) return null;
@@ -569,7 +571,7 @@ function optionsFor(s, p) {
   if (serving(p)) for (const o of out) Object.assign(o, {enabled: false, detail: lawWords.serving});
   return out;
 }
-export function workshopCommand(s, cmd, amount = 5, id = 'workshop') {
+export function workshopCommand(s, cmd, amount = cmd === 'refill' ? true : 5, id = 'workshop') {
   const response = changeMandate(s, cmd, amount, id);
   if (response.ok) note(s, response.message);
   return response;

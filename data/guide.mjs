@@ -222,7 +222,11 @@ function heirHint(s) {
 }
 
 // ---- 11장 다음 대: 사족 되기 · 평시서 관원 맡기 · 소유 건물 4개 중 아무거나 하나 ----------------------------------------
-const nextDone = s => s.families[FAMILY].rank >= 3
+const holdsOffice = s => Object.keys(offices).some(id => {
+  const h = s.offices[id].holder;
+  return h !== null && s.people.find(p => p.id === h)?.family === FAMILY;
+});
+const nextDone = s => s.families[FAMILY].rank >= 2 || holdsOffice(s)
   || (s.offices.pyeongsi.holder !== null && s.people.find(p => p.id === s.offices.pyeongsi.holder)?.family === FAMILY)
   || ownedBuildings(s, FAMILY) >= 4;
 
@@ -247,8 +251,8 @@ export const chapters = [
     step: () => ({places: ['market', 'workshop'], acts: ['hireGuard', 'assignJob', 'inquire'], head: true, panel: 'court'}), hint: guardHint},
   {key: 'heir', title: '대 잇기', goal: () => '가주는 하루에 4년씩 늙어 곧 세상을 떠납니다. 가문 패널에서 후계를 지명해 두고, 떠난 뒤 뜨는 창에서 새 가주를 세우세요.', done: succeeded,
     step: s => (s.families[FAMILY].succession ? {places: [], acts: [], panel: 'succession'} : null), hint: heirHint},
-  {key: 'next', title: '다음 대', goal: () => '사족이 되거나, 건물 4채를 소유하거나, 평시서 관원을 맡으세요. 평시서는 학식 4 이상인 가주가 "납속"으로 향품이 된 뒤 한성 이웃의 천거를 얻어 빈자리에 한성 관아에서 "지원"합니다(낙점은 추첨이라 안 되면 다음 임기에 다시 지원합니다. 설정에서 하루에 흐르는 해를 1년으로 늦추면 가주가 오래 삽니다).', done: nextDone,
-    step: () => ({places: ['gwana'], acts: ['napsok'], head: true, panel: 'office'}), hint: rankHint}
+  {key: 'next', title: '다음 대', goal: () => '향품이 되거나(납속), 아무 관직이나 맡거나, 사족이 되거나, 건물 4채를 소유하세요. 관직은 한성 관아에서 "납속"으로 향품이 되고 천거를 얻어 빈자리에 "지원"합니다. 평시서는 학식 4 이상인 가주가 "납속"으로 향품이 된 뒤 한성 이웃의 천거를 얻어 빈자리에 한성 관아에서 "지원"합니다(낙점은 추첨이라 안 되면 다음 임기에 다시 지원합니다. 설정에서 하루에 흐르는 해를 1년으로 늦추면 가주가 오래 삽니다).', done: nextDone,
+    step: () => ({places: ['gwana'], acts: ['napsok'], head: true, panel: 'office'}), hint: s => rankHint(s) ?? applyHint(s)}
 ];
 export const chapterKeys = chapters.map(c => c.key);
 

@@ -94,7 +94,7 @@ export function validBuildings(s) {
 }
 
 // 운영 유형 건물의 위임 장부(꺼진 상태). freshMandates와 finishWorks가 같은 모양을 쓴다.
-export const newMandate = () => ({enabled: false, manualPause: false, budget: 0, sales: 0, spent: 0, income: 0, wages: 0, lastSale: null});
+export const newMandate = () => ({enabled: false, manualPause: false, budget: 0, refill: true, sales: 0, spent: 0, income: 0, wages: 0, lastSale: null});
 
 // 공사 시작: works만 설정한다(비용·투자액·기록은 부르는 쪽 몫). labor = 공사 노동초.
 export function startWorks(s, place, to, labor) {
