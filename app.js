@@ -27,6 +27,7 @@ import {icon,installIcons,itemIcon} from './icons.js';
 import {installTooltips} from './tooltip.js';
 import {createFloaters} from './floats.js';
 import {neighbors} from './data/neighbors.mjs';
+import {createPulse,crowdSize} from './market-pulse.mjs';
 
 const el = id => document.getElementById(id);
 const neighborTown = id => neighbors.find(n => n.id === id)?.town ?? null;
@@ -56,6 +57,8 @@ if (trial) {
 }
 const core = isCore(game);   // 핵심 모드: 관직·송사·길잡이·양주 등을 화면에서 숨긴다
 document.body.dataset.mode = core ? 'core' : 'full';
+const pulse=core?createPulse():null,reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');   // C-2 살아 있는 시장(아래 marketLife)
+let seenDump=0,lastPurse=null;
 let saveNotice = '', mainSession = null;
 const actor = id => game.people.find(a => a.id===id);
 const view = id => personView(game,id);
@@ -85,7 +88,9 @@ const pocketButtons=[...document.querySelectorAll('[data-pocket]')];
 // 핵심 모드(C-1): 하단 메뉴는 시장·금고(본가 시트) 둘뿐이다. 길잡이 목표 상자·양주 보기도 숨긴다. 코드와 시트는 그대로 둔다.
 if(core){
   for(const b of document.querySelectorAll('.pocket-bar [data-pocket]'))b.hidden=!['market','home'].includes(b.dataset.pocket);
-  el('menu-open').hidden=true;el('goal-chip').hidden=true;el('view-yangju').hidden=true;
+  // 하단 세 번째 버튼 ⋯(C-2): 설정·소리와 시점 초기화만 남긴다(도움·일정은 길잡이용이라 숨김).
+  document.querySelector('#menu-pop [data-pocket="help"]').hidden=true;
+  el('goal-chip').hidden=true;el('view-yangju').hidden=true;
 }
 let openPocket=null,pocketSignature='', inspectedPlace=null, inspectedMarket=null;
 const rosterNodes = {}, resourceValues = {};
@@ -280,7 +285,7 @@ const sheetContext={issue:(...a)=>issue(...a),manageWorkshop:(...a)=>manageWorks
   selected:()=>selected,selectPerson:id=>{dismissBook();selectPerson(id);},openBuilding:id=>openBuilding(id),notify:(text,error)=>notify(text,error)};
 // pick: 행동 바 "선물"이 시트로 넘어왔을 때(이웃 줄을 눌러 대상 고르기), focus: 장면에서 누른 이웃 id(시트가 한 번 읽는다)
 const marketContext={issue:(...a)=>issue(...a),notify:(text,error)=>notify(text,error),refresh:()=>renderPocket(),
-  chooseMarket:id=>{inspectedMarket=id;renderPocket();},pick:false,focus:null,openOffices:()=>openBook('office')};
+  chooseMarket:id=>{inspectedMarket=id;renderPocket();},pick:false,focus:null,openOffices:()=>openBook('office'),pulse};
 // 장면의 이웃 장식 인물을 눌렀을 때: 그 고을 시장 시트의 그 이웃 칸을 연다.
 function openNeighbor(id,town){
   const market=marketIds(game).find(m=>places[m].town===town)??nearestMarket();
@@ -479,7 +484,43 @@ function renderHUD(){
   if(openPocket)renderPocket();else applyHints();
   floaters?.update(game,playerHead()?.id);
   trackBrawls();
+  marketLife();
   syncSuccession();
+}
+// 살아 있는 시장(C-2, 핵심 모드만): 시전 손님 무리·경쟁 덤핑 더미·값 곡선 표본·팔 때 엽전 연출. 화면만, 게임 상태는 읽기만 한다.
+function sceneToPage(at){const r=el('scene').getBoundingClientRect();return {x:r.left+at.x,y:r.top+at.y};}
+function dumpChip(d){
+  const at=visual?.projectPlace?.('rival'),layer=el('scene').querySelector('.float-layer');
+  if(!at||!layer)return;
+  const group=document.createElement('div');group.className='float-group';group.style.left=at.x+'px';group.style.top=(at.y-6)+'px';
+  const chip=document.createElement('span');chip.className='float-chip';chip.dataset.sign='down';chip.style.animationDuration='2.4s';
+  chip.append(icon(itemIcon(d.item)));
+  const b=document.createElement('b');b.textContent=items[d.item].name+(d.drop>0?' 값 ↓'+d.drop:' '+d.qty+items[d.item].unit+' 풀림');chip.append(b);
+  group.append(chip);layer.append(group);setTimeout(()=>group.remove(),2600);
+}
+// 지갑이 늘면(판 값) 엽전 몇 개가 판 사람 머리 위에서 금고 버튼으로 날아간다.
+function coinsFly(gain){
+  const vault=el('pocket-vault'),to=vault.getBoundingClientRect();
+  if(reducedMotion.matches||vault.hidden||!to.width)return;
+  const seller=game.people.find(p=>p.family==='player'&&p.at==='market'),from=sceneToPage((seller&&visual?.projectActor?.(seller.id))||visual?.projectPlace?.('market')||{x:el('scene').clientWidth/2,y:el('scene').clientHeight/2});
+  const tx=to.left+to.width/2,ty=to.top+to.height/2,n=Math.max(2,Math.min(6,Math.round(gain/4)));
+  for(let i=0;i<n;i++){
+    const coin=document.createElement('span');coin.className='coin-fly';coin.setAttribute('aria-hidden','true');coin.append(icon('coin'));
+    coin.style.left=(from.x-11+(i-n/2)*7)+'px';coin.style.top=(from.y-11)+'px';document.body.append(coin);
+    const run=coin.animate([{transform:'translate(0,0) scale(.7)',opacity:0},{transform:'translate(0,-26px) scale(1.1)',opacity:1,offset:.22},
+      {transform:'translate('+(tx-from.x)+'px,'+(ty-from.y)+'px) scale(.6)',opacity:.9}],{duration:600+i*45,delay:i*60,easing:'cubic-bezier(.4,.1,.6,1)',fill:'backwards'});
+    run.onfinish=()=>coin.remove();run.oncancel=()=>coin.remove();
+    if(i===0)setTimeout(()=>vault.animate([{transform:'scale(1)'},{transform:'scale(1.3)'},{transform:'scale(1)'}],{duration:280}),600);
+  }
+}
+function marketLife(){
+  if(!pulse)return;
+  pulse.sample(game);
+  visual?.setMarket?.({crowd:crowdSize(game,'market'),piles:pulse.piles(game)});
+  for(const d of pulse.dumps)if(d.id>seenDump){seenDump=d.id;dumpChip(d);}
+  const purse=game.families.player.purse;
+  if(lastPurse!==null&&purse>lastPurse)coinsFly(purse-lastPurse);
+  lastPurse=purse;
 }
 // 승계 창·단절 화면: 가문 상태가 있는 동안 닫을 수 없는 모달로 띄운다.
 const successionDialog=el('succession-dialog'),extinctDialog=el('extinct-dialog');
@@ -560,7 +601,7 @@ function renderPocketBody(){
     const sig='settings|'+game.settings.yearsPerDay+'|'+game.guide.off+'|'+soundSettings.on+'|'+soundSettings.volume;
     if(sig===pocketSignature)return;
     pocketSignature=sig;
-    renderSettingsPanel(content,game,n=>{const r=setYearsPerDay(game,n);notify(r.message,!r.ok);if(r.ok)persist();pocketSignature='';renderHUD();},on=>{const r=setGuide(game,on);notify(r.message,!r.ok);persist();guideDirty=true;pocketSignature='';renderHUD();},soundSettings,change=>{soundSettings={...soundSettings,...change};saveSoundSettings(soundSettings);sound.applySettings();pocketSignature='';renderPocket();});return;
+    renderSettingsPanel(content,game,n=>{const r=setYearsPerDay(game,n);notify(r.message,!r.ok);if(r.ok)persist();pocketSignature='';renderHUD();},on=>{const r=setGuide(game,on);notify(r.message,!r.ok);persist();guideDirty=true;pocketSignature='';renderHUD();},soundSettings,change=>{soundSettings={...soundSettings,...change};saveSoundSettings(soundSettings);sound.applySettings();pocketSignature='';renderPocket();},core);return;
   }
   if(which==='building'){
     if(inspectedPlace&&sheetKind(inspectedPlace)!=='building'){showPlace(inspectedPlace);return;}   // 건물을 판 뒤(7-3) 같은 터를 장소 시트로
@@ -665,7 +706,7 @@ try {
   });
   floaters.reset(game,playerHead()?.id);
 }
-if(trial||query.has('bench'))globalThis.hanseongBench={visual,game:()=>game,floaters:()=>floaters,openBuilding:id=>openBuilding(id),sound};
+if(trial||query.has('bench'))globalThis.hanseongBench={visual,pulse,game:()=>game,floaters:()=>floaters,openBuilding:id=>openBuilding(id),sound};
 if(savedView?.place==='yangju'&&!following&&!core)visual.focusPlace?.('yangju');
 if(game.counters.crafted===0&&game.time<8&&el('toast').hidden){
   notify('인물을 누르면 아래에 할 수 있는 일이 나옵니다.');

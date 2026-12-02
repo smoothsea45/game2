@@ -8,6 +8,8 @@ import {icon, itemIcon, buildingIcon} from './icons.js';
 import {el, setButton, setData, setText, sync} from './building-panel.js';
 import {neighborRows, requestCard} from './social-view.mjs';
 import {banTip, edictBadges} from './office-view.mjs';
+import {sellLine} from './market-pulse.mjs';
+import {markets} from './data/markets.mjs';
 
 const panels = new WeakMap();
 // 핵심 모드(C-1)는 한성 시장 하나만 보인다. game을 안 주면 전부.
@@ -41,8 +43,10 @@ function build() {
   const gift = el('div', 'ms-gift'); gift.hidden = true;
   const card = buildCard();
   const offices = el('button', 'of-open'); offices.type = 'button'; offices.dataset.act = 'offices'; offices.append(icon('seal'), el('i', null, '관직 보기')); offices.hidden = true;
-  root.append(townRow, title, offices, folks, gift, card.root, tabs, sell, trade, legend, grid);
-  return {root, towns: townRow, title, offices, grid, legend, trade, tabs, sell, tab: 'buy', item: null, folks, gift, card, neighbor: null};
+  // C-2 핵심 모드: 물건 큰 카드(아이콘·이름·"지금 팔면 n말 · 아침보다 ↑↓"·하루 값 곡선). 전체 게임에서는 숨김.
+  const cards = el('div', 'ms-cards'); cards.setAttribute('role', 'group'); cards.setAttribute('aria-label', '물건'); cards.hidden = true;
+  root.append(townRow, title, offices, folks, gift, card.root, cards, tabs, sell, trade, legend, grid);
+  return {root, cards, towns: townRow, title, offices, grid, legend, trade, tabs, sell, tab: 'buy', item: null, folks, gift, card, neighbor: null};
 }
 // ---- 이웃 줄·부탁 카드 -------------------------------------------------------------
 function makeFolk(id) {
@@ -135,6 +139,43 @@ function fillItem(b, row, selected, edict = {}, tipBan = '') {
     + ' · 하루 수요 ' + (row.daily ? row.daily + row.unit + (row.multiplier > 1 ? ' ×' + row.multiplier : '') : '없음') + ' · ' + arrowTip[row.price];
   setButton(b, {tip, label: row.name + ' 시세 ' + row.ask + '/' + row.bid, pressed: selected});
 }
+// ---- 핵심 모드 물건 카드 ------------------------------------------------------------
+const SVG = 'http://www.w3.org/2000/svg';
+const CURVE_SLOTS = 24;   // 하루 표본 수(360초 / 15초)
+function makeCard(item) {
+  const b = el('button', 'ms-pcard'); b.type = 'button'; b.dataset.act = 'item'; b.dataset.item = item;
+  const top = el('span', 'ms-pcard-top'); top.append(icon(itemIcon(item)), el('strong', 'ms-pcard-name'), el('em', 'ms-pcard-have'));
+  const svg = document.createElementNS(SVG, 'svg'); svg.setAttribute('class', 'ms-curve'); svg.setAttribute('viewBox', '0 0 100 32');
+  svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('aria-hidden', 'true');
+  const base = document.createElementNS(SVG, 'line'); base.setAttribute('class', 'ms-curve-base'); base.setAttribute('x1', '0'); base.setAttribute('x2', '100');
+  const line = document.createElementNS(SVG, 'polyline'); line.setAttribute('class', 'ms-curve-line');
+  const dot = document.createElementNS(SVG, 'circle'); dot.setAttribute('class', 'ms-curve-dot'); dot.setAttribute('r', '2.2');
+  svg.append(base, line, dot);
+  b.append(top, el('span', 'ms-pcard-line'), svg);
+  return b;
+}
+// 곡선 좌표: x = 하루 안의 순서, y = 이 물품 값의 최저~최고 안 위치.
+export function curvePoints(bids, rule) {
+  const span = Math.max(1, rule.max - rule.min);
+  return bids.map((v, i) => [Math.round(i / (CURVE_SLOTS - 1) * 1000) / 10, Math.round((29 - 26 * Math.max(0, Math.min(1, (v - rule.min) / span))) * 10) / 10]);
+}
+function fillCardItem(b, row, selected, pulse, market) {
+  const rule = markets[market][row.item], morning = pulse?.morning(row.item) ?? null, line = sellLine(row, morning);
+  setText(b.firstChild.children[1], row.name);
+  setText(b.firstChild.children[2], '시전 ' + row.stock + row.unit);
+  const text = b.children[1];
+  setText(text, line.text); setData(text, 'dir', line.dir);
+  const svg = b.lastChild, [base, poly, dot] = svg.children;
+  const pts = curvePoints(pulse?.curve(row.item) ?? [], rule);
+  if (morning !== null) { const y = String(curvePoints([morning], rule)[0][1]); base.setAttribute('y1', y); base.setAttribute('y2', y); base.style.display = ''; } else base.style.display = 'none';
+  const str = pts.map(p => p.join(',')).join(' ');
+  if (poly.getAttribute('points') !== str) poly.setAttribute('points', str);
+  const last = pts[pts.length - 1];
+  dot.style.display = last ? '' : 'none';
+  if (last) { dot.setAttribute('cx', String(last[0])); dot.setAttribute('cy', String(last[1])); }
+  setData(b, 'dir', line.dir);
+  setButton(b, {tip: row.name + ' · ' + line.text + ' · 시장 재고 ' + row.stock + row.unit, label: row.name + ' ' + line.text, pressed: selected});
+}
 function makeTown(market) {
   const b = el('button', 'ms-town'); b.type = 'button'; b.dataset.act = 'town'; b.dataset.market = market;
   b.append(icon(buildingIcon(places[market].initialType)), el('i', 'ms-cap'));
@@ -217,25 +258,29 @@ export function renderMarketSheet(container, game, market, selectedId, ctx) {
     setButton(b, {tip: name, label: name, pressed: m === market});
   });
   setText(panel.title, view.name);
-  panel.offices.hidden = market !== 'market' || !ctx.openOffices || isCore(game);
+  const core = isCore(game);
+  panel.root.dataset.core = String(core);
+  panel.offices.hidden = market !== 'market' || !ctx.openOffices || core;
+  panel.cards.hidden = !core;
   const person = game.people.find(p => p.id === selectedId), choices = person?.family === 'player' ? options(game, selectedId) : [];
   if (ctx.focus) { panel.neighbor = ctx.focus; ctx.focus = null; }
   const folks = neighborRows(neighborsAt(game, market), choices, {atMarket: person?.at === market, giver: choices.some(c => c.id === 'present') || Boolean(person?.kin)});
   if (!folks.some(f => f.id === panel.neighbor)) panel.neighbor = null;
-  panel.folks.hidden = folks.length === 0;
+  panel.folks.hidden = folks.length === 0 || core;
   sync(panel.folks, folks.map(f => f.id), makeFolk).forEach((b, i) => fillFolk(b, folks[i], folks[i].id === panel.neighbor, Boolean(ctx.pick) && folks[i].gift.enabled));
-  giftLine(panel, folks.find(f => f.id === panel.neighbor) ?? null);
+  giftLine(panel, core ? null : folks.find(f => f.id === panel.neighbor) ?? null);
   const request = requestsAt(game, market)[0];
-  panel.card.root.hidden = !request;
-  if (request) fillCard(panel.card, requestCard(request, choices, f => game.families[f].name));
+  panel.card.root.hidden = !request || core;
+  if (request && !core) fillCard(panel.card, requestCard(request, choices, f => game.families[f].name));
   if (!view.rows.some(r => r.item === panel.item)) panel.item = null;
   const edicts = edictBadges(game, market);
   sync(panel.grid, view.rows.map(r => r.item), makeItem).forEach((b, i) => { const it = view.rows[i].item, e = edicts[it] ?? {}; fillItem(b, view.rows[i], b.dataset.item === panel.item, e, e.ban ? banTip(game, market, it, e.ban) : ''); });
+  if (core) sync(panel.cards, view.rows.map(r => r.item), makeCard).forEach((b, i) => fillCardItem(b, view.rows[i], b.dataset.item === panel.item, ctx.pulse, market));
   panel.tabs.querySelectorAll('.ms-tab').forEach(b => setButton(b, {tip: b.dataset.tab === 'buy' ? '사기 · 이 시장이 파는 물품' : '팔기 · 짐의 물품을 팔고 매대에서 집기',
     label: b.dataset.tab === 'buy' ? '사기' : '팔기', pressed: b.dataset.tab === panel.tab}));
   const selling = panel.tab === 'sell';
   panel.sell.hidden = !selling;
-  panel.grid.hidden = selling; panel.legend.hidden = selling;
+  panel.grid.hidden = selling || core; panel.legend.hidden = selling || core;
   if (selling) { panel.trade.hidden = true; fillSell(panel, sellRows(game, market, selectedId)); return; }
   panel.trade.hidden = !panel.item;
   if (!panel.item) return;

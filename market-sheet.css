@@ -93,3 +93,27 @@
 .ms-item[data-ban=true] {border-color: #9d3f32; background: #f4e1d8}
 .ms-stat[data-fix=true]::after {content: '고시'; margin-left: 2px; padding: 0 3px; border-radius: 2px; background: #3f5f8a; color: #fff; font: 700 9px/13px var(--serif)}
 .ms-line-note {overflow-wrap: anywhere}
+
+/* C-2 핵심 모드: 물건 큰 카드(세로 폰 2×2, 가로 4열) */
+.ms-cards {display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px}
+.ms-cards[hidden] {display: none}
+.ms-pcard {display: grid; gap: 4px; padding: 8px; border: 1px solid #b7ae97; border-radius: 4px; background: #f1ead9; color: var(--ink); text-align: left; min-width: 0}
+.ms-pcard[aria-pressed="true"] {border-color: var(--pine); box-shadow: inset 0 0 0 2px var(--pine)}
+.ms-pcard-top {display: flex; align-items: center; gap: 6px; min-width: 0}
+.ms-pcard-top .glyph {width: 30px; height: 30px; color: var(--pine); flex: none}
+.ms-pcard-name {font: 700 16px var(--serif); white-space: nowrap}
+.ms-pcard-have {margin-left: auto; font: 600 11px var(--serif); font-style: normal; color: #6a795d; white-space: nowrap}
+.ms-pcard-line {font: 700 13px/1.3 var(--serif); word-break: keep-all}
+.ms-pcard[data-dir="up"] .ms-pcard-line {color: #1f6b43}
+.ms-pcard[data-dir="down"] .ms-pcard-line {color: #a3392a}
+.ms-curve {width: 100%; height: 34px; display: block; overflow: visible; background: #f8f2e0; border-radius: 3px}
+.ms-curve-base {stroke: #b7ae97; stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke}
+.ms-curve-line {fill: none; stroke: var(--pine); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke}
+.ms-curve-dot {fill: var(--copper)}
+.ms-pcard[data-dir="down"] .ms-curve-line {stroke: #a3392a}
+.ms-pcard:focus-visible {outline: 2px solid var(--copper); outline-offset: 1px}
+@media (orientation: landscape) and (max-height: 500px) {
+  .ms-pcard {padding: 6px; gap: 3px}
+  .ms-pcard-top .glyph {width: 24px; height: 24px}
+  .ms-curve {height: 26px}
+}
