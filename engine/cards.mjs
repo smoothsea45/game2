@@ -14,6 +14,8 @@ import {markets} from '../data/markets.mjs';
 import {carryAddress, clock, fillText, isCount, note} from './steps.mjs';
 import {hurt, sick, BODY_MAX} from './body.mjs';
 import {registerAction, parked} from './actions.mjs';
+import {unlocked} from './renown.mjs';
+import {renown} from '../data/renown.mjs';
 
 const DAY = 360;
 const MARKET = 'market';
@@ -69,7 +71,11 @@ function eligible(s, c) {
 }
 function openCard(s, c, day) {
   const card = {key: c.key, day, at: s.time};
-  if (c.key === 'order') Object.assign(card, {qty: c.qty, pay: orderPay(c.qty), until: duskOf(day)});
+  if (c.key === 'order') {
+    // 큰 주문(C-6 평판 별 해금): 같은 자리의 큰 장수로 바꾼다(1일째 script 8장은 작은 주문 자리 0).
+    const qty = unlocked(s, 'bigOrder') ? renown.bigOrder.qtys[Math.max(0, cards.order.qtys.indexOf(c.qty))] : c.qty;
+    Object.assign(card, {qty, pay: orderPay(qty), until: duskOf(day)});
+  }
   if (c.key === 'dump') card.qty = Math.min(cards.dump.qty, s.ledger.get(rivalShelf()));
   if (c.key === 'blight') card.qty = Math.min(cards.blight.buy, stockOf(s, MARKET, 'bark'));
   if (c.key === 'push') card.person = cards.push.person;

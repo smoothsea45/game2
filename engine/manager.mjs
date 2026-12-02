@@ -1,6 +1,7 @@
 // 위임 관리인. mandates[건물 id].enabled인 건물마다, 그 건물에 job이 묶인 인물에게
 // 건물 유형의 operation 데이터를 보고 행동을 준다. 인물 id는 쓰지 않는다.
-import {places} from '../world.mjs';
+import {places, activeScenario} from '../world.mjs';
+import {isCore} from './mode.mjs';
 import {recipes} from '../data/recipes.mjs';
 import {address} from './ledger.mjs';
 import {newMandate, outputsOf, wordsOf} from './buildings.mjs';
@@ -142,8 +143,11 @@ function runMandate(s, id) {
   const need = recipes[op.recipe].inputs[op.buy.item];
   // 판매 칸이 열려 있고 반 이하이며 선반에 생산품이 있으면 놀고 있는 장인 한 명이 먼저 채운다(그 장인은 이번에 생산하지 않는다).
   const stocking = () => crafters.some(c => c.plans[0]?.action === 'stock');
+  // 핵심 모드(C-6 균형): AI 선반 생산품이 core.aiShelfCap장 이상이면 더 뜨지 않는다(팔리지 않는 재고가 쌓이지 않게).
+  const cap = isCore(s) && s.families[ownerOf(s, id)]?.ai ? activeScenario.core?.aiShelfCap ?? Infinity : Infinity;
   for (const crafter of crafters) {
     if (crafter.plans.length !== 0 || crafter.owed > 0) continue;
+    if (shelfOutputs(s, id) >= cap) continue;
     if (s.buildings[id].counter.open && !stocking() && needsFill(s, id) && shelfOutputs(s, id) > 0 && startAction(s, crafter, 'stock')) continue;
     if (shelfAt(s, id, op.buy.item) >= need) startAction(s, crafter, 'produce');
   }
@@ -156,6 +160,9 @@ function runMandate(s, id) {
   // 없는 한지를 기다리는 일은 끊을 수 있다. 판매대에 이전 운송분이 있으면 판매가 먼저다.
   const waitingForPaper = currentStep(hauler)?.tag === 'waitPaper' && !shelfOutputs(s, id);
   if (hauler.plans.length && !waitingForPaper) return;
+  // 핵심 모드(C-6 균형): AI 짐꾼은 매대에서 판 뒤 시나리오 core.aiRest초 쉰다(플레이어가 따라잡을 수 있게).
+  const rest = isCore(s) && s.families[ownerOf(s, id)]?.ai ? activeScenario.core?.aiRest ?? 0 : 0;
+  if (rest && w.lastSale && s.time - w.lastSale.time < rest) return;
   const held = item => carryOf(s, hauler, item);
   // 금난전이 걸린 날은 매대 판매를 시키지 않는다(재고 그대로, 매입은 한다).
   const stallSale = () => stallAt(s, id) && !banBar(s, ownerOf(s, id), places[id].trade, op.sell.item);

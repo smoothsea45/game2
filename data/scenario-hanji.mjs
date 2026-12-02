@@ -63,5 +63,5 @@ export const scenario = {
   ],
   events:['yangjuAppointment'],
   // 핵심 모드(C-1)의 범위: 보이는 장소·시장·물품, 시장에서 움직이는 AI 가문. 그 밖의 장소는 표찰·클릭·매입을 막는다.
-  core:{places:['home', 'workshop', 'market', 'rival'], markets:['market'], items:['bark', 'paper', 'thickPaper', 'patternPaper'], ai:['rival']}
+  core:{places:['home', 'workshop', 'market', 'rival'], markets:['market'], items:['bark', 'paper', 'thickPaper', 'patternPaper'], ai:['rival'], aiRest:90, aiShelfCap:24}
 };

@@ -40,6 +40,7 @@ import {towns} from './data/towns.mjs';
 import {coreAllows, hiddenItem, hiddenMarket, hiddenPlace, hiddenPlaces, isCore, modeOf, modes} from './engine/mode.mjs';
 import './opportunity.mjs';
 import {cardTick, chooseCard as pickCard, freshCards, validCards} from './engine/cards.mjs';
+import {renownTick, freshRenown, validRenown} from './engine/renown.mjs';
 export {places, roads, districtName} from './world.mjs';
 export {clock, headOf};
 export {familyView, residentsView as residentsAt} from './engine/kin.mjs';
@@ -53,6 +54,7 @@ export {guideView, setGuide, markSeen, botHint} from './engine/guide.mjs';
 export {patrolAt} from './engine/patrol.mjs';
 export {modeOf, isCore, hiddenPlace, hiddenPlaces, hiddenMarket, hiddenItem};
 export {cardView, cardPlan, cardsAhead, activeCards, orderOf as cardOrder} from './engine/cards.mjs';
+export {renownView, starOf, unlocked} from './engine/renown.mjs';
 
 export const price = (s, market = 'market') => bid(s, market, 'paper');
 const SIMULATION_STEP = 1 / 64;
@@ -174,7 +176,7 @@ export function fresh(scn = hanji, mode = 'full') {
     counters: {sold: 0, crafted: 0, delivered: 0, contractDay: 0, hired: 0, routes: 0, kin: 0, residents: 0, rumors: 0, requests: 0, appointments: 0, cases: 0, trials: 0, incidents: 0, burned: 0}, events: {},
     guide: {chapter: 0, done: [], off: false, seen: []}, incidents: {active: [], last: 0, history: [], fire: null},
     log: [{time: 0, text: '한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자.'}]};
-  if (mode === 'core') { s.mode = 'core'; s.cards = freshCards(); }
+  if (mode === 'core') { s.mode = 'core'; s.cards = freshCards(); s.renown = freshRenown(); }
   fillResidents(s);
   for (const [id, b] of Object.entries(s.buildings)) if (b.type === 'guardHouse') b.lend = Boolean(scenario.families[places[id].initialOwner]?.ai);
   s.mandates = freshMandates(s);
@@ -493,6 +495,7 @@ export function loadGame(text) {
     if (!validKin(s) || !validRelations(s) || !validOffices(s) || !validEdicts(s) || !validCases(s) || !validGuide(s) || !validIncidents(s)) return null;
     if (!validRoutes(s)) return null;
     if (!validCards(s, s.mode === 'core')) return null;   // C-5: core 전용 칸(없으면 기본값)
+    if (!validRenown(s, s.mode === 'core')) return null;   // C-6: 평판 별(없으면 지금 점수로)
     fillRefill(s);   // 8-1: refill 없는 저장은 켬
     if (!validMandates(s) || !validProperties(s)) return null;
     if (!s.people.every(p => p.plans.every(plan => validPlan(plan, s)))) return null;
@@ -529,7 +532,7 @@ export function tick(s, seconds) {
     runMandates(s);
     if (!core) { runRoutes(s); rumorTick(s); }
     expireRequests(s);
-    if (core) cardTick(s, newDay);   // C-5 이벤트 카드
+    if (core) { cardTick(s, newDay); renownTick(s, newDay); }   // C-5 이벤트 카드 · C-6 평판 별
     if (!core) { officeTick(s); courtTick(s); eventTick(s, oldTime, newDay); guideTick(s, oldTime); guardTick(s); }
     runAi(s, act, newDay);
     if (s.speed === 0) { s.timeRemainder = 0; break; }   // 가주를 잃어 후계를 기다린다: 이 단계까지만 돈다
