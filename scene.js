@@ -6,6 +6,7 @@ import {places,yangjuPlot} from './world.mjs';
 import {buildingTypes} from './data/buildings.mjs';
 import {makePerson,simpleGeometry,sharedMaterial} from './characters.js';
 import {createSceneExtras} from './scene-extras.js';
+import {createInterior} from './interior.js';
 import {walkerAt,walkerList} from './walkers.mjs';
 import {neighbors} from './data/neighbors.mjs';
 
@@ -23,7 +24,7 @@ const elevation=.65;
 export function createScene(container,{onPick,onPan,hiddenPlaces=[]}={}) {
   const hidden=new Set(hiddenPlaces);
   const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
-  renderer.outputColorSpace=T.SRGBColorSpace;
+  renderer.outputColorSpace=T.SRGBColorSpace;renderer.localClippingEnabled=true;
   // 화질 단계: 휴대폰류는 low(해상도·그림자 낮춤). ?quality=low|high로 강제.
   const forced=new URLSearchParams(location.search).get('quality');
   const phone=matchMedia('(pointer: coarse)').matches||Math.min(innerWidth,innerHeight)<600;
@@ -45,11 +46,19 @@ export function createScene(container,{onPick,onPan,hiddenPlaces=[]}={}) {
   Object.assign(sun.shadow.camera,{left:-37,right:37,top:32,bottom:-32,near:1,far:115});
   sun.shadow.camera.updateProjectionMatrix();
   const shadowSize=low?1024:1536;sun.shadow.mapSize.set(shadowSize,shadowSize);sun.shadow.bias=-.00045;sun.shadow.normalBias=.032;
-  scene.add(fill,sun,sun.target,village());
+  const land=village();
+  scene.add(fill,sun,sun.target,land);
   // 건물 층: 장소마다 구운 기하를 캐시하고, 열쇠가 바뀐 장소만 다시 굽는다. 그리기는 메시 하나.
   const buildingMesh=new T.Mesh(new T.BufferGeometry(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
   buildingMesh.castShadow=true;buildingMesh.receiveShadow=true;scene.add(buildingMesh);
   const baked=new Map(),placeKeys=new Map(),placeTypes=new Map(),placeBoxes=new Map();
+  let skipId=null;   // 내부 보기(C-7) 중인 건물: 합친 기하에서 빼고 단면 셸(interior.js)로 대신 그린다
+  function remerge(){
+    const merged=mergeGeometries([...baked].filter(([id])=>id!==skipId).map(([,g])=>g));
+    buildingMesh.geometry.dispose();
+    buildingMesh.geometry=merged??new T.BufferGeometry();
+    buildingMesh.visible=Boolean(merged);
+  }
   const footBox=({x,z,w,d,h})=>new T.Box3(new T.Vector3(x-w/2,0,z-d/2),new T.Vector3(x+w/2,h,z+d/2));
   function refreshBuildings(buildings){
     let changed=false;
@@ -72,11 +81,7 @@ export function createScene(container,{onPick,onPan,hiddenPlaces=[]}={}) {
         new T.Vector3(yangjuPlot.signX+.10,2.32,yangjuPlot.signZ+.16)));
       placeBoxes.set(id,boxes);
     }
-    if(!changed)return;
-    const merged=mergeGeometries([...baked.values()]);
-    buildingMesh.geometry.dispose();
-    buildingMesh.geometry=merged??new T.BufferGeometry();
-    buildingMesh.visible=Boolean(merged);
+    if(changed)remerge();
   }
   refreshBuildings(null);
   const flagShape=new T.Shape();
@@ -211,12 +216,16 @@ export function createScene(container,{onPick,onPan,hiddenPlaces=[]}={}) {
 
   const target=new T.Vector3(0,0,-.5),screen=new T.Vector3(),hitPoint=new T.Vector3(),pointer=new T.Vector2();
   const cast=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,1,0),0);
-  let width=1,height=1,zoomLevel=1,angle=.30,frustum=35,currentActors=[],selected=null;
+  let width=1,height=1,zoomLevel=1,angle=.30,frustum=35,currentActors=[],selected=null,topShare=.53;
+  // 내부 보기(C-7): inside = {id, saved:{x,z,angle,zoom}}. 카메라는 tween으로 0.55초에 다가가고 물러난다(실시간, 멈춤 중에도).
+  const interior=createInterior(scene);
+  let inside=null,tween=null;
   let hideActorLabel=false,lastDeed,lastMeeting=false;
   let inertialFrame=false,previousFollow=null;
   const eastLimit=Math.max(...Object.values(places).map(p=>p.x))+10;
   function focusPlace(id){
     const point=places[id];if(!point)return;
+    if(inside)leave(true);
     target.set(point.x,0,point.z);inertialFrame=true;updateCamera();
   }
   function updateCamera(){
@@ -226,7 +235,7 @@ export function createScene(container,{onPick,onPan,hiddenPlaces=[]}={}) {
     frustum=Math.max(23,Math.min(52/aspect,82))/zoomLevel;
     camera.left=-frustum*aspect/2;camera.right=-camera.left;
     // Show the rooftops beyond the main street while keeping characters in the central play area.
-    camera.top=frustum*.53;camera.bottom=-frustum*.47;
+    camera.top=frustum*topShare;camera.bottom=-frustum*(1-topShare);
     camera.position.set(target.x+Math.sin(angle)*Math.cos(elevation)*92,
       Math.sin(elevation)*92,target.z+Math.cos(angle)*Math.cos(elevation)*92);
     camera.lookAt(target);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
@@ -242,6 +251,54 @@ export function createScene(container,{onPick,onPan,hiddenPlaces=[]}={}) {
   // 좁은 세로 화면은 공방·시전 표찰이 한 화면에 들어오도록 조금 물러선 시점에서 시작한다.
   const homeZoom=()=>width/height<.6?.8:1;
   zoomLevel=homeZoom();updateCamera();
+  const turnBy=(a,b)=>((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
+  function tweenTo(to){tween={from:{x:target.x,z:target.z,angle,zoom:zoomLevel,top:topShare},to,t:0};}
+  function stepTween(dt){
+    if(!tween)return;
+    tween.t=Math.min(1,tween.t+dt/.55);
+    const k=1-(1-tween.t)**3,{from,to}=tween;
+    target.x=from.x+(to.x-from.x)*k;target.z=from.z+(to.z-from.z)*k;
+    angle=from.angle+turnBy(from.angle,to.angle)*k;zoomLevel=from.zoom+(to.zoom-from.zoom)*k;topShare=from.top+(to.top-from.top)*k;
+    updateCamera();if(tween.t>=1)tween=null;
+  }
+  // 그 건물 앞쪽(지역 +z)에서 비스듬히 내려다본다. 건물 폭이 화면 폭에 들어오게, 아래 띠 자리만큼 건물을 위로 올린다.
+  // side: 오른쪽 띠가 가리는 화면 폭 비율(가로 화면). 건물은 남은 왼쪽 가운데에 온다.
+  function insideGoal(f,side){
+    const aspect=width/height,base=Math.max(23,Math.min(52/aspect,82)),a=f.r+.32;
+    const frust=Math.max(side?7.6:7.2,(f.w+(side?2.4:1.8))/(aspect*(1-side)));
+    const shift=frust*aspect*side/2;
+    return {x:f.x+Math.sin(f.r)*.4+Math.cos(a)*shift,z:f.z+Math.cos(f.r)*.4-Math.sin(a)*shift,angle:a,zoom:base/frust,top:side?.5:.40};
+  }
+  // 건물 앞(지역 +z) 마당의 나무·담(마을 메시)은 단면을 가리지 않게 상자 모양으로 잘라 낸다(clipIntersection: 상자 안만 잘림).
+  const clipPlanes=Array.from({length:5},()=>new T.Plane());
+  function clipFront(f){
+    const ex=new T.Vector3(Math.cos(f.r),0,-Math.sin(f.r)),ez=new T.Vector3(Math.sin(f.r),0,Math.cos(f.r)),o=new T.Vector3(f.x,0,f.z);
+    const X=f.w/2+2.2,Zmin=f.d/2-.2,Zmax=f.d/2+9;
+    clipPlanes[0].set(ex,-ex.dot(o)-X);
+    clipPlanes[1].set(ex.clone().negate(),ex.dot(o)-X);
+    clipPlanes[2].set(ez,-ez.dot(o)-Zmax);
+    clipPlanes[3].set(ez.clone().negate(),ez.dot(o)+Zmin);
+    clipPlanes[4].set(new T.Vector3(0,-1,0),.45);
+    land.material.clippingPlanes=clipPlanes;land.material.clipIntersection=true;land.material.needsUpdate=true;
+  }
+  function unclip(){land.material.clippingPlanes=null;land.material.needsUpdate=true;}
+  function enter(id,kind,level,{side=0}={}){
+    const f=interior.enter(id,kind,level);
+    if(!f)return false;
+    if(!inside)inside={id,saved:{x:target.x,z:target.z,angle,zoom:zoomLevel,top:.53}};
+    else inside.id=id;
+    if(skipId!==id){skipId=id;remerge();}
+    buildingMesh.material.color.setScalar(.62);clipFront(f);
+    tweenTo(insideGoal(f,side));return true;
+  }
+  // instant: 다른 곳으로 시점을 옮기는 중(바로 원래 각도·확대로, tween 없이).
+  function leave(instant=false){
+    if(!inside)return;
+    const saved=inside.saved;inside=null;interior.leave();
+    skipId=null;remerge();buildingMesh.material.color.setScalar(1);unclip();
+    if(instant){tween=null;angle=saved.angle;zoomLevel=saved.zoom;topShare=saved.top;updateCamera();}
+    else tweenTo(saved);
+  }
   function projected(x,y,z){
     screen.set(x,y,z).project(camera);
     return {x:(screen.x+1)*width/2,y:(1-screen.y)*height/2};
@@ -304,7 +361,7 @@ export function createScene(container,{onPick,onPan,hiddenPlaces=[]}={}) {
     }else activeLabel.style.visibility='hidden';
     for(const [id,{node}] of Object.entries(signs)){
       // At phone overview scale, leave the rival roof pickable without its extra placard.
-      if(hidden.has(id)){node.style.visibility='hidden';continue;}
+      if(hidden.has(id)||inside){node.style.visibility='hidden';continue;}
       if(id==='rival'&&height<520&&zoomLevel<1.18){node.style.visibility='hidden';continue;}
       const {x,z}=places[id].footprint;
       positionLabel(node,projected(x,id==='plot'&&placeTypes.get(id)==='lot'?2.60:4.25,z),node.textContent.length*11+14,occupied,false);
@@ -346,13 +403,14 @@ export function createScene(container,{onPick,onPan,hiddenPlaces=[]}={}) {
   const pointers=new Map();
   let gesture=null,start=null,dragged=false;
   function pan(dx,dy){
+    if(inside)return;
     const scale=frustum/height,s= Math.sin(angle),c=Math.cos(angle);
     target.x=clamp(target.x-scale*(c*dx+s*dy/Math.sin(elevation)),-30,eastLimit);
     target.z=clamp(target.z-scale*(-s*dx+c*dy/Math.sin(elevation)),-17,17);
     inertialFrame=true;onPan?.();updateCamera();
   }
-  function zoom(factor){zoomLevel=clamp(zoomLevel*factor,.73,3.5);updateCamera();}
-  function rotate(rad){angle+=rad;updateCamera();}
+  function zoom(factor){if(inside)return;zoomLevel=clamp(zoomLevel*factor,.73,3.5);updateCamera();}
+  function rotate(rad){if(inside)return;angle+=rad;updateCamera();}
   function pair(){
     const [a,b]=[...pointers.values()];
     return {length:Math.max(4,Math.hypot(b.x-a.x,b.y-a.y)),angle:Math.atan2(b.y-a.y,b.x-a.x),
@@ -393,7 +451,7 @@ export function createScene(container,{onPick,onPan,hiddenPlaces=[]}={}) {
   canvas.addEventListener('pointercancel',e=>release(e,false));
   canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-Math.sign(e.deltaY)*.13));},{passive:false});
   let lastLight=-20,lastUpdate=0;
-  function render({actors,selectedId,followId,seconds=0,hideActorLabel:hideLabel=false,plotOwner=null,meetingAvailable=false,buildings=null,brawl=null,state=null}){
+  function render({actors,selectedId,followId,seconds=0,hideActorLabel:hideLabel=false,plotOwner=null,meetingAvailable=false,buildings=null,brawl=null,state=null,interior:room=null}){
     refreshBuildings(buildings);
     if(meetingAvailable!==lastMeeting){
       const node=signs.market.node;
@@ -418,7 +476,9 @@ export function createScene(container,{onPick,onPan,hiddenPlaces=[]}={}) {
     currentActors=actors;selected=selectedId;hideActorLabel=hideLabel;
     const active=actors.find(a=>a.id===selectedId),follow=actors.find(a=>a.id===followId);
     const now=performance.now(),dt=Math.min(.15,(now-lastUpdate)/1000);lastUpdate=now;
-    if(follow&&!inertialFrame) {
+    stepTween(dt);
+    if(inside&&room)interior.update(room.stock,room.poses,actors,seconds);
+    if(follow&&!inertialFrame&&!inside&&!tween) {
       const ease=follow.id===previousFollow ? 1-Math.exp(-dt*7) : 1;target.x+=(follow.x-target.x)*ease;target.z+=(follow.z-target.z)*ease;updateCamera();
     }
     previousFollow=inertialFrame?null:(follow?.id??null);inertialFrame=false;
@@ -442,6 +502,6 @@ export function createScene(container,{onPick,onPan,hiddenPlaces=[]}={}) {
     }
     positionLabels();renderer.render(scene,camera);
   }
-  return {render,info:()=>({...renderer.info.render,pixelRatio:renderer.getPixelRatio(),quality}),rotate,zoom,projectActor,projectPlace,projectNeighbor,hintPlaces,focusPlace,setMarket:state=>sceneExtras.setMarket(state),getFocusX:()=>target.x,getFocus:()=>({x:target.x,z:target.z}),reset(){target.set(0,0,-.5);angle=.30;zoomLevel=homeZoom();updateCamera();},
+  return {render,info:()=>({...renderer.info.render,pixelRatio:renderer.getPixelRatio(),quality}),rotate,zoom,projectActor,projectPlace,projectNeighbor,hintPlaces,focusPlace,enter,leave,insideId:()=>inside?.id??null,setMarket:state=>sceneExtras.setMarket(state),getFocusX:()=>target.x,getFocus:()=>({x:target.x,z:target.z}),reset(){if(inside)leave(true);tween=null;target.set(0,0,-.5);topShare=.53;angle=.30;zoomLevel=homeZoom();updateCamera();},
     dispose(){observer.disconnect();flag.geometry.dispose();flag.material.dispose();renderer.dispose();canvas.remove();labels.remove();}};
 }
