@@ -66,13 +66,16 @@ function textVars(s, p, plan) {
 export const carryAddress = (p, item) => address(p.family, '', p.id, item);
 // 화면·테스트가 읽는 인물 현황(저장에 없는 계산 값). 인물 객체는 건드리지 않는다.
 export function personView(s, p) {
-  const plan = p.plans[0], step = currentStep(p), working = step?.kind === 'work';
+  const plan = p.plans[0], step = currentStep(p);
+  // 공방 공동 작업(engine/crew.mjs): 재료를 예약해 공수를 쌓는 동안만 일하는 몸짓, 진행은 공방 공수(혼자 것이 아니라 함께 쌓는 양).
+  const crew = step?.kind === 'crew' ? s.crews?.[step.at] : null, crewing = Boolean(crew?.held);
+  const working = step?.kind === 'work' || crewing;
   return {
     task: step?.tag ?? 'idle',
     mode: step?.kind === 'walk' ? 'walk' : working ? 'work' : 'idle',
-    action: step ? (step.label ?? p.status) : p.status,
-    remaining: working ? plan.remaining : 0,
-    duration: working ? plan.duration : 0,
+    action: step?.kind === 'crew' ? p.status : step ? (step.label ?? p.status) : p.status,
+    remaining: crewing ? Math.max(0, crew.need - crew.effort) : working ? plan.remaining : 0,
+    duration: crewing ? crew.need : working ? plan.duration : 0,
     cargo: cargoCount(s, p),
     cargoItem: Object.keys(carried(s, p))[0] ?? null,
     health: Math.floor(p.health), sick: sick(p),

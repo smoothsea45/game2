@@ -43,11 +43,19 @@ export function interiorPoses(game, id) {
   const kind = interiorKind(game, id);
   if (!kind) return [];
   const out = [], count = {};
-  for (const p of game.people) {
-    if (p.at !== id || p.sentence?.grade === 'exile') continue;
+  const here = game.people.filter(p => p.at === id && p.sentence?.grade !== 'exile');
+  // 공방 공동 작업(핵심 모드): 함께 일하면 번갈아 지통(뜨기)·건조판(말리기)에 선다. 혼자면 공수 70% 전엔 지통, 뒤엔 건조판.
+  const crewCount = here.filter(p => personView(game, p).task === 'crew').length;
+  let crewIndex = 0;
+  for (const p of here) {
     const v = personView(game, p);
     let slot = 'rest', mode = 'idle', phase = 0;
-    if (v.mode === 'work' && v.task === 'craft') {
+    if (v.task === 'crew') {
+      phase = v.duration > 0 ? Math.max(0, Math.min(1, 1 - v.remaining / v.duration)) : 0;
+      const i = crewIndex++;
+      slot = kind !== 'workshop' ? 'counter' : crewCount > 1 ? (i % 2 ? 'dry' : 'vat') : phase >= DRY_AT ? 'dry' : 'vat';
+      mode = v.mode === 'work' ? 'work' : 'idle';
+    } else if (v.mode === 'work' && v.task === 'craft') {
       phase = v.duration > 0 ? Math.max(0, Math.min(1, 1 - v.remaining / v.duration)) : 0;
       slot = kind === 'workshop' ? (phase >= DRY_AT ? 'dry' : 'vat') : 'counter';
       mode = 'work';

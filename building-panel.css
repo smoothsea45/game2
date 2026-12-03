@@ -147,3 +147,11 @@
 .sf-slot .glyph,.sf-slot svg {width:15px;height:15px}
 .sf-pack-qty {font:12px Georgia,var(--serif);color:var(--muted)}
 .sf-empty {font:12px var(--serif);color:var(--muted)}
+/* 공방 공동 작업 줄 */
+.ws-crew {display:grid;gap:3px;padding:4px 8px;border:1px solid #cdbf98;border-radius:4px;background:#fbf5e4}
+.ws-crew[hidden] {display:none}
+.ws-crew-text {font:700 12px var(--serif);color:var(--ink)}
+.ws-crew[data-state=wait] .ws-crew-text {color:#9b4a3a}
+.ws-crew[data-state=none] .ws-crew-text {color:var(--muted)}
+.ws-crew-bar {display:block;height:6px;border-radius:3px;background:#e3d8bd;overflow:hidden}
+.ws-crew-bar i {display:block;height:100%;background:var(--pine);transition:width .2s linear}

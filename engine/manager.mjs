@@ -1,5 +1,6 @@
 // 위임 관리인. mandates[건물 id].enabled인 건물마다, 그 건물에 job이 묶인 인물에게
 // 건물 유형의 operation 데이터를 보고 행동을 준다. 인물 id는 쓰지 않는다.
+import {inCrew} from './crew.mjs';
 import {places, activeScenario} from '../world.mjs';
 import {isCore} from './mode.mjs';
 import {recipes} from '../data/recipes.mjs';
@@ -146,6 +147,8 @@ function runMandate(s, id) {
   // 핵심 모드(C-6 균형): AI 선반 생산품이 core.aiShelfCap장 이상이면 더 뜨지 않는다(팔리지 않는 재고가 쌓이지 않게).
   const cap = isCore(s) && s.families[ownerOf(s, id)]?.ai ? activeScenario.core?.aiShelfCap ?? Infinity : Infinity;
   for (const crafter of crafters) {
+    // 핵심 모드 공동 작업: 배정된 장인은 계속 공수를 쌓는다. 선반 한도에 닿으면 일에서 뺀다.
+    if (isCore(s) && inCrew(s, crafter) && shelfOutputs(s, id) >= cap) { crafter.plans = []; crafter.status = '명령 대기'; continue; }
     if (crafter.plans.length !== 0 || crafter.owed > 0) continue;
     if (shelfOutputs(s, id) >= cap) continue;
     if (s.buildings[id].counter.open && !stocking() && needsFill(s, id) && shelfOutputs(s, id) > 0 && startAction(s, crafter, 'stock')) continue;

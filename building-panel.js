@@ -252,7 +252,11 @@ function buildCore(panel) {
   panel.bigs = el('div', 'ws-bigs'); panel.bigs.setAttribute('role', 'group'); panel.bigs.setAttribute('aria-label', '공방 일');
   panel.pic = el('div', 'ws-pic'); panel.pic.setAttribute('role', 'group'); panel.pic.setAttribute('aria-label', '공방 재고');
   panel.picRows = el('div', 'ws-pic-rows'); panel.pic.append(panel.picRows);
-  panel.core.append(panel.workers, panel.bigs, panel.pic);
+  // 공방 공동 작업 줄(핵심 모드): 함께 쌓는 공수 막대와 인원.
+  panel.crew = el('div', 'ws-crew'); panel.crew.setAttribute('role', 'status');
+  panel.crewText = el('span', 'ws-crew-text'); panel.crewBar = el('span', 'ws-crew-bar'); panel.crewBar.append(el('i'));
+  panel.crew.append(panel.crewText, panel.crewBar); panel.crew.hidden = true;
+  panel.core.append(panel.workers, panel.crew, panel.bigs, panel.pic);
   panel.details = el('details', 'ws-details'); panel.details.hidden = true;
   panel.details.append(el('summary', null, '자세히'));
   panel.lastPaper = null;
@@ -280,8 +284,8 @@ function bigAct(panel, button) {
   if (a.needsAssign) {
     const r = cx.issue('assignJob', card.assignTarget, card.bossId);
     if (!r?.ok) return;
-    cx.issue(a.act, undefined, worker);
-  } else cx.issue(a.act, a.target, worker);
+    cx.issue(a.issue ?? a.act, undefined, worker);
+  } else cx.issue(a.issue ?? a.act, a.target, worker);
 }
 function floatPlus(panel, n) {
   const chip = el('span', 'ws-plus', '+' + n); chip.setAttribute('aria-hidden', 'true');
@@ -306,6 +310,13 @@ function fillCore(panel, game, id) {
     const dash = prog ? String(Math.max(0, Math.min(1, prog.remaining / prog.duration)) * RING) : '0';
     if (arc.dataset.d !== dash) { arc.dataset.d = dash; arc.setAttribute('stroke-dashoffset', String(RING - Number(dash))); }
   });
+  panel.crew.hidden = !card.crew;
+  if (card.crew) {
+    setText(panel.crewText, card.crew.text);
+    setData(panel.crew, 'state', card.crew.held ? 'work' : card.crew.waiting ? 'wait' : 'none');
+    const w = card.crew.held ? Math.round(100 * Math.min(1, card.crew.effort / card.crew.need)) + '%' : '0%';
+    if (panel.crewBar.firstChild.style.width !== w) panel.crewBar.firstChild.style.width = w;
+  }
   const bn = sync(panel.bigs, card.actions.map(a => a.act), bigButton);
   bn.forEach((b, i) => {
     const a = card.actions[i];

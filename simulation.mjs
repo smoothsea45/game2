@@ -41,6 +41,7 @@ import {coreAllows, hiddenItem, hiddenMarket, hiddenPlace, hiddenPlaces, isCore,
 import './opportunity.mjs';
 import {cardTick, chooseCard as pickCard, freshCards, validCards} from './engine/cards.mjs';
 import {renownTick, freshRenown, validRenown} from './engine/renown.mjs';
+import {freshCrews, validCrews} from './engine/crew.mjs';
 export {places, roads, districtName} from './world.mjs';
 export {clock, headOf};
 export {familyView, residentsView as residentsAt} from './engine/kin.mjs';
@@ -176,7 +177,7 @@ export function fresh(scn = hanji, mode = 'full') {
     counters: {sold: 0, crafted: 0, delivered: 0, contractDay: 0, hired: 0, routes: 0, kin: 0, residents: 0, rumors: 0, requests: 0, appointments: 0, cases: 0, trials: 0, incidents: 0, burned: 0}, events: {},
     guide: {chapter: 0, done: [], off: false, seen: []}, incidents: {active: [], last: 0, history: [], fire: null},
     log: [{time: 0, text: '한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자.'}]};
-  if (mode === 'core') { s.mode = 'core'; s.cards = freshCards(); s.renown = freshRenown(); }
+  if (mode === 'core') { s.mode = 'core'; s.cards = freshCards(); s.renown = freshRenown(); s.crews = freshCrews(); }
   fillResidents(s);
   for (const [id, b] of Object.entries(s.buildings)) if (b.type === 'guardHouse') b.lend = Boolean(scenario.families[places[id].initialOwner]?.ai);
   s.mandates = freshMandates(s);
@@ -496,6 +497,7 @@ export function loadGame(text) {
     if (!validRoutes(s)) return null;
     if (!validCards(s, s.mode === 'core')) return null;   // C-5: core 전용 칸(없으면 기본값)
     if (!validRenown(s, s.mode === 'core')) return null;   // C-6: 평판 별(없으면 지금 점수로)
+    if (!validCrews(s, s.mode === 'core')) return null;   // 공방 공동 작업(없으면 빈 칸)
     fillRefill(s);   // 8-1: refill 없는 저장은 켬
     if (!validMandates(s) || !validProperties(s)) return null;
     if (!s.people.every(p => p.plans.every(plan => validPlan(plan, s)))) return null;
