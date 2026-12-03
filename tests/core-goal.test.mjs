@@ -22,7 +22,12 @@ test('next step follows the paper loop: craft → haul → go sell → buy bark'
   n = nextStep(s);
   assert.equal(n.act, 'move'); assert.equal(n.place, 'market'); assert.equal(n.who, 'master');
   // 닥을 다 쓰고 선반·매대가 비면 닥 사기
+  // 공방 일에서 도제를 빼고(공동 작업은 닥이 있는 한 이어서 뜬다) 남은 재료·생산품을 비운다.
+  assert.ok(command(s, 'apprentice', 'cancel').ok);
   s.ledger.consume('player:workshop:shelf:bark', held(s, spots.shopBark));
+  s.ledger.consume('player:workshop:reserved:bark', held(s, {owner: 'player', place: 'workshop', role: 'reserved', item: 'bark'}));
+  s.crews.workshop.held = false;
+  s.ledger.consume('player:workshop:shelf:paper', held(s, spots.shopPaper));
   s.ledger.consume('player:market:stall:paper', held(s, spots.stallPaper));
   assert.match(nextStep(s).text, /닥 사기/);
 });

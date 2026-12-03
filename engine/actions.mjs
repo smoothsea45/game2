@@ -29,6 +29,7 @@ import {slandered} from './rumors.mjs';
 import {assaultOdds, guardOf, serving, wreckable} from './crime.mjs';
 import {law, words as lawWords} from '../data/law.mjs';
 import {isCore, lockedProduct} from './mode.mjs';
+import {crewNeedOf, inCrew} from './crew.mjs';
 import {giftedToday, neighborHere, neighborsOfTown, presentGain, townOfMarket} from './relations.mjs';
 
 export const actions = {};
@@ -121,7 +122,24 @@ registerAction('cancel', {
 // ---- 제작 ------------------------------------------------------------------
 // 핵심 모드(C-1): 공방에 나선 가주는 뜨기와 운송을 둘 다 한다(직원과 같은 일 버튼).
 const headWorks = (p, s) => p.head === true && isCore(s) && Boolean(p.job?.place);
-const isCrafter = (p, s) => p.job?.as === 'crafter' || headWorks(p, s);
+// 핵심 모드 공방 공동 작업(engine/crew.mjs): 가주와 내 고용인 누구나 공방 일에 들어갈 수 있다(장인 자리가 아니어도).
+export function crewShopOf(s, p) {
+  if (p.job?.place && operationOf(s, p.job.place) && ownerOf(s, p.job.place) === p.family) return p.job.place;
+  if (p.head) return Object.keys(s.buildings).find(id => ownerOf(s, id) === p.family && operationOf(s, id)) ?? null;
+  return null;
+}
+const crewable = (p, s) => isCore(s) && (p.head === true || Boolean(p.job)) && Boolean(crewShopOf(s, p));
+const jobCrafter = (p, s) => p.job?.as === 'crafter' || headWorks(p, s);
+const isCrafter = (p, s) => (isCore(s) ? crewable(p, s) : jobCrafter(p, s));
+// 배정 계획: 공방까지 걸어가서 끝나지 않는 'crew' 단계에 머문다(다른 명령을 주면 바로 빠진다: interruptible).
+function crewPlan(s, p) {
+  const shop = crewShopOf(s, p), rec = recipes[operationOf(s, shop).recipe];
+  return makePlan('produce', [{kind: 'walk', to: shop, tag: 'toCraft', label: words(s, shop, 'toCraft')},
+    {kind: 'crew', tag: 'crew', at: shop, label: rec.action, interruptible: true}], {
+    done: words(s, shop, 'doneCrafted'),
+    cancel: {detail: '공방 일에서 빠집니다. 쌓인 공수와 예약한 재료는 공방에 남습니다.', message: '공방 일에서 빠졌습니다. 쌓인 공수는 공방에 남습니다.'}
+  });
+}
 function craftPlan(s, p, batches) {
   const shop = p.job.place, rec = recipes[operationOf(s, shop).recipe];
   const inputs = Object.entries(rec.inputs), outputs = Object.entries(rec.outputs);
@@ -145,6 +163,11 @@ function craftPlan(s, p, batches) {
 }
 function craftOption(max) {
   return (s, p) => {
+    if (isCore(s)) {
+      const shop = crewShopOf(s, p), rec = recipes[operationOf(s, shop).recipe], [, outQty] = Object.entries(rec.outputs)[0];
+      if (inCrew(s, p)) return {label: rec.name + ' 일 중', detail: '이미 공방 일에 들어가 있습니다. 빼려면 "명령 중단".', enabled: false};
+      return {label: rec.name + '에 넣기', detail: '공방 일에 배정합니다. 함께 일하는 사람들의 공수가 ' + crewNeedOf(operationOf(s, shop).recipe) + '에 닿을 때마다 ' + outQty + '장이 나옵니다.', enabled: interruptible(p)};
+    }
     const shop = p.job.place, rec = recipes[operationOf(s, shop).recipe];
     const [inItem, inQty] = Object.entries(rec.inputs)[0], [, outQty] = Object.entries(rec.outputs)[0];
     const have = s.ledger.get(shelf(s, shop, inItem));
@@ -154,9 +177,9 @@ function craftOption(max) {
       detail: words(s, shop, 'optionCraftMaxDetail', {have, total: Math.floor(have / inQty) * outQty}), enabled: ready};
   };
 }
-registerAction('produce', {who: isCrafter, option: craftOption(false), plan: (s, p) => craftPlan(s, p, 1)});
+registerAction('produce', {who: isCrafter, option: craftOption(false), plan: (s, p) => (isCore(s) ? crewPlan(s, p) : craftPlan(s, p, 1))});
 registerAction('produceMax', {
-  who: isCrafter, option: craftOption(true),
+  who: (p, s) => !isCore(s) && isCrafter(p, s), option: craftOption(true),
   plan(s, p) {
     const shop = p.job.place, [inItem, inQty] = Object.entries(recipes[operationOf(s, shop).recipe].inputs)[0];
     return craftPlan(s, p, Math.floor(s.ledger.get(shelf(s, shop, inItem)) / inQty));
@@ -561,7 +584,7 @@ registerAction('sellBuilding', {
 });
 const fillLabel = pairs => pairs.map(([item, n]) => labelOf(item, n)).join(', ');
 registerAction('stock', {
-  who: isCrafter,
+  who: jobCrafter,
   option(s, p) {
     const shop = p.job.place, pairs = fillAmounts(s, shop);
     const why = pairs.length ? null : counterTotal(s, shop) >= counterCap(s, shop) ? '판매 칸이 찼습니다.' : '선반에 생산품이 없습니다.';

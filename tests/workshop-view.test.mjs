@@ -16,21 +16,31 @@ test('card: three big buttons in fixed order, each a verb plus a result (never a
     assert.doesNotMatch(a.verb, /^\d+$/);
     assert.match(a.result, /[가-힣]+ \d+/, a.result);
   }
-  assert.equal(by(card, 'produce').verb, '한지 뜨기');
+  assert.equal(by(card, 'produce').verb, '한지 뜨기에 넣기');   // 공방 공동 작업: 배정
   assert.equal(by(card, 'haulBark').verb, '닥 받아 오기');
   assert.equal(by(card, 'haul').verb, '시전에 나르기');
   assert.equal(card.workers.length >= 2, true);
   assert.equal(card.workers.filter(w => w.selected).length, 1);
 });
 
-test('produce is disabled without bark and enabled with bark on the shelf, result is 한지 4장', () => {
+test('produce = join the workshop crew: allowed without bark (waits), result is effort per second; joined → leave', () => {
   const s = core();
   s.ledger.consume('player:workshop:shelf:bark', held(s, spots.shopBark));
-  assert.equal(by(workshopCard(s, 'workshop'), 'produce').enabled, false);
+  const off = by(workshopCard(s, 'workshop'), 'produce');
+  assert.equal(off.enabled, true);
+  assert.match(off.tip, /닥이\(가\) 없어 들어가면 기다립니다/);
   addBark(s, 4);
-  const p = by(workshopCard(s, 'workshop'), 'produce');
+  const p = by(workshopCard(s, 'workshop', 'apprentice'), 'produce');
   assert.equal(p.enabled, true);
-  assert.equal(p.result, '한지 4장');
+  assert.match(p.result, /공수 초당 1 · 1명 함께/);
+  assert.match(p.small, /공수 36마다 한지 4장/);
+  assert.ok(command(s, 'apprentice', p.issue).ok);
+  tick(s, 2);
+  const card = workshopCard(s, 'workshop', 'apprentice'), q = by(card, 'produce');
+  assert.equal(q.verb, '일에서 빼기'); assert.equal(q.issue, 'cancel');
+  assert.match(card.crew.text, /공수 \d+\/36 · 1명/);
+  assert.ok(command(s, 'apprentice', q.issue).ok);
+  assert.equal(by(workshopCard(s, 'workshop', 'apprentice'), 'produce').verb, '한지 뜨기에 넣기');
 });
 
 test('haulBark is disabled with an empty pickup desk and enabled when bark waits there', () => {
@@ -67,8 +77,8 @@ test('head selected before taking the job: needsAssign, then command assignJob +
   assert.equal(card.needsAssign, true);
   const p = by(card, 'produce');
   assert.equal(p.enabled, true);
-  assert.equal(p.needsAssign, true);
-  assert.match(p.tip, /가주가 공방 일에 나섭니다/);
+  assert.equal(p.needsAssign, false, 'the head joins the crew directly (no job needed)');
+  assert.match(by(card, 'haulBark').tip, /가주가 공방 일에 나섭니다|시전에서 닥을/);
   assert.ok(card.workers.find(w => w.id === 'master').head);
   assert.equal(card.workers.filter(w => w.id === 'master').length, 1);
   assert.ok(command(s, 'master', 'assignJob', card.assignTarget).ok);

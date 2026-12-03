@@ -3,6 +3,8 @@ import {headOf, held, options, personView, places, staffOf} from './simulation.m
 import {items} from './data/items.mjs';
 import {recipes} from './data/recipes.mjs';
 import {operationOf} from './engine/buildings.mjs';
+import {crewView, inCrew, crewRate} from './engine/crew.mjs';
+import {isCore} from './engine/mode.mjs';
 
 export const ACTS = ['produce', 'haulBark', 'haul'];
 const portraitOf = p => p.portrait ?? p.look;
@@ -55,11 +57,29 @@ export function workshopCard(game, placeId, workerId) {
     haul: {verb: '시전에 나르기', result: items[paper].name + ' ' + Math.min(shelfOf(paper), capOf(paper)) + items[paper].unit,
       small: '선반 ' + items[paper].name + ' ' + shelfOf(paper) + items[paper].unit, icon: 'unload'}
   };
+  // 공방 공동 작업(핵심 모드): "한지 뜨기"는 고른 사람을 공방 일에 넣거나 뺀다. 공수는 함께 쌓이고 공수가 차면 한 번 분량이 나온다.
+  const crewing = isCore(game), crew = crewing ? crewView(game, placeId) : null;
+  const joined = Boolean(crewing && who && inCrew(game, who));
+  if (crewing) {
+    const r = who ? Math.round(crewRate(game, who, placeId) * 10) / 10 : 0;
+    const noBark = shelfOf(bark) < inQty && !crew.held;
+    defs.produce = joined
+      ? {verb: '일에서 빼기', result: '공수 초당 ' + r + ' 빠짐', small: who.name + '이(가) 공방 일에서 빠집니다 · 쌓인 공수는 남음', icon: 'close'}
+      : {verb: recipe.name + '에 넣기', result: '공수 초당 ' + r + ' · ' + (crew.members.length + 1) + '명 함께',
+        small: (noBark ? items[bark].name + '이(가) 없어 들어가면 기다립니다 · ' : '') + '공수 ' + crew.need + '마다 ' + items[paper].name + ' ' + outQty + items[paper].unit + ' (' + items[bark].name + ' ' + inQty + items[bark].unit + ')', icon: 'make'};
+  }
   const noRole = '이 일은 짐꾼(또는 가주)이 합니다';
   const actions = ACTS.map(act => {
     const d = defs[act], o = opts.find(x => x.id === act);
     let enabled, tip;
     if (!who) { enabled = false; tip = '일꾼이 없습니다.'; }
+    else if (crewing && act === 'produce') {
+      const stop = opts.find(x => x.id === 'cancel');
+      enabled = joined ? Boolean(stop?.enabled) : Boolean(o?.enabled);
+      tip = joined ? d.small : o ? (o.enabled ? d.small : who.name + '은(는) 지금 다른 일을 끊을 수 없습니다.') : '이 사람은 공방 일에 들 수 없습니다.';
+      return {act, verb: d.verb, result: d.result, small: d.small, icon: d.icon, enabled, needsAssign: false, tip: tip + (enabled ? note : ''),
+        target: o?.target, issue: joined ? 'cancel' : 'produce'};
+    }
     else if (needsAssign) {
       enabled = Boolean(assign?.enabled);
       tip = assign ? d.small + asBoss : '가주가 지금은 일에 나설 수 없습니다.';
@@ -81,5 +101,7 @@ export function workshopCard(game, placeId, workerId) {
   });
   const progress = workers.filter(w => w.mode === 'work' && w.duration > 0).map(w => ({id: w.id, remaining: w.remaining, duration: w.duration}));
   return {placeId, workers, selected: chosen?.id ?? null, actions, progress, stock, needsAssign, assignTarget: {place: placeId, as: 'crafter'}, bossId: boss?.id ?? null,
-    items: {bark, paper}};
+    items: {bark, paper}, crew: crew && {...crew, rate: Math.round(crew.rate * 10) / 10, waiting: crew.members.length > 0 && !crew.held,
+      text: crew.members.length ? (crew.held ? recipe.name + ' 공수 ' + Math.floor(crew.effort) + '/' + crew.need + ' · ' + crew.members.length + '명 · 초당 ' + Math.round(crew.rate * 10) / 10
+        : items[bark].name + '이(가) 없어 ' + crew.members.length + '명이 기다리는 중') : '공방 일에 아무도 없습니다 · 일꾼을 골라 "' + recipe.name + '에 넣기"'}};
 }
