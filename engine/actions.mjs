@@ -6,7 +6,7 @@ import {items} from '../data/items.mjs';
 import {markets} from '../data/markets.mjs';
 import {recipes} from '../data/recipes.mjs';
 import {address} from './ledger.mjs';
-import {buildingOf, hasCounter, operationOf, outputsOf, productsOf, typeOf, wordsOf} from './buildings.mjs';
+import {buildingOf, buyOf, buysOf, hasCounter, operationOf, outputsOf, productsOf, typeOf, wordsOf} from './buildings.mjs';
 import {buildingTypes} from '../data/buildings.mjs';
 import {labor} from '../data/labor.mjs';
 import * as payroll from './payroll.mjs';
@@ -199,7 +199,8 @@ registerAction('produceMax', {
 
 // ---- 운송 ------------------------------------------------------------------
 const isHauler = (p, s) => p.job?.as === 'hauler' || headWorks(p, s);
-const barkItem = (s, shop) => operationOf(s, shop).buy.item;
+// 매입 물품: 짐꾼이 진 매입 물품(여럿이면 먼저 맞는 것) → 지금 사 올 물품.
+const barkItem = (s, shop, p = null) => (p && buysOf(s, shop).find(b => carried(s, p)[b.item])?.item) ?? buyOf(s, shop).item;
 // 짐꾼이 진 생산품(없으면 undefined).
 const heldOutput = (s, p, shop) => outputsOf(s, shop).find(item => carried(s, p)[item]);
 // 운반할 생산품: 짐꾼이 진 것 → 선반에 있는 것(지금 생산품 먼저) → 지금 생산품.
@@ -215,7 +216,7 @@ registerAction('haul', {
   who: isHauler,
   option(s, p) {
     const shop = p.job.place, op = operationOf(s, shop), item = haulItem(s, p, shop), held = carried(s, p);
-    const paper = Boolean(held[item]), bark = Boolean(held[barkItem(s, shop)]);
+    const paper = Boolean(held[item]), bark = Boolean(held[barkItem(s, shop, p)]);
     return {
       label: words(s, shop, paper ? 'optionHaulResume' : 'optionHaul', {}, item),
       detail: paper ? words(s, shop, 'optionHaulResumeDetail', {held: held[item]}, item) : words(s, shop, 'optionHaulDetail', {cap: capacity(p, op, item, s)}, item),
@@ -238,7 +239,7 @@ registerAction('haul', {
 registerAction('haulBark', {
   who: isHauler,
   option(s, p) {
-    const shop = p.job.place, op = operationOf(s, shop), item = barkItem(s, shop), held = carried(s, p);
+    const shop = p.job.place, op = operationOf(s, shop), item = barkItem(s, shop, p), held = carried(s, p);
     const paper = Boolean(heldOutput(s, p, shop)), bark = Boolean(held[item]);
     const waiting = s.ledger.get(pickup(s, shop, item));
     return {
@@ -249,7 +250,7 @@ registerAction('haulBark', {
     };
   },
   plan(s, p) {
-    const shop = p.job.place, op = operationOf(s, shop), item = barkItem(s, shop), carry = address(p.family, '', p.id, item);
+    const shop = p.job.place, op = operationOf(s, shop), item = barkItem(s, shop, p), carry = address(p.family, '', p.id, item);
     const toShop = [
       {kind: 'walk', to: shop, tag: 'barkDelivery', label: words(s, shop, 'barkDelivery')},
       move(carry, shelf(s, shop, item), {all: true}),
@@ -299,7 +300,7 @@ registerAction('stallSell', {
 // args: {shop, funding:'purse'|'budget'}. 위임 매입은 운영비로, 값은 실행 순간의 시장 ask(차례 값).
 registerAction('stallBuy', {
   plan(s, p, args) {
-    const shop = shopOf(s, p, args), buy = operationOf(s, shop).buy, market = places[shop].trade;
+    const shop = shopOf(s, p, args), buy = buyOf(s, shop), market = places[shop].trade;
     const budget = args.funding === 'budget';
     return makePlan('buy', [
       {kind: 'buy', market, item: buy.item, qty: buyLot(s, p.family, market, buy.item, lotAt(s, shop, buy.lot)), to: pickup(s, shop, buy.item), wallet: budget ? 'budget:' + shop : 'purse:' + p.family, shop,

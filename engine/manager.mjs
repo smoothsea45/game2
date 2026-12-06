@@ -5,7 +5,7 @@ import {places, activeScenario} from '../world.mjs';
 import {isCore} from './mode.mjs';
 import {recipes} from '../data/recipes.mjs';
 import {address} from './ledger.mjs';
-import {keptOnShelf, newMandate, outputsOf, wordsOf} from './buildings.mjs';
+import {keptOnShelf, newMandate, outputsOf, wordsOf, buyOf, buysOf, chainOf, restockLevel} from './buildings.mjs';
 import {isCount, josa, currentStep, fillText, note, clock} from './steps.mjs';
 import {operationOf, ownerOf, startAction} from './actions.mjs';
 import {buyLot, quoteBuy} from './market.mjs';
@@ -84,25 +84,22 @@ const stallOf = (s, id, item) => s.ledger.get(address(ownerOf(s, id), places[id]
 const stallAt = (s, id) => outputsOf(s, id).reduce((sum, item) => sum + stallOf(s, id, item), 0);
 const shelfOutputs = (s, id) => outputsOf(s, id).reduce((sum, item) => sum + shelfAt(s, id, item), 0);
 // 재료를 다시 살 선반 기준: 생산법 재료 수보다 하나 적게는 남아 있어도 한 번 분량이 못 되므로 사 온다.
-const restockAt = (s, id) => {
-  const op = operationOf(s, id);
-  return Math.max(op.buy.restockBelow, (recipes[op.recipe].inputs[op.buy.item] ?? 1) - 1);
-};
-const pickupAt = (s, id) => s.ledger.get(address(ownerOf(s, id), places[id].trade, 'pickup', operationOf(s, id).buy.item, id));
-const supplyAt = (s, id) => s.ledger.get(address('market', places[id].trade, 'seller', operationOf(s, id).buy.item));
+const restockAt = (s, id) => restockLevel(s, id, buyOf(s, id));
+const pickupAt = (s, id) => s.ledger.get(address(ownerOf(s, id), places[id].trade, 'pickup', buyOf(s, id).item, id));
+const supplyAt = (s, id) => s.ledger.get(address('market', places[id].trade, 'seller', buyOf(s, id).item));
 const carryOf = (s, p, item) => s.ledger.get(address(p.family, '', p.id, item));
 
 export function workshopStatus(s, id = 'workshop') {
   const w = s.mandates[id];
   if (!w.enabled) return w.manualPause ? '직원에게 직접 지시해 위임을 멈췄습니다.' : '수동 운영 중입니다.';
-  const op = operationOf(s, id), [crafter] = staffOf(s, id).crafter, [hauler] = staffOf(s, id).hauler;
+  const [crafter] = staffOf(s, id).crafter, [hauler] = staffOf(s, id).hauler;
   if (!crafter || !hauler) return words(s, id, 'statusNoStaff');
-  const bark = shelfAt(s, id, op.buy.item);
-  const vars = {hauler: hauler.name, crafter: crafter.name, price: quoteBuy(s, places[id].trade, op.buy.item, lotAt(s, id, op.buy.lot))};
-  if (carryOf(s, hauler, op.buy.item)) return words(s, id, 'statusBarkHauling', vars);
+  const buy = buyOf(s, id), bark = shelfAt(s, id, buy.item);
+  const vars = {hauler: hauler.name, crafter: crafter.name, price: quoteBuy(s, places[id].trade, buy.item, lotAt(s, id, buy.lot))};
+  if (buysOf(s, id).some(b => carryOf(s, hauler, b.item))) return words(s, id, 'statusBarkHauling', vars);
   if (pickupAt(s, id)) return words(s, id, 'statusBarkPickup', vars);
   if (bark <= restockAt(s, id) && w.budget < vars.price) return words(s, id, 'statusNoBudget', vars);
-  if (bark <= restockAt(s, id) && supplyAt(s, id) < lotAt(s, id, op.buy.lot)) return words(s, id, 'statusNoSupply', vars);
+  if (bark <= restockAt(s, id) && supplyAt(s, id) < lotAt(s, id, buy.lot)) return words(s, id, 'statusNoSupply', vars);
   const task = currentStep(hauler)?.tag ?? 'idle';
   if (task === 'toBarkShop') return words(s, id, 'statusToBuy', vars);
   if (task === 'delivery' || task === 'toPickup') return words(s, id, 'statusHauling', vars);
@@ -116,8 +113,8 @@ export function fillRefill(s) {
 }
 // 자동 보충: 위임 중이고 운영비가 매입 한 번 값(기준) 아래면 가산에서 기준만큼 옮긴다. 가산이 모자라면 안 옮긴다.
 export function refillBase(s, id) {
-  const op = operationOf(s, id);
-  return quoteBuy(s, places[id].trade, op.buy.item, buyLot(s, ownerOf(s, id), places[id].trade, op.buy.item, lotAt(s, id, op.buy.lot)));
+  const buy = buyOf(s, id);
+  return quoteBuy(s, places[id].trade, buy.item, buyLot(s, ownerOf(s, id), places[id].trade, buy.item, lotAt(s, id, buy.lot)));
 }
 export function refillShort(s, id) {
   const w = s.mandates[id];
@@ -142,7 +139,8 @@ function runMandate(s, id) {
   refillMandate(s, id);
   const op = operationOf(s, id), {crafter: crafters, hauler: haulers} = staffOf(s, id);
   // 놀고 있는 제작자마다 선반 재료가 한 번 분량 이상이면 생산을 시킨다. 시작하면 재료가 예약돼 다음 사람은 남은 것으로 판단한다.
-  const need = recipes[op.recipe].inputs[op.buy.item];
+  // core(E-8): 연쇄의 어느 생산법이든 재료가 선반에 다 있으면 시작한다.
+  const startable = () => (isCore(s) ? chainOf(s, id) : [op.recipe]).some(key => Object.entries(recipes[key].inputs).every(([item, qty]) => shelfAt(s, id, item) >= qty));
   // 판매 칸이 열려 있고 반 이하이며 선반에 생산품이 있으면 놀고 있는 장인 한 명이 먼저 채운다(그 장인은 이번에 생산하지 않는다).
   const stocking = () => crafters.some(c => c.plans[0]?.action === 'stock');
   // 핵심 모드(C-6 균형): AI 선반 생산품이 core.aiShelfCap장 이상이면 더 뜨지 않는다(팔리지 않는 재고가 쌓이지 않게).
@@ -153,14 +151,15 @@ function runMandate(s, id) {
     if (crafter.plans.length !== 0 || crafter.owed > 0) continue;
     if (shelfOutputs(s, id) >= cap) continue;
     if (s.buildings[id].counter.open && !stocking() && needsFill(s, id) && fillAmounts(s, id).length > 0 && startAction(s, crafter, 'stock')) continue;
-    if (shelfAt(s, id, op.buy.item) >= need) startAction(s, crafter, 'produce');
+    if (startable()) startAction(s, crafter, 'produce');
   }
   const hauler = haulers.find(h => !(h.owed > 0));
   if (!hauler) return;
   const waiting = pickupAt(s, id);
-  const lot = buyLot(s, ownerOf(s, id), places[id].trade, op.buy.item, lotAt(s, id, op.buy.lot));   // AI 가문은 흉년에 절반(7-3)
-  const canBuy = shelfAt(s, id, op.buy.item) <= restockAt(s, id) && supplyAt(s, id) >= lot
-    && w.budget >= quoteBuy(s, places[id].trade, op.buy.item, lot);
+  const buy = buyOf(s, id);
+  const lot = buyLot(s, ownerOf(s, id), places[id].trade, buy.item, lotAt(s, id, buy.lot));   // AI 가문은 흉년에 절반(7-3)
+  const canBuy = shelfAt(s, id, buy.item) <= restockAt(s, id) && supplyAt(s, id) >= lot
+    && w.budget >= quoteBuy(s, places[id].trade, buy.item, lot);
   // 없는 한지를 기다리는 일은 끊을 수 있다. 판매대에 이전 운송분이 있으면 판매가 먼저다.
   const waitingForPaper = currentStep(hauler)?.tag === 'waitPaper' && !shelfOutputs(s, id);
   if (hauler.plans.length && !waitingForPaper) return;
@@ -171,7 +170,7 @@ function runMandate(s, id) {
   // 금난전이 걸린 날은 매대 판매를 시키지 않는다(재고 그대로, 매입은 한다).
   const stallSale = () => stallAt(s, id) && !banBar(s, ownerOf(s, id), places[id].trade, op.sell.item);
   if (outputsOf(s, id).some(held)) { startAction(s, hauler, 'haul'); return; }
-  if (held(op.buy.item)) { startAction(s, hauler, 'haulBark'); return; }
+  if (buysOf(s, id).some(b => held(b.item))) { startAction(s, hauler, 'haulBark'); return; }
   if (hauler.at === places[id].trade) {
     if (stallSale()) {
       startAction(s, hauler, 'stallSell', {mandate: id, shop: id});

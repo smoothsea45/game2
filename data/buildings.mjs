@@ -78,9 +78,9 @@ export const buildingTypes = {
                   hanji:{level:1, sell:{item:'paper', role:'stall', batch:4}},
                   cookPaste:{level:1, buy:{item:'rice', lot:3, restockBelow:1}, sell:{item:'ricePaste', role:'stall', batch:4},
                     words:{optionCraft:'쌀풀 쑤기', doneCrafted:'쌀풀 완성'}},
-                  pasteJangji:{level:2, buy:{item:'ricePaste', lot:2, restockBelow:0}, sell:{item:'thickPaper', role:'stall', batch:2},
+                  pasteJangji:{level:2, buys:[{item:'ricePaste', lot:2, restockBelow:0}, {item:'bark', lot:3, restockBelow:1}], sell:{item:'thickPaper', role:'stall', batch:2},
                     words:{optionCraft:'장지 붙이기', doneCrafted:'장지 완성'}},
-                  pressPattern:{level:3, buy:{item:'ricePaste', lot:2, restockBelow:0}, sell:{item:'patternPaper', role:'stall', batch:2},
+                  pressPattern:{level:3, buys:[{item:'ricePaste', lot:2, restockBelow:0}, {item:'bark', lot:3, restockBelow:1}], sell:{item:'patternPaper', role:'stall', batch:2},
                     words:{optionCraft:'능화지 박기', doneCrafted:'능화지 완성'}}
                 }
               },
@@ -225,9 +225,9 @@ export const buildingTypes = {
                     words:{optionCraft:'탁주 빚기', doneCrafted:'탁주 완성'}},
                   makeNuruk:{level:1, buy:{item:'rice', lot:3, restockBelow:1}, sell:{item:'nuruk', role:'stall', batch:1},
                     words:{optionCraft:'누룩 띄우기', doneCrafted:'누룩 완성'}},
-                  strainYakju:{level:2, buy:{item:'liquor', lot:2, restockBelow:0}, sell:{item:'clearWine', role:'stall', batch:2},
+                  strainYakju:{level:2, buys:[{item:'rice', lot:3, restockBelow:1}], sell:{item:'clearWine', role:'stall', batch:2},
                     words:{optionCraft:'약주 거르기', doneCrafted:'약주 완성'}},
-                  distillSoju:{level:3, buy:{item:'charcoal', lot:2, restockBelow:0}, sell:{item:'soju', role:'stall', batch:1},
+                  distillSoju:{level:3, buys:[{item:'charcoal', lot:2, restockBelow:0}, {item:'rice', lot:3, restockBelow:1}], sell:{item:'soju', role:'stall', batch:1},
                     words:{optionCraft:'소주 내리기', doneCrafted:'소주 완성'}}
                 }
               },
@@ -303,9 +303,9 @@ export const buildingTypes = {
                     words:{optionCraft:'시루떡 찌기', doneCrafted:'시루떡 완성'}},
                   pressOil:{level:2, buy:{item:'sesame', lot:3, restockBelow:1}, sell:{item:'sesameOil', role:'stall', batch:1},
                     words:{optionCraft:'참기름 짜기', doneCrafted:'참기름 완성'}},
-                  poundJeol:{level:2, buy:{item:'honey', lot:2, restockBelow:0}, sell:{item:'jeolpyeon', role:'stall', batch:3},
+                  poundJeol:{level:2, buys:[{item:'rice', lot:3, restockBelow:1}, {item:'honey', lot:2, restockBelow:0}], sell:{item:'jeolpyeon', role:'stall', batch:3},
                     words:{optionCraft:'절편 치기', doneCrafted:'절편 완성'}},
-                  fryYakgwaCore:{level:3, buy:{item:'honey', lot:2, restockBelow:1}, sell:{item:'yakgwa', role:'stall', batch:2},
+                  fryYakgwaCore:{level:3, buys:[{item:'rice', lot:3, restockBelow:1}, {item:'honey', lot:2, restockBelow:0}, {item:'sesame', lot:3, restockBelow:1}], sell:{item:'yakgwa', role:'stall', batch:2},
                     words:{optionCraft:'약과 지지기', doneCrafted:'약과 완성'}}
                 }
               },

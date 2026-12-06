@@ -187,13 +187,13 @@ test('core products: brewery and riceCake chains (recipe keys, levels, buy items
   const brew = buildingTypes.brewery.operation.coreProducts, cake = buildingTypes.riceCake.operation.coreProducts;
   assert.deepEqual(Object.keys(brew), ['brewTakju', 'makeNuruk', 'strainYakju', 'distillSoju']);
   assert.deepEqual(Object.values(brew).map(d => d.level), [1, 1, 2, 3]);
-  assert.deepEqual(Object.values(brew).map(d => d.buy.item), ['rice', 'rice', 'liquor', 'charcoal']);
+  assert.deepEqual(Object.values(brew).map(d => (d.buys?.[0] ?? d.buy).item), ['rice', 'rice', 'rice', 'charcoal']);
   assert.deepEqual(Object.values(brew).map(d => d.sell.item), ['liquor', 'nuruk', 'clearWine', 'soju']);
   assert.deepEqual(Object.values(brew).map(d => d.sell.batch), [4, 1, 2, 1]);
   assert.deepEqual(Object.keys(cake).sort(), ['fryYakgwaCore', 'poundJeol', 'pressOil', 'steamSiru']);
   assert.equal(cake.steamSiru.level, 1);
   assert.deepEqual(Object.values(cake).map(d => d.sell.item).sort(), ['jeolpyeon', 'riceCake', 'sesameOil', 'yakgwa']);
-  assert.equal(cake.pressOil.buy.item, 'sesame'); assert.equal(cake.poundJeol.buy.item, 'honey'); assert.equal(cake.fryYakgwaCore.level, 3);
+  assert.equal(cake.pressOil.buy.item, 'sesame'); assert.equal(cake.poundJeol.buys[1].item, 'honey'); assert.equal(cake.fryYakgwaCore.level, 3);
   // 옛 full 표는 그대로
   assert.ok(buildingTypes.brewery.operation.products.brew);
   // 시나리오 시장 문구: core는 종로 시전 말씨(양주·곡식 장터 아님)
