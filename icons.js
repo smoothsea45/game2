@@ -45,6 +45,20 @@ export const glyphs = {
   cloth:'M4 6q4-3 8 0t8 0v12q-4 3-8 0t-8 0ZM4 12q4-3 8 0t8 0',
   rice:'M4 12h16q0 7-8 7t-8-7ZM6 12q0-6 6-6t6 6M9 21h6',
   liquor:'M9 3h6M10 3v3q-5 2-5 8 0 6 7 6t7-6q0-6-5-8V3M7 13q5 2 10 0',
+  // E-4 core 물품 13종(닥·한지·탁주는 위 글리프): 서로 겹치지 않는 그림
+  riceSack:'M8 3q4 2 8 0l-1 3q5 2 5 8 0 7-8 7t-8-7q0-6 5-8ZM9 6h6M9 14q3 2 6 0',
+  honeyJar:'M7 6h10M8 6v1q-3 2-3 7 0 6 7 6t7-6q0-5-3-7V6M5 12q7 2 14 0M15 2l-2 7',
+  sesamePod:'M6 20q-2-10 6-16 8 6 6 16-6 2-12 0ZM12 4v15M9 10h.01M9 14h.01M15 10h.01M15 14h.01',
+  charcoal:'M3 19l2-6 5-1 3 5-2 3ZM13 15l2-8 6 2 1 9-6 2ZM15 7l2 8',
+  pasteBowl:'M3 13h15q0 6-7.500 6T3 13ZM6 22h9M21 3l-8 9m0 0q-2 0-2 3 3 0 4-2Z',
+  nurukCake:'M3 11a9 5 0 1 0 18 0 9 5 0 1 0-18 0M3 11v4q0 4 9 4t9-4v-4M8 9l8 4m0-4-8 4',
+  oilBottle:'M10 2h4M11 2v6q-4 2-4 7v5q0 2 2 2h6q2 0 2-2v-5q0-5-4-7V2M7 14h10',
+  thickPaper:'M4 8h12v13H4ZM8 4h12v13M7 12h6M7 16h6',
+  wineCup:'M4 8h16q0 8-8 8T4 8ZM12 16v4M8 20h8M7 5q2-2 4 0',
+  gourd:'M12 2v2m-2 1h4q3 1 3 4 0 2-2 3 3 1 3 5 0 4-6 4t-6-4q0-4 3-5-2-1-2-3 0-3 3-4Z',
+  layerCake:'M4 6h16v13H4ZM4 10.500h16M4 14.500h16M9 3v3m6-3v3',
+  stampCakes:'M3 15a5 5 0 1 0 10 0 5 5 0 1 0-10 0M11 9a5 5 0 1 0 10 0 5 5 0 1 0-10 0M6 15h4M8 13v4M14 9h4M16 7v4',
+  flowerCake:'M8.500 6a3.500 3.500 0 1 0 7 0 3.500 3.500 0 1 0-7 0M14.500 10.500a3.500 3.500 0 1 0 7 0 3.500 3.500 0 1 0-7 0M12 18a3.500 3.500 0 1 0 7 0 3.500 3.500 0 1 0-7 0M5 18a3.500 3.500 0 1 0 7 0 3.500 3.500 0 1 0-7 0M2.500 10.500a3.500 3.500 0 1 0 7 0 3.500 3.500 0 1 0-7 0M12 12h.01',
   // 건물 유형
   paperShop:'M3 10l9-6 9 6M5 10v10h14V10M9 14h6M9 17h6',
   clothShop:'M4 4v16M20 4v16M4 8h16M4 16h16M9 8v8M15 8v8',
@@ -88,7 +102,7 @@ export const glyphs = {
   shield:'M12 3l7 3v6q0 6-7 9-7-3-7-9V6ZM12 8v8M8 11h8'
 };
 // 물품·건물 정의에 icon을 달지 않고 여기서 잇는다. 새 물품·건물은 tests/icons.test.mjs가 빠짐을 잡는다.
-export const itemIcons = {bark:'bark',paper:'paper',cotton:'cotton',cloth:'cloth',rice:'rice',liquor:'liquor',thickPaper:'paper',patternPaper:'paper',fineCloth:'cloth',dyedCloth:'cloth',clearWine:'liquor',soju:'liquor',herb:'cotton',riceCake:'rice',jeolpyeon:'rice',yakgwa:'rice',decoction:'liquor',pill:'bark',cheongsim:'bark',copybook:'paper',eonhae:'paper',jokbo:'paper',ricePaste:'rice',nuruk:'rice',honey:'liquor',sesame:'rice',sesameOil:'liquor',charcoal:'bark'};
+export const itemIcons = {bark:'bark',paper:'paper',cotton:'cotton',cloth:'cloth',rice:'riceSack',liquor:'liquor',thickPaper:'thickPaper',patternPaper:'paper',fineCloth:'cloth',dyedCloth:'cloth',clearWine:'wineCup',soju:'gourd',herb:'cotton',riceCake:'layerCake',jeolpyeon:'stampCakes',yakgwa:'flowerCake',decoction:'liquor',pill:'bark',cheongsim:'bark',copybook:'paper',eonhae:'paper',jokbo:'paper',ricePaste:'pasteBowl',nuruk:'nurukCake',honey:'honeyJar',sesame:'sesamePod',sesameOil:'oilBottle',charcoal:'charcoal'};
 export const buildingIcons = {home:'hanok',paperShop:'paperShop',clothShop:'clothShop',brewery:'brewery',riceCake:'brewery',apothecary:'paperShop',scribe:'paperShop',guardHouse:'hanok',market:'stall',countryMarket:'village',office:'seal',lot:'lot'};
 export const abilityIcons = {craft:'skill',trade:'calc',vigor:'strength',stamina:'stamina',charm:'speech',insight:'eye',letters:'book',martial:'sword'};
 export const itemIcon = key => itemIcons[key]??'coin';
