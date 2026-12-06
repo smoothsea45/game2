@@ -14,13 +14,14 @@ import {clock, josa, note} from './steps.mjs';
 import {FULL_DAY, openPerDay, openSeconds} from './time.mjs';
 import {coreMarketRules, coreMarkets} from '../data/core-economy.mjs';
 import {coreAbilities, shiftOf} from '../data/core-abilities.mjs';
+import {upgradeEffect} from './upgrades.mjs';
 
 const DAY = FULL_DAY;   // full 시장 수요와 같은 하루(초). core는 시전이 열린 시간에만 손님이 온다(E-1).
 const ownerOf = (s, id) => s.properties[id]?.owner ?? null;
 
 export const counterAddress = (s, id, item) => address(ownerOf(s, id), id, 'counter', item);
 // 판매 칸 한도: cap × 건물 규모(물품 합계). 채울 때만 본다.
-export const counterCap = (s, id) => rules.cap * s.buildings[id].level;
+export const counterCap = (s, id) => rules.cap * s.buildings[id].level + upgradeEffect(s, id).cap;   // E-5 판매칸 개선
 // 판매 칸의 생산품 합(이 유형 생산품 전부).
 export const counterTotal = (s, id) => outputsOf(s, id).reduce((sum, item) => sum + s.ledger.get(counterAddress(s, id, item)), 0);
 export const shelfOutputs = (s, id) => outputsOf(s, id).reduce((sum, item) => sum + s.ledger.get(address(ownerOf(s, id), id, 'shelf', item)), 0);
@@ -49,8 +50,8 @@ export const charmShift = (s, id) => {
 export const visitsPerDay = (id, s = null) => {
   const V = (towns[townOf(id)]?.population ?? 0) * (s?.mode === 'core' ? coreMarketRules.visits : rules.visits) / 100;
   if (s?.mode !== 'core') return V;
-  const k = charmShift(s, id);
-  return k === 0 ? V : V * (1 + k);
+  const k = charmShift(s, id), v = V * upgradeEffect(s, id).visits;
+  return k === 0 ? v : v * (1 + k);
 };
 // 손님이 찾는 물품 목록: 열린 생산품을 거래 시장 need만큼 되풀이(생산품 순서). 유형·규모·시장마다 한 번 만든다.
 const wantCache = new Map();

@@ -9,6 +9,7 @@ import {newMandate, outputsOf, wordsOf} from './buildings.mjs';
 import {isCount, josa, currentStep, fillText, note, clock} from './steps.mjs';
 import {operationOf, ownerOf, startAction} from './actions.mjs';
 import {buyLot, quoteBuy} from './market.mjs';
+import {lotAt} from './upgrades.mjs';
 import {needsFill} from './counter.mjs';
 import {banBar} from './offices.mjs';
 
@@ -97,11 +98,11 @@ export function workshopStatus(s, id = 'workshop') {
   const op = operationOf(s, id), [crafter] = staffOf(s, id).crafter, [hauler] = staffOf(s, id).hauler;
   if (!crafter || !hauler) return words(s, id, 'statusNoStaff');
   const bark = shelfAt(s, id, op.buy.item);
-  const vars = {hauler: hauler.name, crafter: crafter.name, price: quoteBuy(s, places[id].trade, op.buy.item, op.buy.lot)};
+  const vars = {hauler: hauler.name, crafter: crafter.name, price: quoteBuy(s, places[id].trade, op.buy.item, lotAt(s, id, op.buy.lot))};
   if (carryOf(s, hauler, op.buy.item)) return words(s, id, 'statusBarkHauling', vars);
   if (pickupAt(s, id)) return words(s, id, 'statusBarkPickup', vars);
   if (bark <= restockAt(s, id) && w.budget < vars.price) return words(s, id, 'statusNoBudget', vars);
-  if (bark <= restockAt(s, id) && supplyAt(s, id) < op.buy.lot) return words(s, id, 'statusNoSupply', vars);
+  if (bark <= restockAt(s, id) && supplyAt(s, id) < lotAt(s, id, op.buy.lot)) return words(s, id, 'statusNoSupply', vars);
   const task = currentStep(hauler)?.tag ?? 'idle';
   if (task === 'toBarkShop') return words(s, id, 'statusToBuy', vars);
   if (task === 'delivery' || task === 'toPickup') return words(s, id, 'statusHauling', vars);
@@ -116,7 +117,7 @@ export function fillRefill(s) {
 // 자동 보충: 위임 중이고 운영비가 매입 한 번 값(기준) 아래면 가산에서 기준만큼 옮긴다. 가산이 모자라면 안 옮긴다.
 export function refillBase(s, id) {
   const op = operationOf(s, id);
-  return quoteBuy(s, places[id].trade, op.buy.item, buyLot(s, ownerOf(s, id), places[id].trade, op.buy.item, op.buy.lot));
+  return quoteBuy(s, places[id].trade, op.buy.item, buyLot(s, ownerOf(s, id), places[id].trade, op.buy.item, lotAt(s, id, op.buy.lot)));
 }
 export function refillShort(s, id) {
   const w = s.mandates[id];
@@ -157,7 +158,7 @@ function runMandate(s, id) {
   const hauler = haulers.find(h => !(h.owed > 0));
   if (!hauler) return;
   const waiting = pickupAt(s, id);
-  const lot = buyLot(s, ownerOf(s, id), places[id].trade, op.buy.item, op.buy.lot);   // AI 가문은 흉년에 절반(7-3)
+  const lot = buyLot(s, ownerOf(s, id), places[id].trade, op.buy.item, lotAt(s, id, op.buy.lot));   // AI 가문은 흉년에 절반(7-3)
   const canBuy = shelfAt(s, id, op.buy.item) <= restockAt(s, id) && supplyAt(s, id) >= lot
     && w.budget >= quoteBuy(s, places[id].trade, op.buy.item, lot);
   // 없는 한지를 기다리는 일은 끊을 수 있다. 판매대에 이전 운송분이 있으면 판매가 먼저다.

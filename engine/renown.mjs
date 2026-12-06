@@ -2,13 +2,10 @@
 //   {star, sold, mark, streak}
 //   star: 지금까지 오른 별 1~5(내려가지 않는다) · sold: 평판으로 바꾼 판 장수(counters.sold 기준)
 //   mark: 오늘 07:00의 counters.sold(하루 판 장수 셈) · streak: 하루 regular.min장 이상 판 날이 이어진 수
-// 점수는 s.families.player.fame. 별이 오르면 해금 하나(data/renown.mjs unlocks). bigOrder·jangji는 조회만(unlocked),
-// expand·cart는 오르는 순간 한 번 바꾼다(공방 규모·도제, 짐꾼 짐 칸).
+// 점수는 s.families.player.fame. 별이 오르면 해금 하나(data/renown.mjs unlocks). bigOrder는 조회만(unlocked),
+// cart는 오르는 순간 한 번 바꾼다(짐꾼 짐 칸). expand·grand = 공방을 지소·큰 지소로 증축할 자격(E-5, engine/upgrades.mjs raiseTier가 별을 본다).
 import {renown as rules, renownWords} from '../data/renown.mjs';
-import {doorstep} from '../world.mjs';
 import {fillText, isCount, note} from './steps.mjs';
-import {hire, hireWage, assignJob} from './payroll.mjs';
-import {labor} from '../data/labor.mjs';
 
 const PLAYER = 'player';
 const MAX = rules.stars.length;
@@ -44,27 +41,11 @@ export function climb(s) {
   }
 }
 function grant(s, key) {
-  if (key === 'expand') return expand(s);
   if (key === 'cart') {
     const p = s.people.find(q => q.id === rules.cart.person && q.family === PLAYER);
     if (p) p.carry = {...(p.carry ?? {}), ...rules.cart.carry};
   }
 }
-// 공방 증축: 규모를 올리고(공사 없이) 일꾼 하나를 들여 공방 앞에서 바로 장인 자리에 세운다. 첫날 일급은 평판이 낸다.
-function expand(s) {
-  const b = s.buildings.workshop, head = s.people.find(p => p.family === PLAYER && p.head === true);
-  if (!b || !head) return;
-  if (!b.works && b.level < rules.expand.level) b.level = rules.expand.level;
-  const wage = hireWage(s);
-  s.families[PLAYER].purse += wage;
-  const got = hire(s, head);
-  if (!got.ok) { s.families[PLAYER].purse -= wage; return; }
-  const p = s.people[s.people.length - 1];
-  Object.assign(p, doorstep(p.id, 'workshop'), {at: 'workshop'});
-  assignJob(s, p, {place: 'workshop', as: rules.expand.as});
-  s.renown.helper = p.id;
-}
-
 // 화면용: 별·점수·다음 별·다음 해금.
 export function renownView(s) {
   const r = s.renown;

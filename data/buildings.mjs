@@ -79,7 +79,9 @@ export const buildingTypes = {
                   cookPaste:{level:1, buy:{item:'rice', lot:3, restockBelow:1}, sell:{item:'ricePaste', role:'stall', batch:4},
                     words:{optionCraft:'쌀풀 쑤기', doneCrafted:'쌀풀 완성'}},
                   pasteJangji:{level:2, buy:{item:'ricePaste', lot:2, restockBelow:0}, sell:{item:'thickPaper', role:'stall', batch:2},
-                    words:{optionCraft:'장지 붙이기', doneCrafted:'장지 완성'}}
+                    words:{optionCraft:'장지 붙이기', doneCrafted:'장지 완성'}},
+                  pressPattern:{level:3, buy:{item:'ricePaste', lot:2, restockBelow:0}, sell:{item:'patternPaper', role:'stall', batch:2},
+                    words:{optionCraft:'능화지 박기', doneCrafted:'능화지 완성'}}
                 }
               },
               levels:[{staff:{crafter:1, hauler:1}}, {staff:{crafter:2, hauler:1}, cost:40, labor:90}, {staff:{crafter:3, hauler:1}, cost:80, labor:150}],

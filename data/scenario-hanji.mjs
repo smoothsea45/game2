@@ -63,7 +63,7 @@ export const scenario = {
   ],
   events:['yangjuAppointment'],
   // 핵심 모드(C-1)의 범위: 보이는 장소·시장·물품, 시장에서 움직이는 AI 가문. 그 밖의 장소는 표찰·클릭·매입을 막는다.
-  core:{places:['home', 'workshop', 'market', 'rival'], markets:['market'], items:['bark', 'rice', 'paper', 'ricePaste', 'thickPaper'], ai:['rival'], aiRest:90, aiShelfCap:24,
+  core:{places:['home', 'workshop', 'market', 'rival'], markets:['market'], items:['bark', 'rice', 'paper', 'ricePaste', 'thickPaper', 'patternPaper'], ai:['rival'], aiRest:90, aiShelfCap:24,
     // 공방 공동 작업(사용자 2026-12-03): 배정된 사람들의 공수가 공방에 쌓여 한 번 분량(생산법 초 × crewScale)이 차면 완성. 사람마다 공수 속도(초당).
     crewScale:4, crewRate:{crafter:1, head:.8, other:.6}}
 };

@@ -172,7 +172,7 @@ function craftOption(max) {
     if (isCore(s)) {
       const shop = crewShopOf(s, p), rec = recipes[operationOf(s, shop).recipe], [, outQty] = Object.entries(rec.outputs)[0];
       if (inCrew(s, p)) return {label: rec.name + ' 일 중', detail: '이미 공방 일에 들어가 있습니다. 빼려면 "명령 중단".', enabled: false};
-      return {label: rec.name + '에 넣기', detail: '공방 일에 배정합니다. 함께 일하는 사람들의 공수가 ' + crewNeedOf(operationOf(s, shop).recipe) + '에 닿을 때마다 ' + outQty + '장이 나옵니다.', enabled: interruptible(p)};
+      return {label: rec.name + '에 넣기', detail: '공방 일에 배정합니다. 함께 일하는 사람들의 공수가 ' + crewNeedOf(operationOf(s, shop).recipe, s, shop) + '에 닿을 때마다 ' + outQty + '장이 나옵니다.', enabled: interruptible(p)};
     }
     const shop = p.job.place, rec = recipes[operationOf(s, shop).recipe];
     const [inItem, inQty] = Object.entries(rec.inputs)[0], [, outQty] = Object.entries(rec.outputs)[0];
@@ -297,7 +297,7 @@ registerAction('stallBuy', {
     const shop = shopOf(s, p, args), buy = operationOf(s, shop).buy, market = places[shop].trade;
     const budget = args.funding === 'budget';
     return makePlan('buy', [
-      {kind: 'buy', market, item: buy.item, qty: buyLot(s, p.family, market, buy.item, buy.lot), to: pickup(s, shop, buy.item), wallet: budget ? 'budget:' + shop : 'purse:' + p.family, shop,
+      {kind: 'buy', market, item: buy.item, qty: buyLot(s, p.family, market, buy.item, lotAt(s, shop, buy.lot)), to: pickup(s, shop, buy.item), wallet: budget ? 'budget:' + shop : 'purse:' + p.family, shop,
         ...(quiet(s, shop) ? {} : {text: words(s, shop, budget ? 'noteBuyBudget' : 'noteBuy')})}
     ], {args});
   }

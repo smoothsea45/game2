@@ -19,7 +19,7 @@ export function craftSecondsOf(game, p) {
   const shop = workshopOf(game);
   if (!shop) return null;
   const rate = crewRate(game, p, shop);
-  return rate > 0 ? Math.round(crewNeedOf(operationOf(game, shop).recipe) / rate) : null;
+  return rate > 0 ? Math.round(crewNeedOf(operationOf(game, shop).recipe, game, shop) / rate) : null;
 }
 // 능력 key의 효과 한 줄(없으면 ''). p는 능력 값을 바꾼 복사본이어도 된다.
 export function effectLine(game, p, key) {
