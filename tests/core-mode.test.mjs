@@ -33,12 +33,14 @@ test('hidden list: the Yangju place, plot, other-industry buildings and offices 
 
 test('market view in core lists only the paper-shop goods; full still lists everything', () => {
   const core = fresh(undefined, 'core'), full = fresh();
-  // E-1: 지물 연쇄(닥·쌀 → 한지·쌀풀 → 장지). 장지는 별 4까지 숨김(C-6), 능화지는 core에 없다.
+  // E-1: 지물 연쇄(닥·쌀 → 한지·쌀풀 → 장지). E-5: 장지는 공방 2단, 능화지는 3단까지 시장에서 숨김.
   // E-2: 시전에 한 번이라도 나온 물건(새벽 수레의 꿀·참깨·숯)도 보인다. 아직 안 나온 쌀풀은 absent.
-  assert.deepEqual(marketView(core, 'market').rows.map(r => r.item), ['bark', 'rice', 'honey', 'sesame', 'charcoal', 'paper', 'ricePaste'], 'thick paper waits for star 4 (C-6)');
+  assert.deepEqual(marketView(core, 'market').rows.map(r => r.item), ['bark', 'rice', 'honey', 'sesame', 'charcoal', 'paper', 'ricePaste'], 'thick paper waits for workshop level 2 (E-5)');
   assert.deepEqual(marketView(core, 'market').rows.filter(r => r.absent).map(r => r.item), ['ricePaste']);
-  core.renown.star = 4;
+  core.buildings.workshop.level = 2;
   assert.deepEqual(marketView(core, 'market').rows.map(r => r.item), ['bark', 'rice', 'honey', 'sesame', 'charcoal', 'paper', 'ricePaste', 'thickPaper']);
+  core.buildings.workshop.level = 3;
+  assert.deepEqual(marketView(core, 'market').rows.map(r => r.item), ['bark', 'rice', 'honey', 'sesame', 'charcoal', 'paper', 'ricePaste', 'patternPaper', 'thickPaper']);
   assert.ok(marketView(full, 'market').rows.length > 10);
 });
 

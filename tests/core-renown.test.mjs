@@ -16,7 +16,7 @@ test('fresh core starts at star 1 with nothing unlocked; full mode has no renown
   const s = core();
   assert.deepEqual(s.renown, {star: 1, sold: 0, mark: 0, streak: 0});
   assert.deepEqual(renownView(s), {star: 1, max: 5, fame: 0, next: 2, toNext: 2, from: 0, nextUnlock: 'bigOrder', goal: false, streak: 0, soldToNext: renown.perSale});
-  for (const key of ['bigOrder', 'expand', 'jangji', 'cart']) assert.equal(unlocked(s, key), false);
+  for (const key of ['bigOrder', 'expand', 'cart', 'grand']) assert.equal(unlocked(s, key), false);
   const f = fresh();
   assert.equal(f.renown, undefined);
   assert.equal(renownView(f), null);
@@ -77,48 +77,50 @@ test('big order: after star 2 the order card asks for the big quantity at the sa
   assert.ok(s.cards.open.pay > small.cards.open.pay);
 });
 
-test('expand (star 3): workshop level 2 at once, a second apprentice hired free and seated as crafter; core never offers paid expansion', () => {
+test('expand (star 3): a star only grants the right to raise to a small paper house; nothing changes by itself, core never offers paid expansion', () => {
   const s = core();
   const master = s.people.find(p => p.id === 'master');
   Object.assign(master, doorstep('master', 'workshop'), {at: 'workshop'});
   assert.ok(!options(s, 'master').some(o => o.id === 'commission'), 'no paid expansion in core');
-  const purse = s.families.player.purse;
+  const purse = s.families.player.purse, people = s.people.length;
   setFame(s, 6);
   assert.equal(s.renown.star, 3);
-  assert.equal(s.buildings.workshop.level, 2);
-  const helper = s.people.find(p => p.id === s.renown.helper);
-  assert.ok(helper);
-  assert.deepEqual(helper.job, {place: 'workshop', as: 'crafter'});
-  assert.equal(helper.at, 'workshop');
-  assert.equal(s.families.player.purse, purse, 'first wage paid by the unlock');
-  assert.ok(options(s, helper.id).some(o => o.id === 'produce' && o.enabled));
+  assert.equal(s.buildings.workshop.level, 1, 'no free expansion any more (E-5)');
+  assert.equal(s.people.length, people);
+  assert.equal(s.families.player.purse, purse);
+  assert.equal(s.renown.helper, undefined);
+  assert.ok(options(s, 'master').some(o => o.id === 'raiseTier' && o.target.place === 'workshop'));
   assert.ok(!options(s, 'master').some(o => o.id === 'commission'));
   roundTrip(s);
 });
 
-test('jangji (star 4): thick paper and the jangji product stay hidden until unlocked', () => {
+test('jangji (E-5): the thick paper stays hidden until the workshop is level 2, then the product opens; no star lock any more', () => {
   const s = core();
-  setFame(s, 6);   // 규모 2지만 장지는 아직
+  setFame(s, 10);   // 별 4여도 단 1이면 장지는 없다
   const products = () => options(s, 'master').filter(o => o.id === 'setProduct').map(o => o.target.product);
   assert.ok(hiddenItem(s, 'thickPaper'));
-  assert.ok(!products().includes('pasteJangji'));
+  const jangji1 = options(s, 'master').find(o => o.id === 'setProduct' && o.target.product === 'pasteJangji');
+  assert.equal(jangji1?.enabled, false, 'level 2 product shows as not yet');
   assert.ok(products().includes('cookPaste'), 'rice paste is open from the start (E-1)');
-  setFame(s, 10);
-  assert.equal(s.renown.star, 4);
+  s.buildings.workshop.level = 2;
   assert.ok(!hiddenItem(s, 'thickPaper'));
   const jangji = options(s, 'master').find(o => o.id === 'setProduct' && o.target.product === 'pasteJangji');
   assert.ok(jangji?.enabled);
   assert.equal(hiddenItem(fresh(), 'thickPaper'), false, 'full mode unaffected');
 });
 
-test('cart (star 5): the porter carries more; climbing several stars at once grants each in order; goal reached', () => {
+test('cart (star 4) and grand (star 5): the porter carries more at star 4; climbing several stars at once grants each in order; goal at star 5', () => {
   const s = core();
+  setFame(s, 10);
+  assert.equal(s.renown.star, 4);
+  assert.deepEqual(s.people.find(p => p.id === 'porter').carry, {...activeScenario.people.find(p => p.id === 'porter').carry, ...renown.cart.carry});
+  assert.ok(!renownView(s).goal);
   setFame(s, 15);
   assert.equal(s.renown.star, 5);
-  assert.equal(s.buildings.workshop.level, 2);
-  assert.deepEqual(s.people.find(p => p.id === 'porter').carry, {...activeScenario.people.find(p => p.id === 'porter').carry, ...renown.cart.carry});
+  assert.equal(s.buildings.workshop.level, 1);
   assert.ok(renownView(s).goal);
   assert.equal(renownView(s).nextUnlock, null);
+  assert.ok(unlocked(s, 'grand'));
   for (const n of [2, 3, 4, 5]) assert.ok(s.log.some(e => e.text.includes('평판 별 ' + n + '개')));
   roundTrip(s);
 });

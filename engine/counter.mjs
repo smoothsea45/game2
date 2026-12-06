@@ -15,6 +15,7 @@ import {FULL_DAY, openPerDay, openSeconds} from './time.mjs';
 import {coreMarketRules, coreMarkets} from '../data/core-economy.mjs';
 import {coreAbilities, shiftOf} from '../data/core-abilities.mjs';
 import {upgradeEffect} from './upgrades.mjs';
+import {coreUpgrades} from '../data/core-upgrades.mjs';
 
 const DAY = FULL_DAY;   // full 시장 수요와 같은 하루(초). core는 시전이 열린 시간에만 손님이 온다(E-1).
 const ownerOf = (s, id) => s.properties[id]?.owner ?? null;
@@ -55,13 +56,14 @@ export const visitsPerDay = (id, s = null) => {
 };
 // 손님이 찾는 물품 목록: 열린 생산품을 거래 시장 need만큼 되풀이(생산품 순서). 유형·규모·시장마다 한 번 만든다.
 const wantCache = new Map();
-export function wantedList(type, level, market, s = null) {
-  const core = s?.mode === 'core', key = type + '|' + level + '|' + market + (core ? '|core' : '');
+export function wantedList(type, level, market, s = null, id = null) {
+  const core = s?.mode === 'core', open = core && id ? upgradeEffect(s, id).products : [], key = type + '|' + level + '|' + market + (core ? '|core' : '') + open.join(',');
   let list = wantCache.get(key);
   if (!list) {
     list = [];
-    for (const [, def] of productsOf(type, s)) {
+    for (const [key0, def] of productsOf(type, s)) {
       if (def.level > level) continue;
+      if (core && Object.hasOwn(coreUpgrades.productUnlock, key0) && !open.includes(key0)) continue;   // 능화판을 들이기 전엔 능화지 손님이 없다(E-5)
       const need = Math.round((core ? coreMarkets : markets)[market]?.[def.sell.item]?.need ?? 0);
       for (let i = 0; i < need; i++) list.push(def.sell.item);
     }
@@ -86,7 +88,7 @@ export function counterTurn(s, oldTime) {
 function visit(s, id, b, family, k) {
   const c = b.counter, today = clock(s).day, market = places[id].trade, town = townOf(id);
   if (c.day !== today) Object.assign(c, {day: today, served: 0, missed: 0});
-  const list = wantedList(b.type, b.level, market, s);
+  const list = wantedList(b.type, b.level, market, s, id);
   if (!list.length) return;
   const item = list[k % list.length], from = counterAddress(s, id, item);
   if (s.ledger.get(from) > 0) {

@@ -35,6 +35,9 @@ import {assaultOdds, guardOf, serving, wreckable} from './crime.mjs';
 import {law, words as lawWords} from '../data/law.mjs';
 import {isCore, lockedProduct} from './mode.mjs';
 import {crewNeedOf, inCrew} from './crew.mjs';
+import * as upgrades from './upgrades.mjs';
+import {coreUpgrades, MAX_TIER} from '../data/core-upgrades.mjs';
+import {lotAt} from './upgrades.mjs';
 import {giftedToday, neighborHere, neighborsOfTown, presentGain, townOfMarket} from './relations.mjs';
 
 export const actions = {};
@@ -1048,6 +1051,26 @@ registerAction('levelUp', {
     if (!isCore(s) || !c || !Number.isInteger(pick)) return {ok: false, message: '같은 가문 사람과 카드를 고르세요.'};
     return applyLevelUp(s, c, pick);
   }
+});
+
+// ---- 개선·단 올리기(core 전용, 가주, 즉시, E-5) ----------------------------------------------------
+// buyUpgrade {place, id}: 개선 나무(data/core-upgrades.mjs)에서 하나를 지갑으로 산다. raiseTier {place}: 별·돈이 닿으면 공방을 한 단 올린다(일꾼 하나가 들어온다).
+// 둘 다 full optionsFor엔 안 나온다(coreActions에만 있음). 건물 시트의 "개선" 한 장 화면이 부른다(행동 바에서는 뺀다).
+registerAction('buyUpgrade', {
+  who: isHead, management: true,
+  option: (s, p) => (isCore(s) ? upgrades.shopsOf(s, p.family).flatMap(place => Object.entries(coreUpgrades.upgrades).filter(([id]) => !upgrades.hasUpgrade(s, place, id)).map(([id, def]) => {
+    const why = upgrades.upgradeBlock(s, place, id);
+    return {target: {place, id}, label: def.name, detail: why ?? def.line + ' · 곡식 ' + def.cost + '말', enabled: why === null};
+  })) : []),
+  exec: (s, p, target) => (isCore(s) ? upgrades.buyUpgrade(s, p, target?.place, target?.id) : {ok: false, message: '핵심 모드에서만 할 수 있습니다.'})
+});
+registerAction('raiseTier', {
+  who: isHead, management: true,
+  option: (s, p) => (isCore(s) ? upgrades.shopsOf(s, p.family).filter(place => s.buildings[place].level < MAX_TIER).map(place => {
+    const next = coreUpgrades.tiers[s.buildings[place].level + 1], why = upgrades.tierBlock(s, place);
+    return {target: {place}, label: next.name + '으로 증축', detail: why ?? '곡식 ' + next.cost + '말 · 일꾼 한 자리가 늘고 새 생산품이 열린다', enabled: why === null};
+  }) : []),
+  exec: (s, p, target) => (isCore(s) ? upgrades.raiseTier(s, p, target?.place) : {ok: false, message: '핵심 모드에서만 할 수 있습니다.'})
 });
 
 // ---- 후계 지명(가주, 언제든) ---------------------------------------------------------

@@ -91,6 +91,8 @@
 .ws-big {display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 6px 12px; border: 1px solid #b7ae97; border-radius: 4px; background: #f1ead9; color: var(--ink); text-align: left;
   transition: transform .2s ease, background-color .2s ease}
 .ws-big-icon .glyph {width: 28px; height: 28px}
+.ws-upgrade {margin-top: 6px}
+.ws-upgrade[data-can=true] {border-color: #2f7d4f; box-shadow: 0 0 0 1px #2f7d4f66}
 .ws-big-text {display: grid; gap: 0; min-width: 0}
 .ws-verb {font: 700 16px var(--serif)}
 .ws-result {font: 700 14px Georgia, var(--serif); color: var(--pine)}

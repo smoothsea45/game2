@@ -98,11 +98,14 @@ export const glyphs = {
   lens:'M4 10a6 6 0 1 0 12 0 6 6 0 1 0-12 0M14.500 14.500 21 21M7.500 7.500l5 5m0-5-5 5',
   drum:'M4 9q8-4 16 0v7q-8 4-16 0ZM4 9q8 4 16 0M8 19l-2 3m12-3 2 3M18 2l-4 5',
   ransom:'M3 12q0-4 5-4t5 4v6q0 2-5 2t-5-2ZM3 12q5 2 10 0M8 8V5m-2 1 2-1 2 1M14 15.500a3.500 3.500 0 1 0 7 0 3.500 3.500 0 1 0-7 0M16 15.500h3',
+  // E-5 개선 나무
+  vat:'M3 11h18l-2 9H5ZM3 11q9-5 18 0M7 8l-2-4m12 4 2-4',shelves:'M4 4v16M20 4v16M4 9h16M4 15h16M7 9V6h3v3m3 6v-3h4v3',
+  bench:'M3 10h18v3H3ZM5 13v7m14-7v7M8 10V6h8v4',stampPaper:'M5 3h10l4 4v14H5ZM15 3v4h4M8 12h8M8 16h8M10 10v8m4-8v8',
   rain:'M7 14a4 4 0 0 1 0-8 5 5 0 0 1 10 1 3.500 3.500 0 0 1 0 7ZM8 17l-1 3m5-3-1 3m5-3-1 3',
   shield:'M12 3l7 3v6q0 6-7 9-7-3-7-9V6ZM12 8v8M8 11h8'
 };
 // 물품·건물 정의에 icon을 달지 않고 여기서 잇는다. 새 물품·건물은 tests/icons.test.mjs가 빠짐을 잡는다.
-export const itemIcons = {bark:'bark',paper:'paper',cotton:'cotton',cloth:'cloth',rice:'riceSack',liquor:'liquor',thickPaper:'thickPaper',patternPaper:'paper',fineCloth:'cloth',dyedCloth:'cloth',clearWine:'wineCup',soju:'gourd',herb:'cotton',riceCake:'layerCake',jeolpyeon:'stampCakes',yakgwa:'flowerCake',decoction:'liquor',pill:'bark',cheongsim:'bark',copybook:'paper',eonhae:'paper',jokbo:'paper',ricePaste:'pasteBowl',nuruk:'nurukCake',honey:'honeyJar',sesame:'sesamePod',sesameOil:'oilBottle',charcoal:'charcoal'};
+export const itemIcons = {bark:'bark',paper:'paper',cotton:'cotton',cloth:'cloth',rice:'riceSack',liquor:'liquor',thickPaper:'thickPaper',patternPaper:'stampPaper',fineCloth:'cloth',dyedCloth:'cloth',clearWine:'wineCup',soju:'gourd',herb:'cotton',riceCake:'layerCake',jeolpyeon:'stampCakes',yakgwa:'flowerCake',decoction:'liquor',pill:'bark',cheongsim:'bark',copybook:'paper',eonhae:'paper',jokbo:'paper',ricePaste:'pasteBowl',nuruk:'nurukCake',honey:'honeyJar',sesame:'sesamePod',sesameOil:'oilBottle',charcoal:'charcoal'};
 export const buildingIcons = {home:'hanok',paperShop:'paperShop',clothShop:'clothShop',brewery:'brewery',riceCake:'brewery',apothecary:'paperShop',scribe:'paperShop',guardHouse:'hanok',market:'stall',countryMarket:'village',office:'seal',lot:'lot'};
 export const abilityIcons = {craft:'skill',trade:'calc',vigor:'strength',stamina:'stamina',charm:'speech',insight:'eye',letters:'book',martial:'sword'};
 export const itemIcon = key => itemIcons[key]??'coin';

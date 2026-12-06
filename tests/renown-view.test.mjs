@@ -29,11 +29,11 @@ test('unlockCard: 템플릿이 채워진다', () => {
   const big = unlockCard(s, 2);
   assert.equal(big.title, '평판 별 2 · 큰 주문'); assert.equal(big.button, '좋다');
   assert.match(big.body, /48~72장/); assert.ok(!big.body.includes('{'));
-  s.people.push({id: 'helper1', name: '달이', family: 'player'}); s.renown.helper = 'helper1';
-  assert.match(unlockCard(s, 3).body, /달이가 들어왔다/);
-  const cart = unlockCard(s, 5);
+  assert.match(unlockCard(s, 3).body, /지소로 증축/);
+  assert.match(unlockCard(s, 5).body, /큰 지소/);
+  const cart = unlockCard(s, 4);
   assert.ok(!cart.body.includes('{')); assert.match(cart.body, /한지 8장, 닥 6묶음/);
-  assert.match(unlockCard(s, 4).title, /장지/);
+  assert.match(unlockCard(s, 3).title, /지소/);
   assert.equal(unlockCard(s, 1), null);
 });
 

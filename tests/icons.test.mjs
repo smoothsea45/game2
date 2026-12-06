@@ -29,11 +29,11 @@ test('index.html의 data-icon과 하단 도구 aria-label', () => {
   for (const b of buttons) assert.match(b, /aria-label="[^"]+"/);
 });
 
-test('E-4: core 물품 16개 글리프가 모두 다르고 glyphs에 있다', () => {
+test('E-4·E-5: core 물품 17개 글리프가 모두 다르고 glyphs에 있다', () => {
   const core = [...tiers.raw, ...tiers.middle, ...tiers.final];
-  assert.equal(core.length, 16);
+  assert.equal(core.length, 17);
   const names = core.map(key => itemIcons[key]);
   for (const [i, name] of names.entries()) assert.ok(glyphs[name], core[i]);
-  assert.equal(new Set(names).size, 16);
-  assert.equal(new Set(names.map(name => glyphs[name])).size, 16);
+  assert.equal(new Set(names).size, 17);
+  assert.equal(new Set(names.map(name => glyphs[name])).size, 17);
 });
