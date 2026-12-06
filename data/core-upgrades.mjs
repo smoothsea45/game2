@@ -4,7 +4,7 @@
 //   line = 효과 한 줄 · icon = icons.js 글리프 · prop = C-7 내부에 놓이는 소품 키(interior.js).
 const paperShop = {
   tiers: {
-    1: {name: '한지 공방'},
+    1: {name: '한지 공방', cost: 5000},   // 1단 cost = 빈터에 새로 지을 때 값(E-7)
     2: {name: '지소', cost: 7000, star: 3},
     3: {name: '큰 지소', cost: 30000, star: 5}
   },
@@ -28,7 +28,7 @@ const paperShop = {
 // 술집 출신 주막 나무(E-6). 단값·별은 한지 공방과 같은 틀(측정은 E-8).
 const brewery = {
   tiers: {
-    1: {name: '주막'},
+    1: {name: '주막', cost: 5000},
     2: {name: '술도가', cost: 7000, star: 3},
     3: {name: '큰 술도가', cost: 30000, star: 5}
   },
@@ -50,7 +50,7 @@ const brewery = {
 // 떡집 출신 떡집 나무(E-6).
 const riceCake = {
   tiers: {
-    1: {name: '떡집'},
+    1: {name: '떡집', cost: 5000},
     2: {name: '큰 떡집', cost: 7000, star: 3},
     3: {name: '떡전', cost: 30000, star: 5}
   },

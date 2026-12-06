@@ -34,14 +34,23 @@ function buildPlace(inst) {
 export const places = {};
 let offsets = {};
 export let activeScenario = null;
-export function useScenario(scn) {
-  if (activeScenario === scn) return;
+let activeMode = 'full';
+// mode 'core'(E-7): 시나리오 core.lots의 장소를 빈터로 바꾼다(이름·시작 유형 lot·주인 없음). 좌표·문·순서는 그대로. full은 그대로.
+export function useScenario(scn, mode = 'full') {
+  const m = mode === 'core' ? 'core' : 'full';
+  if (activeScenario === scn && activeMode === m) return;
   for (const id of Object.keys(places)) delete places[id];
-  for (const [id,inst] of Object.entries(scn.places))
-    places[id] = {...buildPlace(inst),initialType:inst.type,...(inst.town?{town:inst.town}:{}),...(inst.trade?{trade:inst.trade}:{}),
+  const lots = m === 'core' ? scn.core?.lots ?? {} : {};
+  for (const [id,inst] of Object.entries(scn.places)) {
+    const lot = Object.hasOwn(lots,id) ? lots[id] : null;
+    const base = {...buildPlace(inst),initialType:inst.type,...(inst.town?{town:inst.town}:{}),...(inst.trade?{trade:inst.trade}:{}),
       ...(inst.forSale?{forSale:inst.forSale}:{}),...(inst.site?{site:inst.site}:{})};
+    places[id] = lot ? {...base,name:lot.name,initialType:'lot',initialOwner:null,trade:lot.trade??base.trade??'market',lot:true} : base;
+    if (lot) delete places[id].forSale;
+  }
   offsets = Object.fromEntries(scn.people.map((p,i)=>[p.id,p.doorOffset??(i%2?1:-1)*(Math.floor(i/2)+1)*.5]));
   activeScenario = scn;
+  activeMode = m;
 }
 useScenario(hanji);
 export const roads = [

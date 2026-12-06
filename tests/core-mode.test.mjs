@@ -24,7 +24,7 @@ test('mode: fresh is full by default (no mode field), core is explicit, unknown 
 
 test('hidden list: the Yangju place, plot, other-industry buildings and offices are hidden in core only', () => {
   const core = fresh(undefined, 'core'), full = fresh();
-  assert.deepEqual(hiddenPlaces(core).sort(), ['gwana', 'herbShop', 'plot', 'tavern', 'weaver', 'yangju', 'yangjuGwana']);
+  assert.deepEqual(hiddenPlaces(core).sort(), ['herbShop', 'plot', 'tavern', 'yangju', 'yangjuGwana']);   // E-7: weaver·gwana 자리는 core 빈터
   assert.deepEqual(hiddenPlaces(full), []);
   assert.equal(hiddenMarket(core, 'yangju'), true);
   assert.equal(hiddenMarket(core, 'market'), false);

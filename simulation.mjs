@@ -47,6 +47,7 @@ import {cardTick, chooseCard as pickCard, freshCards, validCards} from './engine
 import {renownTick, freshRenown, validRenown} from './engine/renown.mjs';
 import {freshCrews, validCrews} from './engine/crew.mjs';
 import {freshUpgrades, validUpgrades} from './engine/upgrades.mjs';
+import {syncLotNames} from './engine/build.mjs';
 import {forecastOf, freshNpc, insightOf, npcTick, validNpc} from './engine/npc.mjs';
 import {candidatesOf, freshHiring, openCandidates, takenToday, tickHiring, validHiring} from './engine/hiring.mjs';
 import {coreAbilities} from './data/core-abilities.mjs';
@@ -67,6 +68,7 @@ export {patrolAt} from './engine/patrol.mjs';
 export {modeOf, isCore, hiddenPlace, hiddenPlaces, hiddenMarket, hiddenItem};
 export {cardView, cardPlan, cardsAhead, activeCards, orderOf as cardOrder} from './engine/cards.mjs';
 export {renownView, starOf, unlocked} from './engine/renown.mjs';
+export {buildBlock, buildCost, buildTypes, builtLots, cheapestBuild, lotIds, mainShop, openLots, typeName} from './engine/build.mjs';
 
 export const price = (s, market = 'market') => bid(s, market, 'paper');
 const SIMULATION_STEP = 1 / 64;
@@ -229,7 +231,7 @@ export function fresh(scn = hanji, mode = 'full', opts = {}) {
   checkOrigin(mode, opts);
   if (opts.origin !== undefined) scn = originScenario(opts.origin);
   registerScenario(scn);
-  useScenario(scn);
+  useScenario(scn, mode);
   const s = {version: 14, scenario: scn.id, time: 0, timeRemainder: 0, speed: 1, year: 1600, settings: {yearsPerDay: 4}, rng: seedOf(scn), residents: [],
     families: freshFamilies(), buildings: freshBuildings(), mandates: null,
     properties: freshProperties(), ledger: null, people: scenario.people.map(d => freshPerson(d)),
@@ -254,6 +256,7 @@ export function fresh(scn = hanji, mode = 'full', opts = {}) {
     s.hiring = freshHiring();   // E-3 일꾼 후보(오늘 뽑힌 번호)
     for (const p of s.people) if (p.family === 'player') p.growth.level = 0;   // E-3 레벨업(고른 수)
     if (opts.origin !== undefined) applyOrigin(s, opts.origin, opts.head);   // E-6 출신
+    syncLotNames(s);   // E-7 빈터 이름
   }
   if (!isCore(s)) grantCarts(s);
   runAi(s, act);
@@ -552,7 +555,7 @@ export function loadGame(text) {
     const id = s?.scenario ?? hanji.id;
     const scn = typeof id === 'string' && Object.hasOwn(scenarios, id) ? scenarios[id] : null;
     if (!scn) return null;
-    useScenario(scn);
+    useScenario(scn, s?.mode);   // core면 빈터(E-7)가 있는 장소 표
     s.scenario = scn.id;
     // E-6 출신: core 전용 칸. 있으면 출신 id이고 그 출신의 시나리오여야 한다. 없으면 그대로(옛 저장).
     if (s.origin !== undefined && (s.mode !== 'core' || typeof s.origin !== 'string' || !Object.hasOwn(origins, s.origin) || originScenario(s.origin).id !== s.scenario)) return null;
@@ -587,6 +590,7 @@ export function loadGame(text) {
     if (!s.events || Object.keys(s.events).length !== scenario.events.length || !scenario.events.every(name => Object.hasOwn(s.events, name))) return null;
     if (!s.people.every(p => validTravel(p, viewOf(s, p).mode === 'walk') && personHolds(p))) return null;
     if (!scenario.events.every(name => eventHooks[name].validate(s, s.events[name]))) return null;
+    if (isCore(s)) syncLotNames(s);
     return s;
   } catch { return null; }
 }
@@ -613,7 +617,7 @@ export function tick(s, seconds) {
     // 핵심 모드(C-1)는 생애(노화·혼인)·호감 감쇠·관직 고시·송사·사건·길잡이·수레·소문·호위를 건너뛴다. 연도도 흐르지 않는다.
     if (newDay) { payDay(s); if (!core) { lifeDay(s); decayDay(s); } requestDay(s); if (!core) { edictDay(s); pruneCases(s); } }
     if (!core) for (const name of Object.keys(s.events)) eventHooks[name]?.tick?.(s);
-    settlePlotRent(s, note);
+    if (!core) settlePlotRent(s, note);   // core 빈터(E-7)는 사용료 없음
     for (const p of s.people) { bodyStep(s, p, SIMULATION_STEP); progress(s, p, SIMULATION_STEP); }
     if (!core || workHours(s)) runMandates(s);   // core: 밤에는 위임·AI가 새 일을 시작하지 않는다(하던 일은 마친다)
     if (!core) { runRoutes(s); rumorTick(s); }

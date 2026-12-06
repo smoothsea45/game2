@@ -36,6 +36,8 @@ import {law, words as lawWords} from '../data/law.mjs';
 import {isCore, lockedProduct} from './mode.mjs';
 import {crewNeedOf, inCrew} from './crew.mjs';
 import * as upgrades from './upgrades.mjs';
+import * as build from './build.mjs';
+import {coinWords} from './money.mjs';
 import {treeOf} from '../data/core-upgrades.mjs';
 import {lotAt} from './upgrades.mjs';
 import {giftedToday, neighborHere, neighborsOfTown, presentGain, townOfMarket} from './relations.mjs';
@@ -538,7 +540,7 @@ registerAction('setProduct', {
     for (const place of productChoices(s, p.family)) {
       const b = s.buildings[place], type = typeOf(s, place);
       for (const [product, def] of productsOf(b.type, s)) {
-        if (lockedProduct(s, product)) continue;   // 평판 별 해금 전(C-6)
+        if (lockedProduct(s, product, place)) continue;   // 개선 전(E-5)
         const {item} = def.sell, rec = recipes[product], [, outQty] = Object.entries(rec.outputs)[0];
         const inputs = Object.entries(rec.inputs).map(([inItem, inQty]) => labelOf(inItem, inQty)).join(' + ');   // 재료 여럿(E-1)
         const why = def.level > b.level ? '규모 ' + def.level + '에서 만들 수 있습니다.' : b.product === product ? '지금 만드는 생산품입니다.' : null;
@@ -551,7 +553,7 @@ registerAction('setProduct', {
   exec(s, p, {place, product}) {
     const b = typeof place === 'string' && Object.hasOwn(s.buildings, place) ? s.buildings[place] : null;
     const def = b && productChoices(s, p.family).includes(place) ? productsOf(b.type, s).find(([key]) => key === product)?.[1] : null;
-    if (!def || def.level > b.level || b.product === product || lockedProduct(s, product)) return {ok: false, message: '바꿀 수 있는 생산품을 고르세요.'};
+    if (!def || def.level > b.level || b.product === product || lockedProduct(s, product, place)) return {ok: false, message: '바꿀 수 있는 생산품을 고르세요.'};
     b.product = product;
     const {name} = items[def.sell.item], text = places[place].name + '에서 이제 ' + name + josa(name, '을/를') + ' 만든다.';
     note(s, text);
@@ -1071,6 +1073,16 @@ registerAction('raiseTier', {
     return {target: {place}, label: next.name + '으로 증축', detail: why ?? '곡식 ' + next.cost + '말 · 일꾼 한 자리가 늘고 새 생산품이 열린다', enabled: why === null};
   }) : []),
   exec: (s, p, target) => (isCore(s) ? upgrades.raiseTier(s, p, target?.place) : {ok: false, message: '핵심 모드에서만 할 수 있습니다.'})
+});
+
+// buildShop {place, type}(E-7): core 빈터를 사서 그 업종 1단을 바로 짓는다(장인·짐꾼이 들어온다). 건축 시트가 고른다.
+registerAction('buildShop', {
+  who: isHead, management: true,
+  option: (s, p) => (isCore(s) ? build.openLots(s, p.family).flatMap(place => build.buildTypes.map(type => {
+    const why = build.buildBlock(s, place, type, p.family), cost = build.buildCost(s, place, type);
+    return {target: {place, type}, label: places[place].name + '에 ' + build.typeName(type) + ' 짓기', detail: why ?? coinWords(cost.total) + ' · 장인·짐꾼이 들어온다', enabled: why === null};
+  })) : []),
+  exec: (s, p, target) => (isCore(s) ? build.buildShop(s, p, target?.place, target?.type) : {ok: false, message: '핵심 모드에서만 할 수 있습니다.'})
 });
 
 // ---- 후계 지명(가주, 언제든) ---------------------------------------------------------
