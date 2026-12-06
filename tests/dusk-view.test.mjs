@@ -71,7 +71,7 @@ test('dayBook: a new game or time going back resets without a card', () => {
   assert.deepEqual(book.observe(t), {sale: null, dusk: null});
   assert.equal(book.income, 0);
   nextDay(t);
-  assert.equal(book.observe(t).dusk.rows[0].value, '0말');
+  assert.equal(book.observe(t).dusk.rows[0].value, '0푼');
 });
 
 test('rumorLine: direction of the paper price over the day', () => {
