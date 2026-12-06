@@ -90,7 +90,7 @@ test('NPC shop: buys rice from the market (stock falls, ask rises), makes goods 
 
 test('night: NPC shops do not work or trade between 19:00 and 06:00', () => {
   const s = core();
-  runTo(s, hourAt(s, 1, 19) + 1);
+  runTo(s, hourAt(s, 2, 0) + 1);   // 자정 지갑 정리(purseKeep) 뒤부터 본다(E-8: 낮에 번 돈이 커서 자정에 줄어든다)
   const snap = JSON.stringify(s.npc.shops);
   runTo(s, hourAt(s, 2, 4));
   assert.equal(JSON.stringify(s.npc.shops), snap);

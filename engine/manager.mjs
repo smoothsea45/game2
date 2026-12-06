@@ -132,6 +132,8 @@ function refillMandate(s, id) {
   const text = words(s, id, 'mandateFund', {amount: base}) + ' (자동 보충)';
   if (!loggedToday(s, text)) note(s, text);
 }
+// 품삯이 밀린 직원은 일을 받지 않는다. core(E-8)는 밀려도 계속 일한다(멈추면 수입이 끊겨 빚만 쌓이는 악순환이라, 3일치 밀리면 떠나는 것만 남긴다).
+const stopsUnpaid = (s, p) => p.owed > 0 && !isCore(s);
 // 일 없는 직원에게만 일을 준다. 판매대에 쌓인 한지는 짐꾼이 시전에 가 있을 때만 판다.
 function runMandate(s, id) {
   const w = s.mandates[id];
@@ -148,12 +150,12 @@ function runMandate(s, id) {
   for (const crafter of crafters) {
     // 핵심 모드 공동 작업: 배정된 장인은 계속 공수를 쌓는다. 선반 한도에 닿으면 일에서 뺀다.
     if (isCore(s) && inCrew(s, crafter) && shelfOutputs(s, id) >= cap) { crafter.plans = []; crafter.status = '명령 대기'; continue; }
-    if (crafter.plans.length !== 0 || crafter.owed > 0) continue;
+    if (crafter.plans.length !== 0 || stopsUnpaid(s, crafter)) continue;
     if (shelfOutputs(s, id) >= cap) continue;
     if (s.buildings[id].counter.open && !stocking() && needsFill(s, id) && fillAmounts(s, id).length > 0 && startAction(s, crafter, 'stock')) continue;
     if (startable()) startAction(s, crafter, 'produce');
   }
-  const hauler = haulers.find(h => !(h.owed > 0));
+  const hauler = haulers.find(h => !stopsUnpaid(s, h));
   if (!hauler) return;
   const waiting = pickupAt(s, id);
   const buy = buyOf(s, id);

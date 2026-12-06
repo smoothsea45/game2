@@ -15,12 +15,13 @@ export const coreMarketRules = {
 const raw = (base, min, perUnits, spread, restockDaily, cap, need = 0, extra = {}) =>
   ({base, perUnits, min, max: base, spread, need, restockDaily, cap, step: 1, ...extra});
 const good = (base, min, perUnits, spread, need, extra = {}) => ({base, perUnits, min, max: base, spread, need, step: 1, ...extra});
+// E-8 균형(docs/CORE2.md 18절): 술·떡 수요를 한지만큼 키우고(탁주 20·시루떡 24), 쌀 수레를 늘리고(220), NPC 술도가·떡전 일손을 줄였다(4·3) — 쌀을 오전에 다 사 가 술집·떡집이 오후에 멈추던 것.
 export const coreMarkets = {
   market: {
     // 원재료: 새벽 수레가 들여온다.
     bark:     raw(14, 6, 4, 2, 80, 110, 3, {restockSeason: [1.3, 1, 1, 0.6]}),
-    rice:     raw(20, 10, 6, 2, 120, 180, 4, {restockSeason: [1, 0.8, 1.5, 0.9]}),
-    honey:    raw(60, 30, 2, 5, 14, 24, 1, {restockSeason: [1, 1.3, 1, 0.5]}),
+    rice:     raw(20, 10, 6, 2, 220, 300, 4, {restockSeason: [1, 0.8, 1.5, 0.9]}),
+    honey:    raw(60, 30, 2, 5, 30, 45, 1, {restockSeason: [1, 1.3, 1, 0.5]}),
     sesame:   raw(24, 12, 3, 2, 30, 48, 1, {restockSeason: [0.8, 1, 1.6, 0.6]}),
     charcoal: raw(30, 14, 3, 3, 24, 36, 3, {season: [0.8, 0.5, 1, 1.8], restockSeason: [1, 0.8, 1, 1.3]}),
     // 중간재
@@ -31,12 +32,12 @@ export const coreMarkets = {
     // 완제품
     patternPaper: good(420, 180, 1, 16, 1.5, {season: [1, 1, 1.2, 1.1]}),
     thickPaper: good(280, 120, 1, 10, 3, {season: [1.3, 1, 1, 0.9]}),
-    liquor:     good(70, 30, 2, 4, 5, {season: [1, 1.5, 1, 0.8]}),
-    clearWine:  good(200, 90, 1, 8, 1.5, {season: [1, 0.9, 1.2, 1.1]}),
-    soju:       good(520, 240, 1, 20, 0.5, {season: [0.8, 0.7, 1, 1.6]}),
-    riceCake:   good(40, 18, 2, 3, 5, {season: [1, 0.9, 1.5, 1]}),
-    jeolpyeon:  good(70, 30, 2, 4, 2, {season: [1.1, 1, 1.3, 0.9]}),
-    yakgwa:     good(200, 90, 1, 8, 1, {season: [0.9, 0.8, 1.1, 1.5]}),
+    liquor:     good(80, 30, 2, 4, 20, {season: [1, 1.5, 1, 0.8]}),
+    clearWine:  good(220, 100, 1, 8, 4, {season: [1, 0.9, 1.2, 1.1]}),
+    soju:       good(600, 280, 1, 20, 1.2, {season: [0.8, 0.7, 1, 1.6]}),
+    riceCake:   good(70, 24, 2, 3, 24, {season: [1, 0.9, 1.5, 1]}),
+    jeolpyeon:  good(120, 50, 2, 4, 8, {season: [1.1, 1, 1.3, 0.9]}),
+    yakgwa:     good(200, 90, 1, 8, 3, {season: [0.9, 0.8, 1.1, 1.5]}),
     // 품일: 60게임초(1시간) 일하고 60푼
     labor: {seconds: 60, pay: 60}
   }
@@ -77,9 +78,9 @@ export const farmCarts = [
 //   만든 물건은 keep(제 다음 단계 재료로 남길 수)을 넘는 만큼 시전에 판다(sellEvery 게임초마다 물품별 1개, 값이 floor 미만이면 안 판다).
 //   recipes = data/recipes.mjs 키(core 생산법). 고르기: (산출 시전 값 − 재료 값) / 생산법 초가 가장 큰 것(0 이하면 쉼).
 export const npcShops = {
-  brewer:  {name: '김 주부 술도가', trade: 'brew', recipes: ['makeNuruk', 'brewTakju', 'strainYakju', 'distillSoju'], purse: 3000, hands: 8,
+  brewer:  {name: '김 주부 술도가', trade: 'brew', recipes: ['makeNuruk', 'brewTakju', 'strainYakju', 'distillSoju'], purse: 3000, hands: 4,
             keep: {nuruk: 2, liquor: 4, clearWine: 4}},
-  baker:   {name: '떡전 이씨',      trade: 'cake', recipes: ['steamSiru', 'poundJeol', 'pressOil', 'fryYakgwaCore'], purse: 3000, hands: 6,
+  baker:   {name: '떡전 이씨',      trade: 'cake', recipes: ['steamSiru', 'poundJeol', 'pressOil', 'fryYakgwaCore'], purse: 3000, hands: 3,
             keep: {sesameOil: 2}},
   pasteur: {name: '풀집 장씨',      trade: 'paper', recipes: ['cookPaste', 'pasteJangji'], purse: 2000, hands: 1,
             keep: {ricePaste: 2}}

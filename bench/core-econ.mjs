@@ -1,9 +1,9 @@
 // node bench/core-econ.mjs [일수=30] [idle] [--craft N] [--upgrade] [--origin artisan|tavern|cake|trader]
-// --origin X: 출신(E-6) 시작 상태로 돌린다. 생산 출신(장인·술집·떡집)은 위임 봇 그대로(술집 봇은 누룩이 떨어지면 누룩 띄우기로 바꿨다 탁주로 돌아온다).
+// --origin X: 출신(E-6) 시작 상태로 돌린다. 생산 출신(장인·술집·떡집)은 위임 봇 그대로(술집 누룩·탁주는 E-8 엔진 연쇄 생산이 알아서 번갈아 만든다).
 //   (환경 변수 BUY_BELOW=0.9 등으로 상인 봇의 "싼 값" 기준 ask/base를 바꿔 볼 수 있다. 기본 1.1 — E-8 좌판 웃돈 20%가 있어 평소 값의 1.1배까지는 이문이 남는다)
 //   상인은 생산이 없어 되팔기 봇: 가주·짐꾼이 07~19시 시전에서 오늘 값(ask)이 평소(base)의 80%보다 싼 물건을 지갑의 일부(30%)만 사 좌판에 내려놓고, 좌판이 차면 시전에 판다.
-// --upgrade: 생산품 봇(E-8, 이문/공수가 가장 큰 생산품으로 바꿈)도 함께 켠다. 봇이 매 게임분마다 살 수 있는 것 중 값이 가장 싼 개선·단 올리기를 산다(E-5, 위임 운영비 보충분 5냥은 지갑에 남김). 처음 개선·단 2·단 3·별 시각을 찍는다.
-// --build [type]: 봇이 지갑이 가장 싼 빈터의 짓기 값 + 5냥에 닿으면 그 빈터에 type(기본: 상인은 paperShop, 나머지는 출신 건물 유형)을 짓고 위임을 켠다(E-7). 지은 시각·두 건물 순자산을 찍는다.
+// --upgrade: 주 공방이 다음 단 별을 갖추면 그 단 값을 모으고(E-8 목표 지향), 아니면 가장 싼 것부터. 생산품 봇(E-8, 이문/공수가 가장 큰 생산품으로 바꿈)도 함께 켠다. 봇이 매 게임분마다 살 수 있는 것 중 값이 가장 싼 개선·단 올리기를 산다(E-5, 위임 운영비 보충분 5냥은 지갑에 남김). 처음 개선·단 2·단 3·별 시각을 찍는다.
+// --build [type]: 봇이 (주 공방 2단 뒤에) 지갑이 가장 싼 빈터의 짓기 값 + 5냥에 닿으면 그 빈터에 type(기본: 상인은 paperShop, 나머지는 출신 건물 유형)을 짓고 위임을 켠다(E-7). 지은 시각·두 건물 순자산을 찍는다.
 //   --upgrade와 함께면 개선 봇이 지은 건물에도 산다.
 // --craft N: 도제(공방 장인)의 손재주를 N으로 놓고 돌린다(E-3: 손재주 7 vs 3 하루 생산량 비교, 끝에 하루 평균 만든 장수를 찍는다).
 // idle: 플레이어 봇 없이(무인) — E-2 완료 기준(세 층 모든 물건이 언젠가 시전에 생김, 주기 표에 0인 물품 없음).
@@ -27,12 +27,15 @@ import {hireWage} from '../engine/payroll.mjs';
 import {command, openLots, builtLots, buildCost} from '../simulation.mjs';
 import {shopsOf} from '../engine/upgrades.mjs';
 import {recipes} from '../data/recipes.mjs';
-import {productsOf} from '../engine/buildings.mjs';
+import {productsOf, outputsOf} from '../engine/buildings.mjs';
 import {lockedProduct} from '../engine/mode.mjs';
 import {crewScale} from '../engine/crew.mjs';
 
 const KEEP = 500;   // 위임 운영비 보충분 5냥은 남긴다
 // 가장 싼 살 수 있는 것 하나를 산다. 돌려주는 값: {t, kind, id, cost} 또는 null.
+const mainOf = s => shopsOf(s, 'player')[0] ?? null;   // 출신 공방(상인은 처음 지은 건물)
+const tierReady = (s, place) => { const next = treeOf(s.buildings[place].type).tiers[s.buildings[place].level + 1]; return Boolean(next) && (s.renown?.star ?? 0) >= next.star; };
+let buildWanted = false;
 function upgradeBot(s) {
   const purse = s.families.player.purse, list = [];
   for (const place of shopsOf(s, 'player')) {   // 좌판(상인)은 나무가 없어 빠진다 · 지은 건물(E-7)도 들어간다
@@ -41,7 +44,13 @@ function upgradeBot(s) {
     const next = tree.tiers[s.buildings[place].level + 1];
     if (next && tierBlock(s, place) === null) list.push({kind: 'tier', place, id: s.buildings[place].level + 1, cost: next.cost + hireWage(s)});
   }
-  const pick = list.filter(o => purse - o.cost >= KEEP).sort((a, b) => a.cost - b.cost)[0];
+  // 목표 지향(E-8): 주 공방이 다음 단 자격(별)을 갖췄으면 다른 것은 사지 않고 그 단 값을 모은다.
+  // 3단 저축은 두 번째 사업을 지은 뒤(--build일 때)에(목표 순서: 2단 → 짓기 → 3단).
+  const main = mainOf(s), save = main && tierReady(s, main) && (s.buildings[main].level >= 2 ? !buildWanted || builtLots(s).length > 0 : true);
+  const wages = s.people.filter(p => p.family === 'player' && p.wage > 0 && !p.head).reduce((n, p) => n + p.wage, 0);   // 내일 자정 일급은 남긴다(E-8)
+  // 2단 뒤 --build면 두 번째 사업 값을 먼저 모은다(목표 순서).
+  if (buildWanted && main && s.buildings[main].level >= 2 && !builtLots(s).length) return null;
+  const pick = list.filter(o => purse - o.cost >= KEEP + wages && (!save || (o.kind === 'tier' && o.place === main))).sort((a, b) => a.cost - b.cost)[0];
   if (!pick) return null;
   const r = pick.kind === 'tier' ? command(s, 'master', 'raiseTier', {place: pick.place}) : command(s, 'master', 'buyUpgrade', {place: pick.place, id: pick.id});
   return r.ok ? {t: s.time, ...pick} : null;
@@ -78,6 +87,8 @@ function productBot(s) {
 // 짓기 봇(E-7): 아직 지은 빈터가 없고 지갑이 가장 싼 빈터 짓기 값 + KEEP에 닿으면 짓고, 그 건물 위임·판매칸을 켠다.
 function buildBot(s, type) {
   if (builtLots(s).length) return null;
+  const main = mainOf(s);   // 목표 순서(E-8): 주 공방 2단 뒤에 짓는다(상인은 주 공방이 없어 바로)
+  if (main && s.buildings[main].level < 2) return null;
   const lot = openLots(s).map(place => ({place, ...buildCost(s, place, type)})).sort((a, b) => a.total - b.total)[0];
   if (!lot || s.families.player.purse - lot.total < KEEP + 2 * hireWage(s)) return null;
   if (!command(s, 'master', 'buildShop', {place: lot.place, type}).ok) return null;
@@ -90,13 +101,8 @@ function buildBot(s, type) {
   return {t: s.time, kind: 'build', place: lot.place, id: type, cost: lot.total};
 }
 
-// 술집 봇(탁주 = 쌀 + 누룩): 누룩이 하나도 없으면 누룩 띄우기로 바꿨다가 하나 생기면 탁주로 돌아온다.
-function tavernBot(s, place = 'workshop') {
-  const b = s.buildings[place], nuruk = ['shelf', 'reserved'].reduce((n, role) => n + s.ledger.get(address('player', place, role, 'nuruk')), 0);
-  const want = nuruk === 0 ? 'makeNuruk' : b.product === 'makeNuruk' && nuruk < 2 ? 'makeNuruk' : 'brewTakju';
-  if (b.product !== want) command(s, 'master', 'setProduct', {place, product: want});
-}
-
+const stallValue = s => outputsOf(s, 'workshop').reduce((n, item) => n + s.ledger.get(counterAddress(s, 'workshop', item)) * bid(s, 'market', item), 0);
+const cheapestBuild = s => Math.min(...openLots(s).map(place => buildCost(s, place, 'paperShop').total));
 // 상인 되팔기 봇: 07~19시, 가주·짐꾼이 각자 한 번에 하나씩 시전 ↔ 좌판을 오간다. 값이 평소(base)의 BUY_BELOW배 미만인 물건 중 좌판에 덜 채워진 것을 산다.
 const BUY_BELOW = Number(process.env.BUY_BELOW ?? 1.1), SPEND = 0.3, RESERVE = 1500;
 const carriedOf = (s, p) => Object.entries(Object.fromEntries(s.ledger.entries({place: ''}).filter(e => e.role === p.id && e.quantity > 0).map(e => [e.item, e.quantity])));
@@ -117,6 +123,8 @@ export function traderBot(s) {
     const room = counterCap(s, 'workshop') - counterTotal(s, 'workshop') - ['master', 'porter'].reduce((n, who) => n + carriedOf(s, s.people.find(q => q.id === who)).reduce((m, [, k]) => m + k, 0), 0);
     // 공방을 지은 뒤(E-8): 공방 운영비 보충분(RESERVE)은 남기고, 공방이 사는 재료는 좌판용으로 사지 않는다(시전 재고 다툼).
     const built = builtLots(s), budget = Math.max(0, s.families.player.purse - (built.length ? RESERVE : 0)) * SPEND;
+    // 첫 공방을 지을 돈(가산 + 좌판 재고 값)이 모였으면 새로 사지 않고 좌판을 팔아 돈으로 바꾼다(E-8 목표 지향).
+    if (!built.length && s.families.player.purse + stallValue(s) >= cheapestBuild(s) + KEEP + 2 * hireWage(s)) continue;
     const shopInputs = new Set(built.flatMap(place => Object.keys(recipes[s.buildings[place].product]?.inputs ?? {})));
     // 한 물건으로 좌판이 차지 않게: 손님이 찾는 비율(수요)만큼만 둔다(최소 3).
     const want = wantedList('stall', 1, 'market', s, 'workshop'), share = item => Math.max(3, Math.ceil(counterCap(s, 'workshop') * want.filter(w => w === item).length / want.length));
@@ -132,6 +140,7 @@ export function traderBot(s) {
 export function runCoreEcon(days = 30, {idle = false, craft = null, upgrade = false, origin = null, build = null, pick = upgrade} = {}) {
   const s = fresh(undefined, 'core', origin ? {origin} : {});
   const trader = origin === 'trader';
+  buildWanted = Boolean(build);
   if (craft !== null) for (const p of s.people) if (p.family === 'player' && !p.head && p.job?.as === 'crafter') p.abilities.craft = craft;
   if (!idle && !trader) {
     workshopCommand(s, 'start');
@@ -149,9 +158,7 @@ export function runCoreEcon(days = 30, {idle = false, craft = null, upgrade = fa
   while (day <= days) {
     tick(s, 1);
     if (!idle && trader) traderBot(s);
-    if (!idle && origin === 'tavern') tavernBot(s);
     if (!idle && build) { const b = buildBot(s, build); if (b) bought.push(b); }
-    if (!idle) for (const place of builtLots(s)) if (s.buildings[place].type === 'brewery') tavernBot(s, place);
     if (upgrade) { const b = upgradeBot(s); if (b) bought.push(b); if (pick) productBot(s); }
     starAt[s.renown.star] ??= s.time;
     const c = clock(s);

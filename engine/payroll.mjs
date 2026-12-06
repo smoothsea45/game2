@@ -157,6 +157,9 @@ export function payDay(s) {
   for (const p of s.people) {
     if (!isHired(p)) continue;
     const purse = purseOf(s, p), due = p.owed + p.wage;
+    // core(E-8): 가산이 모자라면 그 사람이 일하는 건물의 위임 운영비에서 모자란 몫을 먼저 옮겨 치른다.
+    const fund = isCore(s) && p.job && !p.job.lent ? s.mandates[p.job.place] : null;
+    if (fund && purse.purse < due && purse.purse + fund.budget >= due) { const take = due - purse.purse; fund.budget -= take; purse.purse += take; }
     if (purse.purse >= due) {
       purse.purse -= due;
       if (p.owed) note(s, p.name + '에게 밀린 품삯까지 곡식 ' + due + '말을 치렀다.');

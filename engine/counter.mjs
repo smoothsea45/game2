@@ -58,14 +58,14 @@ export const visitsPerDay = (id, s = null) => {
   return k === 0 ? v : v * (1 + k);
 };
 // 손님이 찾는 물품 목록: 열린 생산품을 거래 시장 need만큼 되풀이(생산품 순서). 유형·규모·시장마다 한 번 만든다.
-// core는 need × WANT를 반올림한다(E-8: need 1.5인 능화지가 2로 올라 비중이 커지던 것을 줄임).
+// core 공방은 need × WANT를 반올림한다(E-8: need 1.5인 능화지가 2로 올라 비중이 커지던 것을 줄임). 좌판은 need 그대로.
 const WANT = 2;
 const wantCache = new Map();
 export function wantedList(type, level, market, s = null, id = null) {
   // 좌판(E-6): 손님은 보이는 core 물건 전부를 시전 수요(round(need), 0이면 1)만큼 찾는다. 보이는 물건이 바뀌므로 캐시하지 않는다.
   if (buildingTypes[type]?.counterGoods) {
     const list = [];
-    for (const item of s && id ? outputsOf(s, id) : []) for (let i = 0, n = Math.max(1, Math.round(WANT * (coreMarkets[market]?.[item]?.need ?? 0))); i < n; i++) list.push(item);
+    for (const item of s && id ? outputsOf(s, id) : []) for (let i = 0, n = Math.max(1, Math.round(coreMarkets[market]?.[item]?.need ?? 0)); i < n; i++) list.push(item);
     return list;
   }
   const core = s?.mode === 'core', open = core && id ? upgradeEffect(s, id).products : [], key = type + '|' + level + '|' + market + (core ? '|core' : '') + open.join(',');
