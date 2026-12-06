@@ -199,6 +199,21 @@ test('store: core and full use separate save slots', async () => {
   assert.equal(modeOf(openFamilyStore(() => storage, serialize, 'full').loaded.game), 'full');
 });
 
+test('store: isNew tells a brand-new core game (origin screen) from a saved one (continue)', async () => {
+  const records = new Map();
+  const storage = {getItem: k => records.get(k) ?? null, setItem: (k, v) => records.set(k, v)};
+  let queue = Promise.resolve();
+  const serialize = work => { queue = queue.then(work, work); return queue; };
+  const first = openFamilyStore(() => storage, serialize, 'core');
+  assert.equal(first.isNew, true);
+  const game = fresh(undefined, 'core', {origin: 'cake', head: {name: '순덕네', sex: 'f'}});
+  assert.equal(await first.save(game, null, null), 'saved');
+  const again = openFamilyStore(() => storage, serialize, 'core');
+  assert.equal(again.isNew, false);
+  assert.equal(again.loaded.game.origin, 'cake');
+  assert.equal(openFamilyStore(() => storage, serialize, 'full').isNew, true, 'the full slot is separate');
+});
+
 test('core: the paper price is a live market number (the player can still read and sell it)', () => {
   const s = fresh(undefined, 'core');
   assert.ok(price(s) >= 3);

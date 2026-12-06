@@ -1,0 +1,61 @@
+/* E-6 출신 화면: 한 장 시트. 세로 = 카드 2×2, 가로 = 카드 4열. 시트 안에서만 스크롤한다. */
+#origin-dialog {width: min(720px, 96vw); max-height: 94dvh; padding: 12px; overflow: auto; overflow-x: hidden}
+#origin-dialog[open] {display: flex; flex-direction: column; gap: 8px}
+.og-head {display: flex; align-items: center; gap: 10px}
+.og-title {margin: 0; flex: 1; font-size: 1.1rem}
+.og-cards {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px}
+.og-card {display: grid; gap: 4px; align-content: start; padding: 6px; border: 1px solid #b7ae97; border-radius: 8px; background: #fffaf0; color: var(--ink); font: inherit; text-align: left; cursor: pointer; min-width: 0}
+.og-card[aria-pressed=true] {border: 2px solid var(--copper); padding: 5px; background: #fff3d6; box-shadow: 0 0 0 2px #c8a13a55}
+.og-top {display: flex; gap: 6px; align-items: center; min-width: 0}
+.og-face {width: 38px; height: 38px; border-radius: 50%; object-fit: cover; object-position: 50% 29%; border: 1px solid #b8a16f; background: #263d32; flex: none}
+.og-names {display: grid; min-width: 0}
+.og-name {font-size: 13.5px; line-height: 1.2}
+.og-line {font-style: normal; font-size: 10.5px; line-height: 1.25; color: var(--muted)}
+.og-shop {display: flex; align-items: center; gap: 5px; font-size: 11.5px; min-width: 0; flex-wrap: wrap}
+.og-shop .glyph {width: 22px; height: 22px; stroke: var(--pine); fill: none; stroke-width: 1.6; flex: none}
+.og-shop i {font-style: normal; color: #6a4a1c; font-weight: 700}
+.og-abs {display: grid; grid-template-columns: 1fr 1fr; gap: 1px 6px}
+.og-ab {grid-template-columns: 3.1em 1fr 1em; font-size: 10px; gap: 2px}
+.og-ab .pc-bar i {height: 5px}
+.og-ab[data-origin=true] .pc-ab-name {font-weight: 700; color: var(--pine)}
+.pc-bar i.plus {background: #c8761e}
+.og-goal {display: grid; font-size: 10.5px; line-height: 1.25}
+.og-goal i {font-style: normal; color: var(--muted)}
+.og-locked {display: grid; grid-template-columns: 1fr 1fr; gap: 6px}
+.og-lock {display: grid; grid-template-columns: auto 1fr; column-gap: 6px; align-items: center; padding: 5px 8px; border: 1px dashed #b7ae97; border-radius: 8px; background: #eee9da; opacity: .6; cursor: not-allowed}
+.og-lock .glyph {grid-row: 1 / 3; width: 22px; height: 22px; stroke: #6b6652; fill: none; stroke-width: 1.7}
+.og-lock b {font-size: 12px}
+.og-lock i {font-style: normal; font-size: 10px; line-height: 1.2; color: var(--muted)}
+.og-hint {margin: 0; font: 700 13px var(--serif); color: #6a4a1c; text-align: center}
+.og-setup {display: grid; gap: 6px; padding: 8px; border: 1px solid #cfc6aa; border-radius: 8px; background: #f6f0df}
+.og-setup[hidden] {display: none}
+.og-left {margin: 0; font: 700 13px var(--serif); color: #6a4a1c}
+.og-left[data-left="0"] {color: #1f6b43}
+.og-bonus {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px}
+.og-bonus-cell {display: grid; grid-template-columns: 34px 1fr 34px; align-items: center; gap: 4px; padding: 2px 4px; border: 1px solid #cfc6aa; border-radius: 6px; background: #fffaf0}
+.og-bonus-cell[data-plus=true] {border-color: #c8761e; background: #fff3d6}
+.og-bonus-text {display: flex; justify-content: space-between; gap: 4px; font-size: 12px; min-width: 0}
+.og-pm {min-height: 34px; border: 1px solid var(--line); border-radius: 6px; background: #fffdf4; font: 700 16px var(--serif); color: var(--ink); cursor: pointer}
+.og-pm:disabled {opacity: .35; cursor: not-allowed}
+.og-who {display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end}
+.og-name-field {display: grid; gap: 2px; font-size: 12px; color: var(--muted)}
+.og-name-field input {min-height: 38px; padding: 4px 8px; border: 1px solid #b7ae97; border-radius: 6px; background: #fffdf4; font: 16px var(--serif); color: var(--ink); min-width: 0}
+.og-sex {display: flex; gap: 4px}
+.og-sex-btn {min-width: 44px; min-height: 38px; border: 1px solid #b7ae97; border-radius: 6px; background: #fffaf0; font: 700 14px var(--serif); color: var(--ink); cursor: pointer}
+.og-sex-btn[aria-pressed=true] {background: var(--pine); border-color: var(--pine); color: #faf4df}
+.og-start {min-height: 46px; border-radius: 8px; border: 1px solid var(--pine); background: var(--pine); color: #faf4df; font: 700 16px var(--serif); cursor: pointer}
+.og-start:disabled {opacity: .6; cursor: wait}
+@media (orientation: landscape) {
+  #origin-dialog {width: min(860px, 96vw)}
+  .og-cards {grid-template-columns: repeat(4, minmax(0, 1fr))}
+  .og-bonus {grid-template-columns: repeat(4, minmax(0, 1fr))}
+  .og-locked {grid-template-columns: 1fr 1fr 1fr 1fr}
+  .og-lock:first-child {grid-column: 1 / 3} .og-lock:last-child {grid-column: 3 / 5}
+}
+@media (max-height: 420px) {
+  #origin-dialog[open] {gap: 5px; padding: 8px}
+  .og-title {font-size: 1rem}
+  .og-face {width: 30px; height: 30px}
+  .og-bonus-cell {grid-template-columns: 30px 1fr 30px} .og-pm {min-height: 30px}
+  .og-start {min-height: 40px}
+}

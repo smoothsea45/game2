@@ -11,10 +11,10 @@
 ## 코드 지도
 - `simulation.mjs` 조립: `fresh(시나리오)`, `tick`, `command`/`options`, `loadGame`(v5), 읽기 함수(`personView`, `held`)
 - `engine/steps.mjs` 단계·계획 실행기 · `engine/actions.mjs` 행동 등록부 · `engine/manager.mjs` 공방 위임 · `engine/ai.mjs` 경쟁 상인 · `engine/ledger.mjs` 재고 장부 · `engine/crew.mjs` 공방 공동 작업(core) · `engine/npc.mjs` 새벽 농가 수레·NPC 가게·처음 나온 물건(core, E-2)
-- `data/*.mjs` 물품·건물·생산법·시장·시나리오 · `data/core-economy.mjs` core 경제(푼 값·철·장날·띠·연쇄 업종, E-1) · `world.mjs` 장소·도로·길찾기(`useScenario`) · `estate.mjs` 토지
+- `data/*.mjs` 물품·건물·생산법·시장·시나리오 · `data/core-economy.mjs` core 경제(푼 값·철·장날·띠·연쇄 업종, E-1) · `data/core-origins.mjs` 출신 4개 = 파생 시나리오(E-6) · `data/core-upgrades.mjs` 유형별 개선 나무 · `world.mjs` 장소·도로·길찾기(`useScenario`) · `estate.mjs` 토지
 - `engine/time.mjs` 시각(core 1초 = 1분·하루 1440초, 철·오일장·시전 시간) · `engine/money.mjs` 냥·푼 표기(`coinText`) · `engine/market.mjs` `ruleOf`(모드별 시장 규칙)·core 하루 값 띠 `s.quotes`
 - `opportunity.mjs` 빈터·면담 약속 사건 · `persistence.mjs` 브라우저 저장
-- `app.js` UI 진입점 · `action-bar.js` 인물 행동 바 · `*-panel.js`·`market-sheet.js` 패널·시트 · `scene.js` 3D 장면 · `interior.js`·`interior-view.mjs` 건물 내부 단면(C-7) · `core-goal.mjs` 지금 할 일 · `staff-view.mjs`·`staff-panel.js` 고용인 메뉴 · `architecture.js` 한옥 · `landscape.js` 지형 · `characters.js` 인물 모델
+- `app.js` UI 진입점 · `action-bar.js` 인물 행동 바 · `*-panel.js`·`market-sheet.js` 패널·시트 · `scene.js` 3D 장면 · `interior.js`·`interior-view.mjs` 건물 내부 단면(C-7) · `core-goal.mjs` 지금 할 일 · `origin-view.mjs`·`origin-sheet.js` 출신 화면 · `staff-view.mjs`·`staff-panel.js` 고용인 메뉴 · `architecture.js` 한옥 · `landscape.js` 지형 · `characters.js` 인물 모델
 - `tests/*.test.mjs` 규칙 테스트
 
 ## 규칙

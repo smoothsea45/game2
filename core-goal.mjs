@@ -1,5 +1,5 @@
 // 핵심 모드 "지금 할 일"(첫 목표 안내): 큰 목표는 평판 별 5, 관아 주문은 별을 빨리 올리는 덤.
-// 지금 상태(장부·일꾼 바쁨)를 읽어 한지 한 바퀴(닥 사기 → 받아 오기 → 뜨기 → 나르기 → 집어 팔기) 중 다음 한 걸음을 고른다. 상태는 바꾸지 않는다.
+// 지금 상태(장부·일꾼 바쁨)를 읽어 공방 한 바퀴(재료 사기 → 받아 오기 → 만들기 → 나르기 → 집어 팔기) 중 다음 한 걸음을 고른다(생산품·재료는 공방의 지금 생산법에서, E-6). 좌판(상인)은 되팔기 안내. 상태는 바꾸지 않는다.
 // 반환 {goal, text, act, place, who}: act는 칩을 눌렀을 때 화면이 할 일(enter 건물 들어가기 · select 인물 고르기 · market 시장 시트 · move 시전으로 보내기).
 import {headOf, held, personView, cardOrder} from './simulation.mjs';
 import {carried, josa} from './engine/steps.mjs';

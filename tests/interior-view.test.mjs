@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {fresh, tick, command, held, personView} from '../simulation.mjs';
-import {interiorKind, interiorStock, interiorPoses, interiorBand, DRY_AT} from '../interior-view.mjs';
+import {interiorKind, interiorStock, interiorPoses, interiorBand, vatCount, DRY_AT} from '../interior-view.mjs';
 
 const run = (s, sec) => { for (let i = 0; i < sec * 64; i++) tick(s, 1 / 64); };
 
@@ -76,4 +76,29 @@ test('E-5: 개선이 interiorStock에 들어가고 작업대마다 지통이 하
   assert.equal(stock.vats, 4);
   assert.deepEqual(interiorStock(s, 'rival').upgrades, []);
   assert.equal(interiorStock(fresh(), 'workshop').upgrades.length, 0);
+});
+
+test('origin shops: 주막·떡집 have a workshop interior with the shop product stock; 좌판 has none (sheet only)', () => {
+  const make = origin => fresh(undefined, 'core', {origin, head: {}});
+  for (const [origin, product, input] of [['tavern', 'liquor', 'rice'], ['cake', 'riceCake', 'rice']]) {
+    const s = make(origin);
+    assert.equal(interiorKind(s, 'workshop'), 'workshop');
+    const w = interiorStock(s, 'workshop');
+    assert.equal(w.bark, held(s, {owner: 'player', place: 'workshop', role: 'shelf', item: input}), 'bark slot = the shop ingredient');
+    s.ledger.produce('player:workshop:shelf:' + product, 5);
+    assert.equal(interiorStock(s, 'workshop').paper, 5, 'paper slot = the shop product');
+  }
+  const s = make('trader');
+  assert.equal(interiorKind(s, 'workshop'), null);
+  assert.equal(interiorBand(s, 'workshop'), null);
+  assert.equal(interiorStock(s, 'workshop'), null);
+});
+
+test('stations: 큰 술독·떡판 add working spots like the paper workbench (max 4)', () => {
+  const t = fresh(undefined, 'core', {origin: 'tavern', head: {}});
+  assert.equal(vatCount(t, 'workshop'), 1);
+  t.upgrades.workshop = ['bigJar']; assert.equal(vatCount(t, 'workshop'), 2);
+  t.upgrades.workshop = ['bigJar', 'bigJar2']; assert.equal(vatCount(t, 'workshop'), 3);
+  const c = fresh(undefined, 'core', {origin: 'cake', head: {}});
+  c.upgrades.workshop = ['poundBoard']; assert.equal(vatCount(c, 'workshop'), 2);
 });

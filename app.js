@@ -29,6 +29,7 @@ import {createPersonCard} from './person-card.js';
 import {createLevelCard} from './levelup-card.js';
 import {createHireSheet} from './hire-sheet.js';
 import {createUpgradeSheet} from './upgrade-sheet.js';
+import {createOriginSheet} from './origin-sheet.js';
 import {upgradeTree} from './upgrade-view.mjs';
 import {personCard,levelCard,hireCards} from './person-view.mjs';
 import {cardText,orderChip} from './event-card-view.mjs';
@@ -72,6 +73,9 @@ if (trial) {
   savedView = null; checkpoint = null; saveBlocked = false;
   if (query.has('speed')) game.speed = Number(query.get('speed'));
 }
+// E-6 출신 화면: core로 열었는데 저장이 없어 새 판이면 게임을 멈춘 채 먼저 띄운다. ?bench 는 건너뛴다(?origins 를 더하면 띄운다). ?full·trial은 없다.
+let introOrigin = isCore(game) && !trial && familyStore.isNew && !familyStore.frozen && (!query.has('bench') || query.has('origins'));
+if (introOrigin) game.speed = 0;
 const core = isCore(game);   // 핵심 모드: 관직·송사·길잡이·양주 등을 화면에서 숨긴다
 document.body.dataset.mode = core ? 'core' : 'full';
 const pulse=core?createPulse():null,reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');   // C-2 살아 있는 시장(아래 marketLife)
@@ -178,7 +182,7 @@ function stopStaleTab() {
   showSaveNotice('conflict', '다른 탭에 새 기록이 있어 이 탭을 일시정지했습니다.', true);
 }
 function persist(){
-  if(trial || mainSession || hasSaveConflict())return;
+  if(trial || mainSession || introOrigin || hasSaveConflict())return;   // 출신을 고르기 전 새 판은 저장하지 않는다(E-6)
   const view = visual ? {selected, following, place:(visual.getFocusX?.()??0)>50?'yangju':'home'} : savedView;
   familyStore.save(game, view, checkpoint).then(result => {
     if (result === 'conflict') { stopStaleTab(); return; }
@@ -292,7 +296,7 @@ function sheetKind(id){
   const b=game.buildings[id];
   if(!b||game.properties[id]?.owner!=='player')return 'place';
   if(b.type==='home')return 'home';
-  return typeOf(game,id)?.operation||b.works?'building':'place';
+  return typeOf(game,id)?.operation||typeOf(game,id)?.counterGoods||b.works?'building':'place';   // 좌판(E-6)도 판매 칸 시트
 }
 function openBuilding(id){
   following=null;visual?.focusPlace?.(id);
@@ -346,7 +350,7 @@ function enterPlace(id){
   following=null;dismissBook();dismissBar();setCameraMenu(false);
   // 가로 화면은 띠가 오른쪽 기둥(interior.css)이라 그만큼 건물을 왼쪽으로 민다.
   const side=landscape.matches?Math.min(340,innerWidth*.42)/Math.max(1,el('scene').clientWidth):0;
-  if(!visual.enter(id,interiorKind(game,id),game.buildings[id].level,{side,upgrades:interiorStock(game,id)?.upgrades??[]})){showPlace(id);return;}
+  if(!visual.enter(id,interiorKind(game,id),game.buildings[id].level,{side,upgrades:interiorStock(game,id)?.upgrades??[],style:game.buildings[id].type})){showPlace(id);return;}
   insideId=id;document.body.dataset.inside=interiorKind(game,id);
   sound.play(clickCue);renderInterior();
 }
@@ -421,7 +425,7 @@ const actionBar=createActionBar(el('action-bar'),{
 // 승계를 기다리거나 가문이 끊긴 동안은 시간을 재개할 수 없다.
 const timeLocked=()=>{const f=game.families.player;return Boolean(f.succession)||Number.isFinite(f.extinct);};
 function setSpeed(n){
-  if (hasSaveConflict()||timeLocked()) return;
+  if (hasSaveConflict()||timeLocked()||introOrigin) return;
   if(n>0)lastSpeed=n;
   game.speed=n;renderHUD();persist();
 }
@@ -437,6 +441,18 @@ const hireSheet=core?createHireSheet({dialog:el('hire-dialog'),icon,pause:pauseN
   view:()=>{const opts=options(game,selected).filter(o=>o.id==='hire');return hireCards(game).map(c=>{const o=opts.find(x=>x.target?.candidate===c.i);
     return {...c,enabled:Boolean(o?.enabled),why:game.families.player.purse<c.wage?'일당을 낼 돈이 모자랍니다.':'가주가 시전 일꾼 시장에 서 있어야 합니다.'};});},
   hire:i=>issue('hire',{candidate:i})}):null;
+const originSheet=core&&!trial?createOriginSheet({dialog:el('origin-dialog'),icon,start:opts=>startOrigin(opts)}):null;
+// 고른 출신으로 새 판을 만들어 저장하고 페이지를 다시 연다(시나리오가 바뀌면 장소 이름·3D 모델이 바뀐다).
+function startOrigin(opts){
+  if(hasSaveConflict())return false;
+  let next;
+  try{next=fresh(undefined,'core',opts);}catch(err){notify('출신을 열지 못했습니다.',true);return false;}
+  const head=headOf(next,'player')??next.people[0];
+  return familyStore.save(next,{selected:head.id,following:null,place:'home'},null).then(result=>{
+    if(result==='conflict'||result==='unavailable'||result==='invalid'||result==='blocked'){notify('새 가문을 저장하지 못했습니다.',true);return false;}
+    introOrigin=false;game=next;location.reload();return true;
+  });
+}
 const upgradeSheet=core?createUpgradeSheet({dialog:el('upgrade-dialog'),icon,pause:pauseNow,resume:resumeTo,notify:(t,e)=>notify(t,e),view:place=>upgradeTree(game,place),
   buy:(place,id)=>issue('buyUpgrade',{place,id},headOf(game,'player').id),raise:place=>issue('raiseTier',{place},headOf(game,'player').id)}):null;
 el('pause').onclick=()=>setSpeed(game.speed?0:lastSpeed);
@@ -676,6 +692,10 @@ for(const d of [successionDialog,extinctDialog]){d.tabIndex=-1;d.addEventListene
 // 설정 "처음부터 다시 시작": 새 상태를 저장 칸에 쓰고 페이지를 다시 연다(정산·별·카드 같은 화면 상태도 처음부터).
 function resetGame(){
   if(hasSaveConflict())return;
+  if(core&&!trial&&originSheet){   // E-6: core는 출신 화면에서 새 판을 연다(닫으면 지금 판을 이어서)
+    dismissBook();const was=game.speed;setSpeed(0);
+    originSheet.show({cancel:true,closed:()=>{if(!introOrigin)setSpeed(was||lastSpeed||1);}});return;
+  }
   const next=fresh(undefined,entryMode);
   if(trial){game=next;startNewGame();dismissBook();return;}
   const head=headOf(next,'player')??next.people[0];
@@ -872,7 +892,8 @@ try {
 }
 if(trial||query.has('bench'))globalThis.hanseongBench={visual,pulse,game:()=>game,floaters:()=>floaters,openBuilding:id=>openBuilding(id),enterPlace:id=>enterPlace(id),leavePlace:()=>leavePlace(),insideId:()=>insideId,sound};
 if(savedView?.place==='yangju'&&!following&&!core)visual.focusPlace?.('yangju');
-if(game.counters.crafted===0&&game.time<8&&el('toast').hidden){
+if(introOrigin)originSheet?.show();
+else if(game.counters.crafted===0&&game.time<8&&el('toast').hidden){
   notify('인물을 누르면 아래에 할 수 있는 일이 나옵니다.');
 }
 let previous=0,lastHUD=0,lastSave=0,lastSound=0,soundPrev=null;

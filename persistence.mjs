@@ -104,7 +104,8 @@ export function openFamilyStore(getStorage, exclusiveWrite, mode = 'full') {
       return Promise.resolve('unavailable');
     }
   }
-  return {loaded:loaded ?? {game:fresh(undefined, mode), view:null, checkpoint:null}, recovery, frozen, save, stale};
+  // isNew: 불러올 저장이 없어 새 판을 열었다(E-6 출신 화면이 이 때만 뜬다).
+  return {loaded:loaded ?? {game:fresh(undefined, mode), view:null, checkpoint:null}, isNew:!loaded, recovery, frozen, save, stale};
 }
 
 // Web Locks serialize compare-and-write across tabs on HTTPS. Browsers lacking
