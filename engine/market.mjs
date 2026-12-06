@@ -6,7 +6,7 @@ import {towns} from '../data/towns.mjs';
 import {address} from './ledger.mjs';
 import {baseShift, layered, lotScale, needScale, restockScale} from './event-layer.mjs';
 import {coreMarketRules, coreMarkets} from '../data/core-economy.mjs';
-import {FULL_DAY, clockAt, crossedHour, coreHours, isFairDay, openPerDay, openSeconds, seasonIndex} from './time.mjs';
+import {FULL_DAY, clockAt, isFairDay, openPerDay, openSeconds, seasonIndex} from './time.mjs';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const DAY = FULL_DAY;   // full 수요 계산의 하루(초)
@@ -22,7 +22,8 @@ function banded(s, market, item, price) {
   const anchor = s.quotes?.[market]?.[item];
   if (anchor === undefined) return price;
   const b = coreMarketRules.band;
-  return clamp(price, Math.max(1, Math.ceil(anchor * (1 - b))), Math.floor(anchor * (1 + b)));
+  // 값이 작으면(닥 6푼) ±15%가 1푼도 안 돼 값이 멈춘다: 적어도 하루 ±1푼은 움직이게 한다(E-2).
+  return clamp(price, Math.max(1, Math.min(anchor - 1, Math.ceil(anchor * (1 - b)))), Math.max(anchor + 1, Math.floor(anchor * (1 + b))));
 }
 
 export const stockOf = (s, market, item) => s.ledger.get(address('market', market, 'seller', item));
@@ -127,7 +128,7 @@ export function marketTurn(s, oldTime, newDay) {
   }
 }
 
-// core(E-1): 수요는 열린 시간에만, 입고는 새벽 05:00 수레, 자정에 하루 띠 기준(어제 마감값)을 새로 잡는다.
+// core(E-1): 수요는 열린 시간에만, 자정에 하루 띠 기준(어제 마감값)을 새로 잡는다.
 const priced = rules => Object.entries(rules).filter(([, rule]) => rule?.base !== undefined);
 function coreMarketTurn(s, oldTime, newDay) {
   for (const [market, rules] of Object.entries(coreMarkets)) {
@@ -137,17 +138,7 @@ function coreMarketTurn(s, oldTime, newDay) {
       if (due > 0) s.ledger.consume(seller, due);
     }
   }
-  if (newDay) closeQuotes(s);
-  if (!crossedHour(oldTime, s.time, coreHours.cart)) return;
-  const season = seasonIndex(clockAt(s.time, true).day);
-  for (const [market, rules] of Object.entries(coreMarkets)) {
-    for (const [item, rule] of priced(rules)) {
-      if (!rule.restockDaily) continue;
-      const n = rule.restockDaily * (rule.restockSeason?.[season] ?? 1) * (layered(s) ? restockScale(s, market, item) : 1);
-      const arriving = Math.min(Math.floor(n), rule.cap - stockOf(s, market, item));
-      if (arriving > 0) s.ledger.produce(sellerOf(market, item), arriving);
-    }
-  }
+  if (newDay) closeQuotes(s);   // 새벽 원재료 입고는 NPC 농가 수레(engine/npc.mjs, E-2)
 }
 // 하루 띠 기준값: 지금 값(띠 안, 카드 보정 빼고)을 오늘의 기준으로. 새 판·불러오기에서 없으면 지금 날값.
 export function closeQuotes(s) {

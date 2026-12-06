@@ -8,7 +8,8 @@ import {CROWD_CAP, DUMP_MIN, PILE_CAP, createPulse, crowdSize, sellLine} from '.
 
 // E-1: core 하루 1440게임초, 값 표본은 1시간(60게임초)마다. 하루 값 띠(±15%)가 있어 바닥까지 떨어뜨리려면 띠 기준값도 낮춘다.
 const SAMPLE = 60, DAY_SECONDS = 1440;
-const ITEMS = ['bark', 'rice', 'paper', 'ricePaste'];
+// E-2: 시장 시트 물건 = core 지물 물건 + 시전에 나온 물건(새벽 수레의 꿀·참깨·숯).
+const ITEMS = ['bark', 'rice', 'honey', 'sesame', 'charcoal', 'paper', 'ricePaste'];
 const floorQuotes = s => { for (const item of ITEMS) s.quotes.market[item] = coreMarkets.market[item].min; };
 
 const core = () => fresh(undefined, 'core');
@@ -20,7 +21,7 @@ test('crowdSize: 0..cap, fewer people as stock piles up and prices fall, more ag
   const s = core();
   const before = crowdSize(s);
   assert.ok(before >= 0 && before <= CROWD_CAP);
-  addStock(s, 'paper', 24);
+  for (const item of ['paper', 'honey', 'charcoal']) addStock(s, item, 24);   // E-2: 물건이 7개라 한 물건 더미로는 무리가 덜 줄어든다
   const glut = crowdSize(s);
   assert.ok(glut < before, 'stock in the market thins the crowd');
   floorQuotes(s);

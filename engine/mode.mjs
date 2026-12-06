@@ -25,6 +25,7 @@ export const coreAllows = name => coreActions.includes(name);
 // 이 물품을 이 상태에서 숨기는가(핵심 모드는 한지 공방 물품만 시장에 올린다).
 // 평판 별 해금 전 물품(C-6, data/renown.mjs locked)도 숨긴다.
 const locked = (s, key) => (s?.renown?.star ?? 0) < Number(Object.keys(renown.unlocks).find(star => renown.unlocks[star] === key) ?? Infinity);
-export const hiddenItem = (s, item) => isCore(s) && ((Boolean(coreItems()) && !coreItems().includes(item)) || (Object.hasOwn(renown.locked, item) && locked(s, renown.locked[item])));
+// E-2: 범위 밖 물품도 시전에 한 번이라도 나왔으면(s.npc.seen) 보인다.
+export const hiddenItem = (s, item) => isCore(s) && ((Boolean(coreItems()) && !coreItems().includes(item) && !s.npc?.seen?.includes(item)) || (Object.hasOwn(renown.locked, item) && locked(s, renown.locked[item])));
 // 평판 별 해금 전 생산품(C-6): 핵심 모드에서 고를 수 없다.
 export const lockedProduct = (s, product) => isCore(s) && Object.hasOwn(renown.lockedProducts, product) && locked(s, renown.lockedProducts[product]);

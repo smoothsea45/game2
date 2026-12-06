@@ -168,7 +168,9 @@ function fillCardItem(b, row, selected, pulse, market) {
   setText(b.firstChild.children[1], row.name);
   setText(b.firstChild.children[2], '시전 ' + row.stock + row.unit);
   const text = b.children[1];
-  setText(text, line.text); setData(text, 'dir', line.dir);
+  // E-2: 아직 시전에 한 번도 안 나온 물건
+  if (row.absent) { setText(text, '아직 시전에 없음'); setData(text, 'dir', 'even'); setData(b, 'absent', 'true'); }
+  else { setText(text, line.text); setData(text, 'dir', line.dir); setData(b, 'absent', 'false'); }
   const svg = b.lastChild, [base, poly, dot] = svg.children;
   const pts = curvePoints(pulse?.curve(row.item) ?? [], rule);
   if (morning !== null) { const y = String(curvePoints([morning], rule)[0][1]); base.setAttribute('y1', y); base.setAttribute('y2', y); base.style.display = ''; } else base.style.display = 'none';
@@ -177,8 +179,9 @@ function fillCardItem(b, row, selected, pulse, market) {
   const last = pts[pts.length - 1];
   dot.style.display = last ? '' : 'none';
   if (last) { dot.setAttribute('cx', String(last[0])); dot.setAttribute('cy', String(last[1])); }
-  setData(b, 'dir', line.dir);
-  setButton(b, {tip: row.name + ' · ' + line.text + ' · 시장 재고 ' + row.stock + row.unit, label: row.name + ' ' + line.text, pressed: selected});
+  setData(b, 'dir', row.absent ? 'even' : line.dir);
+  const said = row.absent ? '아직 시전에 없음' : line.text;
+  setButton(b, {tip: row.name + ' · ' + said + ' · 시장 재고 ' + row.stock + row.unit, label: row.name + ' ' + said, pressed: selected});
 }
 function makeTown(market) {
   const b = el('button', 'ms-town'); b.type = 'button'; b.dataset.act = 'town'; b.dataset.market = market;

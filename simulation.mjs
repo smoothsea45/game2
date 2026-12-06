@@ -45,6 +45,7 @@ import './opportunity.mjs';
 import {cardTick, chooseCard as pickCard, freshCards, validCards} from './engine/cards.mjs';
 import {renownTick, freshRenown, validRenown} from './engine/renown.mjs';
 import {freshCrews, validCrews} from './engine/crew.mjs';
+import {freshNpc, npcTick, validNpc} from './engine/npc.mjs';
 export {places, roads, districtName} from './world.mjs';
 export {clock, headOf};
 export {familyView, residentsView as residentsAt} from './engine/kin.mjs';
@@ -122,7 +123,9 @@ export function marketView(s, market) {
   return {market, town, name: places[market].name,
     rows: Object.keys(rules).filter(item => rules[item]?.base !== undefined && !hiddenItem(s, item)).map(item => {
       const b = bid(s, market, item), base = rules[item].base;
+      // absent(E-2 core): 시전에 한 번도 나온 적 없는 물건(NPC 가게·내가 처음 풀기 전). 시트는 "아직 시전에 없음".
       return {item, name: items[item].name, unit: items[item].unit, bid: b, ask: ask(s, market, item), stock: stockOf(s, market, item),
+        absent: isCore(s) && market === 'market' && !s.npc?.seen?.includes(item) && stockOf(s, market, item) === 0,
         daily: dailyDemand(market, item, s), multiplier: demandMultiplier(s, market, item), price: b > base ? 'high' : b < base ? 'low' : 'even'};
     })};
 }
@@ -192,6 +195,7 @@ export function fresh(scn = hanji, mode = 'full') {
     for (const [f, n] of Object.entries(coreMoney.purse)) if (s.families[f]) s.families[f].purse = n;
     for (const [addr, qty] of coreStock) s.ledger.produce(addr, qty);
     closeQuotes(s);
+    s.npc = freshNpc(s);   // E-2 NPC 가게·처음 나온 물건
   }
   if (!isCore(s)) grantCarts(s);
   runAi(s, act);
@@ -507,7 +511,8 @@ export function loadGame(text) {
     if (!validCards(s, s.mode === 'core')) return null;   // C-5: core 전용 칸(없으면 기본값)
     if (!validRenown(s, s.mode === 'core')) return null;   // C-6: 평판 별(없으면 지금 점수로)
     if (!validCrews(s, s.mode === 'core')) return null;
-    if (!validQuotes(s)) return null;   // core 하루 값 띠 기준값(E-1)   // 공방 공동 작업(없으면 빈 칸)
+    if (!validQuotes(s)) return null;
+    if (!validNpc(s)) return null;   // E-2 NPC 생산자(없으면 지금 시전으로 채움)   // core 하루 값 띠 기준값(E-1)   // 공방 공동 작업(없으면 빈 칸)
     fillRefill(s);   // 8-1: refill 없는 저장은 켬
     if (!validMandates(s) || !validProperties(s)) return null;
     if (!s.people.every(p => p.plans.every(plan => validPlan(plan, s)))) return null;
@@ -535,6 +540,7 @@ export function tick(s, seconds) {
     s.time += SIMULATION_STEP;
     const newDay = clock(s).day !== oldDay;
     marketTurn(s, oldTime, newDay);
+    if (core) npcTick(s, oldTime, newDay);   // E-2: 새벽 농가 수레·NPC 가게
     counterTurn(s, oldTime);
     // 핵심 모드(C-1)는 생애(노화·혼인)·호감 감쇠·관직 고시·송사·사건·길잡이·수레·소문·호위를 건너뛴다. 연도도 흐르지 않는다.
     if (newDay) { payDay(s); if (!core) { lifeDay(s); decayDay(s); } requestDay(s); if (!core) { edictDay(s); pruneCases(s); } }
