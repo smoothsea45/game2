@@ -8,7 +8,7 @@ import {pack} from '../data/pack.mjs';
 import {carts} from '../data/vehicles.mjs';
 import {kin as kinRules} from '../data/kin.mjs';
 import {address} from './ledger.mjs';
-import {operationOf, outputsOf, typeOf, hasCounter} from './buildings.mjs';
+import {operationOf, outputsOf, typeOf, hasCounter, buysOf} from './buildings.mjs';
 import {ability, ageOf} from './kin.mjs';
 import {carried} from './steps.mjs';
 
@@ -44,8 +44,8 @@ export const tradedAt = (market, item, s = null) => (s?.mode === 'core' ? coreMa
 // 이 시장에서 그 물품의 매입 단위: 가문 공방 중 이 시장에서 그 물품을 사는 곳의 buy.lot, 없으면 pack.lot.
 export function lotOf(s, family, market, item) {
   for (const id of familyShops(s, family)) {
-    const buy = operationOf(s, id).buy;
-    if (places[id].trade === market && buy.item === item) return buy.lot;
+    const buy = buysOf(s, id).find(b => b.item === item);
+    if (places[id].trade === market && buy) return buy.lot;
   }
   return pack.lot;
 }
@@ -64,7 +64,7 @@ export function sources(s, p) {
     if (places[shop].trade !== market) continue;
     const op = operationOf(s, shop);
     for (const item of outputsOf(s, shop)) push('stall', item, address(p.family, market, op.sell.role, item));
-    push('pickup', op.buy.item, address(p.family, market, 'pickup', op.buy.item, shop), shop);
+    for (const b of buysOf(s, shop)) push('pickup', b.item, address(p.family, market, 'pickup', b.item, shop), shop);
   }
   return out;
 }
@@ -78,6 +78,6 @@ export function dropTarget(s, p, item) {
   const shops = familyShops(s, p.family).filter(id => places[id].trade === market);
   const sells = shops.find(id => outputsOf(s, id).includes(item));
   if (sells) return address(p.family, market, operationOf(s, sells).sell.role, item);
-  const buys = shops.find(id => operationOf(s, id).buy.item === item);
+  const buys = shops.find(id => buysOf(s, id).some(b => b.item === item));
   return buys ? address(p.family, market, 'pickup', item, buys) : null;
 }

@@ -6,7 +6,7 @@
 import {places, activeScenario} from '../world.mjs';
 import {recipes} from '../data/recipes.mjs';
 import {address} from './ledger.mjs';
-import {operationOf, wordsOf} from './buildings.mjs';
+import {operationOf, wordsOf, chainOf, batchRecipe} from './buildings.mjs';
 import {registerStep, note} from './steps.mjs';
 import {craftSeconds} from './kin.mjs';
 import {gainWork} from './growth.mjs';
@@ -66,6 +66,7 @@ function finish(s, shop, c) {
   // AI 가문은 기록·집계를 남기지 않는다(옛 craftPlan의 noted와 같다).
   if (!s.families[ownerOf(s, shop)]?.ai) { s.counters.crafted += made; note(s, wordsOf(s, shop, 'noteCrafted', {name: '공방 일꾼들', made}, main)); }
   c.effort -= c.need; c.held = false;
+  c.recipe = batchRecipe(s, shop);
   if (!reserve(s, shop, c)) c.effort = 0;
 }
 
@@ -78,12 +79,15 @@ registerStep('crew', {
     const shop = step.at, op = operationOf(s, shop);
     if (!op || ownerOf(s, shop) !== p.family) return {left, done: true};
     const c = crewOf(s, shop);
-    if (c.recipe !== op.recipe) { if (c.held) unreserve(s, shop, c); c.recipe = op.recipe; c.effort = 0; c.need = crewNeedOf(c.recipe, s, shop); }
+    if (!chainOf(s, shop).includes(c.recipe)) { if (c.held) unreserve(s, shop, c); c.recipe = op.recipe; c.effort = 0; c.need = crewNeedOf(c.recipe, s, shop); }
     // core 하루 리듬(E-1): 19:00 퇴근 ~ 06:00 일 시작. 밤에는 공수가 쌓이지 않는다.
     if (!workHours(s)) { p.status = '퇴근 · 아침 6시에 다시 일함'; return {left: 0, done: false}; }
-    if (!c.held && !reserve(s, shop, c)) { p.status = '재료를 기다리는 중'; return {left: 0, done: false}; }
+    if (!c.held) {
+      c.recipe = batchRecipe(s, shop);
+      if (!reserve(s, shop, c)) { c.need = crewNeedOf(c.recipe, s, shop); p.status = '재료를 기다리는 중'; return {left: 0, done: false}; }
+    }
     const rate = crewRate(s, p, shop);
-    p.status = step.label;
+    p.status = recipes[c.recipe].action ?? step.label;
     c.effort += left * rate;
     gainWork(p, left * Math.min(1, rate), s);
     while (c.held && c.effort >= c.need - EPS) finish(s, shop, c);
@@ -91,6 +95,7 @@ registerStep('crew', {
   }
 });
 
+export {chainOf, batchRecipe};
 export const freshCrews = () => ({});
 export function validCrews(s, core) {
   if (!core) return s.crews === undefined;

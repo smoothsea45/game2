@@ -8,7 +8,8 @@ import {items} from '../data/items.mjs';
 import {recipes} from '../data/recipes.mjs';
 import {fillText, josa, note} from './steps.mjs';
 import {coreMarkets} from '../data/core-economy.mjs';
-import {hiddenItem} from './mode.mjs';
+import {hiddenItem, lockedProduct} from './mode.mjs';
+import {address} from './ledger.mjs';
 
 const isCount = n => Number.isSafeInteger(n) && n >= 0;
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -62,7 +63,7 @@ export function operationOf(s, id) {
   if (!found) return null;
   const {op, key, def} = found;
   let made = operations.get(def);
-  if (!made) operations.set(def, made = {recipe: key, buy: def.buy ?? op.buy, sell: def.sell, carry: op.carry});
+  if (!made) operations.set(def, made = {recipe: key, buy: def.buys?.[0] ?? def.buy ?? op.buy, buys: def.buys ?? [def.buy ?? op.buy], sell: def.sell, carry: op.carry});
   return made;
 }
 // 이 건물 유형 생산품의 물품 키 목록, 지금 생산품 먼저.
@@ -74,10 +75,71 @@ export function outputsOf(s, id) {
   if (!op) return [];
   return [op.sell.item, ...productsOf(s.buildings[id].type, s).map(([, d]) => d.sell.item).filter(item => item !== op.sell.item)];
 }
-// 핵심 모드(E-6): 지금 생산품의 재료가 되는 이 건물 생산품(탁주의 누룩 등)은 위임 짐꾼·판매 칸 채우기가 팔러 가져가지 않고 선반에 남긴다.
+// ---- 핵심 모드 연쇄 생산(E-8) --------------------------------------------------
+// 같은 건물이 만들 수 있는 중간재가 모자라면 그 생산법을 먼저 돌린다(소주 <- 약주 <- 탁주 <- 누룩 <- 쌀).
+const shelfOf = (s, id, item) => s.ledger.get(address(s.properties[id]?.owner ?? null, id, 'shelf', item));
+// 이 건물이 지금 쓸 수 있는 core 생산법 중 item을 내는 것(exclude 제외).
+function feedersOf(s, id, item, exclude) {
+  const b = s.buildings[id];
+  return productsOf(b.type, s).filter(([key, d]) => key !== exclude && d.level <= b.level && !lockedProduct(s, key, id) && Object.hasOwn(recipes[key]?.outputs ?? {}, item)).map(([key]) => key);
+}
+const MAX_DEPTH = 3;
+// 연쇄로 닿는 생산법 키 배열(지금 생산법 먼저). full·운영 없음이면 지금 생산법만(또는 빈 배열).
+export function chainOf(s, id) {
+  const op = operationOf(s, id);
+  if (!op) return [];
+  if (s.mode !== 'core') return [op.recipe];
+  const seen = [op.recipe];
+  const walk = (key, depth) => {
+    if (depth >= MAX_DEPTH) return;
+    for (const item of Object.keys(recipes[key].inputs)) for (const f of feedersOf(s, id, item, key)) if (!seen.includes(f)) { seen.push(f); walk(f, depth + 1); }
+  };
+  walk(op.recipe, 0);
+  return seen;
+}
+const stocked = (s, id, key) => Object.entries(recipes[key].inputs).every(([item, qty]) => shelfOf(s, id, item) >= qty);
+// 지금 선반으로 돌릴 생산법: 지금 생산법 재료가 다 있으면 그것, 모자라면 모자란 재료를 만드는 생산법(재귀 3), 못 하면 지금 생산법(재료 대기).
+export function batchRecipe(s, id) {
+  const op = operationOf(s, id);
+  if (!op) return null;
+  if (s.mode !== 'core') return op.recipe;
+  const pick = (key, depth, seen) => {
+    if (stocked(s, id, key)) return key;
+    if (depth >= MAX_DEPTH) return null;
+    for (const [item, qty] of Object.entries(recipes[key].inputs)) {
+      if (shelfOf(s, id, item) >= qty) continue;
+      for (const f of feedersOf(s, id, item, key)) {
+        if (seen.includes(f)) continue;
+        const r = pick(f, depth + 1, [...seen, f]);
+        if (r) return r;
+      }
+    }
+    return null;
+  };
+  return pick(op.recipe, 0, [op.recipe]) ?? op.recipe;
+}
+// 핵심 모드(E-6·E-8): 연쇄의 어느 생산법이든 재료가 되는 이 건물 생산품(누룩·탁주·약주·한지 등)은 위임 짐꾼·판매 칸 채우기가 팔러 가져가지 않고 선반에 남긴다.
 export function keptOnShelf(s, id, item) {
-  const op = s.mode === 'core' ? operationOf(s, id) : null;
-  return Boolean(op) && Object.hasOwn(recipes[op.recipe].inputs, item);
+  return s.mode === 'core' && chainOf(s, id).some(key => Object.hasOwn(recipes[key].inputs, item));
+}
+// 매입 후보 목록(지금 생산품). full은 op.buy 하나.
+export const buysOf = (s, id) => {
+  const op = operationOf(s, id);
+  return op ? (s.mode === 'core' ? op.buys : [op.buy]) : [];
+};
+// 선반이 이 수량 이하면 그 재료를 다시 산다: 연쇄 생산법들의 그 물품 재료 최대 수보다 하나 적게는 한 번 분량이 못 된다.
+export function restockLevel(s, id, buy) {
+  const most = Math.max(0, ...chainOf(s, id).map(key => recipes[key].inputs[buy.item] ?? 0));
+  return Math.max(buy.restockBelow, (most || 1) - 1);
+}
+// 지금 사 올 재료 한 가지. full은 operationOf(...).buy. core는 인수대에 물건이 있는 첫 항목 → 선반이 모자란 첫 항목 → 첫 항목.
+export function buyOf(s, id) {
+  const op = operationOf(s, id);
+  if (!op) return null;
+  if (s.mode !== 'core') return op.buy;
+  const owner = s.properties[id]?.owner ?? null, list = op.buys;
+  return list.find(b => s.ledger.get(address(owner, places[id].trade, 'pickup', b.item, id)) > 0)
+    ?? list.find(b => shelfOf(s, id, b.item) <= restockLevel(s, id, b)) ?? list[0];
 }
 // 유형 문구(words)에 지금 생산품의 문구를 덮고, {out}·{unit}(물품 이름·단위)과 vars를 채운다. item: 말하는 물품(기본 지금 생산품).
 export function wordsOf(s, id, key, vars = {}, item = null) {

@@ -141,6 +141,7 @@ test('crew: the paste-and-paper jangji takes every material from the shelf; nigh
   m.at = 'workshop';
   assert.ok(command(s, 'master', 'setProduct', {place: 'workshop', product: 'pasteJangji'}).ok);
   const shelf = item => address('player', 'workshop', 'shelf', item);
+  s.ledger.consume(shelf('bark'), s.ledger.get(shelf('bark')));   // 닥이 없으니 한지 연쇄(E-8)가 끼지 않는다
   s.ledger.produce(shelf('paper'), 4); s.ledger.produce(shelf('ricePaste'), 2);
   assert.ok(command(s, 'apprentice', 'produce').ok);
   runTo(s, 200);
