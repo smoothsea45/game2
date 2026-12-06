@@ -80,6 +80,21 @@ export function collapsePowers(choices) {
   }
   return out;
 }
+// E-3 core 일꾼 고용: 후보마다 선택지가 생기므로 한 칸 "고용"으로 접고 누르면 후보 시트를 연다(ctx.openHire).
+export function collapseHire(choices) {
+  const group = choices.filter(c => c.id === 'hire' && c.target?.candidate !== undefined);
+  if (!group.length) return choices;
+  const live = group.find(c => c.enabled), out = [];
+  let placed = false;
+  for (const c of choices) {
+    if (!group.includes(c)) { out.push(c); continue; }
+    if (placed) continue;
+    placed = true;
+    out.push({social: 'openHire', id: 'hire', glyph: 'hire', short: '고용', label: '일꾼 고용', count: group.length, enabled: Boolean(live),
+      detail: live ? '오늘 나온 후보 ' + group.length + '명을 보고 고릅니다.' : group[0].detail});
+  }
+  return out;
+}
 const powerItem = (c, glyph, short) => ({key: actionKey(c), glyph, short, label: c.label, detail: c.detail, enabled: c.enabled, badge: '', tip: c.label + ' · ' + c.detail, run: {id: c.id, target: c.target}});
 export const banItems = (choices, id = 'ban') => choices.filter(c => c.id === id).map(c => powerItem(c, itemIcon(c.target.item), itemData[c.target.item].name));
 // 고시 둘째 단계: 시장 칸(처음 나온 순서). 하나라도 켜져 있으면 켜짐.
@@ -178,6 +193,7 @@ export function createActionBar(root, ctx) {
   root.replaceChildren();
   const strip = el('div', 'ab-strip'), portrait = el('img', 'ab-portrait'), name = el('b', 'ab-name'), status = el('span', 'ab-status');
   portrait.alt = ''; portrait.draggable = false;
+  portrait.addEventListener('click', () => ctx.info?.());   // core: 인물 카드
   const follow = iconBtn('target', 'ab-small'), close = iconBtn('close', 'ab-small');
   follow.dataset.act = 'follow'; close.dataset.act = 'close';
   setAttr(follow, 'aria-label', '따라가기');
@@ -229,6 +245,7 @@ export function createActionBar(root, ctx) {
     else if (item.run === 'shop') ctx.shop();
     else if (item.run === 'unpend') ctx.unpend();
     else if (item.run === 'openCourt') { ctx.openCourt?.(); }
+    else if (item.run === 'openHire') { ctx.openHire?.(); }
     else if (item.run === 'pickGift') { bar.moreOpen = false; more.hidden = true; ctx.pickGift(); }
     else ctx.issue(item.run.id, item.run.target);
   });
@@ -303,7 +320,7 @@ export function createActionBar(root, ctx) {
       items.length = 0;
       items.push(...courtWaysFor(sorted, bar.step.court).map(optionItem), backItem('backCourt', '혼담 상대 고르기로 돌아가기'));
     } else {
-      items.push(...orderOptions(collapsePowers(collapseCourt(collapseSocial(collapseCrimes(withoutTrade(sorted)))))).map(optionItem));
+      items.push(...orderOptions(collapsePowers(collapseCourt(collapseSocial(collapseCrimes(collapseHire(withoutTrade(sorted))))))).map(optionItem));
       if (state.shop) items.unshift(shopItem);
     }
     const {shown, more: rest} = splitSlots(items, state.slots);

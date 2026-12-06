@@ -257,7 +257,8 @@ function buildCore(panel) {
   panel.crew = el('div', 'ws-crew'); panel.crew.setAttribute('role', 'status');
   panel.crewText = el('span', 'ws-crew-text'); panel.crewBar = el('span', 'ws-crew-bar'); panel.crewBar.append(el('i'));
   panel.crew.append(panel.crewText, panel.crewBar); panel.crew.hidden = true;
-  panel.core.append(panel.workers, panel.crew, panel.bigs, panel.pic);
+  panel.skill = el('p', 'ws-skill'); panel.skill.hidden = true;   // E-3: 고른 일꾼의 손재주 → 뜨기 초
+  panel.core.append(panel.workers, panel.skill, panel.crew, panel.bigs, panel.pic);
   panel.details = el('details', 'ws-details'); panel.details.hidden = true;
   panel.details.append(el('summary', null, '자세히'));
   panel.lastPaper = null;
@@ -297,6 +298,8 @@ function fillCore(panel, game, id) {
   const card = workshopCard(game, id, panel.worker);
   panel.card = card;
   if (!card) return;
+  const chosen = card.workers.find(w => w.selected);
+  panel.skill.hidden = !chosen?.skill; setText(panel.skill, chosen?.skill ? chosen.name + ' · ' + chosen.skill : '');
   const wn = sync(panel.workers, card.workers.map(w => w.id), key => workerChip(card.workers.find(w => w.id === key)));
   wn.forEach((chip, i) => {
     const w = card.workers[i], prog = card.progress.find(x => x.id === w.id), left = prog ? Math.ceil(prog.remaining) : 0;
@@ -304,7 +307,7 @@ function fillCore(panel, game, id) {
     setData(chip, 'mode', w.mode); setData(chip, 'head', String(w.head));
     setText(chip.querySelector('.ws-name'), w.name);
     setAttr(chip, 'aria-pressed', String(w.selected));
-    setData(chip, 'tip', w.name + ' · ' + w.role + ' · ' + state + (w.head && !w.onJob ? ' · 눌러 고르면 가주가 공방 일에 나섭니다' : ''));
+    setData(chip, 'tip', w.name + ' · ' + w.role + ' · ' + state + (w.skill ? ' · ' + w.skill : '') + (w.head && !w.onJob ? ' · 눌러 고르면 가주가 공방 일에 나섭니다' : ''));
     setAttr(chip, 'aria-label', w.name + ' ' + w.role + ' · ' + state + (w.selected ? ' · 고른 일꾼' : ''));
     chip.querySelector('.ws-badge').hidden = !w.head;
     const arc = chip.querySelector('.ws-ring-arc');
