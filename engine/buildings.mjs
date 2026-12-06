@@ -5,7 +5,10 @@
 import {places} from '../world.mjs';
 import {buildingTypes} from '../data/buildings.mjs';
 import {items} from '../data/items.mjs';
+import {recipes} from '../data/recipes.mjs';
 import {fillText, josa, note} from './steps.mjs';
+import {coreMarkets} from '../data/core-economy.mjs';
+import {hiddenItem} from './mode.mjs';
 
 const isCount = n => Number.isSafeInteger(n) && n >= 0;
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -30,7 +33,10 @@ export const baseProduct = (type, s = null) => productsOf(type, s)[0]?.[0] ?? nu
 
 // 판매 칸 상태: 받지 않음(open false), day = 그 숫자를 센 날, served·missed = 그날 산 손님·헛걸음 손님 수.
 export const newCounter = () => ({open: false, day: 1, served: 0, missed: 0});
-const counterFor = type => buildingTypes[type].operation ? newCounter() : null;
+// 판매 칸이 있는 유형: 운영 유형, 또는 판매 칸만 있는 좌판(counterGoods). 좌판은 처음부터 손님을 받는다(open).
+const hasCounterType = type => Boolean(buildingTypes[type].operation || buildingTypes[type].counterGoods);
+const counterFor = type => (buildingTypes[type].counterGoods && !buildingTypes[type].operation ? {...newCounter(), open: true} : buildingTypes[type].operation ? newCounter() : null);
+export const hasCounter = (s, id) => Boolean(s.buildings?.[id]?.counter);
 export function freshBuildings() {
   return Object.fromEntries(Object.keys(places).map(id => [id,
     {type: places[id].initialType, level: 1, invested: 0, works: null, product: baseProduct(places[id].initialType), counter: counterFor(places[id].initialType)}]));
@@ -60,15 +66,24 @@ export function operationOf(s, id) {
   return made;
 }
 // 이 건물 유형 생산품의 물품 키 목록, 지금 생산품 먼저.
+// 좌판(counterGoods)은 core에서 보이는(hiddenItem 아님) 물건 중 시전이 사고파는(need > 0) 것 전부.
+const stallGoods = (s, id) => (s.mode === 'core' ? Object.keys(coreMarkets[places[id].trade] ?? {}).filter(item => items[item] && coreMarkets[places[id].trade][item].need > 0 && !hiddenItem(s, item)) : []);
 export function outputsOf(s, id) {
+  if (buildingTypes[s.buildings?.[id]?.type]?.counterGoods) return stallGoods(s, id);
   const op = operationOf(s, id);
   if (!op) return [];
   return [op.sell.item, ...productsOf(s.buildings[id].type, s).map(([, d]) => d.sell.item).filter(item => item !== op.sell.item)];
 }
+// 핵심 모드(E-6): 지금 생산품의 재료가 되는 이 건물 생산품(탁주의 누룩 등)은 위임 짐꾼·판매 칸 채우기가 팔러 가져가지 않고 선반에 남긴다.
+export function keptOnShelf(s, id, item) {
+  const op = s.mode === 'core' ? operationOf(s, id) : null;
+  return Boolean(op) && Object.hasOwn(recipes[op.recipe].inputs, item);
+}
 // 유형 문구(words)에 지금 생산품의 문구를 덮고, {out}·{unit}(물품 이름·단위)과 vars를 채운다. item: 말하는 물품(기본 지금 생산품).
 export function wordsOf(s, id, key, vars = {}, item = null) {
   const found = productDef(s, id), thing = items[item ?? found.def.sell.item];
-  return fillText({...typeOf(s, id).words, ...found.def.words}[key], {out: thing.name, unit: thing.unit, ...vars});
+  const type = typeOf(s, id);
+  return fillText({...(s.mode === 'core' && type.coreWords ? type.coreWords : type.words), ...found.def.words}[key], {out: thing.name, unit: thing.unit, ...vars});
 }
 
 // 공사 계획: 신축(지금 빈터 -> build가 있는 유형, 규모 1) 또는 증축(같은 유형, 규모 + 1).
@@ -80,16 +95,24 @@ function validWorks(b, works) {
   if (b.type === 'lot') return to.type !== 'lot' && Boolean(buildingTypes[to.type].build) && to.level === 1;
   return to.type === b.type && Number.isSafeInteger(to.level) && to.level === b.level + 1 && to.level <= levelCount(b.type);
 }
+// 핵심 모드 생산품 표(coreProducts)가 있는 유형(양조·떡)은 옛 full 생산품 키를 쓰던 건물의 생산품을 core 첫 생산품으로 바꾼다.
+// fresh(freshBuildings는 모드를 몰라 full 표로 만든다)와 옛 core 저장(E-6 앞)을 불러올 때 쓴다.
+export function settleCoreProducts(s) {
+  for (const b of Object.values(s.buildings)) {
+    const op = buildingTypes[b.type]?.operation;
+    if (op?.coreProducts && !Object.hasOwn(op.coreProducts, b.product) && (b.product === null || Object.hasOwn(op.products, b.product))) b.product = baseProduct(b.type, s);
+  }
+}
 const BUILDING_KEYS = ['type', 'level', 'invested', 'works', 'product', 'counter'];
 function validBuilding(b, s) {
   if (!isObject(b) || typeof b.type !== 'string' || !Object.hasOwn(buildingTypes, b.type)) return false;
   // 호위패(7-1)만 빌려주기 lend(boolean)를 가진다.
   if (!sameKeys(b, b.type === 'guardHouse' ? [...BUILDING_KEYS, 'lend'] : BUILDING_KEYS) || (b.type === 'guardHouse' && typeof b.lend !== 'boolean')) return false;
   if (!Number.isSafeInteger(b.level) || b.level < 1 || b.level > levelCount(b.type) || !isCount(b.invested)) return false;
-  const products = buildingTypes[b.type].operation ? productTable(b.type, s) : undefined;
+  const products = buildingTypes[b.type].operation ? productTable(b.type, s) : undefined, counting = hasCounterType(b.type);
   if (!products ? b.product !== null : typeof b.product !== 'string' || !Object.hasOwn(products, b.product) || products[b.product].level > b.level) return false;
   const c = b.counter;
-  if (!products ? c !== null : !sameKeys(c, ['open', 'day', 'served', 'missed']) || typeof c.open !== 'boolean'
+  if (!counting ? c !== null : !sameKeys(c, ['open', 'day', 'served', 'missed']) || typeof c.open !== 'boolean'
     || !Number.isSafeInteger(c.day) || c.day < 1 || !isCount(c.served) || !isCount(c.missed)) return false;
   return b.works === null || validWorks(b, b.works);
 }

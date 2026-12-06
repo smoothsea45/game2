@@ -1,7 +1,7 @@
 // 게임 모드(C-1). s.mode === 'core'이면 "핵심 5분": 한지 공방·종로 시전·경쟁 지물전·본가만 남긴다.
 // 없거나 'full'이면 전체 게임이다(옛 저장 v14는 mode 칸이 없어 full로 읽는다). 숨긴 규칙의 코드는 지우지 않고 이 플래그로만 막는다.
 import {activeScenario} from '../world.mjs';
-import {coreUpgrades} from '../data/core-upgrades.mjs';
+import {treeOf} from '../data/core-upgrades.mjs';
 
 export const modes = ['core', 'full'];
 export const modeOf = s => (s?.mode === 'core' ? 'core' : 'full');
@@ -24,8 +24,10 @@ export const hiddenMarket = (s, id) => isCore(s) && Boolean(coreMarkets()) && !c
 export const coreAllows = name => coreActions.includes(name);
 // 이 물품을 이 상태에서 숨기는가(핵심 모드는 한지 공방 물품만 시장에 올린다).
 // 공방 단(E-5): 플레이어 공방이 이 단이 되기 전에는 그 단의 물품(장지 2단·능화지 3단)을 시장에서 숨긴다.
+// E-6: 단별 물품은 플레이어 공방 유형의 나무(tierItems)가 정한다. 나무 없는 유형(좌판)은 숨기는 단이 없다.
 const shopLevel = s => s?.buildings?.workshop?.level ?? 1;
+const shopTree = s => treeOf(s?.buildings?.workshop?.type);
 export const hiddenItem = (s, item) => isCore(s) && ((Boolean(coreItems()) && !coreItems().includes(item) && !s.npc?.seen?.includes(item))
-  || (Object.hasOwn(coreUpgrades.tierItems, item) && shopLevel(s) < coreUpgrades.tierItems[item]));
+  || (Object.hasOwn(shopTree(s)?.tierItems ?? {}, item) && shopLevel(s) < shopTree(s).tierItems[item]));
 // 개선을 사기 전에는 고를 수 없는 생산품(E-5: 능화지 박기 = 능화판).
-export const lockedProduct = (s, product) => isCore(s) && Object.hasOwn(coreUpgrades.productUnlock, product) && !(s.upgrades?.workshop ?? []).includes(coreUpgrades.productUnlock[product]);
+export const lockedProduct = (s, product) => { const un = shopTree(s)?.productUnlock; return isCore(s) && Boolean(un) && Object.hasOwn(un, product) && !(s.upgrades?.workshop ?? []).includes(un[product]); };

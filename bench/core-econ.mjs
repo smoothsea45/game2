@@ -1,4 +1,7 @@
-// node bench/core-econ.mjs [일수=30] [idle] [--craft N] [--upgrade]
+// node bench/core-econ.mjs [일수=30] [idle] [--craft N] [--upgrade] [--origin artisan|tavern|cake|trader]
+// --origin X: 출신(E-6) 시작 상태로 돌린다. 생산 출신(장인·술집·떡집)은 위임 봇 그대로(술집 봇은 누룩이 떨어지면 누룩 띄우기로 바꿨다 탁주로 돌아온다).
+//   (환경 변수 BUY_BELOW=0.95 등으로 상인 봇의 '싼 값' 기준 ask/base를 바꿔 볼 수 있다. 기본 0.8)
+//   상인은 생산이 없어 되팔기 봇: 가주·짐꾼이 07~19시 시전에서 오늘 값(ask)이 평소(base)의 80%보다 싼 물건을 지갑의 일부(30%)만 사 좌판에 내려놓고, 좌판이 차면 시전에 판다.
 // --upgrade: 봇이 매 게임분마다 살 수 있는 것 중 값이 가장 싼 개선·단 올리기를 산다(E-5, 위임 운영비 보충분 5냥은 지갑에 남김). 처음 개선·단 2·단 3·별 시각을 찍는다.
 // --craft N: 도제(공방 장인)의 손재주를 N으로 놓고 돌린다(E-3: 손재주 7 vs 3 하루 생산량 비교, 끝에 하루 평균 만든 장수를 찍는다).
 // idle: 플레이어 봇 없이(무인) — E-2 완료 기준(세 층 모든 물건이 언젠가 시전에 생김, 주기 표에 0인 물품 없음).
@@ -11,28 +14,72 @@ import {coreMarkets} from '../data/core-economy.mjs';
 import {isFairDay, seasonName} from '../engine/time.mjs';
 import {setCounterOpen} from '../engine/counter.mjs';
 import {npcView} from '../engine/npc.mjs';
-import {coreUpgrades} from '../data/core-upgrades.mjs';
+import {treeOf} from '../data/core-upgrades.mjs';
 import {upgradeBlock, tierBlock, hasUpgrade} from '../engine/upgrades.mjs';
+import {counterCap, counterTotal, counterAddress, wantedList} from '../engine/counter.mjs';
+import {ask, quoteBuy} from '../engine/market.mjs';
+import {options} from '../simulation.mjs';
+import {address} from '../engine/ledger.mjs';
+import {origins} from '../data/core-origins.mjs';
 import {hireWage} from '../engine/payroll.mjs';
 import {command} from '../simulation.mjs';
 
 const KEEP = 500;   // 위임 운영비 보충분 5냥은 남긴다
 // 가장 싼 살 수 있는 것 하나를 산다. 돌려주는 값: {t, kind, id, cost} 또는 null.
 function upgradeBot(s) {
-  const purse = s.families.player.purse, options = [];
-  for (const [id, def] of Object.entries(coreUpgrades.upgrades)) if (!hasUpgrade(s, 'workshop', id) && upgradeBlock(s, 'workshop', id) === null) options.push({kind: 'upgrade', id, cost: def.cost});
-  const next = coreUpgrades.tiers[s.buildings.workshop.level + 1];
-  if (next && tierBlock(s, 'workshop') === null) options.push({kind: 'tier', id: s.buildings.workshop.level + 1, cost: next.cost + hireWage(s)});
-  const pick = options.filter(o => purse - o.cost >= KEEP).sort((a, b) => a.cost - b.cost)[0];
+  const tree = treeOf(s.buildings.workshop.type);
+  if (!tree) return null;   // 좌판(상인)은 개선이 없다
+  const purse = s.families.player.purse, list = [];
+  for (const [id, def] of Object.entries(tree.upgrades)) if (!hasUpgrade(s, 'workshop', id) && upgradeBlock(s, 'workshop', id) === null) list.push({kind: 'upgrade', id, cost: def.cost});
+  const next = tree.tiers[s.buildings.workshop.level + 1];
+  if (next && tierBlock(s, 'workshop') === null) list.push({kind: 'tier', id: s.buildings.workshop.level + 1, cost: next.cost + hireWage(s)});
+  const pick = list.filter(o => purse - o.cost >= KEEP).sort((a, b) => a.cost - b.cost)[0];
   if (!pick) return null;
   const r = pick.kind === 'tier' ? command(s, 'master', 'raiseTier', {place: 'workshop'}) : command(s, 'master', 'buyUpgrade', {place: 'workshop', id: pick.id});
   return r.ok ? {t: s.time, ...pick} : null;
 }
 
-export function runCoreEcon(days = 30, {idle = false, craft = null, upgrade = false} = {}) {
-  const s = fresh(undefined, 'core');
+// 술집 봇(탁주 = 쌀 + 누룩): 누룩이 하나도 없으면 누룩 띄우기로 바꿨다가 하나 생기면 탁주로 돌아온다.
+function tavernBot(s) {
+  const b = s.buildings.workshop, nuruk = ['shelf', 'reserved'].reduce((n, role) => n + s.ledger.get(address('player', 'workshop', role, 'nuruk')), 0);
+  const want = nuruk === 0 ? 'makeNuruk' : b.product === 'makeNuruk' && nuruk < 2 ? 'makeNuruk' : 'brewTakju';
+  if (b.product !== want) command(s, 'master', 'setProduct', {place: 'workshop', product: want});
+}
+
+// 상인 되팔기 봇: 07~19시, 가주·짐꾼이 각자 한 번에 하나씩 시전 ↔ 좌판을 오간다.
+const BUY_BELOW = Number(process.env.BUY_BELOW ?? 0.8), SPEND = 0.3;
+const carriedOf = (s, p) => Object.entries(Object.fromEntries(s.ledger.entries({place: ''}).filter(e => e.role === p.id && e.quantity > 0).map(e => [e.item, e.quantity])));
+export function traderBot(s) {
+  const c = clock(s);
+  if (c.hour < 7 || c.hour >= 19) return;
+  for (const id of ['master', 'porter']) {
+    const p = s.people.find(q => q.id === id);
+    if (!p || p.plans.length) continue;
+    const load = carriedOf(s, p), full = counterTotal(s, 'workshop') >= counterCap(s, 'workshop');
+    if (load.length) {
+      if (p.at !== 'workshop' && !(full && p.at === 'market')) { command(s, id, 'move', full ? 'market' : 'workshop'); continue; }
+      command(s, id, p.at === 'workshop' ? 'putDown' : 'sell', {item: load[0][0]});
+      continue;
+    }
+    if (p.at !== 'market') { command(s, id, 'move', 'market'); continue; }
+    // 좌판에 자리가 남을 때만 산다(두 사람이 이미 지고 있는 몫 포함).
+    const room = counterCap(s, 'workshop') - counterTotal(s, 'workshop') - ['master', 'porter'].reduce((n, who) => n + carriedOf(s, s.people.find(q => q.id === who)).reduce((m, [, k]) => m + k, 0), 0);
+    const budget = s.families.player.purse * SPEND;
+    // 한 물건으로 좌판이 차지 않게: 손님이 찾는 비율(수요)만큼만 둔다(최소 3).
+    const want = wantedList('stall', 1, 'market', s, 'workshop'), share = item => Math.max(3, Math.ceil(counterCap(s, 'workshop') * want.filter(w => w === item).length / want.length));
+    const pick = options(s, id).filter(o => o.id === 'buy' && o.enabled && o.qty <= room && s.ledger.get(counterAddress(s, 'workshop', o.target.item)) + o.qty <= share(o.target.item)).map(o => {
+      const item = o.target.item, base = coreMarkets.market[item].base;
+      return {item, ratio: ask(s, 'market', item) / base, cost: quoteBuy(s, 'market', item, o.qty)};
+    }).filter(o => o.ratio < BUY_BELOW && o.cost <= budget).sort((a, z) => a.ratio - z.ratio)[0];
+    if (pick) command(s, id, 'buy', {item: pick.item});
+  }
+}
+
+export function runCoreEcon(days = 30, {idle = false, craft = null, upgrade = false, origin = null} = {}) {
+  const s = fresh(undefined, 'core', origin ? {origin} : {});
+  const trader = origin === 'trader';
   if (craft !== null) for (const p of s.people) if (p.family === 'player' && !p.head && p.job?.as === 'crafter') p.abilities.craft = craft;
-  if (!idle) {
+  if (!idle && !trader) {
     workshopCommand(s, 'start');
     workshopCommand(s, 'refill', true);
     workshopCommand(s, 'fund', 600);
@@ -47,6 +94,8 @@ export function runCoreEcon(days = 30, {idle = false, craft = null, upgrade = fa
   const bought = [], starAt = {};
   while (day <= days) {
     tick(s, 1);
+    if (!idle && trader) traderBot(s);
+    if (!idle && origin === 'tavern') tavernBot(s);
     if (upgrade) { const b = upgradeBot(s); if (b) bought.push(b); }
     starAt[s.renown.star] ??= s.time;
     const c = clock(s);
@@ -74,23 +123,27 @@ export function runCoreEcon(days = 30, {idle = false, craft = null, upgrade = fa
     cycles[item] = {turns: turns.length, period: turns.length >= 2 ? +(2 * (turns.at(-1) - turns[0]) / (turns.length - 1)).toFixed(1) : null,
       min: Math.min(...v), max: Math.max(...v), maxStep: +(100 * maxStep).toFixed(1)};
   }
-  return {rows, cycles, ms, firstSeen, npc: npcView(s), bought, starAt};
+  const final = {negative: s.ledger.entries({}).filter(e => e.quantity < 0).length, badPurse: Object.values(s.families).filter(f => !Number.isFinite(f.purse)).length};
+  return {rows, cycles, ms, firstSeen, npc: npcView(s), bought, starAt, final};
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2), ci = args.indexOf('--craft');
   const craft = ci >= 0 ? Number(args[ci + 1]) : null;
   if (ci >= 0) args.splice(ci, 2);
+  const oi = args.indexOf('--origin'), origin = oi >= 0 ? args[oi + 1] : null;
+  if (oi >= 0) { if (!Object.hasOwn(origins, origin)) throw new Error('Unknown origin: ' + origin); args.splice(oi, 2); }
   const ui = args.indexOf('--upgrade'), upgrade = ui >= 0;
   if (ui >= 0) args.splice(ui, 1);
   const days = Number(args[0] ?? 30);
   const idle = args[1] === 'idle';
-  const {rows, cycles, ms, firstSeen, npc, bought, starAt} = runCoreEcon(days, {idle, craft, upgrade});
-  console.log(idle ? '무인(플레이어 봇 없음)' : '플레이어 공방 위임 봇');
+  const {rows, cycles, ms, firstSeen, npc, bought, starAt, final} = runCoreEcon(days, {idle, craft, upgrade, origin});
+  console.log((origin ? origins[origin].name + ' · ' : '') + (idle ? '무인(플레이어 봇 없음)' : origin === 'trader' ? '상인 되팔기 봇(좌판)' : '플레이어 공방 위임 봇'));
   const show = ['paper', 'thickPaper', 'bark', 'rice', 'liquor', 'soju', 'yakgwa'];
   console.log('일 철  장  ' + show.map(i => i.padStart(10)).join('') + '   플레이어   경쟁');
   for (const r of rows) console.log(String(r.day).padStart(2) + ' ' + r.season.padEnd(3) + (r.fair ? '장 ' : '   ') + show.map(i => String(r.close[i]).padStart(10)).join('') + String(r.player).padStart(11) + String(r.rival).padStart(8));
   const perDay = rows.length > 1 ? Math.round((rows.at(-1).player - rows[0].player) / (rows.length - 1)) : 0;
+  console.log('오류: 예외 0(끝까지 돌았음) · 음수 재고 ' + final.negative + '칸 · 비정상 지갑 ' + final.badPurse + '곳');
   console.log('플레이어 순자산 하루 평균 증가 ' + perDay + '푼 (1× 24분 기준 분당 ' + Math.round(perDay / 24) + '푼)');
   if (craft !== null) console.log('도제 손재주 ' + craft + ' · 하루 만든 장수(날별) ' + rows.map(r => r.crafted).join(',') + ' · 평균 ' + (rows.reduce((n, r) => n + r.crafted, 0) / rows.length).toFixed(1) + '장');
   if (upgrade) {

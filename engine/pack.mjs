@@ -8,7 +8,7 @@ import {pack} from '../data/pack.mjs';
 import {carts} from '../data/vehicles.mjs';
 import {kin as kinRules} from '../data/kin.mjs';
 import {address} from './ledger.mjs';
-import {operationOf, outputsOf, typeOf} from './buildings.mjs';
+import {operationOf, outputsOf, typeOf, hasCounter} from './buildings.mjs';
 import {ability, ageOf} from './kin.mjs';
 import {carried} from './steps.mjs';
 
@@ -58,7 +58,7 @@ export function sources(s, p) {
   };
   if (!p.at) return out;
   if (hasShelf(s, p)) for (const item of Object.keys(items)) push('shelf', item, address(p.family, p.at, 'shelf', item));
-  if (hasShelf(s, p) && operationOf(s, p.at)) for (const item of outputsOf(s, p.at)) push('counter', item, address(p.family, p.at, 'counter', item));
+  if (hasShelf(s, p) && hasCounter(s, p.at)) for (const item of outputsOf(s, p.at)) push('counter', item, address(p.family, p.at, 'counter', item));
   const market = marketHere(p);
   if (market) for (const shop of familyShops(s, p.family)) {
     if (places[shop].trade !== market) continue;
@@ -71,7 +71,8 @@ export function sources(s, p) {
 // 내려놓을 곳: 장부 주소 또는 null. 자기 건물 → 선반, 시장 → 판매 물품이면 매대, 매입 물품이면 인수대.
 export function dropTarget(s, p, item) {
   if (!p.at) return null;
-  if (hasShelf(s, p)) return address(p.family, p.at, 'shelf', item);
+  // 좌판(판매 칸만 있는 자기 건물): 팔 물건은 곧장 판매 칸에 올린다(한도는 채울 때만 보므로 일단 올림).
+  if (hasShelf(s, p)) return typeOf(s, p.at).counterGoods && outputsOf(s, p.at).includes(item) ? address(p.family, p.at, 'counter', item) : address(p.family, p.at, 'shelf', item);
   const market = marketHere(p);
   if (!market) return null;
   const shops = familyShops(s, p.family).filter(id => places[id].trade === market);

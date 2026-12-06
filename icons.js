@@ -106,7 +106,7 @@ export const glyphs = {
 };
 // 물품·건물 정의에 icon을 달지 않고 여기서 잇는다. 새 물품·건물은 tests/icons.test.mjs가 빠짐을 잡는다.
 export const itemIcons = {bark:'bark',paper:'paper',cotton:'cotton',cloth:'cloth',rice:'riceSack',liquor:'liquor',thickPaper:'thickPaper',patternPaper:'stampPaper',fineCloth:'cloth',dyedCloth:'cloth',clearWine:'wineCup',soju:'gourd',herb:'cotton',riceCake:'layerCake',jeolpyeon:'stampCakes',yakgwa:'flowerCake',decoction:'liquor',pill:'bark',cheongsim:'bark',copybook:'paper',eonhae:'paper',jokbo:'paper',ricePaste:'pasteBowl',nuruk:'nurukCake',honey:'honeyJar',sesame:'sesamePod',sesameOil:'oilBottle',charcoal:'charcoal'};
-export const buildingIcons = {home:'hanok',paperShop:'paperShop',clothShop:'clothShop',brewery:'brewery',riceCake:'brewery',apothecary:'paperShop',scribe:'paperShop',guardHouse:'hanok',market:'stall',countryMarket:'village',office:'seal',lot:'lot'};
+export const buildingIcons = {home:'hanok',stall:'stall',paperShop:'paperShop',clothShop:'clothShop',brewery:'brewery',riceCake:'brewery',apothecary:'paperShop',scribe:'paperShop',guardHouse:'hanok',market:'stall',countryMarket:'village',office:'seal',lot:'lot'};
 export const abilityIcons = {craft:'skill',trade:'calc',vigor:'strength',stamina:'stamina',charm:'speech',insight:'eye',letters:'book',martial:'sword'};
 export const itemIcon = key => itemIcons[key]??'coin';
 export const buildingIcon = type => buildingIcons[type]??'hanok';
