@@ -16,13 +16,14 @@ export const actionIcon = {
   apply: 'seal', resign: 'resign', ban: 'ban', fixPrice: 'notice', toll: 'notice', denounce: 'scroll',   // 5단계·7-2
   beat: 'fist', rob: 'snatch', wreck: 'jar', hireGuard: 'shield', inquire: 'ear', inspect: 'lens', sue: 'drum', ransom: 'ransom',   // 6단계
   lendGuards: 'shield',   // 7-1
-  sellBuilding: 'lot'   // 7-3
+  sellBuilding: 'lot',   // 7-3
+  levelUp: 'plus'   // E-3(core 레벨업 카드가 고른다, 행동 바에서는 뺀다)
 };
 // 버튼 아래 짧은 이름(3.7-1, 4자 이하). 새 행동은 tests/action-bar.test.mjs가 빠짐을 잡는다.
 export const actionShort = {
   move: '이동', cancel: '중단', produce: '뜨기', produceMax: '최대', haul: '운송', haulBark: '닥운송', marketErrand: '심부름', sell: '팔기', buy: '사기', stallSell: '매대', stallBuy: '인수', pickUp: '집기', putDown: '내려놓기',
   labor: '품일', contract: '관납', buyBuilding: '매입', commission: '건축', helpBuild: '거들기', construct: '공사', hire: '고용', assignJob: '배치', releaseJob: '물러남',
-  dismiss: '해고', court: '덕담', letter: '시문', gift: '예물', feast: '대접', breakOff: '파혼', present: '선물', slander: '헐뜯기', promise: '약속', deliver: '납품', fillOrder: '주문', wedding: '혼례', seekChild: '아이', raiseAbility: '올리기', setProduct: '생산품', setCounter: '판매칸', stock: '채우기', educate: '교육', designateHeir: '후계', buyCart: '수레', tradeRun: '장사', seatIn: '넣기', seatOut: '빼기', napsok: '납속', apply: '지원', resign: '사직', ban: '금난전', fixPrice: '고시', toll: '장세', denounce: '투서', beat: '구타', rob: '강탈', wreck: '훼방', hireGuard: '호위', inquire: '탐문', inspect: '검험', sue: '고소', ransom: '속전', lendGuards: '대여', sellBuilding: '매각',
+  dismiss: '해고', court: '덕담', letter: '시문', gift: '예물', feast: '대접', breakOff: '파혼', present: '선물', slander: '헐뜯기', promise: '약속', deliver: '납품', fillOrder: '주문', wedding: '혼례', seekChild: '아이', raiseAbility: '올리기', levelUp: '단계', setProduct: '생산품', setCounter: '판매칸', stock: '채우기', educate: '교육', designateHeir: '후계', buyCart: '수레', tradeRun: '장사', seatIn: '넣기', seatOut: '빼기', napsok: '납속', apply: '지원', resign: '사직', ban: '금난전', fixPrice: '고시', toll: '장세', denounce: '투서', beat: '구타', rob: '강탈', wreck: '훼방', hireGuard: '호위', inquire: '탐문', inspect: '검험', sue: '고소', ransom: '속전', lendGuards: '대여', sellBuilding: '매각',
   startOpportunity: '일정', claimPlot: '빈터', meetClient: '면담'
 };
 const badgeOf = {produceMax: '∞'};
@@ -30,7 +31,7 @@ export const actionKey = c => c.id + (c.target === undefined ? '' : JSON.stringi
 export const MORE = '@more';
 // 4.6-1: 사기·팔기·집기·내려놓기는 시장 시트·건물 시트에서만 한다. 행동 바에는 시장 시트를 여는 `장보기` 한 칸만 둔다.
 export const SHOP = '@shop';
-export const sheetOnly = new Set(['buy', 'sell', 'pickUp', 'putDown', 'raiseAbility', 'setProduct', 'setCounter', 'stock', 'buyCart', 'sellBuilding', 'seatIn', 'seatOut']);   // raiseAbility·seatIn·seatOut: 가족 패널 버튼, setProduct·setCounter·stock·buyCart·sellBuilding: 건물 시트 줄
+export const sheetOnly = new Set(['buy', 'sell', 'pickUp', 'putDown', 'raiseAbility', 'levelUp', 'setProduct', 'setCounter', 'stock', 'buyCart', 'sellBuilding', 'seatIn', 'seatOut']);   // raiseAbility·seatIn·seatOut: 가족 패널 버튼, setProduct·setCounter·stock·buyCart·sellBuilding: 건물 시트 줄
 export const withoutTrade = choices => choices.filter(c => !sheetOnly.has(c.id));
 export const shopItem = {key: SHOP, glyph: 'sell', short: '장보기', label: '장보기', detail: '시장 시트를 열어 사고 팝니다.', enabled: true, badge: '', tip: '장보기 · 시장 시트를 열어 사고 팝니다.', run: 'shop'};
 export const slotsFor = portrait => (portrait ? 5 : 6);

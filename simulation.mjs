@@ -46,9 +46,11 @@ import {cardTick, chooseCard as pickCard, freshCards, validCards} from './engine
 import {renownTick, freshRenown, validRenown} from './engine/renown.mjs';
 import {freshCrews, validCrews} from './engine/crew.mjs';
 import {forecastOf, freshNpc, insightOf, npcTick, validNpc} from './engine/npc.mjs';
-import {hiringDefault, validHiring, tickHiring} from './engine/hiring.mjs';
+import {candidatesOf, freshHiring, openCandidates, takenToday, tickHiring, validHiring} from './engine/hiring.mjs';
 import {coreAbilities} from './data/core-abilities.mjs';
 import {coreGrower, levelOf, nextLevelXp, pendingLevels} from './engine/growth.mjs';
+import {levelChoices} from './engine/levelup.mjs';
+import {tradeShiftOf as shiftOfTrade} from './engine/market.mjs';
 export {places, roads, districtName} from './world.mjs';
 export {clock, headOf};
 export {familyView, residentsView as residentsAt} from './engine/kin.mjs';
@@ -96,8 +98,21 @@ function makeLedger(s, rows = {}) {
 // 화면과 테스트가 읽는 계산 값. 상태 객체에는 아무것도 붙이지 않는다.
 export function personView(s, who) {
   const p = typeof who === 'string' ? s.people.find(q => q.id === who) : who;
-  return p ? viewOf(s, p) : null;
+  if (!p) return null;
+  const v = viewOf(s, p);
+  // E-3(core 플레이어 가문만): 경험치·단계 읽기 칸. {level 고른 수, reached 닿은 단계, xp 누적, next 다음 단계에 닿는 누적 경험치, pending 고를 수}
+  return coreGrower(s, p) ? {...v, growth: {level: p.growth.level ?? 0, reached: levelOf(p.growth.xp), xp: p.growth.xp, next: nextLevelXp(p), pending: pendingLevels(s, p)}} : v;
 }
+// E-3 읽기 함수(화면용, 상태를 바꾸지 않는다).
+export {levelChoices, candidatesOf, openCandidates, pendingLevels};
+export {forecastOf, insightOf} from './engine/npc.mjs';
+export {coreAbilities, coreAbilityName, shiftOf} from './data/core-abilities.mjs';
+// 사람(객체 또는 id)의 셈 변화율 {buy, sell}. core 아니면 {0, 0}.
+export function tradeShiftOf(s, who) {
+  return shiftOfTrade(s, typeof who === 'string' ? s.people.find(q => q.id === who) : who);
+}
+// 오늘 이미 뽑힌 후보 번호.
+export const hiredToday = s => [...takenToday(s)];
 // 화면이 쓰는 재고 묶음(장부 주소 조건). 합계는 held로 읽는다.
 export const spots = {
   shopBark: {owner: 'player', place: 'workshop', role: 'shelf', item: 'bark'},
@@ -201,6 +216,8 @@ export function fresh(scn = hanji, mode = 'full') {
     for (const [addr, qty] of coreStock) s.ledger.produce(addr, qty);
     closeQuotes(s);
     s.npc = freshNpc(s);   // E-2 NPC 가게·처음 나온 물건
+    s.hiring = freshHiring();   // E-3 일꾼 후보(오늘 뽑힌 번호)
+    for (const p of s.people) if (p.family === 'player') p.growth.level = 0;   // E-3 레벨업(고른 수)
   }
   if (!isCore(s)) grantCarts(s);
   runAi(s, act);
@@ -214,7 +231,7 @@ const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const LIFE_GOALS = ['court', 'letter', 'gift', 'feast', 'wedding', 'seekChild'];
 const OFFICE_GOALS = ['apply', 'attend', 'ban', 'fixPrice', 'toll'];
 const CRIME_GOALS = ['appear', 'inquire', 'sue', 'rob', 'wreck'];
-function validGoal(g) {
+function validGoal(g, s = null) {
   if (g === null) return true;
   if (!isObj(g) || !['action', 'target', 'at'].every(k => Object.hasOwn(g, k))) return false;
   const keys = Object.keys(g).length, life = LIFE_GOALS.includes(g.action), office = OFFICE_GOALS.includes(g.action), crime = CRIME_GOALS.includes(g.action);
@@ -247,6 +264,7 @@ function validGoal(g) {
   if (t === null) return g.action === 'hire';
   if (!isObj(t)) return false;
   const tk = Object.keys(t);
+  if (g.action === 'hire' && tk.length === 1 && tk[0] === 'candidate') return isCore(s) && isCount(t.candidate) && t.candidate < coreAbilities.hire.count;   // E-3 core 후보 고용
   if (g.action === 'hireGuard') return (tk.length === 2 && tk.includes('place') && tk.includes('as') && t.as === 'guard' && str(t.place) && Object.hasOwn(places, t.place))
     || (tk.length === 2 && tk.includes('person') && tk.includes('as') && t.as === 'escort' && str(t.person));
   return (tk.length === 1 && tk[0] === 'route' && str(t.route)) || (tk.length === 2 && str(t.place) && str(t.as) && Object.hasOwn(places, t.place));
@@ -259,7 +277,7 @@ function validFamilies(s) {
     if (!fam || !str(fam.name) || !isCount(fam.purse) || fam.ai !== scenario.families[id].ai) return false;
     // goal: AI 가문만 가진다. null 또는 {action(등록된 행동), target, at(알려진 장소)}
     if (!callingKeys.includes(fam.calling)) return false;
-    if (fam.ai ? !validGoal(fam.goal) : Object.hasOwn(fam, 'goal')) return false;
+    if (fam.ai ? !validGoal(fam.goal, s) : Object.hasOwn(fam, 'goal')) return false;
     if (!isInt(fam.rank) || fam.rank < 0 || fam.rank >= ranks.length || !isCount(fam.fame)) return false;
     if (fam.home !== scenario.families[id].home || fam.heir !== null && !str(fam.heir)) return false;
     if (!validLineage(fam.lineage) || !(fam.extinct === null || (Number.isFinite(fam.extinct) && fam.extinct >= 0))) return false;
@@ -280,8 +298,9 @@ function validAbilities(a) {
 function validTraits(t) {
   return Array.isArray(t) && t.length <= traitRules.max && new Set(t).size === t.length && t.every(k => traitKeys.includes(k));
 }
-function validGrowth(g) {
-  return isObj(g) && Object.keys(g).length === 2 && isCount(g.xp) && Number.isFinite(g.work) && g.work >= 0 && g.work < kinRules.xp.workSeconds;
+// E-3: core 플레이어 가문 사람만 level(고른 레벨업 수)을 더 가진다(3칸). 그 밖은 2칸 그대로.
+function validGrowth(g, withLevel = false) {
+  return isObj(g) && Object.keys(g).length === (withLevel ? 3 : 2) && (!withLevel || isCount(g.level)) && isCount(g.xp) && Number.isFinite(g.work) && g.work >= 0 && g.work < kinRules.xp.workSeconds;
 }
 // 가족 형식(구조만): 쌍방 확인 같은 인물 사이의 검사는 validKin이 한다.
 function validKinFields(k) {
@@ -314,8 +333,11 @@ function validJob(s, p) {
 }
 function validPerson(s, p) {
   const def = scenario.people.find(d => d.id === p?.id);
-  if (!validAbilities(p?.abilities) || !validTraits(p.traits) || !validGrowth(p.growth)) return false;
-  if (!p.kin && (p.traits.length || p.growth.xp || p.growth.work)) return false;   // 고용 인물·비가족은 특성·경험치가 없다
+  const grower = isCore(s) && p?.family === 'player';   // E-3: core 플레이어 가문 사람은 일꾼도 경험치·특성·단계를 가진다
+  if (grower && isObj(p.growth) && p.growth.level === undefined && Object.keys(p.growth).length === 2) p.growth.level = 0;   // E-3 전 core 저장
+  if (!validAbilities(p?.abilities) || !validTraits(p.traits) || !validGrowth(p.growth, grower)) return false;
+  if (grower && p.growth.level > levelOf(p.growth.xp)) return false;
+  if (!p.kin && !grower && (p.traits.length || p.growth.xp || p.growth.work)) return false;   // 고용 인물·비가족은 특성·경험치가 없다
   if (def) {
     if (p.family !== def.family || p.wage !== undefined || p.owed !== undefined) return false;
     if (p.head !== undefined && typeof p.head !== 'boolean') return false;
@@ -517,6 +539,7 @@ export function loadGame(text) {
     if (!validRenown(s, s.mode === 'core')) return null;   // C-6: 평판 별(없으면 지금 점수로)
     if (!validCrews(s, s.mode === 'core')) return null;
     if (!validQuotes(s)) return null;
+    if (!validHiring(s)) return null;   // E-3 일꾼 후보(없으면 기본값)
     if (!validNpc(s)) return null;   // E-2 NPC 생산자(없으면 지금 시전으로 채움)   // core 하루 값 띠 기준값(E-1)   // 공방 공동 작업(없으면 빈 칸)
     fillRefill(s);   // 8-1: refill 없는 저장은 켬
     if (!validMandates(s) || !validProperties(s)) return null;
@@ -545,7 +568,7 @@ export function tick(s, seconds) {
     s.time += SIMULATION_STEP;
     const newDay = clock(s).day !== oldDay;
     marketTurn(s, oldTime, newDay);
-    if (core) npcTick(s, oldTime, newDay);   // E-2: 새벽 농가 수레·NPC 가게
+    if (core) { npcTick(s, oldTime, newDay); if (newDay) tickHiring(s); }   // E-2: 새벽 농가 수레·NPC 가게 · E-3 일꾼 후보
     counterTurn(s, oldTime);
     // 핵심 모드(C-1)는 생애(노화·혼인)·호감 감쇠·관직 고시·송사·사건·길잡이·수레·소문·호위를 건너뛴다. 연도도 흐르지 않는다.
     if (newDay) { payDay(s); if (!core) { lifeDay(s); decayDay(s); } requestDay(s); if (!core) { edictDay(s); pruneCases(s); } }

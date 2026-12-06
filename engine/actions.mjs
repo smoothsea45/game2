@@ -21,7 +21,11 @@ import {seatsUsed, ageOf, breakOff, courtOf, craftSeconds, fertileAge, heirBlock
 import {abilityKeys, callings, openCallings, kin as kinRules, traitRules, traits as traitData} from '../data/kin.mjs';
 import {counterAddress, counterCap, counterTotal, fillAmounts, setCounterOpen} from './counter.mjs';
 import {counter as counterRules} from '../data/counter.mjs';
-import {gainXp, raiseAbility, raiseBlock} from './growth.mjs';
+import {gainXp, pendingLevels, raiseAbility, raiseBlock} from './growth.mjs';
+import {applyLevelUp, levelChoices} from './levelup.mjs';
+import {coreAbilityKeys, coreAbilityName} from '../data/core-abilities.mjs';
+import {openCandidates} from './hiring.mjs';
+import {traits as traitRules2} from '../data/kin.mjs';
 import {int} from './random.mjs';
 import {napsok, napsokChoice, rankBar, schoolFame, seatsOf} from './rank.mjs';
 import {applyChoices, applyFor, banBar, officeOf, powerChoices, powerRefusal, resign, resignChoices, usePower} from './offices.mjs';
@@ -608,16 +612,28 @@ registerAction('stock', {
 
 // ---- 고용·배정·해고 ---------------------------------------------------------
 // 사람을 만들고 지우므로 exec로 한다. 직원 관리라 위임을 멈추지 않는다(management).
+// core(E-3): 플레이어 가문은 오늘의 후보 3명(engine/hiring.mjs) 중에서 고른다. 경쟁 상인(AI)과 full은 옛 고용 그대로.
+const candidateMode = (s, p) => isCore(s) && !s.families[p.family].ai;
+const summaryOf = c => {
+  const parts = coreAbilityKeys.filter(k => c.abilities[k] !== 3).map(k => coreAbilityName[k] + ' ' + c.abilities[k]);
+  const tr = c.traits.map(k => traitRules2[k].name);
+  return [...parts, ...(tr.length ? ['특성 ' + tr.join('·')] : [])].join(' · ') || '평범한 일꾼';
+};
 registerAction('hire', {
   who: isHead, management: true,
   option(s, p) {
     if (p.at !== labor.hireAt) return null;
+    if (candidateMode(s, p)) {
+      return openCandidates(s).map(c => ({target: {candidate: c.i}, label: c.name + ' 고용',
+        detail: summaryOf(c) + ' · 일급 곡식 ' + c.wage + '말', enabled: parked(p, labor.hireAt) && s.families[p.family].purse >= c.wage}));
+    }
     const wage = payroll.hireWage(s);
     return {label: '일꾼 고용', detail: places[labor.hireAt].name + '에서 일급 곡식 ' + wage + '말 · 첫날 일급은 선불',
       enabled: parked(p, labor.hireAt) && s.families[p.family].purse >= wage};
   },
-  exec(s, p) {
+  exec(s, p, target) {
     if (!parked(p, labor.hireAt)) return {ok: false, message: '가주가 ' + places[labor.hireAt].name + '에 서 있어야 합니다.'};
+    if (candidateMode(s, p)) return payroll.hireCandidate(s, p, target?.candidate);
     return payroll.hire(s, p);
   }
 });
@@ -1016,6 +1032,21 @@ registerAction('raiseAbility', {
     const text = c.name + '의 ' + abilityName[key] + josa(abilityName[key], '이/가') + ' ' + c.abilities[key] + ['', '이', '가', '이', '가', '가', '이', '이', '이', '가', '이'][c.abilities[key]] + ' 되었다.';
     note(s, text);
     return {ok: true, message: text};
+  }
+});
+
+// ---- 레벨업(core 전용, 가주, 즉시) ----------------------------------------------------
+// 경험치가 단계를 넘은 플레이어 가문 사람마다 카드 3장(levelChoices). target {person, pick: 0|1|2}. full optionsFor엔 안 나온다(coreActions에만 있음).
+const cardText = c => (c.kind === 'ability' ? coreAbilityName[c.key] + ' ' + c.from + ' → ' + c.to : traitRules2[c.key].name + ' 특성 · ' + traitRules2[c.key].effect);
+registerAction('levelUp', {
+  who: isHead, management: true,
+  option: (s, p) => (isCore(s) ? s.people.filter(c => c.family === p.family && pendingLevels(s, c) > 0).flatMap(c =>
+    levelChoices(s, c).map((card, pick) => ({target: {person: c.id, pick}, label: c.name + ' · ' + cardText(card),
+      detail: c.name + ' 단계 ' + ((c.growth.level ?? 0) + 1) + ' · ' + cardText(card), enabled: true}))) : []),
+  exec(s, p, {person, pick}) {
+    const c = s.people.find(q => q.id === person && q.family === p.family);
+    if (!isCore(s) || !c || !Number.isInteger(pick)) return {ok: false, message: '같은 가문 사람과 카드를 고르세요.'};
+    return applyLevelUp(s, c, pick);
   }
 });
 

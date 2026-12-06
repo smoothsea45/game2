@@ -11,6 +11,7 @@ import {carried, carryAddress, cargoCount, josa, note, runUndo} from './steps.mj
 import {forgetHolder} from './relations.mjs';
 import {spread} from './rumors.mjs';
 import {isCore} from './mode.mjs';
+import {candidatesOf, takenToday, tickHiring} from './hiring.mjs';
 
 export const isHired = p => p?.wage !== undefined;
 // 호위 직무의 서기·따라가기 계획만 있는 인물은 쉬는 것으로 본다(해고 가능).
@@ -48,9 +49,26 @@ export function hire(s, head, guard = false, house = null) {
   s.people.push({id: 'hire-' + n, name, role: guard ? labor.roles.guard : '일꾼', family: head.family, look: labor.looks[n % labor.looks.length],
     ...freshBody(), ...doorstep('hire-' + n, where), at: where, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: [],
     ...(house !== null ? {job: {place: house, as: 'guard', house}} : {}),
-    wage, owed: 0, abilities, traits: [], growth: defaultGrowth()});
+    wage, owed: 0, abilities, traits: [], growth: isCore(s) ? {...defaultGrowth(), level: 0} : defaultGrowth()});
   note(s, places[where].name + '에서 ' + (guard ? '호위꾼 ' : '일꾼 ') + name + josa(name, '을/를') + ' 들였다. 일급 곡식 ' + wage + '말.');
   return {ok: true, message: name + josa(name, '을/를') + ' 들였습니다.'};
+}
+
+// core 후보 고용(E-3): 오늘의 후보 i를 그대로 사람으로 들인다(능력·특성·일당). 뽑힌 번호는 s.hiring.taken에 적는다.
+export function hireCandidate(s, head, i) {
+  tickHiring(s);
+  const cand = candidatesOf(s).find(c => c.i === i);
+  if (!cand || takenToday(s).includes(i)) return {ok: false, message: '오늘 고를 수 있는 후보가 아닙니다.'};
+  const purse = purseOf(s, head), where = labor.hireAt;
+  if (purse.purse < cand.wage) return {ok: false, message: '곡식이 모자라 ' + cand.name + josa(cand.name, '을/를') + ' 들일 수 없습니다.'};
+  const n = s.counters.hired++, id = 'hire-' + n;
+  purse.purse -= cand.wage;
+  s.people.push({id, name: cand.name, role: '일꾼', family: head.family, look: cand.look,
+    ...freshBody(), ...doorstep(id, where), at: where, target: null, heading: Math.PI / 4, path: [], status: '명령 대기', plans: [],
+    wage: cand.wage, owed: 0, abilities: cand.abilities, traits: [...cand.traits], growth: {...defaultGrowth(), level: 0}});
+  s.hiring.taken.push(i);
+  note(s, places[where].name + '에서 일꾼 ' + cand.name + josa(cand.name, '을/를') + ' 들였다. 일급 곡식 ' + cand.wage + '말.');
+  return {ok: true, message: cand.name + josa(cand.name, '을/를') + ' 들였습니다.'};
 }
 
 // 배정: 하던 계획을 취소하고 일자리를 바꾼다.
