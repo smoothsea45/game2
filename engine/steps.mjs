@@ -10,7 +10,7 @@ import {markets} from '../data/markets.mjs';
 import {items} from '../data/items.mjs';
 import {carts} from '../data/vehicles.mjs';
 import {address} from './ledger.mjs';
-import {affordable, bid, stockOf} from './market.mjs';
+import {affordable, bid, buyMult, stockOf} from './market.mjs';
 import {buildingOf, finishWorks, startWorks} from './buildings.mjs';
 import {applyCourt, tryConceive, tradeTotal, walkPace} from './kin.mjs';
 import {sick} from './body.mjs';
@@ -220,7 +220,7 @@ registerStep('walk', {
       if (!next) { p.at = p.target; p.target = null; return {left, done: true}; }
       const length = distance(p, next);
       const loaded = cargoCount(s, p) > 0;
-      const pace = paceScale(s) * walkPace(p, p.job?.as === 'carter' ? carts[s.routes[p.job.route].kind].pace[loaded ? 'loaded' : 'empty'] : loaded ? 1.85 : 2.55);
+      const pace = paceScale(s) * walkPace(p, p.job?.as === 'carter' ? carts[s.routes[p.job.route].kind].pace[loaded ? 'loaded' : 'empty'] : loaded ? 1.85 : 2.55, s);
       if (length > 0.0001) p.heading = Math.atan2(next.x - p.x, next.z - p.z);
       const reach = pace * left;
       if (length <= reach) {
@@ -254,7 +254,7 @@ registerStep('follow', {
       vars.goal = {x: goal.x, z: goal.z};
     }
     const remaining = () => vars.way.reduce((sum, pt, i) => sum + distance(i ? vars.way[i - 1] : p, pt), 0);
-    let reach = walkPace(p, 2.55) * paceScale(s) * FOLLOW.pace * left;
+    let reach = walkPace(p, 2.55, s) * paceScale(s) * FOLLOW.pace * left;
     while (reach > EPS && vars.way.length && remaining() > stopAt + 0.0001) {
       if (p.at !== null) { p.at = null; p.target = null; }
       const next = vars.way[0], length = distance(p, next), room = Math.min(reach, remaining() - stopAt);
@@ -283,13 +283,13 @@ registerStep('work', {
       const used = Math.min(left * k, plan.remaining);
       plan.remaining -= used; left = k > 0 ? left - used / k : 0;
       if (left < EPS) left = 0;
-      gainWork(p, used);
+      gainWork(p, used, s);
       if (plan.remaining <= EPS) { plan.remaining = 0; return {left, done: true}; }
       return {left, done: false};
     }
     const used = Math.min(left, plan.remaining);
     plan.remaining -= used; left -= used;
-    gainWork(p, used);
+    gainWork(p, used, s);
     if (plan.remaining <= EPS) { plan.remaining = 0; return {left, done: true}; }
     return {left, done: false};
   },
@@ -307,7 +307,7 @@ registerStep('construct', {
     if (!b?.works) return {left, done: true};
     const used = Math.min(left, b.works.left);
     b.works.left -= used;
-    gainWork(p, used);
+    gainWork(p, used, s);
     if (b.works.left <= EPS) finishWorks(s, step.at);
     return {left: left - used, done: !b.works};
   },
@@ -401,14 +401,14 @@ registerStep('sell', {
     const stock = stockOf(s, step.market, step.item);
     let total = 0;
     for (let i = 0; i < count; i++) total += bid(s, step.market, step.item, stock + i) + premium;
-    total = tradeTotal(p, total);   // 셈 능력 보정(3이면 그대로)
+    total = tradeTotal(p, total, s);   // 셈 능력 보정(3이면 그대로)
     const rep = reputation(s, townOfMarket(step.market), step.family);   // 고을 평판 보정(0이면 계산 생략)
     if (rep !== 0) total = Math.max(0, total + Math.trunc(total * rep / relationRules.reputation.price));
     const unitPrice = count ? Math.floor(total / count) : oldPrice + premium;
     s.ledger.move(step.from, address('market', step.market, 'seller', step.item), count);
     if (step.counter) s.counters[step.counter] += count;
     s.families[step.family].purse += total;
-    if (count > 0) gainXp(p, kinRules.xp.trade);
+    if (count > 0) gainXp(p, kinRules.xp.trade, s);
     Object.assign(plan.vars, {qty: count, unit: unitPrice, total, oldPrice, price: bid(s, step.market, step.item)});
     if (!(step.route && count === 0)) note(s, fillText(step.text, textVars(s, p, plan)));
     if (step.shop) s.mandates[step.shop].income += total;
@@ -436,10 +436,10 @@ registerStep('buy', {
     && (step.text === undefined || text(step.text)) && (step.ifNone === undefined || text(step.ifNone)),
   run(s, p, step, plan) {
     const wallet = walletOf(s, step.wallet);
-    const {qty, total} = affordable(s, step.market, step.item, step.qty, wallet.get());
+    const {qty, total} = affordable(s, step.market, step.item, step.qty, wallet.get(), buyMult(s, p));
     s.ledger.move(address('market', step.market, 'seller', step.item), step.to, qty);
     wallet.set(wallet.get() - total);
-    if (qty > 0) gainXp(p, kinRules.xp.trade);
+    if (qty > 0) gainXp(p, kinRules.xp.trade, s);
     if (step.shop) s.mandates[step.shop].spent += total;
     if (step.route) {
       s.routes[step.route].spent += total;
@@ -515,7 +515,7 @@ registerStep('courtGain', {
 registerStep('xp', {
   wait: false,
   validate: step => isCount(step.amount) && step.amount > 0,
-  run: (s, p, step) => gainXp(p, step.amount)
+  run: (s, p, step) => gainXp(p, step.amount, s)
 });
 // 즉시: 선물 효과. holder(사람·이웃)의 호감을 gain만큼 올린다. 같은 holder에게 같은 가문은 하루 한 번(이미 했으면 헛걸음).
 registerStep('opinion', {

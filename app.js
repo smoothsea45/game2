@@ -1,6 +1,6 @@
 import {browserSaveLock, openFamilyStore, slotOf} from './persistence.mjs';
 import {makeRoadMap} from './road-map.js';
-import {renownView, places, fresh, tick, command, options, price, clock, loadGame, districtName, held, carrying, personView, spots, headOf, workshopCommand, routeCommand, familyView, setYearsPerDay, chooseSuccessor, guideView, setGuide, markSeen, eventsView, isCore, hiddenPlaces, cardView, chooseCard} from './simulation.mjs';
+import {renownView, places, fresh, tick, command, options, price, clock, loadGame, districtName, held, carrying, personView, spots, headOf, workshopCommand, routeCommand, familyView, setYearsPerDay, chooseSuccessor, guideView, setGuide, markSeen, eventsView, isCore, hiddenPlaces, cardView, chooseCard, pendingLevels} from './simulation.mjs';
 
 import {renderBuildingSheet, renderHomeSheet, renderBuildingList} from './building-panel.js';
 import {interiorKind, interiorStock, interiorPoses, interiorBand} from './interior-view.mjs';
@@ -25,6 +25,10 @@ import {createDuskCard} from './dusk-card.js';
 import {starRow,cardsFor,createStarWatch} from './renown-view.mjs';
 import {createUnlockCard} from './unlock-card.js';
 import {createEventCard} from './event-card.js';
+import {createPersonCard} from './person-card.js';
+import {createLevelCard} from './levelup-card.js';
+import {createHireSheet} from './hire-sheet.js';
+import {personCard,levelCard,hireCards} from './person-view.mjs';
 import {cardText,orderChip} from './event-card-view.mjs';
 import {soundSnapshot,newLogLines,soundCues,clickCue} from './sound-cues.mjs';
 import {loadSoundSettings,saveSoundSettings} from './persistence.mjs';
@@ -120,7 +124,7 @@ function buildRoster(){
     b.setAttribute('aria-expanded','false');
     const img=document.createElement('img');img.src='./portraits/'+portraitOf(person)+'.webp';img.alt='';img.draggable=false;
     const label=document.createElement('span');label.textContent=person.role;
-    b.append(img,label);b.onclick=()=>selectPerson(id);b.setAttribute('aria-controls','action-bar');
+    b.append(img,label);b.onclick=()=>{const again=core&&id===selected&&!el('action-bar').hidden;selectPerson(id);if(again)personDialog?.show(id);};b.setAttribute('aria-controls','action-bar');
     el('roster').append(b);rosterNodes[id]=b;
   }
   rosterKey=rosterKeyOf();
@@ -405,7 +409,7 @@ function commandable(){
 }
 const actionBar=createActionBar(el('action-bar'),{
   issue:(id,target)=>issue(id,target),notify:(text,error)=>notify(text,error),
-  pickGift:()=>pickGift(),shop:()=>openShop(),openCourt:()=>openBook('court'),
+  pickGift:()=>pickGift(),shop:()=>openShop(),openHire:()=>hireSheet?.show(),info:()=>{if(core)personDialog?.show(selected);},openCourt:()=>openBook('court'),
   moveHere:()=>{const id=pendingMove;pendingMove=null;if(id)issue('move',id);},
   look:()=>{const id=pendingMove;pendingMove=null;if(id){dismissBar();openPlace(id);}},
   unpend:()=>{pendingMove=null;renderHUD();},
@@ -420,8 +424,17 @@ function setSpeed(n){
   game.speed=n;renderHUD();persist();
 }
 const duskCard=core?createDuskCard({dialog:el('dusk-dialog'),icon,pause:()=>{const was=game.speed;setSpeed(0);return was;},resume:n=>setSpeed(n||lastSpeed||1),gong:()=>sound.play('gong')}):null;
-const unlockCard=core?createUnlockCard({dialog:el('unlock-dialog'),icon,pause:()=>{const was=game.speed;setSpeed(0);return was;},resume:n=>setSpeed(n||lastSpeed||1),gong:()=>sound.play('gong'),blocked:()=>el('dusk-dialog').open||el('event-dialog').open}):null;
+const unlockCard=core?createUnlockCard({dialog:el('unlock-dialog'),icon,pause:()=>{const was=game.speed;setSpeed(0);return was;},resume:n=>setSpeed(n||lastSpeed||1),gong:()=>sound.play('gong'),blocked:()=>el('dusk-dialog').open||el('event-dialog').open||el('levelup-dialog').open}):null;
 const eventCard=core?createEventCard({dialog:el('event-dialog'),icon,pause:()=>{const was=game.speed;setSpeed(0);return was;},resume:n=>setSpeed(n||lastSpeed||1),bell:()=>sound.play('eventBell'),choose:c=>chooseCard(game,c),notify:(t,e)=>notify(t,e)}):null;
+const pauseNow=()=>{const was=game.speed;setSpeed(0);return was;},resumeTo=n=>setSpeed(n||lastSpeed||1);
+const personDialog=core?createPersonCard({dialog:el('person-dialog'),icon,pause:pauseNow,resume:resumeTo,view:id=>personCard(game,id)}):null;
+const levelDialog=core?createLevelCard({dialog:el('levelup-dialog'),icon,pause:pauseNow,resume:resumeTo,gong:()=>sound.play('gong'),
+  blocked:()=>el('dusk-dialog').open||el('event-dialog').open||el('unlock-dialog').open||el('person-dialog').open||el('hire-dialog').open,
+  view:()=>levelCard(game),choose:(person,pick)=>{const head=headOf(game,'player');const r=command(game,head.id,'levelUp',{person,pick});if(r.ok){persist();renderHUD();}return r;},notify:(t,e)=>notify(t,e)}):null;
+const hireSheet=core?createHireSheet({dialog:el('hire-dialog'),icon,pause:pauseNow,resume:resumeTo,coin:n=>coin(game,n),notify:(t,e)=>notify(t,e),
+  view:()=>{const opts=options(game,selected).filter(o=>o.id==='hire');return hireCards(game).map(c=>{const o=opts.find(x=>x.target?.candidate===c.i);
+    return {...c,enabled:Boolean(o?.enabled),why:game.families.player.purse<c.wage?'일당을 낼 돈이 모자랍니다.':'가주가 시전 일꾼 시장에 서 있어야 합니다.'};});},
+  hire:i=>issue('hire',{candidate:i})}):null;
 el('pause').onclick=()=>setSpeed(game.speed?0:lastSpeed);
 document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>setSpeed(Number(b.dataset.speed)));
 document.querySelectorAll('[data-view]').forEach(button=>button.onclick=()=>{
@@ -636,14 +649,16 @@ function marketLife(){
   const {sale,dusk}=dayBook.observe(game);
   if(sale&&sale.gain>0){coinsFly(sale.gain);if(sale.regular)heartFloat(sale.streak);}
   if(dusk)heldDusk=dusk;   // 해금 카드(C-6)가 열려 있으면 닫힌 뒤에 띄운다
-  if(heldDusk&&!unlockCard.open){const d=heldDusk;heldDusk=null;duskCard.show(d);}   // show가 멈춤으로 화면을 다시 그려 이 줄을 되부르므로 먼저 비운다
+  if(heldDusk&&!unlockCard.open&&!levelDialog.open){const d=heldDusk;heldDusk=null;duskCard.show(d);}   // show가 멈춤으로 화면을 다시 그려 이 줄을 되부르므로 먼저 비운다
   renderStarRow();
   const {rose}=starWatch.observe(game);
   if(rose.length){sound.play('gong');starFloat(rose[rose.length-1]);unlockCard.push(rose.flatMap(st=>cardsFor(game,st)));}
   const cv=cardView(game),duskOpen=el('dusk-dialog').open;
   if(!cv&&eventCard.open)eventCard.close();
-  else if(cv&&!duskOpen&&!unlockCard.open)eventCard.show(cardText(cv),cv.key+'@'+cv.at);
+  else if(cv&&!duskOpen&&!unlockCard.open&&!levelDialog.open)eventCard.show(cardText(cv),cv.key+'@'+cv.at);
   unlockCard.pump();
+  levelDialog.pump();
+  for(const [id,b] of Object.entries(rosterNodes)){const p=actor(id),pend=p?pendingLevels(game,p)>0:false;if(b.dataset.lv!==String(pend)){b.dataset.lv=String(pend);}}
   const oc=orderChip(game),osig=oc?oc.text:'';
   if(osig!==orderSig){
     orderSig=osig;const box=el('order-chip');box.replaceChildren();box.hidden=!oc;

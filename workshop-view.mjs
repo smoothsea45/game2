@@ -5,6 +5,7 @@ import {recipes} from './data/recipes.mjs';
 import {operationOf} from './engine/buildings.mjs';
 import {crewView, inCrew, crewRate} from './engine/crew.mjs';
 import {isCore} from './engine/mode.mjs';
+import {craftSecondsOf} from './person-view.mjs';
 
 export const ACTS = ['produce', 'haulBark', 'haul'];
 const portraitOf = p => p.portrait ?? p.look;
@@ -32,6 +33,7 @@ export function workshopCard(game, placeId, workerId) {
   const workers = people.map(p => {
     const v = view(p), head = p.id === boss?.id;
     return {id: p.id, name: p.name, role: p.role, portrait: portraitOf(p), head, onJob: head ? p.job?.place === placeId : true,
+      skill: isCore(game) && p.abilities ? '손재주 ' + p.abilities.craft + (craftSecondsOf(game, p) === null ? '' : ' → 뜨기 ' + craftSecondsOf(game, p) + '초') : null,
       mode: v.mode, remaining: v.remaining, duration: v.duration, busy: v.mode !== 'idle' || p.plans.length > 0, selected: false};
   });
   const idle = w => w.mode === 'idle' && !w.busy;

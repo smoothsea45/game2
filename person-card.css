@@ -1,0 +1,71 @@
+/* E-3 인물 카드·레벨업 카드·일꾼 후보 시트·셈·예보 */
+#person-dialog, #hire-dialog, #levelup-dialog {width: min(400px, 92vw); padding: 14px}
+#hire-dialog {width: min(760px, 94vw)}
+#person-dialog[open], #hire-dialog[open], #levelup-dialog[open] {display: flex; flex-direction: column; gap: 10px}
+.pc-head, .lv-head, .hs-head {display: flex; align-items: center; gap: 10px}
+.pc-face, .lv-face {width: 52px; height: 52px; border-radius: 50%; object-fit: cover; object-position: 50% 29%; border: 1px solid #b8a16f; background: #263d32; flex: none}
+.pc-names {flex: 1; min-width: 0; display: grid}
+.pc-name {font-size: 1.15rem}
+.pc-role {font-size: .85rem; color: var(--muted)}
+.pc-close {margin-left: auto; width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: transparent; flex: none}
+.pc-close svg {width: 20px; height: 20px}
+.pc-xp {height: 6px; border-radius: 3px; background: #d9d2bd; overflow: hidden}
+.pc-xp i {display: block; height: 100%; background: var(--copper)}
+.pc-abs {display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px}
+.pc-ab {display: grid; grid-template-columns: 3.2em 1fr 1.4em; align-items: center; gap: 4px; font-size: .85rem}
+.pc-ab-val {text-align: right; font-variant-numeric: tabular-nums}
+.pc-bar {display: grid; grid-template-columns: repeat(10, 1fr); gap: 1px}
+.pc-bar i {height: 8px; background: #d9d2bd}
+.pc-bar i.on {background: var(--pine)}
+.pc-bar i:nth-child(3) {box-shadow: 1px 0 0 #a4553e}
+.pc-traits {display: flex; flex-wrap: wrap; gap: 6px}
+.pc-trait {display: inline-flex; gap: 6px; align-items: baseline; padding: 3px 8px; border: 1px solid #c4aa75; border-radius: 10px; background: #fff7e3; font-size: .8rem}
+.pc-trait i {font-style: normal; color: var(--muted)}
+.pc-effects {margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; font-size: .85rem}
+.pc-effects li {padding: 2px 0; border-top: 1px dotted var(--line)}
+/* 레벨업 */
+.lv-title {margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 6px}
+.lv-title svg {width: 24px; height: 24px; fill: #ffde94; stroke: #a8832c; stroke-width: 1.6}
+.lv-cards {display: grid; gap: 8px}
+.lv-card {min-height: 62px; padding: 8px 12px; border-radius: 10px; display: flex; flex-direction: column; gap: 2px; align-items: center; justify-content: center; font: inherit; cursor: pointer; border: 1px solid #8a8d74; background: #fff7e3}
+.lv-card[data-kind=trait] {border-color: #c4aa75; background: #fbefcf}
+.lv-verb {font-size: 1.05rem}
+.lv-line {font-size: .85rem; opacity: .85}
+/* 일꾼 후보 */
+.hs-head {justify-content: space-between}
+.hs-title {margin: 0; font-size: 1.15rem}
+.hs-cards {display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px}
+.hs-card {display: grid; gap: 6px; padding: 8px; border: 1px solid #b7ae97; border-radius: 6px; background: #f1ead9; align-content: start}
+.hs-card[data-taken=true] {opacity: .45}
+.hs-top {display: flex; gap: 8px; align-items: center}
+.hs-face {width: 44px; height: 44px; border-radius: 50%; object-fit: cover; object-position: 50% 29%; border: 1px solid #b8a16f; background: #263d32}
+.hs-names {display: grid}
+.hs-wage {font-size: .8rem; color: var(--muted)}
+.hs-abs {grid-template-columns: 1fr; gap: 1px}
+.hs-abs .pc-ab {font-size: .72rem; grid-template-columns: 2.8em 1fr 1.2em}
+.hs-abs .pc-bar i {height: 5px}
+.hs-hire {min-height: 44px; font-weight: 700; border-radius: 8px; cursor: pointer; border: 1px solid var(--pine); background: var(--pine); color: #faf4df}
+.hs-hire[aria-disabled=true] {opacity: .5; cursor: not-allowed}
+@media (orientation: portrait) {
+  .hs-cards {grid-template-columns: 1fr}
+  .hs-abs {grid-template-columns: 1fr 1fr; gap: 1px 10px}
+}
+@media (max-height: 420px) {
+  #person-dialog[open], #hire-dialog[open], #levelup-dialog[open] {gap: 6px; padding: 10px}
+  .lv-card {min-height: 48px}
+  .pc-face, .lv-face {width: 40px; height: 40px}
+  .pc-bar i {height: 6px}
+  .hs-card {padding: 6px}
+  .hs-hire {min-height: 38px}
+}
+/* 명단 칩: 고를 레벨업이 있으면 금색 점 */
+.person[data-lv=true] {position: relative}
+.person[data-lv=true]::after {content: ''; position: absolute; top: 2px; right: 2px; width: 10px; height: 10px; border-radius: 50%; background: #f2c14e; border: 1px solid #8a6a1c; box-shadow: 0 0 4px #f2c14e}
+body[data-mode=core] .ab-portrait {cursor: pointer}
+/* 시장 시트 셈·예보, 공방 손재주 */
+.ms-shift {margin: 0; display: flex; gap: 8px; font: 700 12px var(--serif); color: #6a4a1c}
+.ms-shift span:not(:empty) {padding: 1px 6px; border: 1px solid #c4aa75; border-radius: 8px; background: #fff7e3}
+.ms-pcard-fore {font: 700 12px var(--serif)}
+.ms-pcard-fore[data-dir=up] {color: #1f6b43}
+.ms-pcard-fore[data-dir=down] {color: #a3392a}
+.ws-skill {margin: 0; font: 600 12px var(--serif); color: var(--muted)}

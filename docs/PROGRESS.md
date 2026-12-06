@@ -18,18 +18,26 @@
 | 7 확장과 마감 | 완료 (7-1~7-8, 테스트 717개, `docs/STAGE7.md`) |
 | 8 길잡이 끝맺음 | 8-1~8-2 완료, 8-3 중단(방향 전환), 테스트 721개 |
 | C 핵심 5분 재시작 | C-1~C-7 구현 완료 + 사용자 요청 5건 + 공방 공동 작업, 테스트 810개 — **사용자 5분 플레이 확인 대기** (`docs/CORE.md`, 전 상태 `archive/v7-full`) |
-| E 연결된 경제 (`docs/CORE2.md`) | E-1 하루 리듬·냥·연쇄 생산법 · E-2 NPC 생산자 완료(테스트 828개) → 다음 E-3 |
+| E 연결된 경제 (`docs/CORE2.md`) | E-1 하루 리듬·냥·연쇄 생산법 · E-2 NPC 생산자 · E-3 능력치·레벨업·일꾼 후보 완료(테스트 856개) → 다음 E-4 |
 
 ### 다음 작업
-권장 설정: 대화 모델 Opus 5.5 · 수준 high (레벨업 카드·일꾼 후보라는 새 구조)
+권장 설정: 대화 모델 Opus 5.5 · 수준 high (그림 중심 화면이라는 새 화면 구조)
 
-**E-3 능력치 보이고 고르게** (`docs/CORE2.md` 11절, 16절은 E-6 뒤). core 모드에만, full 회귀 없음(full은 `data/kin.mjs` `effects` 옛 값 그대로):
-1. 효과 키우기(core 표, 새 `data/core-abilities.mjs` 권장): 손재주 1→10 = 생산 시간 +20% → −35%(`engine/kin.mjs` `craftSeconds`가 모드를 봄 → `engine/crew.mjs` `crewRate`에 그대로 반영), 셈 = 사는 값 +10% → −12%·파는 값 −10% → +15%(`tradeTotal` + 사기 쪽 새 보정, 시장 시트 값 옆에 "셈 +n%" 표시), 기력 = 짐 칸 1 → 4·걷기, 매력 = 판매 칸 손님 +, 눈치 5 이상 = 시장 카드에 "내일 오를 듯/내릴 듯"(다음 날 철·장날·수레 양으로 계산, `engine/npc.mjs` `cartLoad` 재사용). 체력·학식·무예는 표만(효과는 뒤).
-2. 레벨업 카드: `engine/growth.mjs` 경험치가 단계를 넘으면 카드 3장(능력 +1 두 장·특성 한 장, 씨앗 순수 뽑기) 중 하나를 고름. 정산·이벤트·해금 카드 큐와 같은 줄(`unlock-card.js` 방식), core에선 옛 "직접 올리기" 버튼 숨김.
-3. 인물 카드: 초상(명단 칩) 누르면 능력 막대 8개·특성 배지·다음 단계까지 경험치. 공방 일꾼 칩에 "손재주 6 → 뜨기 n초"처럼 효과를 바로 보임(`workshop-view.mjs`).
-4. 일꾼 후보 3명: core 고용(`hire`)을 시전 "일꾼 시장" 후보 3명(얼굴·능력 막대·특성·일당)에서 고름. 능력이 좋을수록 일당 비쌈, 날마다 후보 바뀜(씨앗+날짜 순수, 저장 칸 필요하면 core 전용·full 거부 규칙).
-5. 완료 기준: 테스트, `bench/screens-core-e3.mjs` 세로·가로 콘솔 오류 0·가로 스크롤 0(인물 카드·레벨업 카드·후보 3명 스크린샷), `bench/core-econ.mjs`에서 손재주 7 도제 vs 3 도제 하루 생산량 차이 측정 기록.
-그 뒤 순서는 `docs/CORE2.md` 14절(E-4 그림 화면 → E-5 개선·3단 → E-6 출신 → E-7 새 사업 → E-8 균형). **E-8 끝은 멈춤 → 사용자에게 `docs/CORE2.md` 17절 체크리스트로 플레이 요청**(이어 달리는 세션은 마지막에 이 체크리스트를 안내한다).
+**E-4 그림 중심 화면** (`docs/CORE2.md` 7절). core 모드 화면만, 엔진 규칙 변경 없음, full 화면 회귀 없음:
+1. 물건 그림 한 벌: core 물품 16개(`data/core-economy.mjs`·`data/items.mjs` `core: true`) 모두 서로 다른 아이콘(`icons.js`, 지금 닥·한지 같은 글리프 문제 해결). 물건은 늘 그림 + 숫자. 사는 값 빨강·파는 값 초록, 올리면(툴팁) "평소 재고 n · 지금 m".
+2. 생산 카드(공방 시트 `workshop-view.mjs` 큰 버튼 자리): 결과 그림·수 ← 재료 그림·수(다중 재료 장지 = 한지 2 + 쌀풀 1), 진행 %·남은 시간(`engine/crew.mjs` 공수 기준), 재료가 모자라면 그 재료 그림 빨강 + "시전에 없음/비쌈"(`marketView` absent·값 띠).
+3. 창고 격자: 공방 선반·판매 칸·짐을 그림 격자(칸마다 그림+수, 빈 칸 점선). 짐꾼 운반은 짐 칸 그림(E-3 `slotsOf`·core 운반량).
+4. 시장 격자: `market-sheet.js` 세로 카드 15장 길이 문제 → 3열(세로)·5열(가로) 격자, 카드 = 그림·사는 값(빨강)/파는 값(초록)·재고 막대·E-3 예보 화살표. 누르면 사기·팔기 펼침.
+5. 완료 기준: 테스트, `bench/screens-core-e4.mjs` 세로·가로 콘솔 오류 0·가로 스크롤 0(생산 카드·창고·시장 격자 스크린샷), 시장 시트가 세로 한 화면(스크롤 없이 15품목) 안에 들어감, `?full` 오류 0.
+그 뒤 순서는 `docs/CORE2.md` 14절(E-5 개선·3단 → E-6 출신 → E-7 새 사업 → E-8 균형). **E-8 끝은 멈춤 → 사용자에게 `docs/CORE2.md` 17절 체크리스트로 플레이 요청**(이어 달리는 세션은 마지막에 이 체크리스트를 안내한다).
+
+E-3 결과(참고): core만 바뀜(full은 `data/kin.mjs` 옛 효과 그대로, 테스트 856개 +18 `tests/core-abilities.test.mjs` +10 `tests/person-view.test.mjs`).
+- 효과 `data/core-abilities.mjs` `shiftOf(a)`(3 = 0, 1→low, 10→high 꺾은선): 손재주 생산 시간 +20%→−35%(`craftSeconds(p, sec, s)` → `crewRate` 반영), 셈 사기 +10%→−12%(`buyMult`·`affordable(..., mult)`·`quoteBuyFor`)·팔기 −10%→+15%(`tradeTotal(p, total, s)`), 기력 걷기 −10%→+25%·짐꾼 운반량 기본 + 2 × (짐 칸 − 1), 매력 = 주인 가문 가주 매력으로 판매 칸 손님 −20%→+60%(`charmShift`, 시작 가주 매력 4라 +8.6%), 눈치 5 이상 = `forecastOf`(내일/오늘 수요 배수 ÷ 수레 양 비, ±5%) → `marketView` 행 `forecast`. 체력·학식·무예는 표만.
+- 성장: core는 플레이어 가문 전원(도제·짐꾼·고용 일꾼 포함)이 경험치를 쌓고 쓰지 않음. 단계 L 누적 경험치 12·36·72·120…(`levelOf`), `growth.level` = 고른 수(core 플레이어만, 저장 v14 그대로·옛 core 저장은 0으로 채움). `engine/levelup.mjs` `levelChoices` 씨앗+사람+단계 순수 3장(역할 능력 +1[가주 셈·짐꾼 기력·그 밖 손재주] · 다른 능력 +1 · 없는 특성), 행동 `levelUp {person, pick}`(coreActions). 옛 직접 올리기는 core에서 안 나옴.
+- 일꾼 후보 `engine/hiring.mjs` `candidatesOf(s, day)` 씨앗+날짜 순수 3명(장인·짐꾼·상인 원형, 일당 = 3냥 × (1 + 0.10·올린 점 − 0.05·내린 점 + 0.15·특성), 최소 0.8배), `s.hiring = {day, taken}`(core 전용, 없으면 채움·full에 있으면 거부), core `hire {candidate: i}`(플레이어만, AI는 옛 고용).
+- 화면: `person-view.mjs`(순수)·`person-card.js`(`#person-dialog`, 고른 사람 칩을 다시 누르거나 행동 바 초상 → 능력 막대 8·특성 배지·단계·효과 줄 "손재주 5 → 뜨기 41초"), `levelup-card.js`(`#levelup-dialog`, 정산·이벤트·해금·인물·고용 창이 닫혀 있을 때 큐, 멈춤+징), 칩 금색 점(`data-lv`), `hire-sheet.js`(`#hire-dialog` "일꾼 시장" 후보 3명·막대·일당·고용 → "들였음"), 시장 시트 "사기 셈 −7% / 팔기 셈 +9%"·카드 "내일 오를 듯 ↑/내릴 듯 ↓", 공방 시트 일꾼 손재주 줄. 스크린샷 `docs/screens/core-e3-*.png`, `bench/screens-core-e3.mjs` 세로·가로 오류 0·가로 스크롤 0, `?full` 새 UI 없음·오류 0.
+- 측정 `bench/core-econ.mjs 10 --craft N`(위임 봇): 도제 손재주 7 하루 평균 133.2장 vs 3 123.6장(+8%, 3일 108.0 vs 101.3). 일꾼 공수 속도는 1.25배인데 하루 격차가 작음 — 닥 공급·봇 대기가 병목(원인 확인 안 함, E-8 균형에서).
+- 남은 것: 예보가 수요 배수(철·장날) 공통이라 하루 전 품목이 거의 같은 방향으로 뜸(물건별 차이는 수레 물건만) · 눈치 8 장날 귀한 물건 미리 알기 없음 · 후보 초상이 4장뿐이라 이름과 얼굴 성별이 안 맞을 수 있음(막쇠 = 도제 초상) · 레벨업 카드에서 체력·학식·무예 +1은 효과 줄 "능력이 오릅니다" · 가주 셈 3이면 시장 시트 셈 줄 숨김(설계대로).
 
 E-2 결과(참고): core만 바뀜(full은 옛 입고·옛 시장 그대로, 테스트 828개 +8 `tests/core-npc.test.mjs`).
 - 새 `engine/npc.mjs` + `data/core-economy.mjs` `farmCarts`·`npcShops`·`npcRules`. 상태 `s.npc = {shops: {id: {purse, stock, job, sellAt}}, seen: [물품]}`(core 전용, 저장 v14 그대로: 없으면 지금 시전 재고로 채움·full에 있으면 거부). tick에서 `marketTurn` 바로 뒤 `npcTick(s, oldTime, newDay)`.

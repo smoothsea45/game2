@@ -6,6 +6,7 @@ import {towns} from '../data/towns.mjs';
 import {address} from './ledger.mjs';
 import {baseShift, layered, lotScale, needScale, restockScale} from './event-layer.mjs';
 import {coreMarketRules, coreMarkets} from '../data/core-economy.mjs';
+import {coreAbilities, shiftOf} from '../data/core-abilities.mjs';
 import {FULL_DAY, clockAt, isFairDay, openPerDay, openSeconds, seasonIndex} from './time.mjs';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -64,14 +65,29 @@ export function quoteBuy(s, market, item, n) {
   return total;
 }
 
+// 셈(E-3, core 전용): 사는 값·파는 값 변화율. full·셈 3은 0.
+export function tradeShiftOf(s, p) {
+  const a = p?.abilities?.trade ?? 3;
+  if (s?.mode !== 'core' || a === 3) return {buy: 0, sell: 0};
+  return {buy: shiftOf(a, coreAbilities.shift.buy), sell: shiftOf(a, coreAbilities.shift.sell)};
+}
+// 사기 값 배수(1 + 셈 사기 변화율). full은 1.
+export const buyMult = (s, p) => (s?.mode === 'core' ? 1 + tradeShiftOf(s, p).buy : 1);
+// p가 n개를 살 때 내는 합계(core 셈 보정 포함). full·셈 3은 quoteBuy와 같다.
+export function quoteBuyFor(s, p, market, item, n) {
+  const total = quoteBuy(s, market, item, n), mult = buyMult(s, p);
+  return mult === 1 ? total : Math.ceil(total * mult - 1e-9);
+}
 // 한 개씩 차례 ask를 치르며 qty개(재고 한도)를 사되 funds가 모자라면 살 수 있는 만큼만: {qty, total}
-export function affordable(s, market, item, qty, funds) {
+// mult(core 셈 보정): 낼 값 = ceil(Σask × mult), funds를 넘지 않는 데까지.
+export function affordable(s, market, item, qty, funds, mult = 1) {
   const stock = stockOf(s, market, item);
-  let count = 0, total = 0;
+  let count = 0, total = 0, raw = 0;
   for (let i = 0; i < Math.min(qty, stock); i++) {
     const price = ask(s, market, item, stock - i);
-    if (total + price > funds) break;
-    total += price; count++;
+    const cost = mult === 1 ? total + price : Math.ceil((raw + price) * mult - 1e-9);
+    if (cost > funds) break;
+    raw += price; total = cost; count++;
   }
   return {qty: count, total};
 }

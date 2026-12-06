@@ -28,7 +28,7 @@ export function crewRate(s, p, shop) {
   if (!op) return 0;
   const sec = recipes[op.recipe].seconds, t = rateTable();
   const base = p.job?.place === shop && p.job.as === 'crafter' ? t.crafter : p.head ? t.head : t.other;
-  return base * (sec / craftSeconds(p, sec)) * workPace(s, p);
+  return base * (sec / craftSeconds(p, sec, s)) * workPace(s, p);
 }
 export function crewOf(s, shop) {
   s.crews ??= {};
@@ -83,7 +83,7 @@ registerStep('crew', {
     const rate = crewRate(s, p, shop);
     p.status = step.label;
     c.effort += left * rate;
-    gainWork(p, left * Math.min(1, rate));
+    gainWork(p, left * Math.min(1, rate), s);
     while (c.held && c.effort >= c.need - EPS) finish(s, shop, c);
     return {left: 0, done: false};
   }

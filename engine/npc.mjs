@@ -9,7 +9,8 @@ import {items} from '../data/items.mjs';
 import {recipes} from '../data/recipes.mjs';
 import {coreMarkets, farmCarts, npcRules, npcShops} from '../data/core-economy.mjs';
 import {address} from './ledger.mjs';
-import {ask, bid, stockOf} from './market.mjs';
+import {ask, bid, coreDemandScale, stockOf} from './market.mjs';
+import {coreAbilities} from '../data/core-abilities.mjs';
 import {layered, restockScale} from './event-layer.mjs';
 import {clockAt, coreHours, crossedHour, marketOpen, seasonIndex, workHours} from './time.mjs';
 import {crewNeedOf} from './crew.mjs';
@@ -49,6 +50,19 @@ export function cartLoad(s, item, day = clockAt(s.time, true).day) {
   const rule = coreMarkets[MARKET][item];
   if (!rule?.restockDaily) return 0;
   return Math.floor(rule.restockDaily * (rule.restockSeason?.[seasonIndex(day)] ?? 1) * (layered(s) ? restockScale(s, MARKET, item) : 1));
+}
+// ---- 눈치 예보(E-3, core 전용) ----------------------------------------------------
+// 그 가문 사람 눈치 최댓값(없으면 3).
+export const insightOf = (s, family) => s.people.reduce((m, p) => (p.family === family ? Math.max(m, p.abilities?.insight ?? 3) : m), 0) || 3;
+// 내일 값 방향: 수요(철·장날) 변화 D ÷ 수레 공급 변화 S. r > 1+band → 'up', r < 1−band → 'down', 아니면 null. core가 아니면 null.
+export function forecastOf(s, market, item) {
+  if (!core(s) || market !== MARKET || !coreMarkets[market]?.[item]) return null;
+  const d = clockAt(s.time, true).day;
+  const D = coreDemandScale(s, market, item, d + 1) / coreDemandScale(s, market, item, d);
+  const today = cartLoad(s, item, d);
+  const S = coreMarkets[MARKET][item].restockDaily && today > 0 ? cartLoad(s, item, d + 1) / today : 1;
+  const r = D / S, band = coreAbilities.forecast.band;
+  return r > 1 + band ? 'up' : r < 1 - band ? 'down' : null;
 }
 function cartsArrive(s) {
   const brought = [];
