@@ -116,6 +116,8 @@ test('build sheet view: trade tabs, tier 1 buildable when affordable, tiers 2·3
   assert.deepEqual(v.cards.map(c => c.state), ['short', 'grey', 'grey']);
   assert.deepEqual(v.cards.map(c => c.name), ['떡집', '큰 떡집', '떡전']);
   assert.ok(v.cards[0].made.includes('시루떡'));
+  assert.equal(v.same, null, 'artisan has no rice-cake shop');
+  assert.match(buildSheet(s, 'weaver', 'paperShop').same, /같은 업종/, 'E-8: same trade warns that prices fall');
   rich(s);
   assert.equal(buildSheet(s, 'weaver', 'riceCake').cards[0].state, 'can');
   assert.equal(buildSheet(s, 'workshop'), null);

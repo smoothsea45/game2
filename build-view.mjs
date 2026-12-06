@@ -3,6 +3,7 @@
 import {places, buildBlock, buildCost, buildTypes, typeName, openLots} from './simulation.mjs';
 import {treeOf} from './data/core-upgrades.mjs';
 import {productsOf} from './engine/buildings.mjs';
+import {shopsOf} from './engine/upgrades.mjs';
 import {items} from './data/items.mjs';
 import {coinWords} from './engine/money.mjs';
 import {buildingIcon} from './icons.js';
@@ -30,7 +31,9 @@ export function buildSheet(game, place, type = buildTypes[0]) {
     return {tier, name: t.name, icon: buildingIcon(type), made, cost: t.cost, costText: coinWords(t.cost),
       line: '지은 뒤 평판 별 ' + t.star + '에 증축', state: 'grey', why: tiers[tier - 1].name + '을 지은 뒤 증축으로 엽니다.'};
   });
-  return {place, name: places[place].name, type, purseText: coinWords(purse), lotText: coinWords(cost.lot),
+  // 같은 업종 건물이 이미 있으면(E-8 균형): 같은 물건이 시전에 더 풀려 값이 내려간다는 안내. 다른 업종을 권한다.
+  const same = shopsOf(game, 'player').some(id => game.buildings[id].type === type) ? '이미 같은 업종이 있습니다. 같은 물건을 더 풀면 시전 값이 내려가니 다른 업종이 더 벌 수 있습니다.' : null;
+  return {place, name: places[place].name, type, purseText: coinWords(purse), lotText: coinWords(cost.lot), same,
     tabs: buildTypes.map(k => ({type: k, name: TRADE[k] ?? typeName(k), shop: typeName(k), icon: buildingIcon(k), current: k === type})),
     cards, can: why === null, why};
 }

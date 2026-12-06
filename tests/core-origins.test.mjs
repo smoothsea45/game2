@@ -5,6 +5,7 @@ import {fresh, tick, loadGame, command, options, held, hiddenItem, workshopComma
 import {origins, lockedOrigins, originScenario, originIds, BONUS_POINTS} from '../data/core-origins.mjs';
 import {coreUpgrades, treeOf} from '../data/core-upgrades.mjs';
 import {buildingTypes} from '../data/buildings.mjs';
+import {coreMarkets} from '../data/core-economy.mjs';
 import {operationOf, outputsOf, wordsOf} from '../engine/buildings.mjs';
 import {upgradeEffect} from '../engine/upgrades.mjs';
 import {lockedProduct} from '../engine/mode.mjs';
@@ -325,8 +326,8 @@ test('stall: type, counter open from the start, goods = visible core items with 
   assert.ok(goods.every(item => !hiddenItem(s, item)));
   const list = wantedList('stall', 1, 'market', s, 'workshop');
   assert.ok(list.length > goods.length, 'repeated by need');
-  assert.equal(list.filter(i => i === 'paper').length, 20);
-  assert.equal(list.filter(i => i === 'nuruk').length, 1, 'need 0.5 counts as 1');
+  assert.equal(list.filter(i => i === 'paper').length, 2 * coreMarkets.market.paper.need, 'need × 2 (E-8)');
+  assert.equal(list.filter(i => i === 'nuruk').length, 1, 'need 0.5 × 2 = 1');
   assert.equal(counterCap(s, 'workshop'), 24);
   // 개선·단·위임·공방 일은 없다
   const o = options(s, 'master').map(x => x.id);
