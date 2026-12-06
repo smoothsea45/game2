@@ -7,6 +7,7 @@ import {places} from './world.mjs';
 import {carts} from './data/vehicles.mjs';
 import {law} from './data/law.mjs';
 import {activeCards} from './engine/cards.mjs';
+import {farmCartPoses} from './engine/npc.mjs';
 
 const CART_CAP = 8, TOKEN_CAP = 32, SMOKE_SECONDS = 150;
 const CROWD_MAX = 14, SHEET_CAP = 96, WALK_SECONDS = 5.5;
@@ -219,6 +220,11 @@ export function createSceneExtras(scene, {low = false} = {}) {
       if (!mesh || mesh.count >= CART_CAP) continue;
       const h = a.heading || 0, back = cartBack[kind];
       mesh.setMatrixAt(mesh.count++, cartMat.makeRotationY(h).setPosition(a.x - Math.sin(h) * back, 0, a.z - Math.cos(h) * back));
+    }
+    // E-2 새벽 농가 소달구지(core): 04~05시 동쪽 큰길에서 시전으로 들어와 07시까지 서 있다가 돌아간다. 자리는 시각만 본다.
+    for (const c of farmCartPoses(game)) {
+      const mesh = cartMeshes.oxcart;
+      if (mesh && mesh.count < CART_CAP) mesh.setMatrixAt(mesh.count++, cartMat.makeRotationY(c.heading).setPosition(c.x, 0, c.z));
     }
     for (const kind in cartMeshes) cartMeshes[kind].instanceMatrix.needsUpdate = true;
 

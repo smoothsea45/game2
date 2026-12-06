@@ -1,4 +1,5 @@
-// node bench/core-econ.mjs [일수=30]
+// node bench/core-econ.mjs [일수=30] [idle]
+// idle: 플레이어 봇 없이(무인) — E-2 완료 기준(세 층 모든 물건이 언젠가 시전에 생김, 주기 표에 0인 물품 없음).
 // E-1 핵심 모드 경제 측정: 플레이어 공방을 위임(자동 매입·제작·판매)으로 돌리는 봇 + 경쟁 지물전 AI.
 // 날마다 마감값(자정 띠 기준값)·철·장날·가문 순자산을 찍고, 물품별 값 곡선의 오르내림 주기(꺾이는 점 사이 평균 일수)를 낸다.
 import {fresh, tick, clock, workshopCommand} from '../simulation.mjs';
@@ -7,13 +8,17 @@ import {bid} from '../engine/market.mjs';
 import {coreMarkets} from '../data/core-economy.mjs';
 import {isFairDay, seasonName} from '../engine/time.mjs';
 import {setCounterOpen} from '../engine/counter.mjs';
+import {npcView} from '../engine/npc.mjs';
 
-export function runCoreEcon(days = 30) {
+export function runCoreEcon(days = 30, {idle = false} = {}) {
   const s = fresh(undefined, 'core');
-  workshopCommand(s, 'start');
-  workshopCommand(s, 'refill', true);
-  workshopCommand(s, 'fund', 600);
-  setCounterOpen(s, 'workshop', true);
+  if (!idle) {
+    workshopCommand(s, 'start');
+    workshopCommand(s, 'refill', true);
+    workshopCommand(s, 'fund', 600);
+    setCounterOpen(s, 'workshop', true);
+  }
+  const firstSeen = {};
   const items = Object.keys(coreMarkets.market).filter(i => coreMarkets.market[i]?.base !== undefined);
   const rows = [], noon = {};
   const start = performance.now();
@@ -21,6 +26,7 @@ export function runCoreEcon(days = 30) {
   while (day <= days) {
     tick(s, 1);
     const c = clock(s);
+    for (const item of s.npc.seen) firstSeen[item] ??= c.day;
     if (c.hour === 12 && c.minute === 0) noon[c.day] = Object.fromEntries(items.map(i => [i, bid(s, 'market', i)]));
     if (c.day !== day) {   // 자정: s.quotes가 어제 마감값
       rows.push({day, season: seasonName(day), fair: isFairDay(day), close: {...s.quotes.market}, noon: noon[day],
@@ -43,12 +49,14 @@ export function runCoreEcon(days = 30) {
     cycles[item] = {turns: turns.length, period: turns.length >= 2 ? +(2 * (turns.at(-1) - turns[0]) / (turns.length - 1)).toFixed(1) : null,
       min: Math.min(...v), max: Math.max(...v), maxStep: +(100 * maxStep).toFixed(1)};
   }
-  return {rows, cycles, ms};
+  return {rows, cycles, ms, firstSeen, npc: npcView(s)};
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const days = Number(process.argv[2] ?? 30);
-  const {rows, cycles, ms} = runCoreEcon(days);
+  const idle = process.argv[3] === 'idle';
+  const {rows, cycles, ms, firstSeen, npc} = runCoreEcon(days, {idle});
+  console.log(idle ? '무인(플레이어 봇 없음)' : '플레이어 공방 위임 봇');
   const show = ['paper', 'thickPaper', 'bark', 'rice', 'liquor', 'soju', 'yakgwa'];
   console.log('일 철  장  ' + show.map(i => i.padStart(10)).join('') + '   플레이어   경쟁');
   for (const r of rows) console.log(String(r.day).padStart(2) + ' ' + r.season.padEnd(3) + (r.fair ? '장 ' : '   ') + show.map(i => String(r.close[i]).padStart(10)).join('') + String(r.player).padStart(11) + String(r.rival).padStart(8));
@@ -56,5 +64,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   console.log('플레이어 순자산 하루 평균 증가 ' + perDay + '푼 (1× 24분 기준 분당 ' + Math.round(perDay / 24) + '푼)');
   console.log('물품별 마감값 주기(꺾임 사이 왕복 일수) · 최저~최고 · 하루 최대 변동%');
   for (const [i, c] of Object.entries(cycles)) console.log('  ' + i.padEnd(11) + ' 꺾임 ' + String(c.turns).padStart(2) + ' · 주기 ' + String(c.period ?? '-').padStart(5) + '일 · ' + c.min + '~' + c.max + ' · ' + c.maxStep + '%');
+  console.log('처음 시전에 나온 날: ' + Object.keys(cycles).map(i => i + ' ' + (firstSeen[i] ?? '없음')).join(' · '));
+  console.log('NPC 가게 마지막 지갑: ' + npc.map(v => v.name + ' ' + v.purse + '푼').join(' · '));
   console.log(`실행 시간 ${(ms / 1000).toFixed(1)}초`);
 }
