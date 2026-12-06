@@ -10,11 +10,12 @@ import {buildingOf, operationOf, outputsOf, productsOf, typeOf, wordsOf} from '.
 import {buildingTypes} from '../data/buildings.mjs';
 import {labor} from '../data/labor.mjs';
 import * as payroll from './payroll.mjs';
-import {isTrader, room, sources, dropTarget, lotOf, marketHere, tradedAt} from './pack.mjs';
+import {coreAbilities} from '../data/core-abilities.mjs';
+import {isTrader, room, slotsOf, sources, dropTarget, lotOf, marketHere, tradedAt} from './pack.mjs';
 import {assign, bindPlanner, carryAddress, josa, kinds, carried, cargoCount, clock, currentStep, fillText, interruptible, makePlan,
   note, premiumOf, runUndo} from './steps.mjs';
 import {exiled, sick} from './body.mjs';
-import {buyLot, quoteBuy, quoteSell, rulesOf, stockOf} from './market.mjs';
+import {buyLot, quoteBuy, quoteBuyFor, quoteSell, rulesOf, stockOf} from './market.mjs';
 import {saleBar, salePrice, sellBuilding} from './sale.mjs';
 import {seatsUsed, ageOf, breakOff, courtOf, craftSeconds, fertileAge, heirBlock, isRepeat, isSuitor, marry, marryPerson, personTargets, personWeddingBlock, residentsAt, spouseOf, tradeTotal} from './kin.mjs';
 import {abilityKeys, callings, openCallings, kin as kinRules, traitRules, traits as traitData} from '../data/kin.mjs';
@@ -61,7 +62,8 @@ export const shopOf = (s, p, args = {}) => args.shop ?? p.job?.place ?? familySh
 // 건물 유형의 문구(words)를 변수로 채운다. 계획에 넣는 문장은 런타임 변수({name} {moved} …)를 남긴다.
 const words = wordsOf;
 // 운반 한 번에 지는 양: 인물의 carry가 먼저, 없으면 유형의 operation.carry.
-export const capacity = (p, op, item) => p.carry?.[item] ?? op.carry[item];
+// 짐꾼 운반량. core(E-3)는 기력이 짐 칸을 늘린 만큼 더한다: 기본 + carryPerSlot × (짐 칸 − 1).
+export const capacity = (p, op, item, s = null) => (p.carry?.[item] ?? op.carry[item]) + (s?.mode === 'core' ? coreAbilities.carryPerSlot * (slotsOf(p) - 1) : 0);
 const shelf = (s, shop, item) => address(ownerOf(s, shop), shop, 'shelf', item);
 const reserved = (s, shop, item) => address(ownerOf(s, shop), shop, 'reserved', item);
 const pickup = (s, shop, item) => address(ownerOf(s, shop), places[shop].trade, 'pickup', item, shop);
@@ -147,7 +149,7 @@ function craftPlan(s, p, batches) {
   const reserve = () => inputs.map(([item, qty]) => move(shelf(s, shop, item), reserved(s, shop, item), {qty}));
   const steps = [...reserve(), {kind: 'walk', to: shop, tag: 'toCraft', label: words(s, shop, 'toCraft')}];
   for (let b = 0; b < batches; b++) {
-    steps.push({kind: 'work', tag: 'craft', at: shop, seconds: craftSeconds(p, rec.seconds), label: rec.action});
+    steps.push({kind: 'work', tag: 'craft', at: shop, seconds: craftSeconds(p, rec.seconds, s), label: rec.action});
     for (const [item, qty] of inputs) steps.push(move(reserved(s, shop, item), null, {qty}));
     for (const [item, qty] of outputs) steps.push(move(null, shelf(s, shop, item), {qty}));
     steps.push(...noted(s, shop, {kind: 'count', key: 'crafted', by: mainQty},
@@ -207,7 +209,7 @@ registerAction('haul', {
     const paper = Boolean(held[item]), bark = Boolean(held[barkItem(s, shop)]);
     return {
       label: words(s, shop, paper ? 'optionHaulResume' : 'optionHaul', {}, item),
-      detail: paper ? words(s, shop, 'optionHaulResumeDetail', {held: held[item]}, item) : words(s, shop, 'optionHaulDetail', {cap: capacity(p, op, item)}, item),
+      detail: paper ? words(s, shop, 'optionHaulResumeDetail', {held: held[item]}, item) : words(s, shop, 'optionHaulDetail', {cap: capacity(p, op, item, s)}, item),
       enabled: !bark && interruptible(p) && currentStep(p)?.tag !== 'waitPaper'
     };
   },
@@ -218,7 +220,7 @@ registerAction('haul', {
     return makePlan('haul', [
       {kind: 'walk', to: shop, tag: 'toPickup', label: words(s, shop, 'toPickup', {}, item)},
       {kind: 'waitFor', tag: 'waitPaper', stock: shelf(s, shop, item), min: 1, interruptible: true, label: words(s, shop, 'waitPaper', {}, item)},
-      move(shelf(s, shop, item), address(p.family, '', p.id, item), {max: capacity(p, op, item)}),
+      move(shelf(s, shop, item), address(p.family, '', p.id, item), {max: capacity(p, op, item, s)}),
       ...noted(s, shop, {kind: 'note', text: words(s, shop, 'noteHaulStart', {}, item)}),
       ...deliverSteps(s, p, shop, item)
     ], {args: {item}, done});
@@ -233,7 +235,7 @@ registerAction('haulBark', {
     return {
       label: words(s, shop, bark ? 'optionFetchResume' : 'optionFetch'),
       detail: bark ? words(s, shop, 'optionFetchResumeDetail', {held: held[item]})
-        : words(s, shop, 'optionFetchDetail', {waiting, cap: capacity(p, op, item)}),
+        : words(s, shop, 'optionFetchDetail', {waiting, cap: capacity(p, op, item, s)}),
       enabled: !paper && interruptible(p) && (bark || waiting > 0)
     };
   },
@@ -248,7 +250,7 @@ registerAction('haulBark', {
     if (carried(s, p)[item]) return makePlan('haulBark', toShop, {done});
     return makePlan('haulBark', [
       {kind: 'walk', to: places[shop].trade, tag: 'toBarkPickup', label: words(s, shop, 'toBarkPickup')},
-      move(pickup(s, shop, item), carry, {max: capacity(p, op, item), ifNone: words(s, shop, 'ifNoBark')}),
+      move(pickup(s, shop, item), carry, {max: capacity(p, op, item, s), ifNone: words(s, shop, 'ifNoBark')}),
       ...noted(s, shop, {kind: 'note', text: words(s, shop, 'noteBarkStart')}),
       ...toShop
     ], {done});
@@ -313,7 +315,7 @@ registerAction('sell', {
   option: (s, p) => {
     const market = tradeMarket(p), block = notParked(p, market);
     return Object.entries(carried(s, p)).filter(([item]) => tradedAt(market, item, s)).map(([item, count]) => {
-      const total = tradeTotal(p, quoteSell(s, market, item, count) + count * premiumOf(s, p.family, market, item));   // 실제 sell과 같은 셈 보정
+      const total = tradeTotal(p, quoteSell(s, market, item, count) + count * premiumOf(s, p.family, market, item), s);   // 실제 sell과 같은 셈 보정
       const base = '짐의 ' + labelOf(item, count) + ' 팔기 · 곡식 ' + total + '말쯤';
       const banned = banBar(s, p.family, market, item);   // 금난전(5단계)
       if (banned) return {target: {item}, qty: count, label: nameOf(item) + ' 팔기', detail: banned, enabled: false};
@@ -331,7 +333,7 @@ registerAction('buy', {
   option: (s, p) => {
     const market = tradeMarket(p), block = notParked(p, market);
     return Object.keys(items).filter(item => tradedAt(market, item, s)).map(item => {
-      const lot = lotOf(s, p.family, market, item), left = stockOf(s, market, item), price = quoteBuy(s, market, item, lot);
+      const lot = lotOf(s, p.family, market, item), left = stockOf(s, market, item), price = quoteBuyFor(s, p, market, item, lot);
       const base = unitOf(item, lot) + ' 사기 · 곡식 ' + price + '말 (시장 재고 ' + left + ')';
       const why = block ?? (left < lot ? '시장 재고가 모자랍니다.' : s.families[p.family].purse < price ? '곡식이 모자랍니다.'
         : room(s, p, item) < lot ? '짐 칸이 찼습니다.' : null);
@@ -978,7 +980,7 @@ registerAction('educate', {
     applyNow(s, p, [{kind: 'pay', from: 'purse:' + p.family, to: null, amount: e.cost}]);
     const gain = target.kind === 'apprentice' && c.kin.natural === target.choice ? 2 : 1;
     c.abilities[key] = Math.min(kinRules.abilityRange.max, c.abilities[key] + gain);
-    gainXp(c, target.kind === 'school' ? kinRules.xp.school : kinRules.xp.apprentice);
+    gainXp(c, target.kind === 'school' ? kinRules.xp.school : kinRules.xp.apprentice, s);
     if (target.kind === 'school') { c.kin.school = true; schoolFame(s, p.family); }
     else {
       c.kin.calling = target.choice;

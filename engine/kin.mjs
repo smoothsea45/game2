@@ -1,5 +1,6 @@
 // 인물·세대: 나이, 능력 효과, 혼처 후보·혼례, 자녀·출생, 사망·후계·승계, 새 날의 생애(lifeDay).
 // 능력 값 3은 기준이라 곱셈·덧셈을 하지 않는다(부동소수 결과까지 기존과 같게).
+import {coreAbilities, shiftOf} from '../data/core-abilities.mjs';
 import {abilityKeys, callings, callingKeys, defaultAbilities, defaultGrowth, kin as rules, traitKeys, traitRules} from '../data/kin.mjs';
 import {towns} from '../data/towns.mjs';
 import {activeScenario, doorstep} from '../world.mjs';
@@ -19,21 +20,23 @@ export const ability = (p, key) => p?.abilities?.[key] ?? 3;
 
 const hasTrait = (p, key) => Boolean(p?.traits?.includes(key));
 // 제작 work 초: 손재주 a → × (1 − 0.05(a−3)), 잰손이면 × 0.9(보정 뒤)
-export function craftSeconds(p, seconds) {
+// core(E-3): 손재주 1 → +20% … 10 → −35%(data/core-abilities.mjs), 잰손은 그 뒤 × 0.9.
+const coreMode = s => s?.mode === 'core';
+export function craftSeconds(p, seconds, s = null) {
   const a = ability(p, 'craft');
-  if (a !== 3) seconds = seconds * (1 - rules.effects.craft * (a - 3));
+  if (a !== 3) seconds = coreMode(s) ? seconds * (1 + shiftOf(a, coreAbilities.shift.craft)) : seconds * (1 - rules.effects.craft * (a - 3));
   return hasTrait(p, 'deft') ? seconds * traitRules.deft : seconds;
 }
 // 판매 합계: 셈 a → + floor(합계 × 0.03(a−3)), 0 아래로 내려가지 않는다. 셈밝음이면 + floor(합계 × 0.05)(보정 뒤).
-export function tradeTotal(p, total) {
+export function tradeTotal(p, total, s = null) {
   const a = ability(p, 'trade');
-  if (a !== 3) total = Math.max(0, total + Math.floor(total * rules.effects.trade * (a - 3)));
+  if (a !== 3) total = Math.max(0, total + Math.floor(coreMode(s) ? total * shiftOf(a, coreAbilities.shift.sell) : total * rules.effects.trade * (a - 3)));
   return hasTrait(p, 'shrewd') ? total + Math.floor(total * traitRules.shrewd) : total;
 }
 // 걷는 속도: 힘 a → × (1 + 0.03(a−3)), 발빠름이면 × 1.1
-export function walkPace(p, pace) {
+export function walkPace(p, pace, s = null) {
   const a = ability(p, 'vigor');
-  if (a !== 3) pace = pace * (1 + rules.effects.walk * (a - 3));
+  if (a !== 3) pace = pace * (1 + (coreMode(s) ? shiftOf(a, coreAbilities.shift.walk) : rules.effects.walk * (a - 3)));
   return hasTrait(p, 'swift') ? pace * traitRules.swift : pace;
 }
 // 수명 보정: 체질 a → + (a−3)년. kin.lifespan은 보정 전 기본 수명이고, 사망·쇠약 판정 때 이 값으로 센다.
@@ -128,7 +131,7 @@ export function applyCourt(s, p, step) {
   if ((court && court.by !== p.id) || isRepeat(p, x, step.how)) return;
   if (x.kin && (x.family === p.family || !isSuitor(s, x) || x.at !== p.at)) return;
   const gain = courtPoints(p, x, step.how, s);
-  gainXp(p, rules.xp.social);
+  gainXp(p, rules.xp.social, s);
   setCourt(x, {by: p.id, progress: (court?.progress ?? 0) + gain, last: step.how});
   if (way.cost > 0) addOpinion(s, x.id, p.family, relationRules.courtGift);   // 비용 든 방법은 상대 호감도 조금 올린다
   note(s, p.name + josa(p.name, '이/가') + ' ' + x.name + '에게 ' + wayNote[step.how]);

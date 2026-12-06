@@ -45,7 +45,10 @@ import './opportunity.mjs';
 import {cardTick, chooseCard as pickCard, freshCards, validCards} from './engine/cards.mjs';
 import {renownTick, freshRenown, validRenown} from './engine/renown.mjs';
 import {freshCrews, validCrews} from './engine/crew.mjs';
-import {freshNpc, npcTick, validNpc} from './engine/npc.mjs';
+import {forecastOf, freshNpc, insightOf, npcTick, validNpc} from './engine/npc.mjs';
+import {hiringDefault, validHiring, tickHiring} from './engine/hiring.mjs';
+import {coreAbilities} from './data/core-abilities.mjs';
+import {coreGrower, levelOf, nextLevelXp, pendingLevels} from './engine/growth.mjs';
 export {places, roads, districtName} from './world.mjs';
 export {clock, headOf};
 export {familyView, residentsView as residentsAt} from './engine/kin.mjs';
@@ -126,7 +129,9 @@ export function marketView(s, market) {
       // absent(E-2 core): 시전에 한 번도 나온 적 없는 물건(NPC 가게·내가 처음 풀기 전). 시트는 "아직 시전에 없음".
       return {item, name: items[item].name, unit: items[item].unit, bid: b, ask: ask(s, market, item), stock: stockOf(s, market, item),
         absent: isCore(s) && market === 'market' && !s.npc?.seen?.includes(item) && stockOf(s, market, item) === 0,
-        daily: dailyDemand(market, item, s), multiplier: demandMultiplier(s, market, item), price: b > base ? 'high' : b < base ? 'low' : 'even'};
+        daily: dailyDemand(market, item, s), multiplier: demandMultiplier(s, market, item), price: b > base ? 'high' : b < base ? 'low' : 'even',
+        // E-3: 눈치(플레이어 가문 최댓값 ≥ 5)가 있으면 내일 방향 'up' | 'down' | null. core 전용 칸.
+        ...(isCore(s) ? {forecast: insightOf(s, 'player') >= coreAbilities.forecast.insight ? forecastOf(s, market, item) : null} : {})};
     })};
 }
 export function buildingsOf(s, family) {
