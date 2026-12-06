@@ -25,7 +25,7 @@ test('data: every raw good rides a farm cart, every NPC recipe is a core recipe 
   }
   // 세 층 모든 중간재·완제품을 NPC 가게 하나 이상이 만든다(경쟁 지물전의 한지 말고)
   const made = new Set(Object.values(npcShops).flatMap(d => d.recipes.flatMap(k => Object.keys(recipes[k].outputs))));
-  for (const item of [...tiers.middle, ...tiers.final]) if (item !== 'paper') assert.ok(made.has(item), item);
+  for (const item of [...tiers.middle, ...tiers.final]) if (item !== 'paper' && item !== 'patternPaper') assert.ok(made.has(item), item);   // 능화지(E-5)는 플레이어 공방만 만든다
 });
 
 test('fresh: core has NPC shops with their purses and the goods already in the market as seen; full has none', () => {
@@ -80,11 +80,11 @@ test('NPC shop: buys rice from the market (stock falls, ask rises), makes goods 
   assert.ok(s.npc.shops.brewer.purse < npcShops.brewer.purse, 'the brewer paid for it');
   assert.ok(ask(s, 'market', 'rice') >= riceAsk);
   runTo(s, hourAt(s, 2, 18));
-  for (const item of [...tiers.middle, ...tiers.final]) assert.ok(s.npc.seen.includes(item), item + ' appeared within two days');
+  for (const item of [...tiers.middle, ...tiers.final].filter(i => i !== 'patternPaper')) assert.ok(s.npc.seen.includes(item), item + ' appeared within two days');
   assert.ok(s.log.some(l => /시전에 처음으로 .+(이|가) 나왔다/.test(l.text)), 'first-release note');
   assert.ok(!hiddenItem(s, 'liquor'));
   assert.ok(marketView(s, 'market').rows.some(r => r.item === 'liquor'), 'liquor joined the market sheet');
-  assert.ok(hiddenItem(s, 'thickPaper'), 'thick paper still waits for star 4 (C-6)');
+  assert.ok(hiddenItem(s, 'thickPaper'), 'thick paper still waits for workshop level 2 (E-5)');
   for (const sh of Object.values(s.npc.shops)) assert.ok(Number.isSafeInteger(sh.purse) && sh.purse >= 0);
 });
 

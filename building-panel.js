@@ -9,6 +9,7 @@ import {recipes} from './data/recipes.mjs';
 import {carts, cartKinds, cartRules} from './data/vehicles.mjs';
 import {operationOf, productsOf, typeOf} from './engine/buildings.mjs';
 import {counterCap, counterTotal} from './engine/counter.mjs';
+import {upgradeButton} from './upgrade-view.mjs';
 import {address} from './engine/ledger.mjs';
 import {icon, itemIcon, buildingIcon} from './icons.js';
 import {placeLabel} from './place-panel.js';
@@ -187,6 +188,7 @@ function buildBuilding(id, ctx) {
     if (act === 'person') cx.selectPerson(button.dataset.person);
     else if (act === 'pickWorker') { panel.worker = button.dataset.worker; renderBuildingSheet(panel.container, game, panel.id, cx); }
     else if (act === 'bigAct') bigAct(panel, button);
+    else if (act === 'openUpgrades') cx.openUpgrades?.(panel.id);
     else if (act === 'fire') {
       // 해고도 팔기처럼 두 번 누름(5초 안에).
       if (panel.fireArmed !== button.dataset.person) {
@@ -269,7 +271,10 @@ function buildCore(panel) {
   const meter = el('div', 'ws-prod-meter'); meter.append(panel.crewBar, panel.crewText);
   panel.crew.append(row, meter); panel.crew.hidden = true;
   panel.skill = el('p', 'ws-skill'); panel.skill.hidden = true;   // E-3: 고른 일꾼의 손재주 → 뜨기 초
-  panel.core.append(panel.workers, panel.skill, panel.crew, panel.bigs, panel.pic);
+  // 개선(E-5): 개선 나무 시트를 여는 큰 버튼
+  panel.upgrade = bigButton('upgrades'); panel.upgrade.dataset.act = 'openUpgrades'; panel.upgrade.classList.add('ws-upgrade');
+  panel.upgrade.firstChild.append(icon('expand')); panel.upgrade.lastChild.children[0].textContent = '개선';
+  panel.core.append(panel.workers, panel.skill, panel.crew, panel.bigs, panel.upgrade, panel.pic);
   panel.details = el('details', 'ws-details'); panel.details.hidden = true;
   panel.details.append(el('summary', null, '자세히'));
   panel.lastPaper = null;
@@ -379,6 +384,14 @@ function fillCore(panel, game, id) {
     setText(t.children[0], a.verb); setText(t.children[1], '→ ' + a.result); setText(t.children[2], a.small);
     setButton(b, {tip: a.tip, label: a.verb + ' → ' + a.result, enabled: a.enabled});
   });
+  const up = upgradeButton(game, id);
+  panel.upgrade.hidden = !up;
+  if (up) {
+    const t = panel.upgrade.lastChild;
+    setText(t.children[1], '→ ' + up.result); setText(t.children[2], up.small);
+    setData(panel.upgrade, 'can', String(up.can));
+    setButton(panel.upgrade, {tip: '공방 개선 · ' + up.result, label: '개선 → ' + up.result, enabled: true});
+  }
   // 창고 격자: 공방 선반 · 시전 판매 칸 · 고른 사람 짐.
   const grid = storeGrid(game, id, card.selected), rows = card.stock.shelf.filter(r => r.item === card.items.bark || r.item === card.items.paper);
   const who = chosen?.head ? '가주' : chosen?.name ?? '';

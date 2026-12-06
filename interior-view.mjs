@@ -3,6 +3,7 @@
 import {held, personView, places} from './simulation.mjs';
 import {operationOf} from './engine/buildings.mjs';
 import {recipes} from './data/recipes.mjs';
+import {ownedUpgrades} from './engine/upgrades.mjs';
 
 // 뜨기(지통 앞) → 말리기(건조판) 경계: 한 번 제작의 진행 비율.
 export const DRY_AT = .7;
@@ -21,6 +22,9 @@ export function interiorKind(game, id) {
 
 const sum = (game, owner, place, role, list) => list.reduce((n, item) => n + held(game, {owner, place, role, item}), 0);
 
+// 지통 수(E-5): 단 2부터 둘, 작업대(workbench·workbench2)마다 하나씩 더(최대 4).
+export const vatCount = (game, id) => Math.min(4, (game.buildings[id].level >= 2 ? 2 : 1) + ownedUpgrades(game, id).filter(u => u === 'workbench' || u === 'workbench2').length);
+
 // 더미에 쓸 수량(장부 값 그대로). level은 증축 단계(지통 개수).
 export function interiorStock(game, id) {
   const kind = interiorKind(game, id);
@@ -31,10 +35,11 @@ export function interiorStock(game, id) {
     return {kind, level, paper: sum(game, 'player', id, 'stall', ['paper', 'thickPaper', 'patternPaper']),
       bark: held(game, {owner: 'player', place: id, role: 'pickup', item: 'bark'})};
   }
+  const ups = ownedUpgrades(game, id);
   const op = operationOf(game, id), owner = game.properties[id]?.owner, outputs = Object.keys(recipes[op.recipe].outputs);
   const products = [...new Set([...outputs, 'paper', 'thickPaper'])];
   return {kind, level, bark: held(game, {owner, place: id, role: 'shelf', item: op.buy.item}),
-    paper: sum(game, owner, id, 'shelf', products), vats: level >= 2 ? 2 : 1};
+    paper: sum(game, owner, id, 'shelf', products), vats: vatCount(game, id), upgrades: [...ups], upKey: ups.join(',')};
 }
 
 // 안에 있는 사람(at === id)의 자리와 자세. slot: vat(지통 앞 뜨기) · dry(건조판 말리기) · counter(판매대) · door(문 앞 싣고 내리기) · rest

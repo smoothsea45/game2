@@ -16,6 +16,8 @@
 #interior-body .ws-core {gap:6px}
 #interior-body .ws-bigs {grid-template-columns:repeat(3,minmax(0,1fr))}
 #interior-body .ws-big {min-height:48px;padding:5px 8px;gap:6px}
+#interior-body .ws-upgrade {margin-top:0;flex-direction:row;align-items:center;min-height:40px}
+#interior-body .ws-upgrade .ws-result {font-size:12px}
 #interior-body .ws-chip {width:54px;min-height:60px}
 #interior-body .ws-chip img {width:34px;height:34px}
 /* 가로: 오른쪽 기둥(건물은 왼쪽에, scene.js insideGoal side). 큰 버튼은 세로로 쌓는다. */
@@ -36,6 +38,8 @@
   #interior-body .ws-big {flex-direction:column;align-items:flex-start;gap:2px;min-height:58px}
   #interior-body .ws-big-icon .glyph {width:22px;height:22px}
   #interior-body .ws-small {display:none}
+  #interior-body .ws-upgrade {flex-direction:row;align-items:center;min-height:40px;gap:8px}
+  #interior-body .ws-upgrade .ws-verb {font-size:13px}
   #interior-body .ws-verb {font-size:12px}
   #interior-body .ws-result {font-size:11px}
 }

@@ -1,0 +1,47 @@
+/* E-5 개선 나무 시트: 한 장 화면. 세로 = 단별 가로 띠 3개(위 → 아래), 가로 = 열 3개(옆으로). */
+#upgrade-dialog {width: min(560px, 96vw); padding: 12px; max-height: 94dvh}
+#upgrade-dialog[open] {display: flex; flex-direction: column; gap: 8px}
+.us-head {display: flex; align-items: center; gap: 10px}
+.us-title {margin: 0; flex: 1; font-size: 1.1rem}
+.us-purse {font: 700 13px var(--serif); padding: 2px 8px; border: 1px solid #c4aa75; border-radius: 10px; background: #fff7e3}
+.us-next {margin: 0; font: 700 13px var(--serif); color: #6a4a1c}
+.us-next[data-state=can] {color: #1f6b43}
+.us-tree {display: flex; flex-direction: column; gap: 6px; min-height: 0}
+.us-tier {display: grid; gap: 4px; padding: 6px; border: 1px solid #cfc6aa; border-radius: 6px; background: #f6f0df}
+.us-tier[data-reached=false] {background: #eee9da}
+.us-tier[data-current=true] {border-color: var(--copper)}
+.us-tier-head {display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px}
+.us-tier-name {margin: 0; font: 700 13px var(--serif); white-space: nowrap}
+.us-cards {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px}
+.us-card {display: flex; align-items: center; gap: 6px; min-height: 52px; padding: 4px 6px; border: 1px solid #b7ae97; border-radius: 6px; background: #fffaf0; color: var(--ink); text-align: left; font: inherit; cursor: pointer; min-width: 0}
+.us-card[data-state=can] {border-color: #2f7d4f; background: #fffdf4; box-shadow: 0 0 0 1px #2f7d4f55}
+.us-card[data-state=owned], .us-card[data-state=done] {border: 2px solid #c8a13a; background: #fbf0cc; cursor: default}
+.us-card[data-state=locked] {opacity: .55; background: #eee9da}
+.us-card[data-state=short] {opacity: .8}
+.us-card[data-kind=tier] {min-height: 40px; justify-content: flex-start}
+.us-icon {flex: none; display: grid; place-items: center; width: 28px; height: 28px}
+.us-icon .glyph {width: 24px; height: 24px}
+.us-text {display: grid; gap: 0; min-width: 0}
+.us-name {font-size: 12.5px; line-height: 1.15}
+.us-line {font-size: 10.5px; line-height: 1.2; color: var(--muted)}
+.us-cost {font: 700 11px var(--serif); font-style: normal; color: #6a4a1c}
+.us-card[data-state=can] .us-cost {color: #1f6b43}
+@media (orientation: landscape) {
+  #upgrade-dialog {width: min(860px, 96vw)}
+  .us-tree {flex-direction: row; align-items: stretch}
+  .us-tier {flex: 1; min-width: 0; align-content: start}
+  .us-tier-head {grid-template-columns: 1fr}
+  .us-cards {grid-template-columns: 1fr}
+}
+@media (orientation: portrait) {
+  .us-card {flex-direction: column; align-items: flex-start; gap: 2px}
+  .us-card[data-kind=tier] {flex-direction: row; align-items: center}
+  .us-card[data-kind=tier] .us-line {display: none}
+  .us-icon {width: 22px; height: 22px}
+  .us-icon .glyph {width: 20px; height: 20px}
+}
+@media (max-height: 420px) {
+  #upgrade-dialog {padding: 8px; gap: 4px}
+  .us-card {min-height: 40px}
+  .us-line {display: none}
+}

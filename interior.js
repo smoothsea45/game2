@@ -104,20 +104,59 @@ function jar(g, x, z, floor, s) {
   cyl(g, x, floor + .48 * s, z, .2 * s, .1 * s, C.jarRim);
 }
 
+// 개선 소품(E-5): 산 개선마다 공방 안에 놓인다. 키는 data/core-upgrades.mjs prop. 지통(작업대)은 furnish가 따로 늘린다.
+function props(g, ups, sh) {
+  const {back, front, floor} = sh, has = id => ups.includes(id), wall = back + .32;
+  // 발틀 개량: 여분의 발틀(틀 + 젖은 종이) 하나씩 뒷벽에 세워 둔다
+  ['balTeul', 'balTeul2'].forEach((id, i) => {
+    if (!has(id)) return;
+    const frame = new T.Group(); frame.position.set(.55 + i * .55, floor, back + .75); frame.rotation.x = -.18; g.add(frame);
+    box(frame, 0, .45, 0, .46, .9, .04, C.pale);
+    box(frame, 0, .45, .03, .38, .8, .012, C.paper);
+  });
+  // 창고 확장: 뒷벽 선반(재료 묶음·항아리)
+  if (has('storeroom')) {
+    for (const y of [.55, .95]) box(g, -1.0, floor + y, wall, 1.5, .05, .38, C.aged);
+    for (const x of [-1.6, -.4]) box(g, x, floor + .55 + .17, wall, .3, .3, .28, C.barkTie);
+    jar(g, -1.0, wall, floor + .95 - .1, .6);
+  }
+  if (has('storeroom2')) {
+    box(g, -1.0, floor + 1.35, wall, 1.5, .05, .38, C.aged);
+    for (const x of [-1.5, -.9, -.3]) box(g, x, floor + 1.35 + .15, wall, .3, .26, .28, C.paper);
+    for (const x of [-1.7, -.3]) box(g, x, floor + .5 * .5, wall, .06, .5, .3, C.chestnut);
+  }
+  // 능화판: 무늬를 새긴 판(뒷벽에 세움)
+  if (has('patternBoard')) {
+    box(g, .3, floor + .85, back + .3, .9, 1.1, .08, C.chestnut);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) box(g, .3 - .26 + j * .26, floor + .52 + i * .26, back + .36, .14, .14, .02, C.cut);
+  }
+  // 판매칸·큰 판매대: 툇마루 앞 판매대
+  const counter = (x, w) => {
+    box(g, x, floor + .45, front + .5, w, .08, .5, C.pale);
+    for (const s of [-1, 1]) box(g, x + s * (w / 2 - .1), floor + .22, front + .5, .08, .44, .44, C.aged);
+    box(g, x, floor + .5, front + .5, w - .12, .02, .4, C.cloth);
+    for (let i = 0; i < 3; i++) box(g, x - w / 3 + i * (w / 3), floor + .55, front + .5, .3, .06, .24, C.paper);
+  };
+  if (has('counterStall')) counter(-2.2, 1.3);
+  if (has('bigCounter')) counter(-.95, 1.3);
+}
+
 // kind별 소품과 자리(지역 좌표). slots[slot](index) → [x, z, heading(지역)]
-function furnish(g, kind, sh, level) {
+function furnish(g, kind, sh, level, ups = []) {
   const {back, front, w, floor} = sh, parts = {kind, floor, moulds: [], boards: [], bundles: [], paper: [], coins: [], rocking: []};
   const rest = i => [-w / 2 + .8 + i * .6, front - .45, 0];
   const door = i => [.2 + i * .6, front + .35, 0];
   if (kind === 'workshop') {
-    const vats = level >= 2 ? [-1.75, -.25] : [-1.0];
+    // 지통: 단 2부터 둘, 작업대(E-5)마다 하나씩 더(최대 4). 많으면 좁게.
+    const extra = ups.filter(u => u === 'workbench' || u === 'workbench2').length, count = Math.min(4, (level >= 2 ? 2 : 1) + extra);
+    const vats = [[-1.0], [-1.75, -.25], [-2.45, -1.3, -.15], [-2.55, -1.6, -.65, .3]][count - 1], vw = [1.35, 1.35, 1.1, .9][count - 1], k = vw / 1.35;
     for (const vx of vats) {
-      box(g, vx, floor + .35, -.1, 1.35, .7, .9, C.wood);
-      for (const y of [.14, .56]) box(g, vx, floor + y, -.1, 1.38, .05, .93, C.aged);
-      box(g, vx, floor + .68, -.1, 1.2, .02, .76, C.water);
+      box(g, vx, floor + .35, -.1, vw, .7, .9, C.wood);
+      for (const y of [.14, .56]) box(g, vx, floor + y, -.1, vw + .03, .05, .93, C.aged);
+      box(g, vx, floor + .68, -.1, vw - .15, .02, .76, C.water);
       const mould = new T.Group(); mould.position.set(vx, floor + .74, .3); g.add(mould);
-      box(mould, 0, 0, 0, .92, .045, .56, C.pale);
-      box(mould, 0, .025, 0, .82, .01, .46, C.paper);
+      box(mould, 0, 0, 0, .92 * k, .045, .56, C.pale);
+      box(mould, 0, .025, 0, .82 * k, .01, .46, C.paper);
       mould.rotation.x = -.5; parts.moulds.push(mould);
     }
     // 건조판: 뒷벽에 기댄 판 두 장, 마르는 종이
@@ -130,6 +169,7 @@ function furnish(g, kind, sh, level) {
     }
     parts.bundles = bundles(g, -w / 2 + .75, back + .55, 15);
     parts.paper = stacks(g, [[w / 2 - .7, front - .55], [w / 2 - 1.4, front - .55], [w / 2 - .7, front - 1.15]], [.58, .42], C.paper, C.paperEdge);
+    props(g, ups, sh);
     parts.slots = {
       vat: i => [vats[Math.min(i, vats.length - 1)] + Math.max(0, i - vats.length + 1) * .5, -.95, 0],   // 지통 뒤에서 앞(카메라)을 보고 뜬다
       dry: i => [bx[i % 2] - .05, back + 1.05, Math.PI],
@@ -170,12 +210,12 @@ function furnish(g, kind, sh, level) {
 export function createInterior(scene) {
   const root = new T.Group(); root.name = 'interior'; root.visible = false; scene.add(root);
   let current = null;
-  function build(id, kind, level) {
+  function build(id, kind, level, ups = []) {
     const f = frameOf(id);
     if (!f) return null;
     const g = new T.Group(); g.position.set(f.x, .03, f.z); g.rotation.y = f.r;
-    const sh = shell(g, f, kind), parts = furnish(g, kind, sh, level);
-    return {id, kind, level, f, g, parts};
+    const sh = shell(g, f, kind), parts = furnish(g, kind, sh, level, ups);
+    return {id, kind, level, upKey: ups.join(','), f, g, parts};
   }
   function clear() {
     if (!current) return;
@@ -189,10 +229,10 @@ export function createInterior(scene) {
     return {x: x + lx * c + lz * s, z: z - lx * s + lz * c, heading: lh + r};
   }
   return {
-    enter(id, kind, level = 1) {
-      if (current && current.id === id && current.level === level) { root.visible = true; return frameOf(id); }
+    enter(id, kind, level = 1, ups = []) {
+      if (current && current.id === id && current.level === level && current.upKey === ups.join(',')) { root.visible = true; return frameOf(id); }
       clear();
-      current = build(id, kind, level);
+      current = build(id, kind, level, ups);
       if (!current) return null;
       root.add(current.g); root.visible = true;
       return current.f;
@@ -203,7 +243,7 @@ export function createInterior(scene) {
     update(stock, poses, actors, seconds) {
       if (!current) return;
       const p = current.parts;
-      if (stock && stock.level !== current.level && (p.kind === 'workshop')) { this.enter(current.id, current.kind, stock.level); return this.update(stock, poses, actors, seconds); }
+      if (stock && (stock.level !== current.level || (stock.upKey ?? '') !== current.upKey) && (p.kind === 'workshop')) { this.enter(current.id, current.kind, stock.level, stock.upgrades ?? []); return this.update(stock, poses, actors, seconds); }
       if (p.paper.length) {
         if (p.kind === 'workshop') setStacks(p.paper, stock?.paper ?? 0, 32, .022, p.floor);
         else setStacks(p.paper, stock?.paper ?? 0, 24, .02, p.paperFloor);

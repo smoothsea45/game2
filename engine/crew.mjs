@@ -12,13 +12,15 @@ import {craftSeconds} from './kin.mjs';
 import {gainWork} from './growth.mjs';
 import {workPace} from './event-layer.mjs';
 import {workHours} from './time.mjs';
+import {upgradeEffect} from './upgrades.mjs';
 
 const EPS = 0.000001;
 const ownerOf = (s, id) => s.properties[id]?.owner ?? null;
 const cfg = () => activeScenario.core ?? {};
 export const crewScale = () => cfg().crewScale ?? 4;
 const rateTable = () => cfg().crewRate ?? {crafter: 1, head: .8, other: .6};
-export const crewNeedOf = recipe => recipes[recipe].seconds * crewScale();
+// 한 분량 공수. 공방(s, shop)을 알려 주면 개선(E-5 작업대)이 줄인다.
+export const crewNeedOf = (recipe, s = null, shop = null) => recipes[recipe].seconds * crewScale() * (shop ? upgradeEffect(s, shop).need : 1);
 const shelf = (s, shop, item) => address(ownerOf(s, shop), shop, 'shelf', item);
 const reserved = (s, shop, item) => address(ownerOf(s, shop), shop, 'reserved', item);
 
@@ -28,11 +30,11 @@ export function crewRate(s, p, shop) {
   if (!op) return 0;
   const sec = recipes[op.recipe].seconds, t = rateTable();
   const base = p.job?.place === shop && p.job.as === 'crafter' ? t.crafter : p.head ? t.head : t.other;
-  return base * (sec / craftSeconds(p, sec, s)) * workPace(s, p);
+  return base * (sec / craftSeconds(p, sec, s)) * workPace(s, p) * upgradeEffect(s, shop).rate;
 }
 export function crewOf(s, shop) {
   s.crews ??= {};
-  return s.crews[shop] ??= {recipe: operationOf(s, shop).recipe, effort: 0, need: crewNeedOf(operationOf(s, shop).recipe), held: false};
+  return s.crews[shop] ??= {recipe: operationOf(s, shop).recipe, effort: 0, need: crewNeedOf(operationOf(s, shop).recipe, s, shop), held: false};
 }
 // 지금 그 공방 일에 배정된 사람(crew 단계에 있는 사람). 걸어가는 중인 사람은 빠진다.
 export const crewMembers = (s, shop) => s.people.filter(p => { const st = p.plans[0]?.steps[p.plans[0].i]; return st?.kind === 'crew' && st.at === shop; });
@@ -40,7 +42,7 @@ export const inCrew = (s, p) => p.plans[0]?.action === 'produce' && p.plans[0].s
 // 화면용 읽기(상태를 만들지 않는다).
 export function crewView(s, shop) {
   const c = s.crews?.[shop], op = operationOf(s, shop);
-  const need = c?.need ?? (op ? crewNeedOf(op.recipe) : 0);
+  const need = c?.need ?? (op ? crewNeedOf(op.recipe, s, shop) : 0);
   const members = crewMembers(s, shop);
   return {effort: c?.effort ?? 0, need, held: c?.held ?? false, members: members.map(p => p.id),
     rate: members.reduce((n, p) => n + crewRate(s, p, shop), 0)};
@@ -49,7 +51,7 @@ function reserve(s, shop, c) {
   const inputs = Object.entries(recipes[c.recipe].inputs);
   if (!inputs.every(([item, qty]) => s.ledger.get(shelf(s, shop, item)) >= qty)) return false;
   for (const [item, qty] of inputs) s.ledger.move(shelf(s, shop, item), reserved(s, shop, item), qty);
-  c.held = true; c.need = crewNeedOf(c.recipe);
+  c.held = true; c.need = crewNeedOf(c.recipe, s, shop);
   return true;
 }
 function unreserve(s, shop, c) {
@@ -76,7 +78,7 @@ registerStep('crew', {
     const shop = step.at, op = operationOf(s, shop);
     if (!op || ownerOf(s, shop) !== p.family) return {left, done: true};
     const c = crewOf(s, shop);
-    if (c.recipe !== op.recipe) { if (c.held) unreserve(s, shop, c); c.recipe = op.recipe; c.effort = 0; c.need = crewNeedOf(c.recipe); }
+    if (c.recipe !== op.recipe) { if (c.held) unreserve(s, shop, c); c.recipe = op.recipe; c.effort = 0; c.need = crewNeedOf(c.recipe, s, shop); }
     // core 하루 리듬(E-1): 19:00 퇴근 ~ 06:00 일 시작. 밤에는 공수가 쌓이지 않는다.
     if (!workHours(s)) { p.status = '퇴근 · 아침 6시에 다시 일함'; return {left: 0, done: false}; }
     if (!c.held && !reserve(s, shop, c)) { p.status = '재료를 기다리는 중'; return {left: 0, done: false}; }

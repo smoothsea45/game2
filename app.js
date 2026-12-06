@@ -28,6 +28,8 @@ import {createEventCard} from './event-card.js';
 import {createPersonCard} from './person-card.js';
 import {createLevelCard} from './levelup-card.js';
 import {createHireSheet} from './hire-sheet.js';
+import {createUpgradeSheet} from './upgrade-sheet.js';
+import {upgradeTree} from './upgrade-view.mjs';
 import {personCard,levelCard,hireCards} from './person-view.mjs';
 import {cardText,orderChip} from './event-card-view.mjs';
 import {soundSnapshot,newLogLines,soundCues,clickCue} from './sound-cues.mjs';
@@ -298,7 +300,7 @@ function openBuilding(id){
   if(openPocket===kind&&dialog.open)renderPocket();else openBook(kind);
   persist();
 }
-const sheetContext={issue:(...a)=>issue(...a),manageWorkshop:(...a)=>manageWorkshop(...a),manageRoute:(...a)=>manageRoute(...a),
+const sheetContext={openUpgrades:id=>upgradeSheet?.show(id),issue:(...a)=>issue(...a),manageWorkshop:(...a)=>manageWorkshop(...a),manageRoute:(...a)=>manageRoute(...a),
   selected:()=>selected,selectPerson:id=>{dismissBook();selectPerson(id);},openBuilding:id=>openBuilding(id),notify:(text,error)=>notify(text,error)};
 // pick: 행동 바 "선물"이 시트로 넘어왔을 때(이웃 줄을 눌러 대상 고르기), focus: 장면에서 누른 이웃 id(시트가 한 번 읽는다)
 const marketContext={issue:(...a)=>issue(...a),notify:(text,error)=>notify(text,error),refresh:()=>renderPocket(),
@@ -344,7 +346,7 @@ function enterPlace(id){
   following=null;dismissBook();dismissBar();setCameraMenu(false);
   // 가로 화면은 띠가 오른쪽 기둥(interior.css)이라 그만큼 건물을 왼쪽으로 민다.
   const side=landscape.matches?Math.min(340,innerWidth*.42)/Math.max(1,el('scene').clientWidth):0;
-  if(!visual.enter(id,interiorKind(game,id),game.buildings[id].level,{side})){showPlace(id);return;}
+  if(!visual.enter(id,interiorKind(game,id),game.buildings[id].level,{side,upgrades:interiorStock(game,id)?.upgrades??[]})){showPlace(id);return;}
   insideId=id;document.body.dataset.inside=interiorKind(game,id);
   sound.play(clickCue);renderInterior();
 }
@@ -424,17 +426,19 @@ function setSpeed(n){
   game.speed=n;renderHUD();persist();
 }
 const duskCard=core?createDuskCard({dialog:el('dusk-dialog'),icon,pause:()=>{const was=game.speed;setSpeed(0);return was;},resume:n=>setSpeed(n||lastSpeed||1),gong:()=>sound.play('gong')}):null;
-const unlockCard=core?createUnlockCard({dialog:el('unlock-dialog'),icon,pause:()=>{const was=game.speed;setSpeed(0);return was;},resume:n=>setSpeed(n||lastSpeed||1),gong:()=>sound.play('gong'),blocked:()=>el('dusk-dialog').open||el('event-dialog').open||el('levelup-dialog').open}):null;
+const unlockCard=core?createUnlockCard({dialog:el('unlock-dialog'),icon,pause:()=>{const was=game.speed;setSpeed(0);return was;},resume:n=>setSpeed(n||lastSpeed||1),gong:()=>sound.play('gong'),blocked:()=>el('dusk-dialog').open||el('event-dialog').open||el('levelup-dialog').open||el('upgrade-dialog').open}):null;
 const eventCard=core?createEventCard({dialog:el('event-dialog'),icon,pause:()=>{const was=game.speed;setSpeed(0);return was;},resume:n=>setSpeed(n||lastSpeed||1),bell:()=>sound.play('eventBell'),choose:c=>chooseCard(game,c),notify:(t,e)=>notify(t,e)}):null;
 const pauseNow=()=>{const was=game.speed;setSpeed(0);return was;},resumeTo=n=>setSpeed(n||lastSpeed||1);
 const personDialog=core?createPersonCard({dialog:el('person-dialog'),icon,pause:pauseNow,resume:resumeTo,view:id=>personCard(game,id)}):null;
 const levelDialog=core?createLevelCard({dialog:el('levelup-dialog'),icon,pause:pauseNow,resume:resumeTo,gong:()=>sound.play('gong'),
-  blocked:()=>el('dusk-dialog').open||el('event-dialog').open||el('unlock-dialog').open||el('person-dialog').open||el('hire-dialog').open,
+  blocked:()=>el('dusk-dialog').open||el('event-dialog').open||el('unlock-dialog').open||el('person-dialog').open||el('hire-dialog').open||el('upgrade-dialog').open,
   view:()=>levelCard(game),choose:(person,pick)=>{const head=headOf(game,'player');const r=command(game,head.id,'levelUp',{person,pick});if(r.ok){persist();renderHUD();}return r;},notify:(t,e)=>notify(t,e)}):null;
 const hireSheet=core?createHireSheet({dialog:el('hire-dialog'),icon,pause:pauseNow,resume:resumeTo,coin:n=>coin(game,n),notify:(t,e)=>notify(t,e),
   view:()=>{const opts=options(game,selected).filter(o=>o.id==='hire');return hireCards(game).map(c=>{const o=opts.find(x=>x.target?.candidate===c.i);
     return {...c,enabled:Boolean(o?.enabled),why:game.families.player.purse<c.wage?'일당을 낼 돈이 모자랍니다.':'가주가 시전 일꾼 시장에 서 있어야 합니다.'};});},
   hire:i=>issue('hire',{candidate:i})}):null;
+const upgradeSheet=core?createUpgradeSheet({dialog:el('upgrade-dialog'),icon,pause:pauseNow,resume:resumeTo,notify:(t,e)=>notify(t,e),view:place=>upgradeTree(game,place),
+  buy:(place,id)=>issue('buyUpgrade',{place,id},headOf(game,'player').id),raise:place=>issue('raiseTier',{place},headOf(game,'player').id)}):null;
 el('pause').onclick=()=>setSpeed(game.speed?0:lastSpeed);
 document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>setSpeed(Number(b.dataset.speed)));
 document.querySelectorAll('[data-view]').forEach(button=>button.onclick=()=>{

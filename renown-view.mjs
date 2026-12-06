@@ -16,7 +16,6 @@ export function starRow(view) {
 const nameOf = (game, id) => game.people.find(p => p.id === id)?.name ?? '';
 function unlockVars(game, key) {
   if (key === 'bigOrder') return {min: Math.min(...renown.bigOrder.qtys), max: Math.max(...renown.bigOrder.qtys)};
-  if (key === 'expand') return {name: nameOf(game, game.renown?.helper)};
   if (key === 'cart') return {name: nameOf(game, renown.cart.person), ...renown.cart.carry};
   return {};
 }

@@ -107,6 +107,6 @@ test('storeGrid: 짐꾼은 칸에 운반량 cap', () => {
   assert.equal(cell.item, 'paper'); assert.ok(cell.cap > 0);
 });
 
-test('core 물품 16개는 시장 격자 후보', () => {
-  assert.equal([...tiers.raw, ...tiers.middle, ...tiers.final].length, 16);
+test('core 물품 17개는 시장 격자 후보', () => {
+  assert.equal([...tiers.raw, ...tiers.middle, ...tiers.final].length, 17);
 });

@@ -62,3 +62,18 @@ test('head at home rests; slot indexes count up within a slot', () => {
   const bySlot = {};
   for (const p of home) { bySlot[p.slot] = (bySlot[p.slot] ?? -1) + 1; assert.equal(p.index, bySlot[p.slot]); }
 });
+
+test('E-5: 개선이 interiorStock에 들어가고 작업대마다 지통이 하나씩 늘어난다(최대 4)', () => {
+  const s = fresh(undefined, 'core');
+  s.families.player.purse = 1000000;
+  assert.deepEqual(interiorStock(s, 'workshop').upgrades, []);
+  assert.equal(interiorStock(s, 'workshop').vats, 1);
+  s.buildings.workshop.level = 3;
+  for (const id of ['balTeul', 'workbench', 'storeroom', 'workbench2']) assert.ok(command(s, 'master', 'buyUpgrade', {place: 'workshop', id}).ok, id);
+  const stock = interiorStock(s, 'workshop');
+  assert.deepEqual(stock.upgrades, ['balTeul', 'workbench', 'storeroom', 'workbench2']);
+  assert.equal(stock.upKey, 'balTeul,workbench,storeroom,workbench2');
+  assert.equal(stock.vats, 4);
+  assert.deepEqual(interiorStock(s, 'rival').upgrades, []);
+  assert.equal(interiorStock(fresh(), 'workshop').upgrades.length, 0);
+});

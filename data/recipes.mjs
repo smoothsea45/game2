@@ -19,6 +19,7 @@ export const recipes = {
   writeJokbo:     {name:'족보 엮기',   inputs:{paper:3}, outputs:{jokbo:1},     seconds:100, action:'집안의 계보를 족보로 엮는 중'},
   // 핵심 모드 연쇄 생산법(E-1, data/core-economy.mjs trades). core: true = full 건물 유형은 쓰지 않는다. 재료가 여럿일 수 있다.
   cookPaste:     {core:true, name:'쌀풀 쑤기',   inputs:{rice:1}, outputs:{ricePaste:4}, seconds:8,  action:'솥에 쌀풀을 쑤는 중'},
+  pressPattern:  {core:true, name:'능화지 박기', inputs:{paper:3, ricePaste:1}, outputs:{patternPaper:2}, seconds:16, action:'능화판으로 무늬를 박는 중'},
   pasteJangji:   {core:true, name:'장지 붙이기', inputs:{paper:2, ricePaste:1}, outputs:{thickPaper:2}, seconds:12, action:'한지에 쌀풀을 먹여 장지를 붙이는 중'},
   makeNuruk:     {core:true, name:'누룩 띄우기', inputs:{rice:2}, outputs:{nuruk:1}, seconds:20, action:'밀기울에 누룩을 띄우는 중'},
   brewTakju:     {core:true, name:'탁주 빚기',   inputs:{rice:2, nuruk:1}, outputs:{liquor:4}, seconds:30, action:'술독에 탁주를 빚는 중'},

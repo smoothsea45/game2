@@ -29,6 +29,7 @@ export const coreMarkets = {
     nuruk:     good(70, 35, 2, 4, 0.5),
     sesameOil: good(120, 60, 2, 6, 1),
     // 완제품
+    patternPaper: good(420, 180, 1, 16, 1.5, {season: [1, 1, 1.2, 1.1]}),
     thickPaper: good(280, 120, 1, 10, 3, {season: [1.3, 1, 1, 0.9]}),
     liquor:     good(70, 30, 2, 4, 5, {season: [1, 1.5, 1, 0.8]}),
     clearWine:  good(200, 90, 1, 8, 1.5, {season: [1, 0.9, 1.2, 1.1]}),
@@ -45,11 +46,11 @@ export const coreMarkets = {
 export const tiers = {
   raw: ['bark', 'rice', 'honey', 'sesame', 'charcoal'],
   middle: ['paper', 'ricePaste', 'nuruk', 'sesameOil'],
-  final: ['thickPaper', 'liquor', 'clearWine', 'soju', 'riceCake', 'jeolpyeon', 'yakgwa']
+  final: ['thickPaper', 'patternPaper', 'liquor', 'clearWine', 'soju', 'riceCake', 'jeolpyeon', 'yakgwa']
 };
 // 업종별 생산법(data/recipes.mjs 키). 지물은 한지 공방이 쓰고, 양조·떡은 E-2 NPC 가게·E-7 새 사업이 쓴다.
 export const trades = {
-  paper: ['hanji', 'cookPaste', 'pasteJangji'],
+  paper: ['hanji', 'cookPaste', 'pasteJangji', 'pressPattern'],
   brew: ['makeNuruk', 'brewTakju', 'strainYakju', 'distillSoju'],
   cake: ['steamSiru', 'poundJeol', 'pressOil', 'fryYakgwaCore']
 };
