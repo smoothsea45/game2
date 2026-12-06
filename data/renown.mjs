@@ -15,9 +15,10 @@ export const renownWords = {
   regular: '단골이 생겼다. {days}일째 꾸준히 팔았다.',
   unlock: {
     bigOrder: {title: '큰 주문', body: '관아가 이제 한지를 한 번에 {min}~{max}장씩 주문한다. 값도 그만큼 크다.', icon: 'scrollSeal'},
-    expand: {title: '지소 자격', body: '이제 공방을 지소로 증축할 수 있다. 공방 시트의 개선에서 증축하면 일꾼 한 자리와 장지가 열린다.', icon: 'hanok'},
-    cart: {title: '짐꾼 수레', body: '{name}{name|이/가} 수레를 끈다. 한 번에 한지 {paper}장, 닥 {bark}묶음을 나른다.', icon: 'haul'},
-    grand: {title: '큰 지소 자격', body: '이제 지소를 큰 지소로 증축할 수 있다. 공방 시트의 개선에서 증축하면 일꾼 한 자리가 더 생기고 능화판을 들일 수 있다.', icon: 'flag'}
+    // expand·grand(E-7): 주 공방 유형의 나무에서 이름을 채운다(renown-view.mjs). short = 별 줄의 "다음 해금"(게임 없이 읽음).
+    expand: {title: '{tier2} 자격', short: '2단 증축 자격', body: '이제 {shop|을/를} {tier2|으로/로} 증축할 수 있다. 건물 시트의 개선에서 증축하면 일꾼 한 자리와 {new2|이/가} 열린다.', icon: 'hanok'},
+    cart: {title: '짐꾼 수레', body: '{name|이/가} 수레를 끈다. 한 번에 한지 {paper}장, 닥 {bark}묶음을 나른다.', icon: 'haul'},
+    grand: {title: '{tier3} 자격', short: '3단 증축 자격', body: '이제 {tier2|을/를} {tier3|으로/로} 증축할 수 있다. 건물 시트의 개선에서 증축하면 일꾼 한 자리가 더 생기고 {open3|을/를} 들일 수 있다.', icon: 'flag'}
   },
-  goal: {title: '첫 목표 달성', body: '평판 별 다섯. 운종가에서 이름난 지물전이 되었다. 다음 목표는 곧 열린다.', icon: 'flag'}
+  goal: {title: '첫 목표 달성', body: '평판 별 다섯. 운종가에서 이름난 가게가 되었다. 다음 목표는 곧 열린다.', icon: 'flag'}
 };

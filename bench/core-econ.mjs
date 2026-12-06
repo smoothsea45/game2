@@ -3,6 +3,8 @@
 //   (환경 변수 BUY_BELOW=0.95 등으로 상인 봇의 '싼 값' 기준 ask/base를 바꿔 볼 수 있다. 기본 0.8)
 //   상인은 생산이 없어 되팔기 봇: 가주·짐꾼이 07~19시 시전에서 오늘 값(ask)이 평소(base)의 80%보다 싼 물건을 지갑의 일부(30%)만 사 좌판에 내려놓고, 좌판이 차면 시전에 판다.
 // --upgrade: 봇이 매 게임분마다 살 수 있는 것 중 값이 가장 싼 개선·단 올리기를 산다(E-5, 위임 운영비 보충분 5냥은 지갑에 남김). 처음 개선·단 2·단 3·별 시각을 찍는다.
+// --build [type]: 봇이 지갑이 가장 싼 빈터의 짓기 값 + 5냥에 닿으면 그 빈터에 type(기본: 상인은 paperShop, 나머지는 출신 건물 유형)을 짓고 위임을 켠다(E-7). 지은 시각·두 건물 순자산을 찍는다.
+//   --upgrade와 함께면 개선 봇이 지은 건물에도 산다.
 // --craft N: 도제(공방 장인)의 손재주를 N으로 놓고 돌린다(E-3: 손재주 7 vs 3 하루 생산량 비교, 끝에 하루 평균 만든 장수를 찍는다).
 // idle: 플레이어 봇 없이(무인) — E-2 완료 기준(세 층 모든 물건이 언젠가 시전에 생김, 주기 표에 0인 물품 없음).
 // E-1 핵심 모드 경제 측정: 플레이어 공방을 위임(자동 매입·제작·판매)으로 돌리는 봇 + 경쟁 지물전 AI.
@@ -22,28 +24,43 @@ import {options} from '../simulation.mjs';
 import {address} from '../engine/ledger.mjs';
 import {origins} from '../data/core-origins.mjs';
 import {hireWage} from '../engine/payroll.mjs';
-import {command} from '../simulation.mjs';
+import {command, openLots, builtLots, buildCost} from '../simulation.mjs';
+import {shopsOf} from '../engine/upgrades.mjs';
 
 const KEEP = 500;   // 위임 운영비 보충분 5냥은 남긴다
 // 가장 싼 살 수 있는 것 하나를 산다. 돌려주는 값: {t, kind, id, cost} 또는 null.
 function upgradeBot(s) {
-  const tree = treeOf(s.buildings.workshop.type);
-  if (!tree) return null;   // 좌판(상인)은 개선이 없다
   const purse = s.families.player.purse, list = [];
-  for (const [id, def] of Object.entries(tree.upgrades)) if (!hasUpgrade(s, 'workshop', id) && upgradeBlock(s, 'workshop', id) === null) list.push({kind: 'upgrade', id, cost: def.cost});
-  const next = tree.tiers[s.buildings.workshop.level + 1];
-  if (next && tierBlock(s, 'workshop') === null) list.push({kind: 'tier', id: s.buildings.workshop.level + 1, cost: next.cost + hireWage(s)});
+  for (const place of shopsOf(s, 'player')) {   // 좌판(상인)은 나무가 없어 빠진다 · 지은 건물(E-7)도 들어간다
+    const tree = treeOf(s.buildings[place].type);
+    for (const [id, def] of Object.entries(tree.upgrades)) if (!hasUpgrade(s, place, id) && upgradeBlock(s, place, id) === null) list.push({kind: 'upgrade', place, id, cost: def.cost});
+    const next = tree.tiers[s.buildings[place].level + 1];
+    if (next && tierBlock(s, place) === null) list.push({kind: 'tier', place, id: s.buildings[place].level + 1, cost: next.cost + hireWage(s)});
+  }
   const pick = list.filter(o => purse - o.cost >= KEEP).sort((a, b) => a.cost - b.cost)[0];
   if (!pick) return null;
-  const r = pick.kind === 'tier' ? command(s, 'master', 'raiseTier', {place: 'workshop'}) : command(s, 'master', 'buyUpgrade', {place: 'workshop', id: pick.id});
+  const r = pick.kind === 'tier' ? command(s, 'master', 'raiseTier', {place: pick.place}) : command(s, 'master', 'buyUpgrade', {place: pick.place, id: pick.id});
   return r.ok ? {t: s.time, ...pick} : null;
 }
 
+// 짓기 봇(E-7): 아직 지은 빈터가 없고 지갑이 가장 싼 빈터 짓기 값 + KEEP에 닿으면 짓고, 그 건물 위임·판매칸을 켠다.
+function buildBot(s, type) {
+  if (builtLots(s).length) return null;
+  const lot = openLots(s).map(place => ({place, ...buildCost(s, place, type)})).sort((a, b) => a.total - b.total)[0];
+  if (!lot || s.families.player.purse - lot.total < KEEP) return null;
+  if (!command(s, 'master', 'buildShop', {place: lot.place, type}).ok) return null;
+  workshopCommand(s, 'start', undefined, lot.place);
+  workshopCommand(s, 'refill', true, lot.place);
+  workshopCommand(s, 'fund', Math.min(600, s.families.player.purse), lot.place);
+  setCounterOpen(s, lot.place, true);
+  return {t: s.time, kind: 'build', place: lot.place, id: type, cost: lot.total};
+}
+
 // 술집 봇(탁주 = 쌀 + 누룩): 누룩이 하나도 없으면 누룩 띄우기로 바꿨다가 하나 생기면 탁주로 돌아온다.
-function tavernBot(s) {
-  const b = s.buildings.workshop, nuruk = ['shelf', 'reserved'].reduce((n, role) => n + s.ledger.get(address('player', 'workshop', role, 'nuruk')), 0);
+function tavernBot(s, place = 'workshop') {
+  const b = s.buildings[place], nuruk = ['shelf', 'reserved'].reduce((n, role) => n + s.ledger.get(address('player', place, role, 'nuruk')), 0);
   const want = nuruk === 0 ? 'makeNuruk' : b.product === 'makeNuruk' && nuruk < 2 ? 'makeNuruk' : 'brewTakju';
-  if (b.product !== want) command(s, 'master', 'setProduct', {place: 'workshop', product: want});
+  if (b.product !== want) command(s, 'master', 'setProduct', {place, product: want});
 }
 
 // 상인 되팔기 봇: 07~19시, 가주·짐꾼이 각자 한 번에 하나씩 시전 ↔ 좌판을 오간다.
@@ -75,7 +92,7 @@ export function traderBot(s) {
   }
 }
 
-export function runCoreEcon(days = 30, {idle = false, craft = null, upgrade = false, origin = null} = {}) {
+export function runCoreEcon(days = 30, {idle = false, craft = null, upgrade = false, origin = null, build = null} = {}) {
   const s = fresh(undefined, 'core', origin ? {origin} : {});
   const trader = origin === 'trader';
   if (craft !== null) for (const p of s.people) if (p.family === 'player' && !p.head && p.job?.as === 'crafter') p.abilities.craft = craft;
@@ -96,6 +113,8 @@ export function runCoreEcon(days = 30, {idle = false, craft = null, upgrade = fa
     tick(s, 1);
     if (!idle && trader) traderBot(s);
     if (!idle && origin === 'tavern') tavernBot(s);
+    if (!idle && build) { const b = buildBot(s, build); if (b) bought.push(b); }
+    if (!idle) for (const place of builtLots(s)) if (s.buildings[place].type === 'brewery') tavernBot(s, place);
     if (upgrade) { const b = upgradeBot(s); if (b) bought.push(b); }
     starAt[s.renown.star] ??= s.time;
     const c = clock(s);
@@ -103,7 +122,7 @@ export function runCoreEcon(days = 30, {idle = false, craft = null, upgrade = fa
     if (c.hour === 12 && c.minute === 0) noon[c.day] = Object.fromEntries(items.map(i => [i, bid(s, 'market', i)]));
     if (c.day !== day) {   // 자정: s.quotes가 어제 마감값
       rows.push({day, season: seasonName(day), fair: isFairDay(day), close: {...s.quotes.market}, noon: noon[day],
-        crafted: s.counters.crafted - crafted0, player: netWorth(s, 'player'), rival: netWorth(s, 'rival'), purse: s.families.player.purse});
+        crafted: s.counters.crafted - crafted0, player: netWorth(s, 'player'), built: builtLots(s).map(id => ({id, income: s.mandates[id].income, spent: s.mandates[id].spent, wages: s.mandates[id].wages})), rival: netWorth(s, 'rival'), purse: s.families.player.purse});
       crafted0 = s.counters.crafted;
       day = c.day;
     }
@@ -133,11 +152,18 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (ci >= 0) args.splice(ci, 2);
   const oi = args.indexOf('--origin'), origin = oi >= 0 ? args[oi + 1] : null;
   if (oi >= 0) { if (!Object.hasOwn(origins, origin)) throw new Error('Unknown origin: ' + origin); args.splice(oi, 2); }
+  const bi = args.indexOf('--build');
+  let build = null;
+  if (bi >= 0) {
+    const next = args[bi + 1], typed = next && !next.startsWith('-') && Number.isNaN(Number(next)) && next !== 'idle';
+    build = typed ? next : origin && origin !== 'trader' ? origins[origin].shop.type : 'paperShop';
+    args.splice(bi, typed ? 2 : 1);
+  }
   const ui = args.indexOf('--upgrade'), upgrade = ui >= 0;
   if (ui >= 0) args.splice(ui, 1);
   const days = Number(args[0] ?? 30);
   const idle = args[1] === 'idle';
-  const {rows, cycles, ms, firstSeen, npc, bought, starAt, final} = runCoreEcon(days, {idle, craft, upgrade, origin});
+  const {rows, cycles, ms, firstSeen, npc, bought, starAt, final} = runCoreEcon(days, {idle, craft, upgrade, origin, build});
   console.log((origin ? origins[origin].name + ' · ' : '') + (idle ? '무인(플레이어 봇 없음)' : origin === 'trader' ? '상인 되팔기 봇(좌판)' : '플레이어 공방 위임 봇'));
   const show = ['paper', 'thickPaper', 'bark', 'rice', 'liquor', 'soju', 'yakgwa'];
   console.log('일 철  장  ' + show.map(i => i.padStart(10)).join('') + '   플레이어   경쟁');
@@ -146,6 +172,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   console.log('오류: 예외 0(끝까지 돌았음) · 음수 재고 ' + final.negative + '칸 · 비정상 지갑 ' + final.badPurse + '곳');
   console.log('플레이어 순자산 하루 평균 증가 ' + perDay + '푼 (1× 24분 기준 분당 ' + Math.round(perDay / 24) + '푼)');
   if (craft !== null) console.log('도제 손재주 ' + craft + ' · 하루 만든 장수(날별) ' + rows.map(r => r.crafted).join(',') + ' · 평균 ' + (rows.reduce((n, r) => n + r.crafted, 0) / rows.length).toFixed(1) + '장');
+  if (build) {
+    const b = bought.find(x => x.kind === 'build');
+    console.log('짓기(' + build + '): ' + (b ? b.place + ' t ' + b.t + '(' + (b.t / 1440).toFixed(2) + '일째, 1× ' + Math.round(b.t / 60) + '분) · ' + b.cost + '푼' : '못 지음') + ' (목표: 1× 약 60분)');
+    const last = rows.at(-1)?.built?.[0];
+    if (last) console.log('지은 건물 위임 장부(끝): 매출 ' + last.income + ' · 매입 ' + last.spent + ' · 일급 ' + last.wages + '푼');
+  }
   if (upgrade) {
     const first = bought.find(b => b.kind === 'upgrade'), tier = n => bought.find(b => b.kind === 'tier' && b.id === n);
     console.log('별 시각(게임초): ' + Object.entries(starAt).map(([k, t]) => '별 ' + k + ' = ' + t).join(' · '));

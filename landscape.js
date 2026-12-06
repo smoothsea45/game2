@@ -383,7 +383,18 @@ export function buildingModel(id,b) {
   if(!place||(!place.model&&!place.site))return null;
   const f=frameOf(place),group=new T.Group();
   if(b.type==='lot') {
-    if(!b.works)return null;
+    if(!b.works) {
+      if(!place.lot)return null;   // 핵심 모드 빈터(E-7): 낮은 돌 테두리·말뚝·작은 팻말
+      const m=new T.Group();m.position.set(f.x,.03,f.z);m.rotation.y=f.r;group.add(m);
+      const w=Math.min(f.w,5),d=Math.min(f.d,4);
+      part(m,0,.05,0,w,.1,d,'#b9ae92');
+      for(const sx of [-1,1])part(m,sx*w/2,.2,0,.22,.3,d,'#8f8873');
+      for(const sz of [-1,1])part(m,0,.2,sz*d/2,w,.3,.22,'#8f8873');
+      for(const [px,pz] of [[-1,-1],[-1,1],[1,-1],[1,1]])part(m,px*(w/2-.3),.45,pz*(d/2-.3),.12,.9,.12,'#8a6a45');
+      part(m,0,.7,d/2+.5,.12,1.4,.12,'#72553d');
+      part(m,0,1.25,d/2+.5,1.1,.55,.1,'#c9a977');
+      return group;
+    }
     const s=new T.Group();s.position.set(f.x,.03,f.z);s.rotation.y=f.r;group.add(s);
     scaffold(s,0,0,f.w,f.d);
     return group;

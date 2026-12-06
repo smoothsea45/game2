@@ -29,6 +29,8 @@ import {createPersonCard} from './person-card.js';
 import {createLevelCard} from './levelup-card.js';
 import {createHireSheet} from './hire-sheet.js';
 import {createUpgradeSheet} from './upgrade-sheet.js';
+import {createBuildSheet} from './build-sheet.js';
+import {buildSheet} from './build-view.mjs';
 import {createOriginSheet} from './origin-sheet.js';
 import {upgradeTree} from './upgrade-view.mjs';
 import {personCard,levelCard,hireCards} from './person-view.mjs';
@@ -345,7 +347,7 @@ function showPlace(id){
 // 건물 내부 보기(C-7, 핵심 모드만): 건물을 누르면 시트 대신 단면 내부로 들어간다. 아래 띠 = 큰 버튼(공방) 또는 시트 열기 + 나오기.
 let insideId=null;
 const canEnter=id=>core&&Boolean(visual?.enter)&&Boolean(interiorKind(game,id));
-function openPlace(id){if(canEnter(id))enterPlace(id);else showPlace(id);}
+function openPlace(id){if(core&&buildSheet(game,id)){dismissBar();openBuild(id);return;}if(canEnter(id))enterPlace(id);else showPlace(id);}
 function enterPlace(id){
   following=null;dismissBook();dismissBar();setCameraMenu(false);
   // 가로 화면은 띠가 오른쪽 기둥(interior.css)이라 그만큼 건물을 왼쪽으로 민다.
@@ -430,12 +432,12 @@ function setSpeed(n){
   game.speed=n;renderHUD();persist();
 }
 const duskCard=core?createDuskCard({dialog:el('dusk-dialog'),icon,pause:()=>{const was=game.speed;setSpeed(0);return was;},resume:n=>setSpeed(n||lastSpeed||1),gong:()=>sound.play('gong')}):null;
-const unlockCard=core?createUnlockCard({dialog:el('unlock-dialog'),icon,pause:()=>{const was=game.speed;setSpeed(0);return was;},resume:n=>setSpeed(n||lastSpeed||1),gong:()=>sound.play('gong'),blocked:()=>el('dusk-dialog').open||el('event-dialog').open||el('levelup-dialog').open||el('upgrade-dialog').open}):null;
+const unlockCard=core?createUnlockCard({dialog:el('unlock-dialog'),icon,pause:()=>{const was=game.speed;setSpeed(0);return was;},resume:n=>setSpeed(n||lastSpeed||1),gong:()=>sound.play('gong'),blocked:()=>el('dusk-dialog').open||el('event-dialog').open||el('levelup-dialog').open||el('upgrade-dialog').open||el('build-dialog').open}):null;
 const eventCard=core?createEventCard({dialog:el('event-dialog'),icon,pause:()=>{const was=game.speed;setSpeed(0);return was;},resume:n=>setSpeed(n||lastSpeed||1),bell:()=>sound.play('eventBell'),choose:c=>chooseCard(game,c),notify:(t,e)=>notify(t,e)}):null;
 const pauseNow=()=>{const was=game.speed;setSpeed(0);return was;},resumeTo=n=>setSpeed(n||lastSpeed||1);
 const personDialog=core?createPersonCard({dialog:el('person-dialog'),icon,pause:pauseNow,resume:resumeTo,view:id=>personCard(game,id)}):null;
 const levelDialog=core?createLevelCard({dialog:el('levelup-dialog'),icon,pause:pauseNow,resume:resumeTo,gong:()=>sound.play('gong'),
-  blocked:()=>el('dusk-dialog').open||el('event-dialog').open||el('unlock-dialog').open||el('person-dialog').open||el('hire-dialog').open||el('upgrade-dialog').open,
+  blocked:()=>el('dusk-dialog').open||el('event-dialog').open||el('unlock-dialog').open||el('person-dialog').open||el('hire-dialog').open||el('upgrade-dialog').open||el('build-dialog').open,
   view:()=>levelCard(game),choose:(person,pick)=>{const head=headOf(game,'player');const r=command(game,head.id,'levelUp',{person,pick});if(r.ok){persist();renderHUD();}return r;},notify:(t,e)=>notify(t,e)}):null;
 const hireSheet=core?createHireSheet({dialog:el('hire-dialog'),icon,pause:pauseNow,resume:resumeTo,coin:n=>coin(game,n),notify:(t,e)=>notify(t,e),
   view:()=>{const opts=options(game,selected).filter(o=>o.id==='hire');return hireCards(game).map(c=>{const o=opts.find(x=>x.target?.candidate===c.i);
@@ -455,6 +457,9 @@ function startOrigin(opts){
 }
 const upgradeSheet=core?createUpgradeSheet({dialog:el('upgrade-dialog'),icon,pause:pauseNow,resume:resumeTo,notify:(t,e)=>notify(t,e),view:place=>upgradeTree(game,place),
   buy:(place,id)=>issue('buyUpgrade',{place,id},headOf(game,'player').id),raise:place=>issue('raiseTier',{place},headOf(game,'player').id)}):null;
+const buildDialog=core?createBuildSheet({dialog:el('build-dialog'),icon,pause:pauseNow,resume:resumeTo,notify:(t,e)=>notify(t,e),view:(place,type)=>buildSheet(game,place,type),
+  build:(place,type)=>issue('buildShop',{place,type},headOf(game,'player').id)}):null;
+const openBuild=id=>buildDialog?.show(id,placed=>{if(canEnter(placed))enterPlace(placed);else showPlace(placed);});
 el('pause').onclick=()=>setSpeed(game.speed?0:lastSpeed);
 document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>setSpeed(Number(b.dataset.speed)));
 document.querySelectorAll('[data-view]').forEach(button=>button.onclick=()=>{
@@ -519,6 +524,7 @@ function renderNext(){
 }
 el('next-chip').onclick=()=>{
   const n=nextNow;if(!n)return;
+  if(n.act==='build'){if(n.place){if(insideId)leavePlace();openBuild(n.place);}return;}
   if(n.act==='enter'){if(n.place)enterPlace(n.place);return;}
   if(insideId)leavePlace();
   if(n.act==='select'&&n.who){selectPerson(n.who);return;}

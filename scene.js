@@ -97,7 +97,7 @@ export function createScene(container,{onPick,onPan,hiddenPlaces=[]}={}) {
     const geometry=mergeGeometries([wood(.16,1.15,.16,-.62,.58,0),wood(.16,1.15,.16,.62,.58,0),wood(1.5,.12,.3,0,.82,0),wood(1.5,.12,.3,0,.98,0),wood(1.9,.08,.7,0,.04,0)]);
     const material=new T.MeshLambertMaterial({color:'#6d4e31'});
     for(const [id,name] of [['gwana','stocks'],['yangjuGwana','stocks-yangju']]){
-      if(!places[id])continue;
+      if(!places[id]||places[id].initialType!=='office')continue;   // core(E-7)는 관아 자리가 빈터
       const stocks=new T.Mesh(geometry,material);
       stocks.position.set(places[id].x+4.6,0,places[id].z-1.2);stocks.rotation.y=-.2;stocks.castShadow=true;stocks.receiveShadow=true;stocks.name=name;scene.add(stocks);
     }
@@ -202,6 +202,7 @@ export function createScene(container,{onPick,onPan,hiddenPlaces=[]}={}) {
   Object.assign(labels.style,{position:'absolute',inset:'0',overflow:'hidden',pointerEvents:'none'});
   container.appendChild(labels);
   const signs={};
+  const lotIds=[];   // 핵심 모드 빈터(E-7): 짓고 나면 이름이 바뀌므로 표찰을 새로 쓴다
   for(const [id,p] of Object.entries(places)){
     const node=document.createElement('button');node.type='button';node.textContent=p.name;
     node.setAttribute('aria-label',p.name+' 살펴보기');Object.assign(node.style,labelStyles);
@@ -209,7 +210,7 @@ export function createScene(container,{onPick,onPan,hiddenPlaces=[]}={}) {
     node.addEventListener('click',e=>{e.stopPropagation();onPick?.({type:'place',id,x:p.x,z:p.z},0);});
     node.addEventListener('contextmenu',e=>{e.preventDefault();onPick?.({type:'place',id,x:p.x,z:p.z},2);});
     labels.appendChild(node);
-    signs[id]={node};
+    signs[id]={node};if(p.lot)lotIds.push(id);
   }
   // 짐 표(인물별 인벤토리를 장면에서): 내 가문 사람이 물건을 들면 머리 위에 "한지 4" 같은 작은 표. 누름은 통과한다.
   const cargoTags=new Map();
@@ -478,6 +479,7 @@ export function createScene(container,{onPick,onPan,hiddenPlaces=[]}={}) {
   let lastLight=-20,lastUpdate=0;
   function render({actors,selectedId,followId,seconds=0,hideActorLabel:hideLabel=false,plotOwner=null,meetingAvailable=false,buildings=null,brawl=null,state=null,interior:room=null}){
     refreshBuildings(buildings);
+    for(const id of lotIds){const n=signs[id].node,t=places[id].name;if(n.dataset.lotName!==t){n.dataset.lotName=t;n.textContent=t;n.setAttribute('aria-label',t+' 살펴보기');}}
     if(meetingAvailable!==lastMeeting){
       const node=signs.market.node;
       node.textContent=places.market.name+(meetingAvailable?' · 서책상 면담':'');
