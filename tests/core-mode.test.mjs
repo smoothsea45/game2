@@ -33,9 +33,10 @@ test('hidden list: the Yangju place, plot, other-industry buildings and offices 
 
 test('market view in core lists only the paper-shop goods; full still lists everything', () => {
   const core = fresh(undefined, 'core'), full = fresh();
-  assert.deepEqual(marketView(core, 'market').rows.map(r => r.item), ['bark', 'paper', 'patternPaper'], 'thick paper waits for star 4 (C-6)');
+  // E-1: 지물 연쇄(닥·쌀 → 한지·쌀풀 → 장지). 장지는 별 4까지 숨김(C-6), 능화지는 core에 없다.
+  assert.deepEqual(marketView(core, 'market').rows.map(r => r.item), ['bark', 'rice', 'paper', 'ricePaste'], 'thick paper waits for star 4 (C-6)');
   core.renown.star = 4;
-  assert.deepEqual(marketView(core, 'market').rows.map(r => r.item), ['bark', 'paper', 'thickPaper', 'patternPaper']);
+  assert.deepEqual(marketView(core, 'market').rows.map(r => r.item), ['bark', 'rice', 'paper', 'ricePaste', 'thickPaper']);
   assert.ok(marketView(full, 'market').rows.length > 10);
 });
 
@@ -49,7 +50,7 @@ test('core: options of every family person stay inside the core action list, and
   for (const gone of ['buyCart', 'buyBuilding', 'sellBuilding', 'apply', 'napsok', 'wedding', 'court', 'slander', 'hireGuard', 'lendGuards', 'startOpportunity', 'claimPlot', 'seekChild', 'educate'])
     assert.ok(!ids.includes(gone), gone);
   for (const cmd of ['buyBuilding', 'apply', 'napsok', 'startOpportunity', 'buyCart']) assert.equal(command(s, 'master', cmd).ok, false, cmd);
-  for (const o of options(s, 'master')) if (o.target?.item !== undefined) assert.ok(['bark', 'paper', 'thickPaper', 'patternPaper'].includes(o.target.item), o.target.item);
+  for (const o of options(s, 'master')) if (o.target?.item !== undefined) assert.ok(['bark', 'rice', 'paper', 'ricePaste', 'thickPaper'].includes(o.target.item), o.target.item);
   // 같은 상태에서 full은 그대로 열려 있다
   const full = fresh();
   assert.ok(options(full, 'master').some(o => o.id === 'buyCart' || o.id === 'napsok' || o.id === 'startOpportunity' || o.id === 'claimPlot' || o.id === 'buyBuilding'));

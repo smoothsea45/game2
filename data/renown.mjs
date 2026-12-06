@@ -4,14 +4,14 @@
 // 별이 오를 때마다 해금 하나(unlocks: 별 → 키). 별 5 = 첫 목표 달성.
 export const renown = {
   stars: [0, 2, 6, 10, 15],          // 별 1~5에 닿는 평판 점수
-  perSale: 8,
-  regular: {min: 8, days: 2, fame: 1},
+  perSale: 24,                       // E-1: 하루가 4배 길어 판매량도 늘어 8 → 24
+  regular: {min: 24, days: 2, fame: 1},
   unlocks: {2: 'bigOrder', 3: 'expand', 4: 'jangji', 5: 'cart'},
-  bigOrder: {qtys: [16, 20, 24]},     // 큰 주문: 관아 주문 장수(작은 주문 qtys와 같은 자리)
+  bigOrder: {qtys: [48, 60, 72]},     // 큰 주문: 관아 주문 장수(작은 주문 qtys와 같은 자리)
   expand: {level: 2, as: 'crafter'},  // 공방 증축: 규모 2 + 두 번째 도제(일꾼을 들여 바로 장인 자리에)
   cart: {person: 'porter', carry: {paper: 8, bark: 6}},   // 짐꾼 수레: 한 번에 나르는 양
   locked: {thickPaper: 'jangji'},     // 해금 전에는 시장·선택지에서 숨기는 물품
-  lockedProducts: {jangji: 'jangji'}  // 해금 전에는 고를 수 없는 생산품
+  lockedProducts: {jangji: 'jangji', pasteJangji: 'jangji'}  // 해금 전에는 고를 수 없는 생산품(pasteJangji = E-1 core 장지)
 };
 export const renownWords = {
   star: '평판 별 {star}개가 되었다.',

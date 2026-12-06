@@ -11,8 +11,10 @@ import {outputsOf, productsOf} from './buildings.mjs';
 import {ask} from './market.mjs';
 import {addOpinion, neighborsOfTown, reputation, townOfMarket} from './relations.mjs';
 import {clock, josa, note} from './steps.mjs';
+import {FULL_DAY, openPerDay, openSeconds} from './time.mjs';
+import {coreMarketRules, coreMarkets} from '../data/core-economy.mjs';
 
-const DAY = 360;   // 시장 수요와 같은 하루(초)
+const DAY = FULL_DAY;   // full 시장 수요와 같은 하루(초). core는 시전이 열린 시간에만 손님이 온다(E-1).
 const ownerOf = (s, id) => s.properties[id]?.owner ?? null;
 
 export const counterAddress = (s, id, item) => address(ownerOf(s, id), id, 'counter', item);
@@ -38,17 +40,18 @@ export function setCounterOpen(s, id, open) { s.buildings[id].counter.open = ope
 
 const townOf = id => places[id].town ?? townOfMarket(places[id].trade);
 // 하루 손님 수.
-export const visitsPerDay = id => (towns[townOf(id)]?.population ?? 0) * rules.visits / 100;
+export const visitsPerDay = (id, s = null) => (towns[townOf(id)]?.population ?? 0) * (s?.mode === 'core' ? coreMarketRules.visits : rules.visits) / 100;
 // 손님이 찾는 물품 목록: 열린 생산품을 거래 시장 need만큼 되풀이(생산품 순서). 유형·규모·시장마다 한 번 만든다.
 const wantCache = new Map();
-export function wantedList(type, level, market) {
-  const key = type + '|' + level + '|' + market;
+export function wantedList(type, level, market, s = null) {
+  const core = s?.mode === 'core', key = type + '|' + level + '|' + market + (core ? '|core' : '');
   let list = wantCache.get(key);
   if (!list) {
     list = [];
-    for (const [, def] of productsOf(type)) {
+    for (const [, def] of productsOf(type, s)) {
       if (def.level > level) continue;
-      for (let i = 0; i < (markets[market]?.[def.sell.item]?.need ?? 0); i++) list.push(def.sell.item);
+      const need = Math.round((core ? coreMarkets : markets)[market]?.[def.sell.item]?.need ?? 0);
+      for (let i = 0; i < need; i++) list.push(def.sell.item);
     }
     wantCache.set(key, list);
   }
@@ -62,14 +65,16 @@ export function counterTurn(s, oldTime) {
     if (!c?.open) continue;
     const family = ownerOf(s, id);
     if (family === null) continue;
-    const V = visitsPerDay(id), first = Math.floor(oldTime * V / DAY), last = Math.floor(s.time * V / DAY);
+    const V = visitsPerDay(id, s), core = s.mode === 'core';
+    const first = core ? Math.floor(openSeconds(oldTime) * V / openPerDay) : Math.floor(oldTime * V / DAY);
+    const last = core ? Math.floor(openSeconds(s.time) * V / openPerDay) : Math.floor(s.time * V / DAY);
     for (let k = first + 1; k <= last; k++) visit(s, id, b, family, k);
   }
 }
 function visit(s, id, b, family, k) {
   const c = b.counter, today = clock(s).day, market = places[id].trade, town = townOf(id);
   if (c.day !== today) Object.assign(c, {day: today, served: 0, missed: 0});
-  const list = wantedList(b.type, b.level, market);
+  const list = wantedList(b.type, b.level, market, s);
   if (!list.length) return;
   const item = list[k % list.length], from = counterAddress(s, id, item);
   if (s.ledger.get(from) > 0) {

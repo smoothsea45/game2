@@ -21,24 +21,23 @@ import {addOpinion, giftedToday, markGifted, neighborOf, reputation, townOfMarke
 import {relations as relationRules} from '../data/relations.mjs';
 import {banBar} from './offices.mjs';
 import {paceScale, workPace} from './event-layer.mjs';
+import {clockAt} from './time.mjs';
+import {coinText} from './money.mjs';
 
 const EPS = 0.000001;
 export const isCount = n => Number.isSafeInteger(n) && n >= 0;
 const text = v => typeof v === 'string' && v.length > 0;
 
 // ---- 시계·시세·기록 ------------------------------------------------------
-export function clock(s) {
-  const minutes = 7 * 60 + Math.floor(s.time * 4);
-  const day = Math.floor(minutes / 1440) + 1, hour = Math.floor(minutes / 60) % 24, minute = minutes % 60;
-  return {day, hour, minute, text: String(hour).padStart(2, '0') + ':' + String(minute).padStart(2, '0')};
-}
+// full 1게임초 = 4분, core 1게임초 = 1분(E-1, engine/time.mjs). {time}만 넘기면 full 시계다(core 화면은 mode를 함께 넘긴다).
+export const clock = s => clockAt(s.time, s?.mode === 'core');
 // 가문의 가주: 그 가문 인물 중 head가 true인 사람
 export const headOf = (s, family) => s.people.find(p => p.family === family && p.head === true);
 export function premiumOf(s, family, market, item) {
   return s.families[family]?.premiums?.[market]?.[item] ?? 0;
 }
 export function note(s, line) {
-  s.log.unshift({time: s.time, text: line});
+  s.log.unshift({time: s.time, text: s.mode === 'core' ? coinText(line) : line});
   if (s.log.length > 40) s.log.length = 40;
 }
 

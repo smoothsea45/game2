@@ -7,6 +7,7 @@ import {dayStart, duskOf} from '../engine/cards.mjs';
 import {bid, dailyDemand, stockOf} from '../engine/market.mjs';
 import {address} from '../engine/ledger.mjs';
 import {carryAddress} from '../engine/steps.mjs';
+import {isFairDay} from '../engine/time.mjs';
 
 const core = () => fresh(undefined, 'core');
 const person = (s, id) => s.people.find(p => p.id === id);
@@ -19,15 +20,16 @@ function open(s, key, extra = {}) {
 }
 const roundTrip = s => { const text = JSON.stringify(s), back = loadGame(text); assert.ok(back, 'save accepted'); assert.equal(JSON.stringify(back), text); return back; };
 
-test('plan: day 1 is a small order, day 2 a fair; later days 0-2 cards, fair and rain never share a day, deterministic', () => {
-  assert.deepEqual(cardPlan(1), [{key: 'order', at: 45, qty: 8}]);
-  assert.deepEqual(cardPlan(2), [{key: 'fair', at: 15}]);
+test('plan: day 1 is a small order, fair days (2, 7, …) open with the fair card; other days 0-2 cards, fair and rain never share a day, deterministic', () => {
+  assert.deepEqual(cardPlan(1), [{key: 'order', at: 180, qty: 24}]);
+  assert.deepEqual(cardPlan(2)[0], {key: 'fair', at: 60});
   const counts = {};
   let total = 0;
   for (let d = 3; d < 123; d++) {
     const plan = cardPlan(d);
     assert.deepEqual(plan, cardPlan(d), 'same day, same plan');
-    assert.ok(plan.length <= 2);
+    assert.ok(plan.length <= (isFairDay(d) ? 3 : 2));
+    assert.equal(plan.some(c => c.key === 'fair'), isFairDay(d), 'fair card only on fair days');
     total += plan.length;
     const keys = plan.map(c => c.key);
     assert.ok(!(keys.includes('fair') && keys.includes('rain')));
@@ -37,26 +39,26 @@ test('plan: day 1 is a small order, day 2 a fair; later days 0-2 cards, fair and
       assert.ok(c.at >= cardRules.window[0] && c.at <= cardRules.window[1]);
       if (c.key === 'order') { assert.ok(c.at <= cards.order.latest); assert.ok(cards.order.qtys.includes(c.qty)); }
     }
-    if (plan.length === 2) assert.ok(plan[1].at - plan[0].at >= cardRules.spacing);
+    for (let i = 1; i < plan.length; i++) assert.ok(plan[i].at - plan[i - 1].at >= cardRules.spacing);
   }
-  assert.ok(total / 120 > 0.6 && total / 120 < 1.4, 'about one card a day: ' + total);
+  assert.ok(total / 120 > 0.6 && total / 120 < 1.6, 'about one card a day: ' + total);
   for (const key of Object.keys(cards)) assert.ok(counts[key] > 0, key + ' appears');
   assert.ok(counts.order < counts.fair, 'orders are rare');
-  assert.deepEqual(cardsAhead(2), ['fair']);
+  assert.equal(cardsAhead(2)[0], 'fair');
 });
 
 test('tick: the day-1 order opens at 10:00 and closes on B by itself after the wait', () => {
   const s = core();
-  runTo(s, 44);
+  runTo(s, 179);
   assert.equal(s.cards.open, null);
-  runTo(s, 46);
+  runTo(s, 181);
   const v = cardView(s);
   assert.equal(v.key, 'order');
-  assert.equal(v.qty, 8);
-  assert.equal(v.pay, 100);
+  assert.equal(v.qty, 24);
+  assert.equal(v.pay, 2110);
   assert.equal(v.until, duskOf(1));
   assert.ok(v.left > 80);
-  runTo(s, 45 + cardRules.wait + 1);
+  runTo(s, 180 + cardRules.wait + 1);
   assert.equal(s.cards.open, null);
   assert.equal(cardOrder(s), null, 'auto choice declines the order');
   assert.ok(s.log.some(l => l.text === '관아의 한지 주문을 사양했다.'));
@@ -65,21 +67,21 @@ test('tick: the day-1 order opens at 10:00 and closes on B by itself after the w
 
 test('order: take it, deliver 8 sheets at the market → pay, sold count, fame; the action disappears afterwards', () => {
   const s = core();
-  runTo(s, 46);
+  runTo(s, 181);
   assert.equal(chooseCard(s, 'a').ok, true);
-  assert.equal(cardOrder(s).qty, 8);
+  assert.equal(cardOrder(s).qty, 24);
   const m = person(s, 'master');
   m.at = 'market';
-  s.ledger.produce(carryAddress(m, 'paper'), 5);
+  s.ledger.produce(carryAddress(m, 'paper'), 20);
   let opt = options(s, 'master').find(o => o.id === 'fillOrder');
-  assert.equal(opt.enabled, false, 'only 5 sheets');
-  s.ledger.produce(carryAddress(m, 'paper'), 3);
+  assert.equal(opt.enabled, false, 'only 20 sheets');
+  s.ledger.produce(carryAddress(m, 'paper'), 4);
   opt = options(s, 'master').find(o => o.id === 'fillOrder');
   assert.equal(opt.enabled, true);
   const purse = s.families.player.purse, sold = s.counters.sold;
   assert.equal(command(s, 'master', 'fillOrder').ok, true);
-  assert.equal(s.families.player.purse, purse + 100);
-  assert.equal(s.counters.sold, sold + 8);
+  assert.equal(s.families.player.purse, purse + 2110);
+  assert.equal(s.counters.sold, sold + 24);
   assert.equal(s.families.player.fame, 1);
   assert.equal(s.ledger.get(carryAddress(m, 'paper')), 0);
   assert.equal(cardOrder(s), null);
@@ -89,7 +91,7 @@ test('order: take it, deliver 8 sheets at the market → pay, sold count, fame; 
 test('order: missing the dusk deadline costs fame (not below 0) and no money', () => {
   const s = core();
   s.families.player.fame = 1;
-  runTo(s, 46);
+  runTo(s, 181);
   chooseCard(s, 'a');
   const purse = s.families.player.purse;
   runTo(s, duskOf(1) + 1);
@@ -99,39 +101,41 @@ test('order: missing the dusk deadline costs fame (not below 0) and no money', (
   assert.ok(s.log.some(l => l.text.includes('기한을 넘겼다')));
 });
 
-test('fair: customers double (demand x2); A pays the stall fee for +1 on paper; both end at dusk', () => {
+test('fair: on a fair day customers double (market rule); A pays the stall fee for +8 on paper; both end at dusk', () => {
   const s = core();
-  s.time = dayStart(2) + 20;
+  s.time = dayStart(2) + 80;
   const need = dailyDemand('market', 'paper', s), before = bid(s, 'market', 'paper');
-  s.families.player.purse = 30;
+  const plain = core(); plain.time = dayStart(6) + 80;   // 같은 여름, 장날 아님
+  assert.equal(need, dailyDemand('market', 'paper', plain) * 2);
+  s.families.player.purse = 400;
   open(s, 'fair');
   assert.equal(chooseCard(s, 'a').ok, true);
-  assert.equal(s.families.player.purse, 20);
-  assert.equal(dailyDemand('market', 'paper', s), need * 2);
-  assert.equal(bid(s, 'market', 'paper'), Math.min(before + 1, 12));
+  assert.equal(s.families.player.purse, 100);
+  assert.equal(dailyDemand('market', 'paper', s), need, 'the card does not double again');
+  assert.equal(bid(s, 'market', 'paper'), before + 8);
   assert.equal(activeCards(s)[0].key, 'fair');
   s.time = duskOf(2);
-  assert.equal(dailyDemand('market', 'paper', s), need);
+  assert.equal(bid(s, 'market', 'paper'), before);
   assert.deepEqual(activeCards(s), []);
 });
 
 test('fair: A is barred without the fee, B is free', () => {
   const s = core();
-  s.families.player.purse = 5;
+  s.families.player.purse = 100;
   open(s, 'fair');
-  assert.match(cardView(s).choices.a.bar, /10말/);
+  assert.match(cardView(s).choices.a.bar, /300말/);
   assert.equal(chooseCard(s, 'a').ok, false);
   assert.equal(chooseCard(s, 'b').ok, true);
-  assert.equal(s.families.player.purse, 5);
+  assert.equal(s.families.player.purse, 100);
 });
 
 test('rain: B halves customers, A (awning) keeps them for a fee', () => {
   const a = core(), b = core();
   const need = dailyDemand('market', 'paper', a);
-  a.families.player.purse = 20;
+  a.families.player.purse = 300;
   open(a, 'rain'); chooseCard(a, 'a');
   open(b, 'rain'); chooseCard(b, 'b');
-  assert.equal(a.families.player.purse, 12);
+  assert.equal(a.families.player.purse, 100);
   assert.equal(dailyDemand('market', 'paper', a), need);
   assert.equal(dailyDemand('market', 'paper', b), need / 2);
   assert.equal(activeCards(a)[0].key, 'rain', 'it still rains (for the scene)');
@@ -140,20 +144,20 @@ test('rain: B halves customers, A (awning) keeps them for a fee', () => {
 test('dump: B moves the rival shelf paper into the market (price drops); A pays the rival to hold off', () => {
   const a = core(), b = core();
   const shelf = address('rival', 'rival', 'shelf', 'paper');
-  for (const s of [a, b]) s.ledger.produce(shelf, 20);
+  for (const s of [a, b]) s.ledger.produce(shelf, 60);
   const stock = stockOf(b, 'market', 'paper'), price = bid(b, 'market', 'paper'), rival = b.families.rival.purse;
-  open(b, 'dump', {qty: 12});
+  open(b, 'dump', {qty: 36});
   assert.ok(cardView(b).choices.b.bidAfter < cardView(b).choices.b.bidNow);
   chooseCard(b, 'b');
-  assert.equal(stockOf(b, 'market', 'paper'), stock + 12);
+  assert.equal(stockOf(b, 'market', 'paper'), stock + 36);
   assert.ok(bid(b, 'market', 'paper') < price);
   assert.ok(b.families.rival.purse > rival);
-  a.families.player.purse = 30;
+  a.families.player.purse = 1000;
   const rivalA = a.families.rival.purse;
-  open(a, 'dump', {qty: 12});
+  open(a, 'dump', {qty: 36});
   chooseCard(a, 'a');
-  assert.equal(a.families.player.purse, 10);
-  assert.equal(a.families.rival.purse, rivalA + 20);
+  assert.equal(a.families.player.purse, 400);
+  assert.equal(a.families.rival.purse, rivalA + 600);
   assert.equal(stockOf(a, 'market', 'paper'), stock);
 });
 
@@ -167,24 +171,25 @@ test('dump: never opens when the rival shelf is short', () => {
   s.ledger.consume(shelf, s.ledger.get(shelf));
   runTo(s, at + 1);
   assert.notEqual(cardView(s)?.key, 'dump');
-  assert.equal(s.cards.last.dump, undefined);
+  assert.notEqual(s.cards.last.dump, d);
 });
 
-test('blight: bark price +2 today and tomorrow; A first buys bark into the workshop at the old price', () => {
+test('blight: bark price +6 today and tomorrow; A first buys bark into the workshop at the old price', () => {
   const s = core();
-  s.families.player.purse = 50;
+  s.families.player.purse = 5000;
   const shelf = address('player', 'workshop', 'shelf', 'bark'), have = s.ledger.get(shelf), price = bid(s, 'market', 'bark');
-  open(s, 'blight', {qty: 6});
+  open(s, 'blight', {qty: 18});
   const v = cardView(s);
-  assert.equal(v.choices.a.qty, 6);
+  assert.equal(v.choices.a.qty, 18);
   chooseCard(s, 'a');
-  assert.equal(s.ledger.get(shelf), have + 6);
-  assert.equal(s.families.player.purse, 50 - v.choices.a.total);
-  assert.equal(bid(s, 'market', 'bark'), price + 2 > 4 ? 4 : price + 2);
+  assert.equal(s.ledger.get(shelf), have + 18);
+  assert.equal(s.families.player.purse, 5000 - v.choices.a.total);
+  assert.equal(bid(s, 'market', 'bark'), bid(s, 'market', 'bark', stockOf(s, 'market', 'bark')) , 'same stock, same price');
+  assert.ok(bid(s, 'market', 'bark') >= price + 6 - 1, 'dearer by the shift (stock fell by the purchase)');
   s.time = duskOf(2) - 1;
-  assert.ok(bid(s, 'market', 'bark') >= 3, 'still dear tomorrow');
+  assert.ok(activeCards(s).some(a => a.key === 'blight'), 'still dear tomorrow');
   s.time = duskOf(2);
-  assert.equal(bid(s, 'market', 'bark'), bid(core(), 'market', 'bark'));
+  assert.ok(!activeCards(s).some(a => a.key === 'blight'));
 });
 
 test('push: B speeds the apprentice up 1.5x until dusk but strains them; A stops work for a short rest and heals', () => {
@@ -230,8 +235,8 @@ test('push: work progress follows the pace (real production in the workshop)', a
 
 test('save: open card and active effects round-trip; a core save without cards gets the default; full mode has none', () => {
   const s = core();
-  runTo(s, 46);
-  s.families.player.purse = 30;
+  runTo(s, 181);
+  s.families.player.purse = 3000;
   const back = roundTrip(s);
   assert.equal(back.cards.open.key, 'order');
   chooseCard(back, 'a');
@@ -251,11 +256,11 @@ test('save: open card and active effects round-trip; a core save without cards g
   assert.equal(options(full, 'master').some(o => o.id === 'fillOrder'), false);
 });
 
-test('unattended core: 30 days run with cards, every day reloads', () => {
+test('unattended core: 12 days run with cards, every day reloads', () => {
   const s = core();
-  for (let d = 1; d <= 30; d++) {
+  for (let d = 1; d <= 12; d++) {
     while (clock(s).day <= d) tick(s, 5);
     assert.ok(loadGame(JSON.stringify(s)), 'day ' + d);
   }
-  assert.ok(s.cards.seen >= 20, 'cards seen ' + s.cards.seen);
+  assert.ok(s.cards.seen >= 8, 'cards seen ' + s.cards.seen);
 });

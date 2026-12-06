@@ -3,6 +3,7 @@
 import {places} from '../world.mjs';
 import {items} from '../data/items.mjs';
 import {markets} from '../data/markets.mjs';
+import {coreMarkets} from '../data/core-economy.mjs';
 import {pack} from '../data/pack.mjs';
 import {carts} from '../data/vehicles.mjs';
 import {kin as kinRules} from '../data/kin.mjs';
@@ -38,7 +39,8 @@ export function room(s, p, item) {
 export const marketHere = p => (p.at && Object.hasOwn(markets, p.at) ? p.at : null);
 export const hasShelf = (s, p) => Boolean(p.at) && ownerOf(s, p.at) === p.family && Boolean(typeOf(s, p.at)?.storage.includes('shelf'));
 // 시장이 사고 파는 물품인지.
-export const tradedAt = (market, item) => markets[market]?.[item]?.base !== undefined;
+// core(E-1)는 data/core-economy.mjs 규칙으로 본다.
+export const tradedAt = (market, item, s = null) => (s?.mode === 'core' ? coreMarkets : markets)[market]?.[item]?.base !== undefined;
 // 이 시장에서 그 물품의 매입 단위: 가문 공방 중 이 시장에서 그 물품을 사는 곳의 buy.lot, 없으면 pack.lot.
 export function lotOf(s, family, market, item) {
   for (const id of familyShops(s, family)) {

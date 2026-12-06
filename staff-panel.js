@@ -1,4 +1,5 @@
 // 고용인 메뉴(하단 "고용인"): 가족이 아닌 내 일꾼 카드 — 초상·이름·일터·지금 하는 일(진행 막대)·짐 칸(인물별 인벤토리).
+import {coin} from './engine/money.mjs';
 // 카드를 누르면 그 사람을 고른다(행동 바). 구조가 바뀔 때만 다시 만들고, 진행·짐은 제자리에서 고친다.
 import {staffView} from './staff-view.mjs';
 import {icon, itemIcon} from './icons.js';
@@ -49,7 +50,7 @@ export function renderStaffPanel(container, game, {select}) {
     if (p.progress != null) bar.firstChild.style.width = Math.round(p.progress * 100) + '%';
     bars.set(p.id, bar);
     body.append(head, meta, now, bar, packRow(p.pack));
-    if (p.wage != null) body.append(el('span', 'sf-wage', '품삯 하루 ' + p.wage + '말' + (p.owed ? ' · 밀린 ' + p.owed + '말' : '')));
+    if (p.wage != null) body.append(el('span', 'sf-wage', '품삯 하루 ' + coin(game, p.wage) + (p.owed ? ' · 밀린 ' + coin(game, p.owed) : '')));
     card.append(img, body);
     card.onclick = () => select(p.id);
     root.append(card);

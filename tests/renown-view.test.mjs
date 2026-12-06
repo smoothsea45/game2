@@ -28,7 +28,7 @@ test('unlockCard: 템플릿이 채워진다', () => {
   const s = core();
   const big = unlockCard(s, 2);
   assert.equal(big.title, '평판 별 2 · 큰 주문'); assert.equal(big.button, '좋다');
-  assert.match(big.body, /16~24장/); assert.ok(!big.body.includes('{'));
+  assert.match(big.body, /48~72장/); assert.ok(!big.body.includes('{'));
   s.people.push({id: 'helper1', name: '달이', family: 'player'}); s.renown.helper = 'helper1';
   assert.match(unlockCard(s, 3).body, /달이가 들어왔다/);
   const cart = unlockCard(s, 5);

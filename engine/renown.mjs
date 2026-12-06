@@ -7,7 +7,7 @@
 import {renown as rules, renownWords} from '../data/renown.mjs';
 import {doorstep} from '../world.mjs';
 import {fillText, isCount, note} from './steps.mjs';
-import {hire, assignJob} from './payroll.mjs';
+import {hire, hireWage, assignJob} from './payroll.mjs';
 import {labor} from '../data/labor.mjs';
 
 const PLAYER = 'player';
@@ -55,9 +55,10 @@ function expand(s) {
   const b = s.buildings.workshop, head = s.people.find(p => p.family === PLAYER && p.head === true);
   if (!b || !head) return;
   if (!b.works && b.level < rules.expand.level) b.level = rules.expand.level;
-  s.families[PLAYER].purse += labor.wage;
+  const wage = hireWage(s);
+  s.families[PLAYER].purse += wage;
   const got = hire(s, head);
-  if (!got.ok) { s.families[PLAYER].purse -= labor.wage; return; }
+  if (!got.ok) { s.families[PLAYER].purse -= wage; return; }
   const p = s.people[s.people.length - 1];
   Object.assign(p, doorstep(p.id, 'workshop'), {at: 'workshop'});
   assignJob(s, p, {place: 'workshop', as: rules.expand.as});

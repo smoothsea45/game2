@@ -10,14 +10,16 @@ import {activeScenario} from '../world.mjs';
 import {next as draw, seedOf} from './random.mjs';
 import {address} from './ledger.mjs';
 import {affordable, ask, bid, quoteSell, stockOf} from './market.mjs';
-import {markets} from '../data/markets.mjs';
+import {coreMarkets} from '../data/core-economy.mjs';
+import {CORE_DAY, isFairDay} from './time.mjs';
+import {coinText} from './money.mjs';
 import {carryAddress, clock, fillText, isCount, note} from './steps.mjs';
 import {hurt, sick, BODY_MAX} from './body.mjs';
 import {registerAction, parked} from './actions.mjs';
 import {unlocked} from './renown.mjs';
 import {renown} from '../data/renown.mjs';
 
-const DAY = 360;
+const DAY = CORE_DAY;   // 카드는 core 전용(E-1: 하루 1440게임초)
 const MARKET = 'market';
 const PLAYER = 'player';
 export const cardKeys = Object.keys(cards);
@@ -29,16 +31,18 @@ const live = (a, time) => a.from <= time && time < a.until;
 export const freshCards = () => ({day: 1, next: 0, open: null, active: [], seen: 0, last: {}});
 
 // ---- 하루 계획(순수) -----------------------------------------------------------
-// [{key, at, qty?}] at 순. 1~2일째는 script, 그 뒤는 씨앗 난수로 0~2장(장날·비는 같은 날 겹치지 않는다).
+// [{key, at, qty?}] at 순. 1일째는 script, 그 뒤는 씨앗 난수로 0~2장(장날·비는 같은 날 겹치지 않는다).
+// 오일장 날(E-1)은 장날 카드가 08:00에 먼저 붙는다(무게 0이라 뽑기에는 안 나온다).
 export function cardPlan(day) {
-  if (cardRules.script[day]) return cardRules.script[day].map(c => ({...c}));
+  const fair = isFairDay(day) ? [{key: 'fair', at: cardRules.fairAt}] : [];
+  if (cardRules.script[day]) return [...fair, ...cardRules.script[day].map(c => ({...c}))].sort((a, b) => a.at - b.at);
   const state = {rng: (seedOf(activeScenario) + Math.imul(day, 0x2C1B3C6D)) >>> 0};
   const w = cardRules.count, total = w.reduce((a, b) => a + b, 0);
   let roll = draw(state) * total, count = 0;
   while (count < w.length - 1 && roll >= w[count]) { roll -= w[count]; count++; }
   const [lo, hi] = cardRules.window, out = [];
   for (let i = 0; i < count; i++) {
-    const pool = cardKeys.filter(k => !out.some(c => c.key === k || (k === 'fair' && c.key === 'rain') || (k === 'rain' && c.key === 'fair')));
+    const pool = cardKeys.filter(k => cards[k].weight > 0 && !(fair.length && k === 'rain') && !out.some(c => c.key === k));
     const sum = pool.reduce((a, k) => a + cards[k].weight, 0);
     let r = draw(state) * sum, key = pool[pool.length - 1];
     for (const k of pool) { r -= cards[k].weight; if (r < 0) { key = k; break; } }
@@ -47,6 +51,7 @@ export function cardPlan(day) {
     if (key === 'order') card.qty = cards.order.qtys[Math.floor(draw(state) * cards.order.qtys.length)];
     out.push(card);
   }
+  out.push(...fair);
   out.sort((a, b) => a.at - b.at);
   for (let i = 1; i < out.length; i++) out[i].at = Math.max(out[i].at, out[i - 1].at + cardRules.spacing);
   return out.filter(c => c.at <= (c.key === 'order' ? cards.order.latest : hi));
@@ -56,7 +61,7 @@ export const cardsAhead = day => cardPlan(day).map(c => c.key);
 
 // ---- 띄우기 -------------------------------------------------------------------
 // 주문 값 = 장수 × 한지 base × payRate, 10말 단위
-const orderPay = qty => Math.round(qty * markets[MARKET][cards.order.item].base * cards.order.payRate / 10) * 10;
+const orderPay = qty => Math.round(qty * coreMarkets[MARKET][cards.order.item].base * cards.order.payRate / 10) * 10;
 const rivalShelf = () => address(cards.dump.family, cards.dump.shop, 'shelf', 'paper');
 const crafter = s => s.people.find(p => p.id === cards.push.person && p.family === PLAYER) ?? null;
 
@@ -115,7 +120,7 @@ function addFx(s, key, choice, until, extra = {}) {
 // 카드 선택지가 지금 되는가: null이면 됨, 아니면 까닭.
 export function choiceBar(s, card, choice) {
   const cost = cards[card.key].cost?.[choice];
-  if (cost && purse(s) < cost) return '돈이 ' + cost + '말 있어야 합니다.';
+  if (cost && purse(s) < cost) return '돈이 ' + cost + '말 있어야 합니다.';   // 문구는 화면·기록에서 냥·푼으로 바뀐다
   if (card.key === 'blight' && choice === 'a') {
     if (card.qty <= 0) return '시전에 닥이 없습니다.';
     if (affordable(s, MARKET, 'bark', card.qty, purse(s)).qty <= 0) return '닥 살 돈이 없습니다.';
@@ -184,7 +189,7 @@ export function chooseCard(s, choice, auto = false) {
     }
   }
   note(s, line);
-  return {ok: true, message: line, choice};
+  return {ok: true, message: coinText(line), choice};
 }
 // 경쟁 지물전이 선반 한지를 시전 판매 칸으로 한 번에 판다(값은 한 장씩 차례 bid, 경쟁 가문 지갑으로).
 function dump(s, want) {

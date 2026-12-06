@@ -1,18 +1,19 @@
 // 살아 있는 시장(C-2): 화면용 순수 계산. 저장하지 않고 엔진 규칙은 건드리지 않는다.
 // crowdSize = 시전 손님 수, createPulse = 하루 값 표본·아침 값·경쟁 덤핑 감지, sellLine = "지금 팔면 n말 · 아침보다 ↑" 한 줄.
 import {marketView} from './simulation.mjs';
-import {markets} from './data/markets.mjs';
-import {stockOf} from './engine/market.mjs';
+import {ruleOf, stockOf} from './engine/market.mjs';
+import {dayLength} from './engine/time.mjs';
 
 export const CROWD_CAP = 14;       // 시전 앞 손님 최대 수
-export const SAMPLE = 15;          // 값 표본 간격(게임초)
-export const DAY_SECONDS = 360;    // 하루(게임초). 날은 engine/market.mjs의 DAY와 같다.
-export const DUMP_MIN = 6;         // 이만큼 시장 재고가 늘고 경쟁 가문 보유가 줄면 덤핑
+export const SAMPLE = 15;          // 값 표본 간격(full 게임초). core는 하루가 4배라 60(= 1시간, 하루 24표본)
+export const DAY_SECONDS = 360;    // full 하루(게임초). core는 engine/time.mjs dayLength = 1440
+export const DUMP_MIN = 18;        // (E-1: 6 → 18, core 덤핑 카드 36장)         // 이만큼 시장 재고가 늘고 경쟁 가문 보유가 줄면 덤핑
 export const DUMP_KEEP = 4;        // 보관하는 덤핑 사건 수
 export const PILE_CAP = 48;        // 종이 더미 낱장 상한
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
-const dayOf = s => Math.floor(s.time / DAY_SECONDS);
+const dayOf = s => Math.floor(s.time / dayLength(s));
+const sampleEvery = s => SAMPLE * dayLength(s) / DAY_SECONDS;
 
 // 손님 수 0..CROWD_CAP: 물품마다 값이 최저~최고 사이 어디인지(share)의 평균. 재고가 쌓여 값이 떨어지면 줄고, 팔려 나가 값이 오르면 다시 모인다.
 export function crowdSize(game, market = 'market') {
@@ -20,18 +21,19 @@ export function crowdSize(game, market = 'market') {
   if (!view?.rows.length) return 0;
   let sum = 0;
   for (const row of view.rows) {
-    const rule = markets[market][row.item], span = rule.max - rule.min;
+    const rule = ruleOf(game, market, row.item), span = rule.max - rule.min;
     sum += span > 0 ? clamp((row.bid - rule.min) / span, 0, 1) : 1;
   }
   return Math.round(sum / view.rows.length * CROWD_CAP);
 }
 
 // 시전 물품 한 줄. morningBid가 없으면(표본 없음) 아침과 같다고 본다.
-export function sellLine(row, morningBid = null) {
+// money: 돈 표기(core는 냥·푼, 기본은 말).
+export function sellLine(row, morningBid = null, money = n => n + '말') {
   const now = row.bid, base = morningBid ?? now;
   const dir = now > base ? 'up' : now < base ? 'down' : 'even';
   const tail = dir === 'up' ? '아침보다 ↑' : dir === 'down' ? '아침보다 ↓' : '아침 그대로';
-  return {now, dir, text: '지금 팔면 ' + now + '말 · ' + tail};
+  return {now, dir, text: '지금 팔면 ' + money(now) + ' · ' + tail};
 }
 
 // 하루 값 곡선·아침 값·경쟁 덤핑을 모으는 추적기. sample을 HUD 갱신마다 불러도 된다(게임초 SAMPLE마다만 기록).
@@ -48,7 +50,7 @@ export function createPulse(market = 'market') {
     if (owner !== game || game.time < lastAt) { owner = game; reset(); dumps = []; }
     const today = dayOf(game);
     if (today !== day) { curves = {}; day = today; lastAt = -Infinity; }
-    if (game.time - lastAt < SAMPLE) return false;
+    if (game.time - lastAt < sampleEvery(game)) return false;
     lastAt = game.time;
     const rows = marketView(game, market)?.rows ?? [], held = rivalHeld(game), now = {};
     for (const row of rows) {

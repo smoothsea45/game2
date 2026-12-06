@@ -11,6 +11,7 @@ import {registerStep, note} from './steps.mjs';
 import {craftSeconds} from './kin.mjs';
 import {gainWork} from './growth.mjs';
 import {workPace} from './event-layer.mjs';
+import {workHours} from './time.mjs';
 
 const EPS = 0.000001;
 const ownerOf = (s, id) => s.properties[id]?.owner ?? null;
@@ -76,6 +77,8 @@ registerStep('crew', {
     if (!op || ownerOf(s, shop) !== p.family) return {left, done: true};
     const c = crewOf(s, shop);
     if (c.recipe !== op.recipe) { if (c.held) unreserve(s, shop, c); c.recipe = op.recipe; c.effort = 0; c.need = crewNeedOf(c.recipe); }
+    // core 하루 리듬(E-1): 19:00 퇴근 ~ 06:00 일 시작. 밤에는 공수가 쌓이지 않는다.
+    if (!workHours(s)) { p.status = '퇴근 · 아침 6시에 다시 일함'; return {left: 0, done: false}; }
     if (!c.held && !reserve(s, shop, c)) { p.status = '재료를 기다리는 중'; return {left: 0, done: false}; }
     const rate = crewRate(s, p, shop);
     p.status = step.label;

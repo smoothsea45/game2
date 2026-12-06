@@ -4,7 +4,8 @@
 import {fresh, tick, clock, headOf, chooseSuccessor} from '../simulation.mjs';
 import {netWorth, setAiTrace} from '../engine/ai.mjs';
 import {bid} from '../engine/market.mjs';
-import {markets} from '../data/markets.mjs';
+import {markets as fullMarkets} from '../data/markets.mjs';
+import {coreMarkets} from '../data/core-economy.mjs';
 import {items} from '../data/items.mjs';
 import {recipes} from '../data/recipes.mjs';
 import {reputation} from '../engine/relations.mjs';
@@ -36,6 +37,7 @@ export function runUnattended(days = 100, mode = 'full') {
     return move(from, to, count);
   };
 
+  const markets = mode === 'core' ? coreMarkets : fullMarkets;   // E-1: core는 core 시장 규칙
   const priced = Object.entries(markets).flatMap(([m, rules]) => Object.keys(items).filter(i => rules[i]?.base !== undefined).map(i => [m, i]));
   const atMin = Object.fromEntries(priced.map(([m, i]) => [m + ':' + i, 0]));
   const worth = {}, low = Object.fromEntries(aiFamilies.map(f => [f, Infinity]));
@@ -174,11 +176,15 @@ export function runUnattended(days = 100, mode = 'full') {
   for (const [item, n] of Object.entries(ruinedItems)) { eaten.craft[item] = (eaten.craft[item] ?? 0) - n; burned[item] = (burned[item] ?? 0) + n; }
   const errors = [];
   const byMaterial = {};
-  for (const r of Object.values(recipes)) {
-    const [[inItem, inQty]] = Object.entries(r.inputs), [[outItem, outQty]] = Object.entries(r.outputs);
-    const row = byMaterial[inItem] ??= {used: 0, step: 0};
-    row.used += (made.craft[outItem] ?? 0) * inQty / outQty;
-    row.step = Math.max(row.step, inQty);
+  // E-1: core 생산법(재료 여럿)은 core에서만, 옛 생산법은 full에서만 센다(같은 산출물을 다른 비율로 만든다). core도 한지 뜨기는 옛 생산법이다.
+  const inMode = r => (mode === 'core' ? r.core || r === recipes.hanji : !r.core);
+  for (const r of Object.values(recipes).filter(inMode)) {
+    const [[outItem, outQty]] = Object.entries(r.outputs);
+    for (const [inItem, inQty] of Object.entries(r.inputs)) {
+      const row = byMaterial[inItem] ??= {used: 0, step: 0};
+      row.used += (made.craft[outItem] ?? 0) * inQty / outQty;
+      row.step = Math.max(row.step, inQty);
+    }
   }
   for (const [material, row] of Object.entries(byMaterial)) {
     const slack = (eaten.craft[material] ?? 0) - row.used;
@@ -247,7 +253,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     + Object.entries(r.seatFamily).map(([id, row]) => offices[id].short + ' ' + Object.entries(row).map(([k, n]) => (r.names[k] ?? k) + ' ' + n).join('·')).join(' / '));
   console.log('소문 목록 길이 최댓값 ' + r.relations.maxRumors + ', 끝난 소문 최댓값 ' + r.relations.maxClosedExtra + ' (상한 ' + relRules.rumor.keep + ')');
   console.log('시장 x 물품: bid가 min에 붙은 시간 비율(%)');
-  for (const [m, rules] of Object.entries(markets)) {
+  for (const [m, rules] of Object.entries(process.argv[3] === 'core' ? coreMarkets : fullMarkets)) {
     console.log('  ' + m.padEnd(7) + Object.keys(items).filter(i => rules[i]?.base !== undefined).map(i => i + ' ' + String(Math.round(100 * r.atMin[m + ':' + i])).padStart(3)).join('  '));
   }
   console.log('사건 ' + r.incidents.total + '개 (' + Object.entries(r.incidents.kinds).map(([k, n]) => events[k].name + ' ' + n).join(', ') + '), 화재 소실 ' + r.incidents.burned + '개');

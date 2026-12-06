@@ -20,6 +20,7 @@
 import {places, activeScenario, distance} from '../world.mjs';
 import {items} from '../data/items.mjs';
 import {markets} from '../data/markets.mjs';
+import {coreMarkets} from '../data/core-economy.mjs';
 import {labor} from '../data/labor.mjs';
 import {capacityOf, cartRules, carts} from '../data/vehicles.mjs';
 import {operationOf, ownerOf, askingOf, parked} from './actions.mjs';
@@ -78,7 +79,8 @@ export function netWorth(s, family) {
   const worth = {};
   for (const e of s.ledger.entries({owner: family})) {
     if (!Object.hasOwn(worth, e.item)) {
-      const market = Object.keys(markets).find(m => markets[m][e.item]?.base !== undefined);
+      const table = s.mode === 'core' ? coreMarkets : markets;   // E-1: core는 core 시장 규칙
+      const market = Object.keys(table).find(m => table[m][e.item]?.base !== undefined);
       worth[e.item] = market ? bid(s, market, e.item) : 0;
     }
     total += e.quantity * worth[e.item];

@@ -2,6 +2,7 @@
 // createDayBook().observe(game)를 HUD 갱신마다 부르면
 //   sale  = 플레이어가 방금 판 것(counters.sold 증가 → 엽전), regular = 같은 손님 무리에 연속 판매(단골 하트)
 //   dusk  = 하루(clock day)가 넘어갔을 때 그날 정산 카드
+import {coinWords} from './engine/money.mjs';
 import {clock, marketView, cardsAhead, renownView} from './simulation.mjs';
 import {items} from './data/items.mjs';
 import {cardRules} from './data/cards.mjs';
@@ -37,7 +38,7 @@ export function duskCard(start, end, income, ahead = cardsAhead(end.day)) {
   const sold = Math.max(0, end.sold - start.sold), crafted = Math.max(0, end.crafted - start.crafted);
   const rumor = rumorLine(start.bid, end.bid, RUMOR_ITEM, ahead);
   const rows = [
-    {key: 'income', icon: 'coin', label: '오늘 번 돈', value: income + '말'},
+    {key: 'income', icon: 'coin', label: '오늘 번 돈', value: coinWords(income)},
     {key: 'sold', icon: 'sell', label: '판 장수', value: sold + '장'},
     {key: 'crafted', icon: 'sheet', label: '만든 장수', value: crafted + '장'},
   ];

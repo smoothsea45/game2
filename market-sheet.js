@@ -10,6 +10,10 @@ import {neighborRows, requestCard} from './social-view.mjs';
 import {banTip, edictBadges} from './office-view.mjs';
 import {sellLine} from './market-pulse.mjs';
 import {markets} from './data/markets.mjs';
+import {ruleOf} from './engine/market.mjs';
+import {coin} from './engine/money.mjs';
+// 돈 표기: 그릴 때마다 지금 판의 모드로(core 냥·푼, full 말).
+let money = n => n + '말', sheetGame = null;
 
 const panels = new WeakMap();
 // 핵심 모드(C-1)는 한성 시장 하나만 보인다. game을 안 주면 전부.
@@ -131,17 +135,17 @@ function fillItem(b, row, selected, edict = {}, tipBan = '') {
   setText(band, edict.ban ? '금난' : ''); band.hidden = !edict.ban; setData(band, 'tip', edict.ban ? tipBan : '');
   setData(b, 'ban', String(Boolean(edict.ban)));
   setText(ask.lastChild, String(row.ask)); setText(bid.lastChild, String(row.bid)); setText(stock.lastChild, String(row.stock));
-  setData(ask, 'tip', '사는 값 · 한 ' + row.unit + '에 ' + row.ask + '말');
-  setData(bid, 'tip', '파는 값 · 한 ' + row.unit + '에 ' + row.bid + '말' + (edict.fix ? ' · 물가 고시(오늘만)' : ''));
+  setData(ask, 'tip', '사는 값 · 한 ' + row.unit + '에 ' + money(row.ask));
+  setData(bid, 'tip', '파는 값 · 한 ' + row.unit + '에 ' + money(row.bid) + (edict.fix ? ' · 물가 고시(오늘만)' : ''));
   setData(bid, 'fix', String(Boolean(edict.fix)));
   setData(stock, 'tip', '시장 재고 · ' + row.stock + row.unit);
-  const tip = (edict.ban ? '금난 · ' : '') + (edict.fix ? '고시 · ' : '') + row.name + ' · 사는 값 ' + row.ask + '말 · 파는 값 ' + row.bid + '말 · 재고 ' + row.stock + row.unit
+  const tip = (edict.ban ? '금난 · ' : '') + (edict.fix ? '고시 · ' : '') + row.name + ' · 사는 값 ' + money(row.ask) + ' · 파는 값 ' + money(row.bid) + ' · 재고 ' + row.stock + row.unit
     + ' · 하루 수요 ' + (row.daily ? row.daily + row.unit + (row.multiplier > 1 ? ' ×' + row.multiplier : '') : '없음') + ' · ' + arrowTip[row.price];
   setButton(b, {tip, label: row.name + ' 시세 ' + row.ask + '/' + row.bid, pressed: selected});
 }
 // ---- 핵심 모드 물건 카드 ------------------------------------------------------------
 const SVG = 'http://www.w3.org/2000/svg';
-const CURVE_SLOTS = 24;   // 하루 표본 수(360초 / 15초)
+const CURVE_SLOTS = 24;   // 하루 표본 수(full 360초 / 15초, core 1440초 / 60초)
 function makeCard(item) {
   const b = el('button', 'ms-pcard'); b.type = 'button'; b.dataset.act = 'item'; b.dataset.item = item;
   const top = el('span', 'ms-pcard-top'); top.append(icon(itemIcon(item)), el('strong', 'ms-pcard-name'), el('em', 'ms-pcard-have'));
@@ -160,7 +164,7 @@ export function curvePoints(bids, rule) {
   return bids.map((v, i) => [Math.round(i / (CURVE_SLOTS - 1) * 1000) / 10, Math.round((29 - 26 * Math.max(0, Math.min(1, (v - rule.min) / span))) * 10) / 10]);
 }
 function fillCardItem(b, row, selected, pulse, market) {
-  const rule = markets[market][row.item], morning = pulse?.morning(row.item) ?? null, line = sellLine(row, morning);
+  const rule = ruleOf(sheetGame, market, row.item), morning = pulse?.morning(row.item) ?? null, line = sellLine(row, morning, money);
   setText(b.firstChild.children[1], row.name);
   setText(b.firstChild.children[2], '시전 ' + row.stock + row.unit);
   const text = b.children[1];
@@ -231,8 +235,8 @@ export function sellRows(game, market, personId) {
   const button = c => ({kind: c.id, qty: c.qty, enabled: c.enabled, tip: TRADE[c.id][1] + ' · ' + c.detail, target: c.target});
   const pack = choices.filter(c => c.id === 'putDown').map(down => {
     const item = down.target.item, sell = choices.find(c => c.id === 'sell' && c.target?.item === item);
-    const total = sell?.detail.match(/곡식 (\d+)말/)?.[1];
-    return {key: 'pack:' + item, item, name: items[item].name, qty: down.qty, total: total === undefined ? null : Number(total),
+    const total = sell?.total;
+    return {key: 'pack:' + item, item, name: items[item].name, qty: down.qty, total: total === undefined ? null : total,
       sell: sell ? button(sell) : null, putDown: button(down), banned: sell && !sell.enabled && sell.detail.startsWith('금난전') ? sell.detail : null};
   });
   const stock = choices.filter(c => c.id === 'pickUp').map(c => {
@@ -259,6 +263,7 @@ export function renderMarketSheet(container, game, market, selectedId, ctx) {
   });
   setText(panel.title, view.name);
   const core = isCore(game);
+  money = n => coin(game, n); sheetGame = game;
   panel.root.dataset.core = String(core);
   panel.offices.hidden = market !== 'market' || !ctx.openOffices || core;
   panel.cards.hidden = !core;
@@ -325,7 +330,7 @@ function fillSell(panel, view) {
   }
   const lines = [];
   for (const r of view.pack) lines.push({row: r, buttons: [r.sell && {kind: 'sell', button: r.sell}, {kind: 'putDown', button: r.putDown}].filter(Boolean),
-    note: r.banned ?? (r.total === null ? '' : '받을 값 ' + r.total + '말')});
+    note: r.banned ?? (r.total === null ? '' : '받을 값 ' + money(r.total))});
   const stock = view.stock;
   keys.push(...lines.map(l => l.row.key), ...(view.empty ? ['empty'] : []), ...(stock.length ? ['stock-head'] : []), ...stock.map(s => s.key));
   const nodes = sync(box, keys, key => key === 'empty' || key === 'stock-head' ? el('p', 'ms-note') : makeSellLine(key));

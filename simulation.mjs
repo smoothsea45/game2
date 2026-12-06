@@ -1,5 +1,8 @@
 // 시뮬레이션 조립: fresh, loadGame, tick, command, options.
 // 규칙은 engine/ 모듈과 data/*.mjs에 있고, 여기서는 시나리오에서 상태를 만들고 순서를 맞춘다.
+import {coinText} from './engine/money.mjs';
+import {marketOpen, workHours} from './engine/time.mjs';
+import {coreMoney, coreStock} from './data/core-economy.mjs';
 import {scenario as hanji} from './data/scenario-hanji.mjs';
 import {items} from './data/items.mjs';
 import {markets} from './data/markets.mjs';
@@ -16,7 +19,7 @@ import {rumorTick} from './engine/rumors.mjs';
 import {expireRequests, requestDay} from './engine/requests.mjs';
 import {changeRoute, grantCarts, runRoutes, validRoutes} from './engine/trade.mjs';
 import {counterTurn} from './engine/counter.mjs';
-import {ask, bid, dailyDemand, marketTurn, stockOf} from './engine/market.mjs';
+import {ask, bid, closeQuotes, dailyDemand, marketTurn, rulesOf, stockOf, validQuotes} from './engine/market.mjs';
 import {demandMultiplier} from './screen.mjs';
 import {isAiPerson, runAi} from './engine/ai.mjs';
 import {guardTick, pruneCases, serving} from './engine/crime.mjs';
@@ -113,14 +116,14 @@ export const staffOf = (s, place) => s.people.filter(p => p.job?.place === place
 // 그 가문 소유 건물 목록. status: works(공사 중) · working(직원이 일함) · noInput(선반에 생산 재료 없음) · idle
 // 시장 시트가 읽는 한 시장의 시세(상태를 바꾸지 않는다). price = 평소 값(base) 대비 판 값 방향: high(비쌈) | low(쌈) | even.
 export function marketView(s, market) {
-  const rules = markets[market];
+  const rules = rulesOf(s, market);
   if (!rules) return null;
   const town = Object.keys(towns).find(id => towns[id].markets.includes(market));
   return {market, town, name: places[market].name,
     rows: Object.keys(rules).filter(item => rules[item]?.base !== undefined && !hiddenItem(s, item)).map(item => {
       const b = bid(s, market, item), base = rules[item].base;
       return {item, name: items[item].name, unit: items[item].unit, bid: b, ask: ask(s, market, item), stock: stockOf(s, market, item),
-        daily: dailyDemand(market, item), multiplier: demandMultiplier(s, market, item), price: b > base ? 'high' : b < base ? 'low' : 'even'};
+        daily: dailyDemand(market, item, s), multiplier: demandMultiplier(s, market, item), price: b > base ? 'high' : b < base ? 'low' : 'even'};
     })};
 }
 export function buildingsOf(s, family) {
@@ -184,6 +187,12 @@ export function fresh(scn = hanji, mode = 'full') {
   s.ledger = makeLedger(s);
   for (const [addr, qty] of scenario.stock) s.ledger.produce(addr, qty);
   for (const name of scenario.events) s.events[name] = eventHooks[name].fresh(s);
+  // 핵심 모드 경제(E-1): 지갑은 푼, 시작 재고 더하기, 하루 값 띠 기준값.
+  if (isCore(s)) {
+    for (const [f, n] of Object.entries(coreMoney.purse)) if (s.families[f]) s.families[f].purse = n;
+    for (const [addr, qty] of coreStock) s.ledger.produce(addr, qty);
+    closeQuotes(s);
+  }
   if (!isCore(s)) grantCarts(s);
   runAi(s, act);
   return s;
@@ -497,7 +506,8 @@ export function loadGame(text) {
     if (!validRoutes(s)) return null;
     if (!validCards(s, s.mode === 'core')) return null;   // C-5: core 전용 칸(없으면 기본값)
     if (!validRenown(s, s.mode === 'core')) return null;   // C-6: 평판 별(없으면 지금 점수로)
-    if (!validCrews(s, s.mode === 'core')) return null;   // 공방 공동 작업(없으면 빈 칸)
+    if (!validCrews(s, s.mode === 'core')) return null;
+    if (!validQuotes(s)) return null;   // core 하루 값 띠 기준값(E-1)   // 공방 공동 작업(없으면 빈 칸)
     fillRefill(s);   // 8-1: refill 없는 저장은 켬
     if (!validMandates(s) || !validProperties(s)) return null;
     if (!s.people.every(p => p.plans.every(plan => validPlan(plan, s)))) return null;
@@ -531,12 +541,12 @@ export function tick(s, seconds) {
     if (!core) for (const name of Object.keys(s.events)) eventHooks[name]?.tick?.(s);
     settlePlotRent(s, note);
     for (const p of s.people) { bodyStep(s, p, SIMULATION_STEP); progress(s, p, SIMULATION_STEP); }
-    runMandates(s);
+    if (!core || workHours(s)) runMandates(s);   // core: 밤에는 위임·AI가 새 일을 시작하지 않는다(하던 일은 마친다)
     if (!core) { runRoutes(s); rumorTick(s); }
     expireRequests(s);
     if (core) { cardTick(s, newDay); renownTick(s, newDay); }   // C-5 이벤트 카드 · C-6 평판 별
     if (!core) { officeTick(s); courtTick(s); eventTick(s, oldTime, newDay); guideTick(s, oldTime); guardTick(s); }
-    runAi(s, act, newDay);
+    if (!core || workHours(s)) runAi(s, act, newDay);
     if (s.speed === 0) { s.timeRemainder = 0; break; }   // 가주를 잃어 후계를 기다린다: 이 단계까지만 돈다
   }
 }
@@ -559,10 +569,13 @@ const benched = p => Boolean(p.kin) && p.kin.seat !== 'in';
 export function options(s, id) {
   const p = personOf(s, id);
   if (!p || isAiPerson(s, p) || minor(s, p) || benched(p) || headless(s, p)) return [];
-  return optionsFor(s, p);
+  const out = optionsFor(s, p);
+  if (isCore(s)) for (const o of out) { o.label = coinText(o.label); o.detail = coinText(o.detail); }
+  return out;
 }
 // 규칙 본문. AI 가주도 같은 선택지를 본다(공정성) — 공개 options만 AI 인물을 막는다.
 const BODY_FREE = ['cancel', 'dismiss', 'assignJob'];
+const MARKET_HOURS = ['sell', 'buy', 'labor', 'hire', 'fillOrder'];
 function optionsFor(s, p) {
   // 행동의 option은 선택지 하나 또는 배열(각 원소 {target?, label, detail, enabled})을 돌려줄 수 있다.
   const make = (name, choice) => (Array.isArray(choice) ? choice : [choice]).map(c => ({id: name, ...c}));
@@ -577,6 +590,8 @@ function optionsFor(s, p) {
   }
   // 핵심 모드: 한지 공방 물품이 아닌 거래 선택지(다른 업종 물품)는 버린다.
   if (isCore(s)) for (let i = out.length - 1; i >= 0; i--) if (out[i].target?.item !== undefined && hiddenItem(s, out[i].target.item)) out.splice(i, 1);
+  // core 하루 리듬(E-1): 시전이 닫힌 19:00~07:00에는 시전 거래·품일·고용·주문 납품을 받지 않는다.
+  if (isCore(s) && !marketOpen(s)) for (const o of out) if (MARKET_HOURS.includes(o.id)) Object.assign(o, {enabled: false, detail: '시전은 07:00~19:00에만 엽니다.'});
   // 품삯이 밀린 인물은 새 일을 받지 않는다(중단·해고·재배정·이동은 허용).
   if (p.owed > 0) for (const o of out) if (!['cancel', 'dismiss', 'assignJob'].includes(o.id)) Object.assign(o, {enabled: false, detail: '품삯이 밀려 일하지 않습니다.'});
   // 병든 인물은 중단·해고·재배정 외 새 일을 받지 않는다(이동은 act가 따로 허용).
@@ -614,7 +629,8 @@ export function command(s, id, cmd, target) {
   if (headless(s, p)) return result(false, s.families[p.family].succession ? '새 가주를 정해야 합니다.' : '가문의 대가 끊겼습니다.');
   if (minor(s, p)) return result(false, '아직 어려서 지시를 내릴 수 없습니다.');
   if (benched(p)) return result(false, '조작 가족이 아닙니다.');
-  return act(s, p, cmd, target);
+  const r = act(s, p, cmd, target);
+  return isCore(s) ? {...r, message: coinText(r.message)} : r;
 }
 // 내부 명령 경로: 플레이어 command와 같은 규칙(선택지 찾기 -> enabled 확인 -> exec/startAction)이고 AI 차단만 없다.
 // AI 가문은 ai.mjs가 이 함수로만 행동한다.
