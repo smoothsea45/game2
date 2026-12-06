@@ -17,16 +17,16 @@ export const recipes = {
   copyBook:       {name:'필사하기',     inputs:{paper:1}, outputs:{copybook:1},  seconds:40,  action:'붓으로 책을 베껴 쓰는 중'},
   translateBook:  {name:'언해본 쓰기', inputs:{paper:2}, outputs:{eonhae:1},    seconds:70,  action:'한문을 한글로 풀어 쓰는 중'},
   writeJokbo:     {name:'족보 엮기',   inputs:{paper:3}, outputs:{jokbo:1},     seconds:100, action:'집안의 계보를 족보로 엮는 중'},
-  // 핵심 모드 연쇄 생산법(E-1, data/core-economy.mjs trades). core: true = full 건물 유형은 쓰지 않는다. 재료가 여럿일 수 있다.
+  // 핵심 모드 연쇄 생산법(E-1, data/core-economy.mjs trades). 초·양은 E-8 균형(docs/CORE2.md 18절: 업종마다 1단 공수 1초당 이윤이 비슷하고, 단이 오를수록 생산품이 더 남는다). core: true = full 건물 유형은 쓰지 않는다. 재료가 여럿일 수 있다.
   cookPaste:     {core:true, name:'쌀풀 쑤기',   inputs:{rice:1}, outputs:{ricePaste:4}, seconds:8,  action:'솥에 쌀풀을 쑤는 중'},
-  pressPattern:  {core:true, name:'능화지 박기', inputs:{paper:3, ricePaste:1}, outputs:{patternPaper:2}, seconds:16, action:'능화판으로 무늬를 박는 중'},
-  pasteJangji:   {core:true, name:'장지 붙이기', inputs:{paper:2, ricePaste:1}, outputs:{thickPaper:2}, seconds:12, action:'한지에 쌀풀을 먹여 장지를 붙이는 중'},
-  makeNuruk:     {core:true, name:'누룩 띄우기', inputs:{rice:2}, outputs:{nuruk:1}, seconds:20, action:'밀기울에 누룩을 띄우는 중'},
-  brewTakju:     {core:true, name:'탁주 빚기',   inputs:{rice:2, nuruk:1}, outputs:{liquor:4}, seconds:30, action:'술독에 탁주를 빚는 중'},
-  strainYakju:   {core:true, name:'약주 거르기', inputs:{liquor:2}, outputs:{clearWine:1}, seconds:40, action:'용수로 맑은 약주를 거르는 중'},
-  distillSoju:   {core:true, name:'소주 내리기', inputs:{clearWine:2, charcoal:1}, outputs:{soju:1}, seconds:60, action:'숯불에 소줏고리를 올리는 중'},
-  steamSiru:     {core:true, name:'시루떡 찌기', inputs:{rice:2}, outputs:{riceCake:3}, seconds:20, action:'시루에 떡을 찌는 중'},
-  poundJeol:     {core:true, name:'절편 치기',   inputs:{rice:2, honey:1}, outputs:{jeolpyeon:3}, seconds:30, action:'떡메로 절편을 치는 중'},
-  pressOil:      {core:true, name:'참기름 짜기', inputs:{sesame:3}, outputs:{sesameOil:1}, seconds:25, action:'볶은 참깨로 기름을 짜는 중'},
-  fryYakgwaCore: {core:true, name:'약과 지지기', inputs:{rice:2, honey:1, sesameOil:1}, outputs:{yakgwa:2}, seconds:45, action:'참기름에 약과를 지지는 중'}
+  pressPattern:  {core:true, name:'능화지 박기', inputs:{paper:3, ricePaste:1}, outputs:{patternPaper:2}, seconds:10, action:'능화판으로 무늬를 박는 중'},
+  pasteJangji:   {core:true, name:'장지 붙이기', inputs:{paper:2, ricePaste:1}, outputs:{thickPaper:2}, seconds:8, action:'한지에 쌀풀을 먹여 장지를 붙이는 중'},
+  makeNuruk:     {core:true, name:'누룩 띄우기', inputs:{rice:1}, outputs:{nuruk:2}, seconds:3, action:'밀기울에 누룩을 띄우는 중'},
+  brewTakju:     {core:true, name:'탁주 빚기',   inputs:{rice:1, nuruk:1}, outputs:{liquor:4}, seconds:6, action:'술독에 탁주를 빚는 중'},
+  strainYakju:   {core:true, name:'약주 거르기', inputs:{liquor:2}, outputs:{clearWine:2}, seconds:6, action:'용수로 맑은 약주를 거르는 중'},
+  distillSoju:   {core:true, name:'소주 내리기', inputs:{clearWine:1, charcoal:1}, outputs:{soju:1}, seconds:6, action:'숯불에 소줏고리를 올리는 중'},
+  steamSiru:     {core:true, name:'시루떡 찌기', inputs:{rice:1}, outputs:{riceCake:4}, seconds:6, action:'시루에 떡을 찌는 중'},
+  poundJeol:     {core:true, name:'절편 치기',   inputs:{rice:1, honey:1}, outputs:{jeolpyeon:4}, seconds:9, action:'떡메로 절편을 치는 중'},
+  pressOil:      {core:true, name:'참기름 짜기', inputs:{sesame:2}, outputs:{sesameOil:1}, seconds:6, action:'볶은 참깨로 기름을 짜는 중'},
+  fryYakgwaCore: {core:true, name:'약과 지지기', inputs:{rice:1, honey:1, sesameOil:1}, outputs:{yakgwa:4}, seconds:8, action:'참기름에 약과를 지지는 중'}
 };

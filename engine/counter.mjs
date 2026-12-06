@@ -4,7 +4,7 @@ import {places} from '../world.mjs';
 import {items} from '../data/items.mjs';
 import {markets} from '../data/markets.mjs';
 import {towns} from '../data/towns.mjs';
-import {counter as rules, stallCap} from '../data/counter.mjs';
+import {counter as rules, stallCap, stallMarkup, stallVisits} from '../data/counter.mjs';
 import {relations as relationRules} from '../data/relations.mjs';
 import {address} from './ledger.mjs';
 import {keptOnShelf, outputsOf, productsOf} from './buildings.mjs';
@@ -54,10 +54,12 @@ export const charmShift = (s, id) => {
 export const visitsPerDay = (id, s = null) => {
   const V = (towns[townOf(id)]?.population ?? 0) * (s?.mode === 'core' ? coreMarketRules.visits : rules.visits) / 100;
   if (s?.mode !== 'core') return V;
-  const k = charmShift(s, id), v = V * upgradeEffect(s, id).visits;
+  const k = charmShift(s, id), v = V * upgradeEffect(s, id).visits * (buildingTypes[s.buildings[id]?.type]?.counterGoods ? stallVisits : 1);
   return k === 0 ? v : v * (1 + k);
 };
 // 손님이 찾는 물품 목록: 열린 생산품을 거래 시장 need만큼 되풀이(생산품 순서). 유형·규모·시장마다 한 번 만든다.
+// core 공방은 need × WANT를 반올림한다(E-8: need 1.5인 능화지가 2로 올라 비중이 커지던 것을 줄임). 좌판은 need 그대로.
+const WANT = 2;
 const wantCache = new Map();
 export function wantedList(type, level, market, s = null, id = null) {
   // 좌판(E-6): 손님은 보이는 core 물건 전부를 시전 수요(round(need), 0이면 1)만큼 찾는다. 보이는 물건이 바뀌므로 캐시하지 않는다.
@@ -73,7 +75,7 @@ export function wantedList(type, level, market, s = null, id = null) {
     for (const [key0, def] of productsOf(type, s)) {
       if (def.level > level) continue;
       if (core && Object.hasOwn(treeOf(type)?.productUnlock ?? {}, key0) && !open.includes(key0)) continue;   // 능화판을 들이기 전엔 능화지 손님이 없다(E-5)
-      const need = Math.round((core ? coreMarkets : markets)[market]?.[def.sell.item]?.need ?? 0);
+      const need = Math.round((core ? WANT : 1) * ((core ? coreMarkets : markets)[market]?.[def.sell.item]?.need ?? 0));
       for (let i = 0; i < need; i++) list.push(def.sell.item);
     }
     wantCache.set(key, list);
@@ -104,8 +106,8 @@ function visit(s, id, b, family, k) {
     let total = ask(s, market, item);
     const rep = reputation(s, town, family);
     if (rep !== 0) total = Math.max(0, total + Math.trunc(total * rep / relationRules.reputation.price));
-    // 좌판(E-6)은 가주의 셈 능력이 파는 값을 바꾼다(시장에 파는 것과 같은 보정). 셈 3이면 그대로.
-    if (s.mode === 'core' && buildingTypes[b.type].counterGoods) total = tradeTotal(s.people.find(p => p.family === family && p.head === true), total, s);
+    // 좌판(E-6)은 시전 값에 소매 웃돈(E-8 stallMarkup)을 얹고 가주의 셈 능력이 파는 값을 바꾼다(시장에 파는 것과 같은 보정).
+    if (s.mode === 'core' && buildingTypes[b.type].counterGoods) total = tradeTotal(s.people.find(p => p.family === family && p.head === true), Math.round(total * (1 + stallMarkup)), s);
     s.ledger.consume(from, 1);
     s.families[family].purse += total;
     if (s.mandates[id]) s.mandates[id].income += total;

@@ -45,6 +45,7 @@ export function createBuildSheet({dialog, icon, pause, resume, view, build, noti
     const cards = mk('div', 'bs2-cards');
     for (const c of v.cards) cards.append(cardNode(c));
     const note = mk('p', 'bs2-note', '땅 값 ' + v.lotText + ' 포함 · 지으면 장인과 짐꾼이 바로 들어옵니다.');
+    if (v.same) { const warn = mk('p', 'bs2-note bs2-same', v.same); dialog.append(head, tabs, warn, cards, note); return true; }
     dialog.append(head, tabs, cards, note);
     return true;
   }

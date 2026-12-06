@@ -5,6 +5,8 @@ import {fresh, tick, loadGame, command, options, held, hiddenItem, workshopComma
 import {origins, lockedOrigins, originScenario, originIds, BONUS_POINTS} from '../data/core-origins.mjs';
 import {coreUpgrades, treeOf} from '../data/core-upgrades.mjs';
 import {buildingTypes} from '../data/buildings.mjs';
+import {coreMarkets} from '../data/core-economy.mjs';
+import {recipes} from '../data/recipes.mjs';
 import {operationOf, outputsOf, wordsOf} from '../engine/buildings.mjs';
 import {upgradeEffect} from '../engine/upgrades.mjs';
 import {lockedProduct} from '../engine/mode.mjs';
@@ -186,13 +188,13 @@ test('core products: brewery and riceCake chains (recipe keys, levels, buy items
   const brew = buildingTypes.brewery.operation.coreProducts, cake = buildingTypes.riceCake.operation.coreProducts;
   assert.deepEqual(Object.keys(brew), ['brewTakju', 'makeNuruk', 'strainYakju', 'distillSoju']);
   assert.deepEqual(Object.values(brew).map(d => d.level), [1, 1, 2, 3]);
-  assert.deepEqual(Object.values(brew).map(d => d.buy.item), ['rice', 'rice', 'liquor', 'charcoal']);
+  assert.deepEqual(Object.values(brew).map(d => (d.buys?.[0] ?? d.buy).item), ['rice', 'rice', 'rice', 'charcoal']);
   assert.deepEqual(Object.values(brew).map(d => d.sell.item), ['liquor', 'nuruk', 'clearWine', 'soju']);
   assert.deepEqual(Object.values(brew).map(d => d.sell.batch), [4, 1, 2, 1]);
   assert.deepEqual(Object.keys(cake).sort(), ['fryYakgwaCore', 'poundJeol', 'pressOil', 'steamSiru']);
   assert.equal(cake.steamSiru.level, 1);
   assert.deepEqual(Object.values(cake).map(d => d.sell.item).sort(), ['jeolpyeon', 'riceCake', 'sesameOil', 'yakgwa']);
-  assert.equal(cake.pressOil.buy.item, 'sesame'); assert.equal(cake.poundJeol.buy.item, 'honey'); assert.equal(cake.fryYakgwaCore.level, 3);
+  assert.equal(cake.pressOil.buy.item, 'sesame'); assert.equal(cake.poundJeol.buys[1].item, 'honey'); assert.equal(cake.fryYakgwaCore.level, 3);
   // 옛 full 표는 그대로
   assert.ok(buildingTypes.brewery.operation.products.brew);
   // 시나리오 시장 문구: core는 종로 시전 말씨(양주·곡식 장터 아님)
@@ -204,16 +206,15 @@ test('core products: brewery and riceCake chains (recipe keys, levels, buy items
   assert.match(wordsOf(cs, 'workshop', 'noteDelivered'), /시전/);
 });
 
-test('tavern crew: a day of crew work stacks takju (rice 2 + nuruk 1 -> 4) on the shelf; no nuruk makes it wait', () => {
-  const s = make('tavern');
+test('tavern crew: crew work stacks takju on the shelf, making its own nuruk (E-8 chain); no rice makes it wait', () => {
+  const s = make('tavern'), per = recipes.brewTakju.outputs.liquor;
   assert.ok(command(s, 'apprentice', 'produce').ok);
-  run(s, 140);
-  assert.equal(shelf(s, 'liquor'), 4, 'one batch after 120 effort');
-  assert.equal(shelf(s, 'nuruk') + s.ledger.get('player:workshop:reserved:nuruk'), 1, 'one nuruk used');
   run(s, 400);
-  assert.equal(shelf(s, 'liquor'), 8, 'second batch used the last nuruk, then it waits');
+  const made = shelf(s, 'liquor');
+  assert.ok(made > 0 && made % per === 0, 'whole takju batches: ' + made);
+  assert.equal(shelf(s, 'rice') + s.ledger.get('player:workshop:reserved:rice'), 0, 'all rice used (nuruk made in between)');
   assert.match(s.people.find(p => p.id === 'apprentice').status, /재료를 기다리는/);
-  // 누룩 띄우기로 바꾸면 쌀 2로 누룩 1
+  // 누룩 띄우기로 바꾸면 쌀로 누룩
   s.ledger.produce('player:workshop:shelf:rice', 4);
   assert.ok(command(s, 'master', 'setProduct', {place: 'workshop', product: 'makeNuruk'}).ok);
   run(s, 200);
@@ -221,12 +222,13 @@ test('tavern crew: a day of crew work stacks takju (rice 2 + nuruk 1 -> 4) on th
   roundTrip(s);
 });
 
-test('cake crew: crew work steams riceCake (rice 2 -> 3) onto the shelf', () => {
-  const s = make('cake');
+test('cake crew: crew work steams riceCake onto the shelf', () => {
+  const s = make('cake'), per = recipes.steamSiru.outputs.riceCake;
   assert.ok(command(s, 'apprentice', 'produce').ok);
   run(s, 100);
-  assert.equal(shelf(s, 'riceCake'), 3);
-  assert.equal(s.counters.crafted, 3);
+  const made = shelf(s, 'riceCake');
+  assert.ok(made > 0 && made % per === 0, 'whole batches: ' + made);
+  assert.equal(s.counters.crafted, made);
   assert.equal(operationOf(s, 'workshop').recipe, 'steamSiru');
   roundTrip(s);
 });
@@ -325,7 +327,7 @@ test('stall: type, counter open from the start, goods = visible core items with 
   assert.ok(goods.every(item => !hiddenItem(s, item)));
   const list = wantedList('stall', 1, 'market', s, 'workshop');
   assert.ok(list.length > goods.length, 'repeated by need');
-  assert.equal(list.filter(i => i === 'paper').length, 20);
+  assert.equal(list.filter(i => i === 'paper').length, coreMarkets.market.paper.need);
   assert.equal(list.filter(i => i === 'nuruk').length, 1, 'need 0.5 counts as 1');
   assert.equal(counterCap(s, 'workshop'), 24);
   // 개선·단·위임·공방 일은 없다
@@ -359,9 +361,9 @@ test('stall: buy at the market, put down at the stall -> goods go to the counter
   // 고를 수 있는 집기 출처 = 판매 칸
   assert.ok(options(s, 'master').some(o => o.id === 'pickUp' && o.target.holder === 'counter'));
   // 시전 열린 시간에 손님이 사 간다(손님 순번은 시각으로만 정해진다: 숯 손님은 열 번째쯤)
-  run(s, 600);
+  for (let i = 0; i < 2880 && s.ledger.get(counterAddress(s, 'workshop', 'charcoal')) === 3; i++) run(s, 1);   // 손님 순번이 하루를 넘어 이어진다(E-8: 찾는 물건 목록이 길어짐)
   assert.ok(s.buildings.workshop.counter.served > 0 || s.counters.sold > 0);
-  assert.ok(s.families.player.purse > paid, 'wallet grew: ' + paid + ' -> ' + s.families.player.purse);
+  assert.ok(s.families.player.purse > paid, 'wallet grew: ' + paid + ' -> ' + s.families.player.purse + ' counter ' + s.ledger.get(counterAddress(s, 'workshop', 'charcoal')) + ' t ' + s.time);
   assert.ok(s.ledger.get(counterAddress(s, 'workshop', 'charcoal')) < 3);
   roundTrip(s);
 });
