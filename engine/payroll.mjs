@@ -1,4 +1,5 @@
 // 고용·임금·배정. 사람을 만들고 지우므로 행동의 exec가 여기를 부른다.
+import {coreMoney} from '../data/core-economy.mjs';
 import {places, doorstep, distance} from '../world.mjs';
 import {labor} from '../data/labor.mjs';
 import {law} from '../data/law.mjs';
@@ -34,8 +35,10 @@ export function vacancies(s, place) {
 
 // 고용: 선불 일급(첫날)은 건물 임금 장부에 넣지 않는다(아직 job이 없다). guard = true면 호위꾼(일급·무예가 다르다, 6단계).
 // house(호위패 장소 id)가 있으면 그 호위패에서 호위꾼을 들인다(7-1): 무예 law.guardHouse.martial, 그 자리에서 대기하는 직무 {place:house, as:'guard', house}.
+// 일꾼 일급: core(E-1)는 푼(data/core-economy.mjs), full은 말.
+export const hireWage = s => (isCore(s) ? coreMoney.wage : labor.wage);
 export function hire(s, head, guard = false, house = null) {
-  const purse = purseOf(s, head), wage = guard ? law.guard.wage : labor.wage, where = house ?? labor.hireAt;
+  const purse = purseOf(s, head), wage = guard ? law.guard.wage : hireWage(s), where = house ?? labor.hireAt;
   if (purse.purse < wage) return {ok: false, message: guard ? '곡식이 모자라 호위꾼을 들일 수 없습니다.' : '곡식이 모자라 일꾼을 들일 수 없습니다.'};
   if (house !== null && !vacancies(s, house).some(v => v.as === 'guard')) return {ok: false, message: '호위패 정원이 찼습니다.'};
   const n = s.counters.hired++, name = labor.names[n % labor.names.length];

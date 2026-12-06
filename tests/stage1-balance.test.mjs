@@ -55,7 +55,7 @@ test('head trade: buy/sell options are per item; the lot follows the own shop th
   // 종로 시전: 한지 공방과 베 짜는 집
   assert.equal(person(s, 'master').at, 'market');
   const at = cmd => options(s, 'master').filter(o => o.id === cmd);
-  assert.deepEqual(at('buy').map(o => o.target.item), Object.keys(items));
+  assert.deepEqual(at('buy').map(o => o.target.item), Object.keys(items).filter(k => !items[k].core));   // E-1 core 물품은 full 시장에 없다
   assert.deepEqual(at('sell'), [], '짐이 비면 팔기 선택지가 없다');
   assert.ok(at('buy').find(o => o.target.item === 'cotton').detail.includes(buildingTypes.clothShop.operation.buy.lot + '근 사기'));
   assert.ok(at('buy').find(o => o.target.item === 'cloth').detail.includes(pack.lot + '필 사기'));

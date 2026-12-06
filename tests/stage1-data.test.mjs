@@ -12,7 +12,7 @@ const operated = Object.entries(buildingTypes).filter(([, b]) => b.operation);
 
 test('생산법: 물품이 items에 있고 수량은 양의 정수, 재료 1종', () => {
   for (const [id, r] of Object.entries(recipes)) {
-    assert.equal(Object.keys(r.inputs).length, 1, `${id} 재료 1종`);
+    if (!r.core) assert.equal(Object.keys(r.inputs).length, 1, `${id} 재료 1종`);   // E-1 core 생산법은 재료 여럿
     for (const side of [r.inputs, r.outputs])
       for (const [item, q] of Object.entries(side)) {
         assert.ok(items[item], `${id}: ${item} 없음`);

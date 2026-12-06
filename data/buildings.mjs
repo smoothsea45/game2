@@ -67,11 +67,19 @@ export const buildingTypes = {
   paperShop: {name:'한지 공방', model:'workshop', calling:'artisan', storage:['shelf','reserved','counter'],
               operation:{
                 buy:{item:'bark', lot:3, restockBelow:1},
-                carry:{paper:4, thickPaper:3, patternPaper:2, bark:3},
+                carry:{paper:4, thickPaper:3, patternPaper:2, bark:3, rice:3, ricePaste:4},
                 products:{
                   hanji:{level:1, sell:{item:'paper', role:'stall', batch:4}},
                   jangji:{level:2, sell:{item:'thickPaper', role:'stall', batch:3}, words:{optionCraft:'장지 뜨기', doneCrafted:'장지 완성'}},
                   neunghwa:{level:3, sell:{item:'patternPaper', role:'stall', batch:2}, words:{optionCraft:'능화지 뜨기', doneCrafted:'능화지 완성'}}
+                },
+                // 핵심 모드 생산품(E-1 연쇄): 한지(닥) · 쌀풀(쌀) · 장지(한지 + 쌀풀, 규모 2). buy = 이 생산품의 매입 재료(없으면 operation.buy).
+                coreProducts:{
+                  hanji:{level:1, sell:{item:'paper', role:'stall', batch:4}},
+                  cookPaste:{level:1, buy:{item:'rice', lot:3, restockBelow:1}, sell:{item:'ricePaste', role:'stall', batch:4},
+                    words:{optionCraft:'쌀풀 쑤기', doneCrafted:'쌀풀 완성'}},
+                  pasteJangji:{level:2, buy:{item:'ricePaste', lot:2, restockBelow:0}, sell:{item:'thickPaper', role:'stall', batch:2},
+                    words:{optionCraft:'장지 붙이기', doneCrafted:'장지 완성'}}
                 }
               },
               levels:[{staff:{crafter:1, hauler:1}}, {staff:{crafter:2, hauler:1}, cost:40, labor:90}, {staff:{crafter:3, hauler:1}, cost:80, labor:150}],

@@ -3,7 +3,13 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {fresh, marketView} from '../simulation.mjs';
 import {address} from '../engine/ledger.mjs';
-import {CROWD_CAP, DAY_SECONDS, DUMP_MIN, PILE_CAP, SAMPLE, createPulse, crowdSize, sellLine} from '../market-pulse.mjs';
+import {coreMarkets} from '../data/core-economy.mjs';
+import {CROWD_CAP, DUMP_MIN, PILE_CAP, createPulse, crowdSize, sellLine} from '../market-pulse.mjs';
+
+// E-1: core 하루 1440게임초, 값 표본은 1시간(60게임초)마다. 하루 값 띠(±15%)가 있어 바닥까지 떨어뜨리려면 띠 기준값도 낮춘다.
+const SAMPLE = 60, DAY_SECONDS = 1440;
+const ITEMS = ['bark', 'rice', 'paper', 'ricePaste'];
+const floorQuotes = s => { for (const item of ITEMS) s.quotes.market[item] = coreMarkets.market[item].min; };
 
 const core = () => fresh(undefined, 'core');
 const seller = item => address('market', 'market', 'seller', item);
@@ -17,15 +23,17 @@ test('crowdSize: 0..cap, fewer people as stock piles up and prices fall, more ag
   addStock(s, 'paper', 24);
   const glut = crowdSize(s);
   assert.ok(glut < before, 'stock in the market thins the crowd');
-  for (const item of ['bark', 'paper', 'thickPaper', 'patternPaper']) addStock(s, item, 80);
+  floorQuotes(s);
+  for (const item of ITEMS) addStock(s, item, 400);
   assert.equal(crowdSize(s), 0, 'every price at its floor: nobody comes');
   s.ledger.consume(seller('paper'), s.ledger.get(seller('paper')));
+  s.quotes.market.paper = coreMarkets.market.paper.base;   // 며칠 지나 띠가 다시 올라왔다
   assert.ok(crowdSize(s) > 0, 'selling paper off brings people back');
 });
 
 test('crowdSize: full price everywhere fills the plaza to the cap', () => {
   const s = core();
-  for (const item of ['bark', 'paper', 'thickPaper', 'patternPaper']) s.ledger.consume(seller(item), s.ledger.get(seller(item)));
+  for (const item of ITEMS) { s.ledger.consume(seller(item), s.ledger.get(seller(item))); s.quotes.market[item] = 1000; }
   assert.equal(crowdSize(s), CROWD_CAP);
 });
 
@@ -69,7 +77,7 @@ test('pulse: a loaded game (different object, even mid-day) starts a fresh curve
 
 test('pulse: rival moving stock into the market is a dump; the player selling or demand is not', () => {
   const s = core(), p = createPulse();
-  s.ledger.produce(address('rival', 'rival', 'shelf', 'paper'), 20);
+  s.ledger.produce(address('rival', 'rival', 'shelf', 'paper'), 60);
   p.sample(s);
   // 내 가문이 시장에 푼다: 경쟁 가문 보유는 그대로 -> 덤핑 아님
   s.time += SAMPLE; addStock(s, 'paper', DUMP_MIN + 2); p.sample(s);
@@ -77,12 +85,12 @@ test('pulse: rival moving stock into the market is a dump; the player selling or
   // 경쟁 가문이 같은 양을 시장으로 옮긴다
   const stockBefore = s.ledger.get(seller('paper')), bidBefore = bidOf(s, 'paper');
   s.time += SAMPLE;
-  s.ledger.move(address('rival', 'rival', 'shelf', 'paper'), seller('paper'), 9);
+  s.ledger.move(address('rival', 'rival', 'shelf', 'paper'), seller('paper'), 20);
   p.sample(s);
   assert.equal(p.dumps.length, 1);
   const [d] = p.dumps;
   assert.equal(d.item, 'paper');
-  assert.equal(d.qty, 9);
+  assert.equal(d.qty, 20);
   assert.equal(d.base, stockBefore);
   assert.equal(d.drop, bidBefore - bidOf(s, 'paper'));
   assert.ok(d.drop > 0);
@@ -95,7 +103,7 @@ test('pulse: a small sale below the threshold is not a dump, and only the latest
   p.sample(s);
   s.time += SAMPLE; s.ledger.move(address('rival', 'rival', 'shelf', 'paper'), seller('paper'), DUMP_MIN - 1); p.sample(s);
   assert.deepEqual(p.dumps, []);
-  for (let i = 0; i < 7; i++) { s.time += SAMPLE; s.ledger.move(address('rival', 'rival', 'shelf', 'paper'), seller('paper'), 8); p.sample(s); }
+  for (let i = 0; i < 7; i++) { s.time += SAMPLE; s.ledger.move(address('rival', 'rival', 'shelf', 'paper'), seller('paper'), 20); p.sample(s); }
   assert.equal(p.dumps.length, 4);
   assert.deepEqual(p.dumps.map(d => d.id), [4, 5, 6, 7]);
 });

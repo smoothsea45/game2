@@ -1,27 +1,28 @@
 // 핵심 모드 이벤트 카드(C-5): 하루 0~2번 뜨는 A/B 카드 6종. 로직은 engine/cards.mjs, 상태는 s.cards(core 전용).
 // 하루 계획은 씨앗 + 날짜로만 정해진다(정산 카드가 "내일 장날"을 미리 말할 수 있게). 1~2일째는 script로 정해 둔다.
-// at: 그날 07:00부터 게임초(15 = 08:00, 180 = 19:00). 자정(정산)은 255.
+// at: 그날 07:00부터 게임초(core 1게임초 = 1분, E-1: 60 = 08:00, 720 = 19:00). 자정(정산)은 1020. 돈은 푼.
+// 장날(fair)은 오일장 날(engine/time.mjs isFairDay)에만 08:00에 반드시 뜬다(무작위 뽑기에서 빠진다). 장날 손님 2배는 시장 규칙이 낸다.
 // fx[선택]: 그 카드가 남기는 보정(engine/event-layer가 읽는다) — need {물품: 수요 배수} · base {물품: 값 더하기} · restock {물품: 입고 배수} · pace 그 인물 작업 속도 배수.
 // auto: 답하지 않은 카드가 wait초 뒤 닫히는 쪽(무인 실행·창 숨김). gap: 같은 카드가 다시 나오기까지 쉬는 날.
 export const cardRules = {
-  wait: 90, dusk: 255, window: [15, 180], spacing: 60,
-  count: [1, 2, 1],                                   // 하루 카드 0·1·2장 가중치
-  script: {1: [{key: 'order', at: 45, qty: 8}], 2: [{key: 'fair', at: 15}]},
+  wait: 90, dusk: 1020, window: [60, 720], spacing: 240, fairAt: 60,
+  count: [1, 2, 1],                                   // 하루 카드 0·1·2장 가중치(장날 카드는 따로)
+  script: {1: [{key: 'order', at: 180, qty: 24}]},
   ahead: ['fair', 'rain', 'blight']                   // 정산 카드 소문이 미리 알리는 카드(우선순위 순)
 };
 export const cards = {
   // 드문 주문: 관아가 한지를 해 질 녘(자정)까지. 받기 → 시전에서 납품하면 확정 값·평판 +1, 기한 넘기면 평판 −2·돈 없음.
-  order:  {weight: 1, gap: 2, auto: 'b', item: 'paper', qtys: [8, 12, 16], payRate: 1.1, fame: {kept: 1, broken: 2}, latest: 150},
-  // 장날: 손님 2배. A 좋은 자리(값 +1, 자리세) · B 평소대로.
-  fair:   {weight: 3, auto: 'b', cost: {a: 10}, fx: {a: {need: {paper: 2}, base: {paper: 1}}, b: {need: {paper: 2}}}},
+  order:  {weight: 1, gap: 2, auto: 'b', item: 'paper', qtys: [24, 36, 48], payRate: 1.1, fame: {kept: 1, broken: 2}, latest: 600},
+  // 장날(오일장): 손님 2배는 시장 규칙. A 좋은 자리(한지 값 +8푼, 자리세) · B 평소 자리.
+  fair:   {weight: 0, auto: 'b', cost: {a: 300}, fx: {a: {base: {paper: 8}}, b: {}}},
   // 비: 손님 절반. A 차양(돈 내고 손님 그대로) · B 그냥 두기.
-  rain:   {weight: 3, auto: 'b', cost: {a: 8}, fx: {a: {}, b: {need: {paper: 0.5}}}},
+  rain:   {weight: 3, auto: 'b', cost: {a: 200}, fx: {a: {}, b: {need: {paper: 0.5}}}},
   // 경쟁자 덤핑: 경쟁 지물전이 선반 한지를 한 번에 시전에 푼다. A 돈 주고 말리기 · B 그냥 두기(풀린다).
-  dump:   {weight: 2, gap: 1, auto: 'b', cost: {a: 20}, family: 'rival', shop: 'rival', qty: 12, min: 6},
-  // 닥 흉작: 오늘과 내일 닥 값 +2·입고 절반. A 지금 값으로 닥을 공방에 들여놓기 · B 버티기.
-  blight: {weight: 2, gap: 3, auto: 'b', days: 2, buy: 6, fx: {a: {base: {bark: 2}, restock: {bark: 0.5}}, b: {base: {bark: 2}, restock: {bark: 0.5}}}},
+  dump:   {weight: 2, gap: 1, auto: 'b', cost: {a: 600}, family: 'rival', shop: 'rival', qty: 36, min: 18},
+  // 닥 흉작: 오늘과 내일 닥 값 +6푼·입고 절반. A 지금 값으로 닥을 공방에 들여놓기 · B 버티기.
+  blight: {weight: 2, gap: 3, auto: 'b', days: 2, buy: 18, fx: {a: {base: {bark: 6}, restock: {bark: 0.5}}, b: {base: {bark: 6}, restock: {bark: 0.5}}}},
   // 도제 지침: A 쉬게(잠깐 멈추고 체력 회복) · B 밀어붙이기(해 질 녘까지 빠름, 체력 깎임).
-  push:   {weight: 2, gap: 1, auto: 'a', person: 'apprentice', rest: 30, heal: 30, strain: 35, fx: {a: {pace: 0}, b: {pace: 1.5}}}
+  push:   {weight: 2, gap: 1, auto: 'a', person: 'apprentice', rest: 120, heal: 30, strain: 35, fx: {a: {pace: 0}, b: {pace: 1.5}}}
 };
 export const cardWords = {
   orderTaken: '관아의 한지 {qty}장 주문을 받았다. 해 질 녘까지 시전에서 납품하면 {pay}말.',

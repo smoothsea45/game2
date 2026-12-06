@@ -14,7 +14,7 @@ import {isTrader, room, sources, dropTarget, lotOf, marketHere, tradedAt} from '
 import {assign, bindPlanner, carryAddress, josa, kinds, carried, cargoCount, clock, currentStep, fillText, interruptible, makePlan,
   note, premiumOf, runUndo} from './steps.mjs';
 import {exiled, sick} from './body.mjs';
-import {buyLot, quoteBuy, quoteSell, stockOf} from './market.mjs';
+import {buyLot, quoteBuy, quoteSell, rulesOf, stockOf} from './market.mjs';
 import {saleBar, salePrice, sellBuilding} from './sale.mjs';
 import {seatsUsed, ageOf, breakOff, courtOf, craftSeconds, fertileAge, heirBlock, isRepeat, isSuitor, marry, marryPerson, personTargets, personWeddingBlock, residentsAt, spouseOf, tradeTotal} from './kin.mjs';
 import {abilityKeys, callings, openCallings, kin as kinRules, traitRules, traits as traitData} from '../data/kin.mjs';
@@ -67,7 +67,7 @@ const reserved = (s, shop, item) => address(ownerOf(s, shop), shop, 'reserved', 
 const pickup = (s, shop, item) => address(ownerOf(s, shop), places[shop].trade, 'pickup', item, shop);
 const stall = (s, shop, item = operationOf(s, shop).sell.item) => address(ownerOf(s, shop), places[shop].trade, operationOf(s, shop).sell.role, item);
 // 이 건물이 파는 생산품 하나의 정의(batch를 쓴다).
-const productSell = (s, shop, item) => productsOf(s.buildings[shop].type).find(([, d]) => d.sell.item === item)[1].sell;
+const productSell = (s, shop, item) => productsOf(s.buildings[shop].type, s).find(([, d]) => d.sell.item === item)[1].sell;
 const labelOf = (item, n) => items[item].name + ' ' + n + items[item].unit;
 export const parked = (p, place) => p.plans.length === 0 && p.at === place;
 // 가주 거래가 꺼진 이유(자리·하던 일). 없으면 null. 건물 근처 땅에 세우면 at이 비어 거래가 꺼지므로 그 사실을 알려 준다.
@@ -312,12 +312,12 @@ registerAction('sell', {
   who: trader,
   option: (s, p) => {
     const market = tradeMarket(p), block = notParked(p, market);
-    return Object.entries(carried(s, p)).filter(([item]) => tradedAt(market, item)).map(([item, count]) => {
+    return Object.entries(carried(s, p)).filter(([item]) => tradedAt(market, item, s)).map(([item, count]) => {
       const total = tradeTotal(p, quoteSell(s, market, item, count) + count * premiumOf(s, p.family, market, item));   // 실제 sell과 같은 셈 보정
       const base = '짐의 ' + labelOf(item, count) + ' 팔기 · 곡식 ' + total + '말쯤';
       const banned = banBar(s, p.family, market, item);   // 금난전(5단계)
       if (banned) return {target: {item}, qty: count, label: nameOf(item) + ' 팔기', detail: banned, enabled: false};
-      return {target: {item}, qty: count, label: nameOf(item) + ' 팔기', detail: block ? block + ' ' + base : base, enabled: !block};
+      return {target: {item}, qty: count, total, label: nameOf(item) + ' 팔기', detail: block ? block + ' ' + base : base, enabled: !block};
     });
   },
   plan(s, p, {item}) {
@@ -330,7 +330,7 @@ registerAction('buy', {
   who: trader,
   option: (s, p) => {
     const market = tradeMarket(p), block = notParked(p, market);
-    return Object.keys(items).filter(item => tradedAt(market, item)).map(item => {
+    return Object.keys(items).filter(item => tradedAt(market, item, s)).map(item => {
       const lot = lotOf(s, p.family, market, item), left = stockOf(s, market, item), price = quoteBuy(s, market, item, lot);
       const base = unitOf(item, lot) + ' 사기 · 곡식 ' + price + '말 (시장 재고 ' + left + ')';
       const why = block ?? (left < lot ? '시장 재고가 모자랍니다.' : s.families[p.family].purse < price ? '곡식이 모자랍니다.'
@@ -382,11 +382,11 @@ registerAction('putDown', {
 registerAction('labor', {
   who: isHead,
   option(s, p) {
-    const labor = markets[MARKET].labor;
+    const labor = rulesOf(s, MARKET).labor;
     return {label: '장터 품일', detail: '시전에서 ' + labor.seconds + '초 일하고 곡식 ' + labor.pay + '말 받기', enabled: parked(p, MARKET)};
   },
   plan(s, p) {
-    const labor = markets[MARKET].labor;
+    const labor = rulesOf(s, MARKET).labor;
     return makePlan('labor', [
       {kind: 'work', tag: 'labor', seconds: labor.seconds, label: '시전 장부 정리를 돕는 중'},
       {kind: 'pay', from: null, to: 'purse:' + p.family, amount: labor.pay},
@@ -521,26 +521,27 @@ registerAction('construct', {
 
 // ---- 생산품 바꾸기(가주, 위치·공사 무관) ---------------------------------------------
 // 한 건물은 한 번에 생산품 하나(건물 필드 product). 하던 계획은 끊지 않는다(계획에 이미 물품이 들어 있다).
-const productChoices = (s, family) => Object.keys(s.buildings).filter(id => ownerOf(s, id) === family && productsOf(s.buildings[id].type).length >= 2);
+const productChoices = (s, family) => Object.keys(s.buildings).filter(id => ownerOf(s, id) === family && productsOf(s.buildings[id].type, s).length >= 2);
 registerAction('setProduct', {
   who: isHead, management: true,
   option(s, p) {
     const out = [];
     for (const place of productChoices(s, p.family)) {
       const b = s.buildings[place], type = typeOf(s, place);
-      for (const [product, def] of productsOf(b.type)) {
+      for (const [product, def] of productsOf(b.type, s)) {
         if (lockedProduct(s, product)) continue;   // 평판 별 해금 전(C-6)
-        const {item} = def.sell, rec = recipes[product], [inItem, inQty] = Object.entries(rec.inputs)[0], [, outQty] = Object.entries(rec.outputs)[0];
+        const {item} = def.sell, rec = recipes[product], [, outQty] = Object.entries(rec.outputs)[0];
+        const inputs = Object.entries(rec.inputs).map(([inItem, inQty]) => labelOf(inItem, inQty)).join(' + ');   // 재료 여럿(E-1)
         const why = def.level > b.level ? '규모 ' + def.level + '에서 만들 수 있습니다.' : b.product === product ? '지금 만드는 생산품입니다.' : null;
         out.push({target: {place, product}, label: type.name + ' · ' + items[item].name,
-          detail: why ?? labelOf(item, outQty) + ' · ' + labelOf(inItem, inQty) + ' · 작업 ' + rec.seconds + '초', enabled: !why});
+          detail: why ?? labelOf(item, outQty) + ' · ' + inputs + ' · 작업 ' + rec.seconds + '초', enabled: !why});
       }
     }
     return out;
   },
   exec(s, p, {place, product}) {
     const b = typeof place === 'string' && Object.hasOwn(s.buildings, place) ? s.buildings[place] : null;
-    const def = b && productChoices(s, p.family).includes(place) ? productsOf(b.type).find(([key]) => key === product)?.[1] : null;
+    const def = b && productChoices(s, p.family).includes(place) ? productsOf(b.type, s).find(([key]) => key === product)?.[1] : null;
     if (!def || def.level > b.level || b.product === product || lockedProduct(s, product)) return {ok: false, message: '바꿀 수 있는 생산품을 고르세요.'};
     b.product = product;
     const {name} = items[def.sell.item], text = places[place].name + '에서 이제 ' + name + josa(name, '을/를') + ' 만든다.';
@@ -609,8 +610,9 @@ registerAction('hire', {
   who: isHead, management: true,
   option(s, p) {
     if (p.at !== labor.hireAt) return null;
-    return {label: '일꾼 고용', detail: places[labor.hireAt].name + '에서 일급 곡식 ' + labor.wage + '말 · 첫날 일급은 선불',
-      enabled: parked(p, labor.hireAt) && s.families[p.family].purse >= labor.wage};
+    const wage = payroll.hireWage(s);
+    return {label: '일꾼 고용', detail: places[labor.hireAt].name + '에서 일급 곡식 ' + wage + '말 · 첫날 일급은 선불',
+      enabled: parked(p, labor.hireAt) && s.families[p.family].purse >= wage};
   },
   exec(s, p) {
     if (!parked(p, labor.hireAt)) return {ok: false, message: '가주가 ' + places[labor.hireAt].name + '에 서 있어야 합니다.'};

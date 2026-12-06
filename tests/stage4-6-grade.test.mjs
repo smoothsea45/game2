@@ -50,7 +50,7 @@ test('data: three levels per operating type, grade 3 cost/staff, products in lev
     }
     assert.equal(def.operation.products[keys[0]].words, undefined, type + ' 규모 1은 words 없음');
   }
-  assert.equal(Object.keys(items).length, 22);   // 7-1: 새 물품 10종
+  assert.equal(Object.keys(items).filter(k => !items[k].core).length, 22);   // 7-1: 새 물품 10종 (E-1 core 물품 제외)
   assert.equal(baseProduct('market'), null);
   assert.deepEqual(productsOf('home'), []);
 });

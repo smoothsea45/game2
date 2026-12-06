@@ -1,4 +1,5 @@
 // 해 질 녘 정산 카드(C-4): dusk-view의 카드를 모달 dialog로 보인다. 화면 전용, 엔진 규칙 없음.
+import {coinWords} from './engine/money.mjs';
 export function createDuskCard({dialog, icon, pause, resume, gong}) {
   dialog.tabIndex = -1;
   dialog.addEventListener('cancel', e => e.preventDefault());   // Esc로는 닫지 않는다: 버튼으로만
@@ -16,7 +17,7 @@ export function createDuskCard({dialog, icon, pause, resume, gong}) {
       rows.append(li);
     }
     const sign = card.net > 0 ? '+' : '';
-    const purse = mk('p', 'dusk-purse', '지갑 ' + card.purse + '말 (오늘 ' + sign + card.net + ')');
+    const purse = mk('p', 'dusk-purse', '지갑 ' + coinWords(card.purse) + ' (오늘 ' + sign + coinWords(card.net) + ')');
     const rumor = mk('p', 'dusk-rumor', card.rumor.text); rumor.dataset.dir = card.rumor.dir;
     const next = mk('button', 'dusk-next', card.button); next.type = 'button';
     next.onclick = () => { dialog.close(); resume(); };

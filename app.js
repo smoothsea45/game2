@@ -11,7 +11,9 @@ import {carried} from './engine/steps.mjs';
 import {items} from './data/items.mjs';
 import {renderMarketSheet,marketIds} from './market-sheet.js';
 import {createActionBar,slotsFor} from './action-bar.js';
-import {logLine, yearText, appearance} from './screen.mjs';
+import {logLine, yearText, calendarText, coreYear, appearance} from './screen.mjs';
+import {coin, coinWords} from './engine/money.mjs';
+import {marketOpen} from './engine/time.mjs';
 import {renderFamilyPanel, familySignature} from './family-panel.js';
 import {renderOfficePanel, officeSignature} from './office-panel.js';
 import {renderCourtPanel, courtSignature} from './court-panel.js';
@@ -133,10 +135,10 @@ function syncRoster(){
   buildRoster();
 }
 buildRoster();
-const amountOf=key=>key==='grain'?game.families.player.purse:key==='bark'?held(game,spots.shopBark):key==='paper'?held(game,spots.shopPaper):key==='stock'?held(game,spots.stallPaper):price(game);
+const amountOf=key=>key==='grain'?(core?coinWords(game.families.player.purse):game.families.player.purse):key==='price'&&core?coinWords(price(game)):key==='bark'?held(game,spots.shopBark):key==='paper'?held(game,spots.shopPaper):key==='stock'?held(game,spots.stallPaper):price(game);
 const resources=[
-  ['grain','가산','말','grain'],['bark','닥 재료','묶음',itemIcon('bark')],['paper','공방 한지','장',itemIcon('paper')],
-  ['stock','시전 한지','장','stall'],['price','한지 시세','말/장','price']
+  ['grain','가산',core?'냥·푼':'말','grain'],['bark','닥 재료','묶음',itemIcon('bark')],['paper','공방 한지','장',itemIcon('paper')],
+  ['stock','시전 한지','장','stall'],['price','한지 시세',core?'한 장 값':'말/장','price']
 ];
 for(const [key,title,unit,image] of resources){
   const block=document.createElement('div');block.className='resource';block.dataset.tip=title+' · '+unit;block.setAttribute('role','group');block.setAttribute('aria-label',title+' ('+unit+')');
@@ -451,7 +453,7 @@ function renderBar(){
       :timeLocked()?'새 가주를 정하거나 새 게임을 열어야 합니다.':a.kin&&a.kin.seat!=='in'&&appearance(game,a).scale>=1?'조작 가족이 아닙니다.':appearance(game,a).scale<1?'아직 어려서 지시를 내릴 수 없습니다. 가문 패널에서 교육과 후계를 살필 수 있습니다.':'지금 내릴 수 있는 지시가 없습니다.';
   }
   if(pendingMove&&(!commandable()||!places[pendingMove]))pendingMove=null;
-  const full=place+' · '+av.action+(av.cargo?' · '+(av.cargoItem==='bark'?'닥 '+av.cargo+'묶음':'한지 '+av.cargo+'장'):'')+(av.batchesLeft>1?' · 남은 작업 '+av.batchesLeft+'회':'')+(av.mode==='work'?' · '+Math.ceil(av.remaining)+'초':'')+(a.wage!==undefined?' · 일급 '+a.wage+'말'+(a.owed>0?' · 밀린 품삯 '+a.owed+'말':''):'');
+  const full=place+' · '+av.action+(av.cargo?' · '+(av.cargoItem==='bark'?'닥 '+av.cargo+'묶음':'한지 '+av.cargo+'장'):'')+(av.batchesLeft>1?' · 남은 작업 '+av.batchesLeft+'회':'')+(av.mode==='work'?' · '+Math.ceil(av.remaining)+'초':'')+(a.wage!==undefined?' · 일급 '+coin(game,a.wage)+(a.owed>0?' · 밀린 품삯 '+coin(game,a.owed):''):'');
   const short=place+' · '+av.action+(av.mode==='work'?' · '+Math.ceil(av.remaining)+'초':'');
   actionBar.render({
     name:a.name,role:a.role,portrait:'./portraits/'+portraitOf(a)+'.webp',
@@ -503,7 +505,8 @@ function renderHUD(){
   el('district-brand').textContent=regionLabel[2]+(mainSession?' · 체험':'');el('district-seal').textContent=regionLabel[0];el('district-name').textContent=regionLabel[1];
   document.querySelector('[data-view="home"]').setAttribute('aria-pressed',String(region==='한성'));
   document.querySelector('[data-view="yangju"]').setAttribute('aria-pressed',String(region==='양주'));
-  el('time').textContent=t.text;el('year').textContent=yearText(game);el('day').textContent=t.day+'일째';
+  el('time').textContent=t.text;el('year').textContent=core?calendarText(game):yearText(game);el('day').textContent=t.day+'일째'+(core&&!marketOpen(game)?' · 닫힘':'');
+  if(core)el('year').parentElement.dataset.tip=coreYear(game)+'년 · 하루 = 한 철 · 오일장(닷새마다 손님 2배) · 시전 07:00~19:00';
   const paused=game.speed===0;
   if(paused!==pauseState){
     const b=el('pause'),name=paused?'시간 재개':'일시정지';b.replaceChildren(icon(paused?'play':'pause'));
@@ -558,7 +561,7 @@ function renderHUD(){
   }
   renderBar();
   if(game.log.length){
-    el('news-time').textContent=clock({time:game.log[0].time}).text;
+    el('news-time').textContent=clock({time:game.log[0].time,mode:game.mode}).text;
     el('news-text').textContent=logLine(game,game.log[0].text);
   }
   if(openPocket)renderPocket();else applyHints();
@@ -777,7 +780,7 @@ function renderPocketBody(){
     el('dialog-title').textContent='가문 일지';
     const list=document.createElement('ol');
     for(const entry of game.log){
-      const li=document.createElement('li'),stamp=document.createElement('time'),t=clock({time:entry.time});
+      const li=document.createElement('li'),stamp=document.createElement('time'),t=clock({time:entry.time,mode:game.mode});
       stamp.textContent=t.day+'일 '+t.text;li.append(stamp,document.createTextNode(logLine(game,entry.text)));list.append(li);
     }content.append(list);
   }

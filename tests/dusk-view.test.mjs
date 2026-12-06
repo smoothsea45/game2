@@ -54,7 +54,7 @@ test('dayBook: crossing the day gives one dusk card with that day\'s numbers, th
   const {dusk} = book.observe(s);
   assert.equal(dusk.day, day);
   assert.equal(dusk.title, day + '일째 해 질 녘');
-  assert.deepEqual(dusk.rows.map(r => [r.key, r.value]), [['income', '29말'], ['sold', '6장'], ['crafted', '8장'], ['fame', '★1 · 오늘 +0']]);
+  assert.deepEqual(dusk.rows.map(r => [r.key, r.value]), [['income', '29푼'], ['sold', '6장'], ['crafted', '8장'], ['fame', '★1 · 오늘 +0']]);
   assert.equal(dusk.net, s.families.player.purse - purse0);
   assert.equal(dusk.button, '다음 날');
   assert.equal(book.income, 0);
@@ -71,7 +71,7 @@ test('dayBook: a new game or time going back resets without a card', () => {
   assert.deepEqual(book.observe(t), {sale: null, dusk: null});
   assert.equal(book.income, 0);
   nextDay(t);
-  assert.equal(book.observe(t).dusk.rows[0].value, '0말');
+  assert.equal(book.observe(t).dusk.rows[0].value, '0푼');
 });
 
 test('rumorLine: direction of the paper price over the day', () => {

@@ -65,15 +65,15 @@ test('stars never go down when fame drops (broken order)', () => {
 
 test('big order: after star 2 the order card asks for the big quantity at the same slot', () => {
   const small = core();
-  small.time = dayStart(1) + 45;
+  small.time = dayStart(1) + 180;
   cardTick(small, false);
-  assert.equal(small.cards.open.qty, 8);
+  assert.equal(small.cards.open.qty, 24);
   const s = core();
   setFame(s, 2);
-  s.time = dayStart(1) + 45;
+  s.time = dayStart(1) + 180;
   cardTick(s, false);
   assert.equal(s.cards.open.key, 'order');
-  assert.equal(s.cards.open.qty, renown.bigOrder.qtys[cards.order.qtys.indexOf(8)]);
+  assert.equal(s.cards.open.qty, renown.bigOrder.qtys[cards.order.qtys.indexOf(24)]);
   assert.ok(s.cards.open.pay > small.cards.open.pay);
 });
 
@@ -101,11 +101,12 @@ test('jangji (star 4): thick paper and the jangji product stay hidden until unlo
   setFame(s, 6);   // 규모 2지만 장지는 아직
   const products = () => options(s, 'master').filter(o => o.id === 'setProduct').map(o => o.target.product);
   assert.ok(hiddenItem(s, 'thickPaper'));
-  assert.ok(!products().includes('jangji'));
+  assert.ok(!products().includes('pasteJangji'));
+  assert.ok(products().includes('cookPaste'), 'rice paste is open from the start (E-1)');
   setFame(s, 10);
   assert.equal(s.renown.star, 4);
   assert.ok(!hiddenItem(s, 'thickPaper'));
-  const jangji = options(s, 'master').find(o => o.id === 'setProduct' && o.target.product === 'jangji');
+  const jangji = options(s, 'master').find(o => o.id === 'setProduct' && o.target.product === 'pasteJangji');
   assert.ok(jangji?.enabled);
   assert.equal(hiddenItem(fresh(), 'thickPaper'), false, 'full mode unaffected');
 });

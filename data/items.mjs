@@ -20,5 +20,12 @@ export const items = {
   cheongsim:   {name:'청심환', unit:'알'},
   copybook:    {name:'필사본', unit:'권'},
   eonhae:      {name:'언해본', unit:'권'},
-  jokbo:       {name:'족보',   unit:'권'}
+  jokbo:       {name:'족보',   unit:'권'},
+  // 핵심 모드 물품(E-1). full 시장에는 없다.
+  ricePaste:   {name:'쌀풀',   unit:'그릇', core:true},
+  nuruk:       {name:'누룩',   unit:'덩이', core:true},
+  honey:       {name:'꿀',     unit:'종지', core:true},
+  sesame:      {name:'참깨',   unit:'되',   core:true},
+  sesameOil:   {name:'참기름', unit:'병',   core:true},
+  charcoal:    {name:'숯',     unit:'섬',   core:true}
 };

@@ -14,8 +14,8 @@ export function workshopStock(game, placeId) {
   const op = operationOf(game, placeId);
   if (!op) return {shelf: [], pickupBark: 0};
   const trade = places[placeId].trade, bark = op.buy.item;
-  const outputs = Object.keys(recipes[op.recipe].outputs);
-  const shelf = [bark, ...outputs].map(item => ({item, name: items[item].name, qty: held(game, {owner: 'player', place: placeId, role: 'shelf', item})}));
+  const outputs = Object.keys(recipes[op.recipe].outputs), inputs = Object.keys(recipes[op.recipe].inputs);   // 재료 여럿(E-1)
+  const shelf = [...new Set([bark, ...inputs, ...outputs])].map(item => ({item, name: items[item].name, qty: held(game, {owner: 'player', place: placeId, role: 'shelf', item})}));
   return {shelf, pickupBark: held(game, {owner: 'player', place: trade, role: 'pickup', item: bark})};
 }
 
@@ -24,6 +24,7 @@ export function workshopCard(game, placeId, workerId) {
   if (!op) return null;
   const recipe = recipes[op.recipe], bark = op.buy.item, paper = Object.keys(recipe.outputs)[0], outQty = recipe.outputs[paper];
   const inQty = recipe.inputs[bark] ?? 1, mandate = game.mandates?.[placeId];
+  const inputs = Object.entries(recipe.inputs), inText = inputs.map(([i, q]) => items[i].name + ' ' + q + items[i].unit).join(' + ');
   const boss = headOf(game, 'player');
   const staff = staffOf(game, placeId);
   const people = boss && !staff.some(p => p.id === boss.id) ? [...staff, boss] : staff;
@@ -51,7 +52,7 @@ export function workshopCard(game, placeId, workerId) {
   const capOf = item => who?.carry?.[item] ?? op.carry[item];
   const defs = {
     produce: {verb: recipe.name, result: items[paper].name + ' ' + outQty + items[paper].unit,
-      small: items[bark].name + ' ' + inQty + items[bark].unit + ' 들어감', icon: 'make'},
+      small: inText + ' 들어감', icon: 'make'},
     haulBark: {verb: items[bark].name + ' 받아 오기', result: items[bark].name + ' ' + Math.min(stock.pickupBark, capOf(bark)) + items[bark].unit,
       small: '시전 인수대에 ' + stock.pickupBark + items[bark].unit + ' 기다림', icon: 'load'},
     haul: {verb: '시전에 나르기', result: items[paper].name + ' ' + Math.min(shelfOf(paper), capOf(paper)) + items[paper].unit,
@@ -62,11 +63,11 @@ export function workshopCard(game, placeId, workerId) {
   const joined = Boolean(crewing && who && inCrew(game, who));
   if (crewing) {
     const r = who ? Math.round(crewRate(game, who, placeId) * 10) / 10 : 0;
-    const noBark = shelfOf(bark) < inQty && !crew.held;
+    const short = crew.held ? [] : inputs.filter(([i, q]) => shelfOf(i) < q).map(([i]) => items[i].name);
     defs.produce = joined
       ? {verb: '일에서 빼기', result: '공수 초당 ' + r + ' 빠짐', small: who.name + '이(가) 공방 일에서 빠집니다 · 쌓인 공수는 남음', icon: 'close'}
       : {verb: recipe.name + '에 넣기', result: '공수 초당 ' + r + ' · ' + (crew.members.length + 1) + '명 함께',
-        small: (noBark ? items[bark].name + '이(가) 없어 들어가면 기다립니다 · ' : '') + '공수 ' + crew.need + '마다 ' + items[paper].name + ' ' + outQty + items[paper].unit + ' (' + items[bark].name + ' ' + inQty + items[bark].unit + ')', icon: 'make'};
+        small: (short.length ? short.join('·') + '이(가) 없어 들어가면 기다립니다 · ' : '') + '공수 ' + crew.need + '마다 ' + items[paper].name + ' ' + outQty + items[paper].unit + ' (' + inText + ')', icon: 'make'};
   }
   const noRole = '이 일은 짐꾼(또는 가주)이 합니다';
   const actions = ACTS.map(act => {

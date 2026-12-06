@@ -13,7 +13,7 @@ import {command, fresh, headOf, loadGame, options, tick} from '../simulation.mjs
 import {places} from '../world.mjs';
 import {conservedTick} from './support/conserved.mjs';
 
-const ITEMS = Object.keys(items);
+const ITEMS = Object.keys(items).filter(k => !items[k].core);   // E-1 core 물품은 full 시장에 없다
 const person = (s, id) => s.people.find(p => p.id === id);
 const seller = (market, item) => `market:${market}:seller:${item}`;
 function setStock(s, market, item, n) {

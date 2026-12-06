@@ -1,6 +1,7 @@
 // 건물 시트(내 생산 건물)·본가 시트·내 건물 목록. 3.6-2.
 // 버튼에는 아이콘 + 숫자만 두고 설명은 data-tip(길게 누르기)에 둔다. 모든 아이콘 버튼은 aria-label.
 // 한 번 만든 노드를 다시 쓰고 바뀐 값만 쓴다(HUD가 0.2초마다 다시 그려도 길게 누르는 중인 버튼이 사라지지 않는다).
+import {coin} from './engine/money.mjs';
 import {buildingsOf, clock, headOf, holdingsAtPlace, isCore, options, personView, places, refillShortage, staffOf, workshopStatus} from './simulation.mjs';
 import {items} from './data/items.mjs';
 import {markets} from './data/markets.mjs';
@@ -373,7 +374,7 @@ export function renderBuildingSheet(container, game, id, ctx) {
   });
   panel.staff.hidden = staff.length === 0;
   // 생산품 줄: 생산품이 둘 이상인 유형만. 지금 생산품은 눌린 칩, 아직 못 여는 것은 꺼진 칩.
-  const kinds = op ? productsOf(b.type) : [];
+  const kinds = op ? productsOf(b.type, game) : [];
   panel.products.hidden = kinds.length < 2;
   if (kinds.length >= 2) {
     const choices = headOptions(game).filter(o => o.id === 'setProduct' && o.target.place === id);
@@ -423,7 +424,7 @@ export function renderBuildingSheet(container, game, id, ctx) {
   if (next) {
     const opt = headOptions(game).find(o => o.id === 'commission' && o.target?.expand);
     setText(panel.expand.lastChild, String(next.cost));
-    setButton(panel.expand, {tip: opt ? opt.label + ' · ' + opt.detail : '증축 · 곡식 ' + next.cost + '말 · 가주가 이 건물에 서 있어야 합니다', label: '증축', enabled: Boolean(opt?.enabled)});
+    setButton(panel.expand, {tip: opt ? opt.label + ' · ' + opt.detail : '증축 · ' + coin(game, next.cost) + ' · 가주가 이 건물에 서 있어야 합니다', label: '증축', enabled: Boolean(opt?.enabled)});
   }
   panel.sellRow.hidden = !op || game.properties[id]?.owner !== 'player' || isCore(game);   // 건물 팔기는 핵심 모드에서 숨긴다
   const boss = headOf(game, 'player');
@@ -457,14 +458,14 @@ export function renderBuildingSheet(container, game, id, ctx) {
   panel.ops.hidden = !op;
   if (op) {
     const purse = game.families.player.purse;
-    const set = (node, value, tip) => { setText(node.lastChild, String(value)); setData(node, 'tip', tip + ' ' + value + '말'); setAttr(node, 'aria-label', tip + ' ' + value + '말'); };
+    const set = (node, value, tip) => { setText(node.lastChild, String(value)); setData(node, 'tip', tip + ' ' + coin(game, value)); setAttr(node, 'aria-label', tip + ' ' + coin(game, value)); };
     set(panel.budget, mandate.budget, '운영 예산');
     set(panel.income, mandate.income, '판매 수입'); set(panel.spent, mandate.spent, '재료비'); set(panel.wages, mandate.wages, '임금');
     set(panel.profit, mandate.income - mandate.spent - mandate.wages, '운영 이익');
     for (const [node, act, balance, verb] of [[panel.fund, 'fund', purse, '넣기'], [panel.withdraw, 'withdraw', mandate.budget, '빼기']]) {
       const amount = Math.min(5, balance);
       node.dataset.amount = String(amount); setText(node.lastChild, String(amount || 5));
-      setButton(node, {tip: '운영 예산 ' + verb + (amount ? ' · ' + amount + '말' : ' · ' + (act === 'fund' ? '가산이 없습니다' : '뺄 예산이 없습니다')),
+      setButton(node, {tip: '운영 예산 ' + verb + (amount ? ' · ' + coin(game, amount) : ' · ' + (act === 'fund' ? '가산이 없습니다' : '뺄 예산이 없습니다')),
         label: '운영 예산 ' + verb, enabled: amount > 0});
     }
     const short = refillShortage(game, id);
@@ -534,8 +535,8 @@ export function renderHomeSheet(container, game, id, ctx) {
   setHeadIcon(panel, buildingIcon('home'));
   setText(panel.name, placeLabel(game, id)); panel.level.hidden = true;
   const purse = game.families.player.purse;
-  setText(panel.purseStat.lastChild, String(purse));
-  setData(panel.purseStat, 'tip', '가문 금고(가산) ' + purse + '말'); setAttr(panel.purseStat, 'aria-label', '가문 금고 ' + purse + '말');
+  setText(panel.purseStat.lastChild, game.mode === 'core' ? coin(game, purse) : String(purse));
+  setData(panel.purseStat, 'tip', '가문 금고(가산) ' + coin(game, purse)); setAttr(panel.purseStat, 'aria-label', '가문 금고 ' + coin(game, purse));
   const kin = game.people.filter(p => p.family === 'player' && p.kin);
   const nodes = sync(panel.family, kin.map(p => p.id), key => personButton(kin.find(p => p.id === key)));
   nodes.forEach((wrap, i) => fillPerson(wrap, game, kin[i]));
