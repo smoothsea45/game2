@@ -100,12 +100,6 @@
 .ws-big.ws-pressed {animation: ws-press .2s ease-out}
 @keyframes ws-press {0% {transform: scale(1)} 40% {transform: scale(.96); background: #d9e4c9} 100% {transform: scale(1)}}
 .ws-pic {position: relative; display: grid; gap: 4px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: #f6f0df}
-.ws-pic-rows {display: grid; gap: 4px}
-.ws-pic-row {display: flex; align-items: center; gap: 8px; min-height: 26px}
-.ws-pic-name {flex: none; width: 64px; font: 700 12px var(--serif)}
-.ws-pic-icons {display: flex; flex-wrap: wrap; gap: 1px; min-width: 0}
-.ws-pic-icons .glyph {width: 18px; height: 18px; color: #6a795d}
-.ws-pic-more {font: 700 12px Georgia, var(--serif); font-style: normal}
 .ws-plus {position: absolute; right: 10px; top: -4px; font: 700 20px Georgia, var(--serif); color: var(--pine); text-shadow: 0 1px 0 #fff8e2; pointer-events: none; animation: ws-plus 1s ease-out forwards}
 @keyframes ws-plus {0% {opacity: 0; transform: translateY(8px)} 20% {opacity: 1} 100% {opacity: 0; transform: translateY(-26px)}}
 .ws-details > summary {min-height: 36px; display: flex; align-items: center; cursor: pointer; font: 700 13px var(--serif); color: var(--muted)}
@@ -148,10 +142,38 @@
 .sf-pack-qty {font:12px Georgia,var(--serif);color:var(--muted)}
 .sf-empty {font:12px var(--serif);color:var(--muted)}
 /* 공방 공동 작업 줄 */
-.ws-crew {display:grid;gap:3px;padding:4px 8px;border:1px solid #cdbf98;border-radius:4px;background:#fbf5e4}
-.ws-crew[hidden] {display:none}
-.ws-crew-text {font:700 12px var(--serif);color:var(--ink)}
-.ws-crew[data-state=wait] .ws-crew-text {color:#9b4a3a}
-.ws-crew[data-state=none] .ws-crew-text {color:var(--muted)}
-.ws-crew-bar {display:block;height:6px;border-radius:3px;background:#e3d8bd;overflow:hidden}
-.ws-crew-bar i {display:block;height:100%;background:var(--pine);transition:width .2s linear}
+
+/* E-4 생산 카드·창고 격자 */
+.ws-prod {display: grid; gap: 6px; padding: 6px 8px; border: 1px solid #cdbf98; border-radius: 4px; background: #fbf5e4}
+.ws-prod[hidden] {display: none}
+.ws-prod-row {display: flex; align-items: center; gap: 8px; min-width: 0}
+.ws-prod-out, .ws-prod-ins {display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; min-width: 0}
+.ws-prod-arrow {font: 700 18px Georgia, var(--serif); font-style: normal; color: #6a795d}
+.ws-good {display: grid; grid-template-columns: auto auto; align-items: center; justify-content: center; column-gap: 3px; min-width: 52px; padding: 3px 6px; border: 1px solid #cdbf98; border-radius: 4px; background: #f1ead9; color: var(--pine)}
+.ws-good .glyph {width: 28px; height: 28px}
+.ws-good b {font: 700 14px Georgia, var(--serif); color: var(--ink); font-variant-numeric: tabular-nums}
+.ws-why {grid-column: 1 / -1; text-align: center; font: 700 10px/1.2 var(--serif); font-style: normal; color: #b3402f}
+.ws-good[data-short="true"] {border-color: #b3402f; background: #f6e2d8; color: #b3402f}
+.ws-good[data-short="true"] b {color: #b3402f}
+.ws-prod-meter {display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px}
+.ws-prod-text {font: 700 12px var(--serif); color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums}
+.ws-prod[data-state=wait] .ws-prod-text {color: #9b4a3a}
+.ws-prod[data-state=none] .ws-prod-text {color: var(--muted)}
+.ws-pic {gap: 8px}
+.ws-store {display: grid; gap: 3px}
+.ws-store-title {margin: 0; font: 700 12px var(--serif); color: #4d5246}
+.ws-store-cells {display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px}
+.ws-cell {display: grid; place-items: center; align-content: center; gap: 0; min-height: 44px; padding: 2px; border: 1px solid #b7ae97; border-radius: 4px; background: #f1ead9; color: var(--pine); min-width: 0}
+.ws-cell .glyph {width: 22px; height: 22px}
+.ws-cell b {font: 700 12px Georgia, var(--serif); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap}
+.ws-cell[data-empty="true"] {border: 1px dashed #c4bb9f; background: transparent}
+@media (orientation: landscape) and (max-height: 500px) {
+  .ws-prod {padding: 4px 8px; gap: 3px}
+  .ws-good {min-width: 46px; padding: 2px 5px}
+  .ws-good .glyph {width: 22px; height: 22px}
+  .ws-cell {min-height: 38px}
+  .ws-cell .glyph {width: 18px; height: 18px}
+  .ws-store-cells {grid-template-columns: repeat(8, minmax(0, 1fr))}
+}
+.ws-crew-bar {display: block; height: 8px; border-radius: 4px; background: #e3d8bd; overflow: hidden}
+.ws-crew-bar i {display: block; height: 100%; background: var(--pine); transition: width .2s linear}

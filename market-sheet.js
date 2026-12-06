@@ -13,6 +13,7 @@ import {markets} from './data/markets.mjs';
 import {ruleOf} from './engine/market.mjs';
 import {coin} from './engine/money.mjs';
 import {tradeLine, forecastText} from './person-view.mjs';
+import {marketGrid} from './goods-view.mjs';
 // 돈 표기: 그릴 때마다 지금 판의 모드로(core 냥·푼, full 말).
 let money = n => n + '말', sheetGame = null;
 
@@ -52,8 +53,11 @@ function build() {
   const offices = el('button', 'of-open'); offices.type = 'button'; offices.dataset.act = 'offices'; offices.append(icon('seal'), el('i', null, '관직 보기')); offices.hidden = true;
   // C-2 핵심 모드: 물건 큰 카드(아이콘·이름·"지금 팔면 n말 · 아침보다 ↑↓"·하루 값 곡선). 전체 게임에서는 숨김.
   const cards = el('div', 'ms-cards'); cards.setAttribute('role', 'group'); cards.setAttribute('aria-label', '물건'); cards.hidden = true;
-  root.append(townRow, title, shift, offices, folks, gift, card.root, cards, tabs, sell, trade, legend, grid);
-  return {root, cards, shift, towns: townRow, title, offices, grid, legend, trade, tabs, sell, tab: 'buy', item: null, folks, gift, card, neighbor: null};
+  const key = el('p', 'ms-key'); key.hidden = true;   // E-4: 격자 머리 한 줄(빨강 사는 값 · 초록 파는 값 · 막대 재고)
+  key.append(el('b', 'ms-ask', '사는 값'), el('b', 'ms-bid', '파는 값'), el('span', null, '막대 재고(눈금 평소)'));
+  const detail = buildDetail();
+  root.append(townRow, title, shift, offices, folks, gift, card.root, key, cards, tabs, detail.root, sell, trade, legend, grid);
+  return {root, cards, key, detail, shift, towns: townRow, title, offices, grid, legend, trade, tabs, sell, tab: 'buy', item: null, folks, gift, card, neighbor: null};
 }
 // ---- 이웃 줄·부탁 카드 -------------------------------------------------------------
 function makeFolk(id) {
@@ -151,15 +155,12 @@ const SVG = 'http://www.w3.org/2000/svg';
 const CURVE_SLOTS = 24;   // 하루 표본 수(full 360초 / 15초, core 1440초 / 60초)
 function makeCard(item) {
   const b = el('button', 'ms-pcard'); b.type = 'button'; b.dataset.act = 'item'; b.dataset.item = item;
-  const top = el('span', 'ms-pcard-top'); top.append(icon(itemIcon(item)), el('strong', 'ms-pcard-name'), el('em', 'ms-pcard-have'));
-  const fore = el('span', 'ms-pcard-fore'); fore.hidden = true;
-  const svg = document.createElementNS(SVG, 'svg'); svg.setAttribute('class', 'ms-curve'); svg.setAttribute('viewBox', '0 0 100 32');
-  svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('aria-hidden', 'true');
-  const base = document.createElementNS(SVG, 'line'); base.setAttribute('class', 'ms-curve-base'); base.setAttribute('x1', '0'); base.setAttribute('x2', '100');
-  const line = document.createElementNS(SVG, 'polyline'); line.setAttribute('class', 'ms-curve-line');
-  const dot = document.createElementNS(SVG, 'circle'); dot.setAttribute('class', 'ms-curve-dot'); dot.setAttribute('r', '2.2');
-  svg.append(base, line, dot);
-  b.append(top, el('span', 'ms-pcard-line'), fore, svg);
+  const top = el('span', 'ms-pcard-top'), fore = el('em', 'ms-pcard-fore'); fore.hidden = true;
+  top.append(icon(itemIcon(item)), el('strong', 'ms-pcard-name'), fore);
+  const prices = el('span', 'ms-pcard-prices'); prices.append(el('b', 'ms-ask'), el('b', 'ms-bid'), el('i', 'ms-none', '없음'));
+  const meter = el('span', 'ms-pcard-meter'), bar = el('span', 'ms-pcard-bar'); bar.append(el('i'), el('u'));
+  meter.append(bar, el('em', 'ms-pcard-have'));
+  b.append(top, prices, meter);
   return b;
 }
 // 곡선 좌표: x = 하루 안의 순서, y = 이 물품 값의 최저~최고 안 위치.
@@ -167,27 +168,52 @@ export function curvePoints(bids, rule) {
   const span = Math.max(1, rule.max - rule.min);
   return bids.map((v, i) => [Math.round(i / (CURVE_SLOTS - 1) * 1000) / 10, Math.round((29 - 26 * Math.max(0, Math.min(1, (v - rule.min) / span))) * 10) / 10]);
 }
-function fillCardItem(b, row, selected, pulse, market) {
+// 좁은 칸엔 푼 숫자만(냥·푼 풀이는 tip).
+function fillCardItem(b, g, selected) {
+  const [top, prices, meter] = b.children, fore = top.lastChild, ftext = forecastText(g.forecast);
+  setText(top.children[1], g.name);
+  fore.hidden = !ftext; setText(fore, g.forecast === 'up' ? '↑' : g.forecast === 'down' ? '↓' : ''); setData(fore, 'dir', g.forecast ?? ''); setData(fore, 'tip', ftext);
+  const [ask, bid, none] = prices.children;
+  setText(ask, String(g.ask)); setText(bid, String(g.bid));
+  ask.hidden = bid.hidden = g.absent; none.hidden = !g.absent;
+  setData(ask, 'tip', '사는 값 · 한 ' + g.unit + '에 ' + money(g.ask)); setData(bid, 'tip', '파는 값 · 한 ' + g.unit + '에 ' + money(g.bid));
+  const [bar, have] = meter.children, w = Math.round(g.fill * 100) + '%';
+  if (bar.firstChild.style.width !== w) bar.firstChild.style.width = w;
+  setText(have, String(g.stock));
+  setData(bar, 'tip', g.tip);
+  setData(b, 'absent', String(g.absent));
+  const said = g.absent ? '아직 시전에 없음' : '사는 값 ' + money(g.ask) + ' · 파는 값 ' + money(g.bid);
+  const text = g.name + ' · ' + said + ' · ' + g.tip + (ftext ? ' · ' + ftext : '');
+  setButton(b, {tip: text, label: text, pressed: selected});
+}
+// 고른 물건의 펼침: 하루 곡선 + "지금 팔면…" 문장 + 예보. 한 번 만들어 둔다.
+function buildDetail() {
+  const root = el('div', 'ms-detail'); root.hidden = true;
+  const head = el('p', 'ms-detail-head'); head.append(icon('coin'), el('strong'), el('span', 'ms-pcard-line'), el('em', 'ms-pcard-fore'));
+  const svg = document.createElementNS(SVG, 'svg'); svg.setAttribute('class', 'ms-curve'); svg.setAttribute('viewBox', '0 0 100 32');
+  svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('aria-hidden', 'true');
+  const base = document.createElementNS(SVG, 'line'); base.setAttribute('class', 'ms-curve-base'); base.setAttribute('x1', '0'); base.setAttribute('x2', '100');
+  const line = document.createElementNS(SVG, 'polyline'); line.setAttribute('class', 'ms-curve-line');
+  const dot = document.createElementNS(SVG, 'circle'); dot.setAttribute('class', 'ms-curve-dot'); dot.setAttribute('r', '2.2');
+  svg.append(base, line, dot);
+  root.append(head, svg);
+  return {root, head, svg, icon: null};
+}
+function fillDetail(d, row, pulse, market) {
   const rule = ruleOf(sheetGame, market, row.item), morning = pulse?.morning(row.item) ?? null, line = sellLine(row, morning, money);
-  setText(b.firstChild.children[1], row.name);
-  setText(b.firstChild.children[2], '시전 ' + row.stock + row.unit);
-  const text = b.children[1];
-  // E-2: 아직 시전에 한 번도 안 나온 물건
-  if (row.absent) { setText(text, '아직 시전에 없음'); setData(text, 'dir', 'even'); setData(b, 'absent', 'true'); }
-  else { setText(text, line.text); setData(text, 'dir', line.dir); setData(b, 'absent', 'false'); }
-  const fore = b.children[2], ftext = forecastText(row.forecast);
+  const [glyph, name, text, fore] = d.head.children, ftext = forecastText(row.forecast);
+  if (d.icon !== row.item) { d.icon = row.item; glyph.replaceWith(icon(itemIcon(row.item))); }
+  setText(name, row.name);
+  setText(text, row.absent ? '아직 시전에 없음' : line.text); setData(text, 'dir', row.absent ? 'even' : line.dir);
   fore.hidden = !ftext; setText(fore, ftext); setData(fore, 'dir', row.forecast ?? '');
-  const svg = b.lastChild, [base, poly, dot] = svg.children;
-  const pts = curvePoints(pulse?.curve(row.item) ?? [], rule);
+  const [base, poly, dot] = d.svg.children, pts = curvePoints(pulse?.curve(row.item) ?? [], rule);
   if (morning !== null) { const y = String(curvePoints([morning], rule)[0][1]); base.setAttribute('y1', y); base.setAttribute('y2', y); base.style.display = ''; } else base.style.display = 'none';
   const str = pts.map(p => p.join(',')).join(' ');
   if (poly.getAttribute('points') !== str) poly.setAttribute('points', str);
   const last = pts[pts.length - 1];
   dot.style.display = last ? '' : 'none';
   if (last) { dot.setAttribute('cx', String(last[0])); dot.setAttribute('cy', String(last[1])); }
-  setData(b, 'dir', row.absent ? 'even' : line.dir);
-  const said = (row.absent ? '아직 시전에 없음' : line.text) + (ftext ? ' · ' + ftext : '');
-  setButton(b, {tip: row.name + ' · ' + said + ' · 시장 재고 ' + row.stock + row.unit, label: row.name + ' ' + said, pressed: selected});
+  setData(d.root, 'dir', row.absent ? 'even' : line.dir);
 }
 function makeTown(market) {
   const b = el('button', 'ms-town'); b.type = 'button'; b.dataset.act = 'town'; b.dataset.market = market;
@@ -298,7 +324,14 @@ export function renderMarketSheet(container, game, market, selectedId, ctx) {
   if (!view.rows.some(r => r.item === panel.item)) panel.item = null;
   const edicts = edictBadges(game, market);
   sync(panel.grid, view.rows.map(r => r.item), makeItem).forEach((b, i) => { const it = view.rows[i].item, e = edicts[it] ?? {}; fillItem(b, view.rows[i], b.dataset.item === panel.item, e, e.ban ? banTip(game, market, it, e.ban) : ''); });
-  if (core) sync(panel.cards, view.rows.map(r => r.item), makeCard).forEach((b, i) => fillCardItem(b, view.rows[i], b.dataset.item === panel.item, ctx.pulse, market));
+  panel.key.hidden = !core; panel.title.hidden = core;
+  if (core) {
+    const grid4 = marketGrid(game, market);
+    sync(panel.cards, grid4.map(g => g.item), makeCard).forEach((b, i) => fillCardItem(b, grid4[i], b.dataset.item === panel.item));
+    const row = view.rows.find(r => r.item === panel.item);
+    panel.detail.root.hidden = !row;
+    if (row) fillDetail(panel.detail, row, ctx.pulse, market);
+  } else panel.detail.root.hidden = true;
   panel.tabs.querySelectorAll('.ms-tab').forEach(b => setButton(b, {tip: b.dataset.tab === 'buy' ? '사기 · 이 시장이 파는 물품' : '팔기 · 짐의 물품을 팔고 매대에서 집기',
     label: b.dataset.tab === 'buy' ? '사기' : '팔기', pressed: b.dataset.tab === panel.tab}));
   const selling = panel.tab === 'sell';
@@ -373,7 +406,11 @@ function listen(panel) {
     }
     if (act === 'offices') { panel.ctx.openOffices(); return; }
     if (act === 'tab') { panel.tab = button.dataset.tab; panel.ctx.refresh(); return; }
-    if (act === 'item') { panel.item = panel.item === button.dataset.item ? null : button.dataset.item; panel.ctx.refresh(); return; }
+    if (act === 'item') {
+      panel.item = panel.item === button.dataset.item ? null : button.dataset.item; panel.ctx.refresh();
+      if (panel.item && panel.root.dataset.core === 'true') requestAnimationFrame(() => (panel.tab === 'buy' ? panel.trade : panel.detail.root).scrollIntoView?.({block: 'nearest'}));
+      return;
+    }
     if (button.getAttribute('aria-disabled') === 'true') { if (button.dataset.tip) panel.ctx.notify(button.dataset.tip, true); return; }
     if (button.dataset.order === 'present') panel.ctx.pick = false;
     panel.ctx.issue(button.dataset.order, JSON.parse(button.dataset.target));

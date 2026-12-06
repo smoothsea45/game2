@@ -16,6 +16,7 @@ import {renderRoutePanel} from './route-panel.js';
 import {cartsAt} from './engine/trade.mjs';
 import {salePrice} from './engine/sale.mjs';
 import {workshopCard} from './workshop-view.mjs';
+import {productionCard, storeGrid} from './goods-view.mjs';
 
 const panels = new WeakMap();
 const keeperNames = {shelf: '선반', counter: '판매 칸', reserved: '작업용'};
@@ -251,12 +252,22 @@ function buildCore(panel) {
   panel.core = el('div', 'ws-core'); panel.core.hidden = true;
   panel.workers = el('div', 'ws-workers'); panel.workers.setAttribute('role', 'group'); panel.workers.setAttribute('aria-label', '일꾼');
   panel.bigs = el('div', 'ws-bigs'); panel.bigs.setAttribute('role', 'group'); panel.bigs.setAttribute('aria-label', '공방 일');
-  panel.pic = el('div', 'ws-pic'); panel.pic.setAttribute('role', 'group'); panel.pic.setAttribute('aria-label', '공방 재고');
-  panel.picRows = el('div', 'ws-pic-rows'); panel.pic.append(panel.picRows);
-  // 공방 공동 작업 줄(핵심 모드): 함께 쌓는 공수 막대와 인원.
-  panel.crew = el('div', 'ws-crew'); panel.crew.setAttribute('role', 'status');
-  panel.crewText = el('span', 'ws-crew-text'); panel.crewBar = el('span', 'ws-crew-bar'); panel.crewBar.append(el('i'));
-  panel.crew.append(panel.crewText, panel.crewBar); panel.crew.hidden = true;
+  // 창고 격자(E-4): 공방 선반 · 시전 판매 칸 · 고른 사람 짐. 칸마다 그림 + 수.
+  panel.pic = el('div', 'ws-pic'); panel.pic.setAttribute('role', 'group'); panel.pic.setAttribute('aria-label', '창고');
+  panel.groups = {};
+  for (const key of ['shelf', 'stall', 'pack']) {
+    const g = el('div', 'ws-store'); g.dataset.group = key;
+    g.append(el('h4', 'ws-store-title'), el('div', 'ws-store-cells'));
+    panel.groups[key] = g; panel.pic.append(g);
+  }
+  // 생산 카드(E-4): 결과 그림 ← 재료 그림, 공방 공동 작업 진행 막대와 남은 시간.
+  panel.crew = el('div', 'ws-prod'); panel.crew.setAttribute('role', 'status');
+  const row = el('div', 'ws-prod-row');
+  panel.prodOut = el('span', 'ws-prod-out'); panel.prodIns = el('span', 'ws-prod-ins');
+  row.append(panel.prodOut, el('i', 'ws-prod-arrow', '←'), panel.prodIns);
+  panel.crewText = el('span', 'ws-prod-text'); panel.crewBar = el('span', 'ws-crew-bar'); panel.crewBar.append(el('i'));
+  const meter = el('div', 'ws-prod-meter'); meter.append(panel.crewBar, panel.crewText);
+  panel.crew.append(row, meter); panel.crew.hidden = true;
   panel.skill = el('p', 'ws-skill'); panel.skill.hidden = true;   // E-3: 고른 일꾼의 손재주 → 뜨기 초
   panel.core.append(panel.workers, panel.skill, panel.crew, panel.bigs, panel.pic);
   panel.details = el('details', 'ws-details'); panel.details.hidden = true;
@@ -289,6 +300,51 @@ function bigAct(panel, button) {
     cx.issue(a.issue ?? a.act, undefined, worker);
   } else cx.issue(a.issue ?? a.act, a.target, worker);
 }
+// 물건 칸: 그림 + 수(짐꾼이면 n/cap). cell이 null이면 빈 칸(점선).
+function goodCell(cell, name) {
+  const b = el('span', 'ws-cell'); b.setAttribute('role', 'img');
+  if (!cell) { b.dataset.empty = 'true'; b.setAttribute('aria-label', '빈 칸'); return b; }
+  const text = cell.cap ? cell.qty + '/' + cell.cap : String(cell.qty), full = items[cell.item].name + ' ' + text + items[cell.item].unit;
+  b.append(icon(itemIcon(cell.item)), el('b', null, text));
+  b.dataset.tip = full; b.setAttribute('aria-label', full);
+  return b;
+}
+function fillGroup(group, title, cells) {
+  setText(group.firstChild, title);
+  const key = cells.map(c => c ? c.item + ':' + c.qty + ':' + (c.cap ?? '') : '-').join(',');
+  const box = group.lastChild;
+  if (box.dataset.k !== key) { box.dataset.k = key; box.replaceChildren(...cells.map(c => goodCell(c))); }
+}
+// 재료 칸: 모자라면 빨강(data-short) + 이유 글.
+function fillProduction(panel, card, prod) {
+  panel.crew.hidden = !prod;
+  if (!prod) return;
+  const outKey = prod.out.item + prod.out.qty, inKey = prod.inputs.map(i => [i.item, i.qty, i.short, i.why, i.have].join(':')).join(',');
+  setData(panel.crew, 'state', prod.state);
+  if (panel.prodOut.dataset.k !== outKey) {
+    panel.prodOut.dataset.k = outKey;
+    const c = el('span', 'ws-good'); c.append(icon(itemIcon(prod.out.item)), el('b', null, '×' + prod.out.qty));
+    c.dataset.tip = prod.out.name + ' ' + prod.out.qty + items[prod.out.item].unit; c.setAttribute('aria-label', c.dataset.tip);
+    panel.prodOut.replaceChildren(c);
+  }
+  if (panel.prodIns.dataset.k !== inKey) {
+    panel.prodIns.dataset.k = inKey;
+    panel.prodIns.replaceChildren(...prod.inputs.map(i => {
+      const c = el('span', 'ws-good'); c.dataset.short = String(i.short);
+      c.append(icon(itemIcon(i.item)), el('b', null, '×' + i.qty));
+      if (i.why) c.append(el('em', 'ws-why', i.why));
+      const tip = items[i.item].name + ' ' + i.qty + items[i.item].unit + ' 필요 · 선반 ' + i.have + (i.short ? ' · 모자람' + (i.why ? ' · ' + i.why : '') : '');
+      c.dataset.tip = tip; c.setAttribute('aria-label', tip);
+      return c;
+    }));
+  }
+  const w = prod.pct + '%';
+  if (panel.crewBar.firstChild.style.width !== w) panel.crewBar.firstChild.style.width = w;
+  const text = prod.pct + '%' + (prod.left ? ' · ' + prod.left : prod.state === 'wait' ? ' · 재료를 기다림' : prod.state === 'none' ? ' · 일꾼 없음' : '');
+  setText(panel.crewText, text);
+  setData(panel.crew, 'tip', card.crew?.text ?? text);
+  setAttr(panel.crew, 'aria-label', prod.out.name + ' ' + prod.out.qty + ' ← ' + prod.inputs.map(i => items[i.item].name + ' ' + i.qty).join(' + ') + ' · ' + text);
+}
 function floatPlus(panel, n) {
   const chip = el('span', 'ws-plus', '+' + n); chip.setAttribute('aria-hidden', 'true');
   panel.pic.append(chip);
@@ -314,13 +370,7 @@ function fillCore(panel, game, id) {
     const dash = prog ? String(Math.max(0, Math.min(1, prog.remaining / prog.duration)) * RING) : '0';
     if (arc.dataset.d !== dash) { arc.dataset.d = dash; arc.setAttribute('stroke-dashoffset', String(RING - Number(dash))); }
   });
-  panel.crew.hidden = !card.crew;
-  if (card.crew) {
-    setText(panel.crewText, card.crew.text);
-    setData(panel.crew, 'state', card.crew.held ? 'work' : card.crew.waiting ? 'wait' : 'none');
-    const w = card.crew.held ? Math.round(100 * Math.min(1, card.crew.effort / card.crew.need)) + '%' : '0%';
-    if (panel.crewBar.firstChild.style.width !== w) panel.crewBar.firstChild.style.width = w;
-  }
+  fillProduction(panel, card, productionCard(game, id));
   const bn = sync(panel.bigs, card.actions.map(a => a.act), bigButton);
   bn.forEach((b, i) => {
     const a = card.actions[i];
@@ -329,21 +379,12 @@ function fillCore(panel, game, id) {
     setText(t.children[0], a.verb); setText(t.children[1], '→ ' + a.result); setText(t.children[2], a.small);
     setButton(b, {tip: a.tip, label: a.verb + ' → ' + a.result, enabled: a.enabled});
   });
-  // 재고 그림: 물품 아이콘을 개수만큼(최대 12개 + "+n").
-  const rows = card.stock.shelf.filter(r => r.item === card.items.bark || r.item === card.items.paper);
-  const rn = sync(panel.picRows, rows.map(r => r.item), item => {
-    const row = el('div', 'ws-pic-row'); row.dataset.item = item;
-    row.append(el('span', 'ws-pic-name'), el('span', 'ws-pic-icons'), el('i', 'ws-pic-more'));
-    return row;
-  });
-  rn.forEach((row, i) => {
-    const r = rows[i], shown = Math.min(r.qty, 12), key = r.item + shown;
-    setText(row.children[0], r.name + ' ' + r.qty);
-    const icons = row.children[1];
-    if (icons.dataset.k !== key) { icons.dataset.k = key; icons.replaceChildren(...Array.from({length: shown}, () => icon(itemIcon(r.item)))); }
-    setText(row.children[2], r.qty > 12 ? '+' + (r.qty - 12) : '');
-    setAttr(row, 'aria-label', r.name + ' ' + r.qty + items[r.item].unit);
-  });
+  // 창고 격자: 공방 선반 · 시전 판매 칸 · 고른 사람 짐.
+  const grid = storeGrid(game, id, card.selected), rows = card.stock.shelf.filter(r => r.item === card.items.bark || r.item === card.items.paper);
+  const who = chosen?.head ? '가주' : chosen?.name ?? '';
+  fillGroup(panel.groups.shelf, '공방 선반', grid.shelf);
+  fillGroup(panel.groups.stall, '시전 판매 칸', grid.stall);
+  fillGroup(panel.groups.pack, (who ? who + ' ' : '') + '짐', grid.pack.cells);
   const paper = rows.find(r => r.item === card.items.paper)?.qty ?? 0;
   if (panel.lastPaper !== null && paper > panel.lastPaper) floatPlus(panel, paper - panel.lastPaper);
   panel.lastPaper = paper;

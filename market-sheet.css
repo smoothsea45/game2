@@ -94,27 +94,59 @@
 .ms-stat[data-fix=true]::after {content: '고시'; margin-left: 2px; padding: 0 3px; border-radius: 2px; background: #3f5f8a; color: #fff; font: 700 9px/13px var(--serif)}
 .ms-line-note {overflow-wrap: anywhere}
 
-/* C-2 핵심 모드: 물건 큰 카드(세로 폰 2×2, 가로 4열) */
-.ms-cards {display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px}
+/* E-4 핵심 모드: 물건 격자(세로 3열·가로 5열). 카드 = 그림 + 이름 · 사는 값(빨강) / 파는 값(초록) · 재고 막대(눈금 = 평소) · 예보 화살표 */
+.ms-key {margin: 0; display: flex; flex-wrap: wrap; gap: 2px 10px; font: 600 11px var(--serif); color: #4d5246}
+.ms-key b {font-weight: 700}
+.ms-key[hidden], .ms-detail[hidden] {display: none}
+.ms-ask {color: #a3392a}
+.ms-bid {color: #1f6b43}
+.ms-cards {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px}
 .ms-cards[hidden] {display: none}
-.ms-pcard {display: grid; gap: 4px; padding: 8px; border: 1px solid #b7ae97; border-radius: 4px; background: #f1ead9; color: var(--ink); text-align: left; min-width: 0}
+.ms-pcard {display: grid; gap: 2px; padding: 5px 6px; border: 1px solid #b7ae97; border-radius: 4px; background: #f1ead9; color: var(--ink); text-align: left; min-width: 0}
 .ms-pcard[aria-pressed="true"] {border-color: var(--pine); box-shadow: inset 0 0 0 2px var(--pine)}
-.ms-pcard-top {display: flex; align-items: center; gap: 6px; min-width: 0}
-.ms-pcard-top .glyph {width: 30px; height: 30px; color: var(--pine); flex: none}
-.ms-pcard-name {font: 700 16px var(--serif); white-space: nowrap}
-.ms-pcard-have {margin-left: auto; font: 600 11px var(--serif); font-style: normal; color: #6a795d; white-space: nowrap}
-.ms-pcard-line {font: 700 13px/1.3 var(--serif); word-break: keep-all}
-.ms-pcard[data-dir="up"] .ms-pcard-line {color: #1f6b43}
-.ms-pcard[data-dir="down"] .ms-pcard-line {color: #a3392a}
+.ms-pcard-top {display: flex; align-items: center; gap: 4px; min-width: 0}
+.ms-pcard-top .glyph {width: 26px; height: 26px; color: var(--pine); flex: none}
+.ms-pcard-name {font: 700 13px var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0}
+.ms-pcard-top .ms-pcard-fore {margin-left: auto; font: 700 15px/1 Georgia, var(--serif); font-style: normal; flex: none}
+.ms-pcard-prices {display: flex; justify-content: space-between; align-items: baseline; gap: 4px; font: 700 14px Georgia, var(--serif); font-variant-numeric: tabular-nums}
+.ms-none {font: 600 11px var(--serif); font-style: normal; color: #6b665a}
+.ms-pcard-meter {display: flex; align-items: center; gap: 4px}
+.ms-pcard-bar {position: relative; flex: 1; height: 6px; border-radius: 3px; background: #ddd4bb}
+.ms-pcard-bar i {display: block; height: 100%; border-radius: 3px; background: #6a8b5e}
+.ms-pcard-bar u {position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: #6b4e2a; text-decoration: none}
+.ms-pcard-have {font: 600 10px Georgia, var(--serif); font-style: normal; color: #6a795d; min-width: 14px; text-align: right; font-variant-numeric: tabular-nums}
 .ms-pcard[data-absent="true"] {opacity: .62; border-style: dashed}
+.ms-pcard:focus-visible {outline: 2px solid var(--copper); outline-offset: 1px}
+.ms-detail {display: grid; gap: 4px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: #f6f0df}
+.ms-detail-head {margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px}
+.ms-detail-head .glyph {width: 22px; height: 22px; color: var(--pine)}
+.ms-detail-head strong {font: 700 15px var(--serif)}
+.ms-pcard-line {font: 700 13px/1.3 var(--serif); word-break: keep-all}
+.ms-detail[data-dir="up"] .ms-pcard-line {color: #1f6b43}
+.ms-detail[data-dir="down"] .ms-pcard-line {color: #a3392a}
 .ms-curve {width: 100%; height: 34px; display: block; overflow: visible; background: #f8f2e0; border-radius: 3px}
 .ms-curve-base {stroke: #b7ae97; stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke}
 .ms-curve-line {fill: none; stroke: var(--pine); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke}
 .ms-curve-dot {fill: var(--copper)}
-.ms-pcard[data-dir="down"] .ms-curve-line {stroke: #a3392a}
-.ms-pcard:focus-visible {outline: 2px solid var(--copper); outline-offset: 1px}
+.ms-detail[data-dir="down"] .ms-curve-line {stroke: #a3392a}
+@media (orientation: landscape) {
+  .ms-cards {grid-template-columns: repeat(5, minmax(0, 1fr))}
+}
+/* 시장 시트 높이: 15품목이 스크롤 없이 한 화면(세로 72dvh, 가로 = 명단 위부터 시계 아래까지) */
+@media (orientation: portrait) {
+  #book-dialog:has(.ms[data-core="true"]) {max-height: min(72dvh, calc(100dvh - var(--stack) - 130px))}
+}
 @media (orientation: landscape) and (max-height: 500px) {
-  .ms-pcard {padding: 6px; gap: 3px}
-  .ms-pcard-top .glyph {width: 24px; height: 24px}
+  #book-dialog:has(.ms[data-core="true"]) {width: min(680px, calc(100vw - var(--edge-left) - var(--edge-right) - 8px)); max-height: calc(100dvh - var(--edge-top) - var(--edge-bottom) - 86px)}
+  #book-dialog:has(.ms[data-core="true"]) {padding-bottom: 8px}
+  .ms[data-core="true"] {gap: 3px}
+  .ms[data-core="true"] .ms-tab {min-height: 34px}
+  .ms-pcard {padding: 2px 5px; gap: 0 5px; grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: "ico name fore" "ico prices prices" "ico meter meter"; align-items: center}
+  .ms-pcard-top {display: contents}
+  .ms-pcard-top .glyph {grid-area: ico; width: 22px; height: 22px}
+  .ms-pcard-name {grid-area: name}
+  .ms-pcard-top .ms-pcard-fore {grid-area: fore}
+  .ms-pcard-prices {grid-area: prices; font-size: 13px}
+  .ms-pcard-meter {grid-area: meter}
   .ms-curve {height: 26px}
 }
