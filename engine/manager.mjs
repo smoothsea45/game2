@@ -5,12 +5,12 @@ import {places, activeScenario} from '../world.mjs';
 import {isCore} from './mode.mjs';
 import {recipes} from '../data/recipes.mjs';
 import {address} from './ledger.mjs';
-import {newMandate, outputsOf, wordsOf} from './buildings.mjs';
+import {keptOnShelf, newMandate, outputsOf, wordsOf} from './buildings.mjs';
 import {isCount, josa, currentStep, fillText, note, clock} from './steps.mjs';
 import {operationOf, ownerOf, startAction} from './actions.mjs';
 import {buyLot, quoteBuy} from './market.mjs';
 import {lotAt} from './upgrades.mjs';
-import {needsFill} from './counter.mjs';
+import {fillAmounts, needsFill} from './counter.mjs';
 import {banBar} from './offices.mjs';
 
 // 운영 유형인 건물마다 위임 장부 하나.
@@ -152,7 +152,7 @@ function runMandate(s, id) {
     if (isCore(s) && inCrew(s, crafter) && shelfOutputs(s, id) >= cap) { crafter.plans = []; crafter.status = '명령 대기'; continue; }
     if (crafter.plans.length !== 0 || crafter.owed > 0) continue;
     if (shelfOutputs(s, id) >= cap) continue;
-    if (s.buildings[id].counter.open && !stocking() && needsFill(s, id) && shelfOutputs(s, id) > 0 && startAction(s, crafter, 'stock')) continue;
+    if (s.buildings[id].counter.open && !stocking() && needsFill(s, id) && fillAmounts(s, id).length > 0 && startAction(s, crafter, 'stock')) continue;
     if (shelfAt(s, id, op.buy.item) >= need) startAction(s, crafter, 'produce');
   }
   const hauler = haulers.find(h => !(h.owed > 0));
@@ -182,7 +182,7 @@ function runMandate(s, id) {
   }
   // 같은 가문의 켜진 수레 노선이 이 건물 선반에서 생산물을 싣는 동안은 짐꾼이 선반을 시장으로 나르지 않는다(수레 몫).
   const cartTakes = item => Object.values(s.routes ?? {}).some(r => r.family === ownerOf(s, id) && r.enabled && r.driver !== null && r.from === id && r.item === item);
-  const shelved = outputsOf(s, id).find(item => shelfAt(s, id, item) && !cartTakes(item));
+  const shelved = outputsOf(s, id).find(item => shelfAt(s, id, item) && !cartTakes(item) && !keptOnShelf(s, id, item));   // E-6: 재료가 되는 중간재는 싣지 않는다
   if (shelved) startAction(s, hauler, 'haul', {item: shelved});
   else if (stallSale() || waiting || canBuy) startAction(s, hauler, 'marketErrand');
 }

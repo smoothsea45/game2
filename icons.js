@@ -102,11 +102,13 @@ export const glyphs = {
   vat:'M3 11h18l-2 9H5ZM3 11q9-5 18 0M7 8l-2-4m12 4 2-4',shelves:'M4 4v16M20 4v16M4 9h16M4 15h16M7 9V6h3v3m3 6v-3h4v3',
   bench:'M3 10h18v3H3ZM5 13v7m14-7v7M8 10V6h8v4',stampPaper:'M5 3h10l4 4v14H5ZM15 3v4h4M8 12h8M8 16h8M10 10v8m4-8v8',
   rain:'M7 14a4 4 0 0 1 0-8 5 5 0 0 1 10 1 3.500 3.500 0 0 1 0 7ZM8 17l-1 3m5-3-1 3m5-3-1 3',
-  shield:'M12 3l7 3v6q0 6-7 9-7-3-7-9V6ZM12 8v8M8 11h8'
+  shield:'M12 3l7 3v6q0 6-7 9-7-3-7-9V6ZM12 8v8M8 11h8',
+  // E-6 출신 화면
+  lock:'M6 11h12v9H6ZM8 11V8a4 4 0 0 1 8 0v3M12 15v2'
 };
 // 물품·건물 정의에 icon을 달지 않고 여기서 잇는다. 새 물품·건물은 tests/icons.test.mjs가 빠짐을 잡는다.
 export const itemIcons = {bark:'bark',paper:'paper',cotton:'cotton',cloth:'cloth',rice:'riceSack',liquor:'liquor',thickPaper:'thickPaper',patternPaper:'stampPaper',fineCloth:'cloth',dyedCloth:'cloth',clearWine:'wineCup',soju:'gourd',herb:'cotton',riceCake:'layerCake',jeolpyeon:'stampCakes',yakgwa:'flowerCake',decoction:'liquor',pill:'bark',cheongsim:'bark',copybook:'paper',eonhae:'paper',jokbo:'paper',ricePaste:'pasteBowl',nuruk:'nurukCake',honey:'honeyJar',sesame:'sesamePod',sesameOil:'oilBottle',charcoal:'charcoal'};
-export const buildingIcons = {home:'hanok',paperShop:'paperShop',clothShop:'clothShop',brewery:'brewery',riceCake:'brewery',apothecary:'paperShop',scribe:'paperShop',guardHouse:'hanok',market:'stall',countryMarket:'village',office:'seal',lot:'lot'};
+export const buildingIcons = {home:'hanok',stall:'stall',paperShop:'paperShop',clothShop:'clothShop',brewery:'brewery',riceCake:'layerCake',apothecary:'paperShop',scribe:'paperShop',guardHouse:'hanok',market:'stall',countryMarket:'village',office:'seal',lot:'lot'};
 export const abilityIcons = {craft:'skill',trade:'calc',vigor:'strength',stamina:'stamina',charm:'speech',insight:'eye',letters:'book',martial:'sword'};
 export const itemIcon = key => itemIcons[key]??'coin';
 export const buildingIcon = type => buildingIcons[type]??'hanok';

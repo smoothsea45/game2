@@ -54,3 +54,56 @@ test('staff view lists hired workers (not family) with a pack of slots', () => {
   for (let i = 0; i < 64 * 60 && !(packOf(s, p).find(r => r.item === 'paper').qty > 0); i++) tick(s, 1 / 64);
   assert.equal(packOf(s, p).find(r => r.item === 'paper').qty, 4);
 });
+
+const origin = id => fresh(undefined, 'core', {origin: id, head: {}});
+
+test('tavern: the goal and steps name the shop product (탁주) and ingredient (쌀), not paper', () => {
+  const s = origin('tavern');
+  let n = nextStep(s);
+  assert.match(n.goal, /★5 — 탁주를 팔면 별이 오릅니다/);
+  assert.doesNotMatch(n.goal + n.text, /한지|닥/);
+  assert.equal(n.act, 'enter'); assert.equal(n.place, 'workshop'); assert.match(n.text, /탁주 빚기에 넣기/);
+  // 쌀이 떨어지면 쌀 사기
+  s.ledger.consume('player:workshop:shelf:rice', held(s, {owner: 'player', place: 'workshop', role: 'shelf', item: 'rice'}));
+  s.ledger.consume('player:workshop:shelf:nuruk', held(s, {owner: 'player', place: 'workshop', role: 'shelf', item: 'nuruk'}));
+  n = nextStep(s);
+  assert.match(n.text, /쌀(이|가) 없습니다/); assert.equal(n.act, 'move'); assert.equal(n.place, 'market');
+  // 시전 매대에 탁주가 쌓이면 팔러 간다
+  s.ledger.produce('player:market:stall:liquor', 6);
+  n = nextStep(s);
+  assert.match(n.text, /탁주 6동이/); assert.equal(n.act, 'move');
+  const head = s.people.find(p => p.head && p.family === 'player'); head.at = 'market';
+  assert.equal(nextStep(s).act, 'select');
+  s.renown.star = 5;
+  assert.match(nextStep(s).goal, /달성/);
+});
+
+test('rice cake origin names 시루떡', () => {
+  const n = nextStep(origin('cake'));
+  assert.match(n.goal, /시루떡을 팔면 별이 오릅니다/);
+  assert.match(n.text, /시루떡 찌기에 넣기/);
+});
+
+test('trader (stall, no production): put goods down, then buy cheap goods, then wait for customers', () => {
+  const s = origin('trader');
+  const before = JSON.stringify(s);
+  const head = s.people.find(p => p.head && p.family === 'player');
+  assert.match(nextStep(s).goal, /★5 — 싸게 사서 좌판에서 되팔면/);
+  assert.equal(JSON.stringify(s), before, 'reading does not change the game');
+  // 판매 칸이 비었다 → 시전에서 값이 싼 물건 사기
+  let n = nextStep(s);
+  assert.match(n.text, /값이 싼 물건 사기/); assert.equal(n.act, 'move'); assert.equal(n.place, 'market');
+  head.at = 'market';
+  n = nextStep(s); assert.equal(n.act, 'market'); assert.match(n.text, /값이 싼 물건 사기/);
+  // 가주 짐에 물건이 있다 → 좌판으로 가서 내려놓기
+  s.ledger.produce('player::' + head.id + ':charcoal', 3);
+  n = nextStep(s);
+  assert.match(n.text, /숯 3섬/); assert.equal(n.act, 'move'); assert.equal(n.place, 'workshop');
+  head.at = 'workshop';
+  n = nextStep(s); assert.equal(n.act, 'select'); assert.match(n.text, /내려놓기/);
+  // 판매 칸에 물건이 오르면 손님을 기다린다
+  s.ledger.consume('player::' + head.id + ':charcoal', 3);
+  s.ledger.produce('player:workshop:counter:charcoal', 3);
+  n = nextStep(s);
+  assert.match(n.text, /손님이 좌판에서 사 가는 중/); assert.equal(n.place, 'workshop');
+});

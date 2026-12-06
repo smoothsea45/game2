@@ -22,8 +22,10 @@ export function interiorKind(game, id) {
 
 const sum = (game, owner, place, role, list) => list.reduce((n, item) => n + held(game, {owner, place, role, item}), 0);
 
-// 지통 수(E-5): 단 2부터 둘, 작업대(workbench·workbench2)마다 하나씩 더(최대 4).
-export const vatCount = (game, id) => Math.min(4, (game.buildings[id].level >= 2 ? 2 : 1) + ownedUpgrades(game, id).filter(u => u === 'workbench' || u === 'workbench2').length);
+// 일하는 자리를 늘리는 개선: 한지 작업대 · 주막 큰 술독 · 떡집 떡판(interior.js STATION_UPS와 같은 목록).
+const STATION_UPS = ['workbench', 'workbench2', 'bigJar', 'bigJar2', 'poundBoard', 'poundBoard2'];
+// 지통(술독·솥) 수(E-5): 단 2부터 둘, 늘리는 개선마다 하나씩 더(최대 4).
+export const vatCount = (game, id) => Math.min(4, (game.buildings[id].level >= 2 ? 2 : 1) + ownedUpgrades(game, id).filter(u => STATION_UPS.includes(u)).length);
 
 // 더미에 쓸 수량(장부 값 그대로). level은 증축 단계(지통 개수).
 export function interiorStock(game, id) {

@@ -307,8 +307,8 @@ export function createScene(container,{onPick,onPan,hiddenPlaces=[]}={}) {
     land.material.clippingPlanes=clipPlanes;land.material.clipIntersection=true;land.material.needsUpdate=true;
   }
   function unclip(){land.material.clippingPlanes=null;land.material.needsUpdate=true;}
-  function enter(id,kind,level,{side=0,upgrades=[]}={}){
-    const f=interior.enter(id,kind,level,upgrades);
+  function enter(id,kind,level,{side=0,upgrades=[],style}={}){
+    const f=interior.enter(id,kind,level,upgrades,style);
     if(!f)return false;
     if(!inside)inside={id,saved:{x:target.x,z:target.z,angle,zoom:zoomLevel,top:.53}};
     else inside.id=id;

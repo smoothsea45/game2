@@ -3,13 +3,14 @@
 import {coinText} from './engine/money.mjs';
 import {marketOpen, workHours} from './engine/time.mjs';
 import {coreMoney, coreStock} from './data/core-economy.mjs';
+import {origins, originIds, originScenario, BONUS_POINTS, ABILITY_BASE, ABILITY_MAX} from './data/core-origins.mjs';
 import {scenario as hanji} from './data/scenario-hanji.mjs';
 import {items} from './data/items.mjs';
 import {markets} from './data/markets.mjs';
 import {places, finitePoint, doorstep, validTravel, useScenario, activeScenario as scenario} from './world.mjs';
 import {freshProperties, settlePlotRent, validProperties} from './estate.mjs';
 import {Ledger, address} from './engine/ledger.mjs';
-import {freshBuildings, typeOf, validBuildings, wordsOf} from './engine/buildings.mjs';
+import {freshBuildings, settleCoreProducts, typeOf, validBuildings, wordsOf} from './engine/buildings.mjs';
 import {clock, eventHooks, headOf, interruptible, isCount, note, personHolds, personView as viewOf, progress, validPlan}
   from './engine/steps.mjs';
 import {actions, startAction, operationOf, ownerOf} from './engine/actions.mjs';
@@ -75,6 +76,8 @@ export function registerScenario(scn) {
   if (scenarios[scn.id] && scenarios[scn.id] !== scn) throw new Error('Scenario id already registered: ' + scn.id);
   scenarios[scn.id] = scn;
 }
+// E-6 출신 시나리오는 import 시점에 모두 등록한다(loadGame이 저장의 scenario id로 찾는다).
+for (const id of originIds) registerScenario(originScenario(id));
 
 // ---- 장부 ----------------------------------------------------------------
 // owner는 가문이거나 시장·관아, 장소가 있으면 그 장소의 보관 역할, 장소가 비면 role은 인물 id.
@@ -193,8 +196,38 @@ function freshFamilies() {
   return families;
 }
 // mode: 'full'(전체 게임, 기본) 또는 'core'(핵심 5분, C-1). core만 s.mode에 적는다. 칸이 없으면 full이다.
-export function fresh(scn = hanji, mode = 'full') {
+// opts(E-6, core 전용): {origin, head: {name, sex, bonus}}. origin이 있으면 scn을 그 출신의 시나리오로 바꾸고 가주 능력·지갑을 출신대로 정한다.
+//   head.bonus = {능력: 점}(합 ≤ BONUS_POINTS, 음수·소수 불가, 능력 최대 ABILITY_MAX). origin 없이 부르면 옛 상태 그대로(s.origin 칸 없음).
+function checkOrigin(mode, opts) {
+  const {origin, head = {}} = opts;
+  if (origin === undefined) return;
+  if (mode !== 'core') throw new Error('Origin needs core mode');
+  if (typeof origin !== 'string' || !Object.hasOwn(origins, origin)) throw new Error('Unknown origin: ' + origin);
+  const {name, sex, bonus = {}} = head;
+  if (name !== undefined && typeof name !== 'string') throw new Error('Head name must be text');
+  if (sex !== undefined && sex !== 'm' && sex !== 'f') throw new Error('Head sex must be m or f');
+  if (!isObj(bonus)) throw new Error('Bonus must be an object');
+  let sum = 0;
+  for (const [key, pts] of Object.entries(bonus)) {
+    if (!abilityKeys.includes(key) || !Number.isInteger(pts) || pts < 0) throw new Error('Bad bonus: ' + key);
+    sum += pts;
+    if ((origins[origin].abilities[key] ?? ABILITY_BASE) + pts > ABILITY_MAX) throw new Error('Ability above max: ' + key);
+  }
+  if (sum > BONUS_POINTS) throw new Error('Too many bonus points: ' + sum);
+}
+function applyOrigin(s, origin, head = {}) {
+  const person = s.people.find(p => p.family === 'player' && p.head === true), def = origins[origin];
+  person.abilities = {...defaultAbilities(), ...def.abilities};
+  for (const [key, pts] of Object.entries(head.bonus ?? {})) person.abilities[key] += pts;
+  if (typeof head.name === 'string' && head.name.trim()) person.name = head.name.trim();
+  if (head.sex) person.kin.sex = head.sex;
+  s.families.player.purse = def.purse;
+  s.origin = origin;
+}
+export function fresh(scn = hanji, mode = 'full', opts = {}) {
   if (!modes.includes(mode)) throw new Error('Unknown mode: ' + mode);
+  checkOrigin(mode, opts);
+  if (opts.origin !== undefined) scn = originScenario(opts.origin);
   registerScenario(scn);
   useScenario(scn);
   const s = {version: 14, scenario: scn.id, time: 0, timeRemainder: 0, speed: 1, year: 1600, settings: {yearsPerDay: 4}, rng: seedOf(scn), residents: [],
@@ -204,7 +237,7 @@ export function fresh(scn = hanji, mode = 'full') {
     counters: {sold: 0, crafted: 0, delivered: 0, contractDay: 0, hired: 0, routes: 0, kin: 0, residents: 0, rumors: 0, requests: 0, appointments: 0, cases: 0, trials: 0, incidents: 0, burned: 0}, events: {},
     guide: {chapter: 0, done: [], off: false, seen: []}, incidents: {active: [], last: 0, history: [], fire: null},
     log: [{time: 0, text: '한성의 새벽 장이 섰다. 오늘 첫 한지를 지어 내다 팔자.'}]};
-  if (mode === 'core') { s.mode = 'core'; s.cards = freshCards(); s.renown = freshRenown(); s.crews = freshCrews(); s.upgrades = freshUpgrades(); }
+  if (mode === 'core') { s.mode = 'core'; settleCoreProducts(s); s.cards = freshCards(); s.renown = freshRenown(); s.crews = freshCrews(); s.upgrades = freshUpgrades(); }
   fillResidents(s);
   for (const [id, b] of Object.entries(s.buildings)) if (b.type === 'guardHouse') b.lend = Boolean(scenario.families[places[id].initialOwner]?.ai);
   s.mandates = freshMandates(s);
@@ -214,11 +247,13 @@ export function fresh(scn = hanji, mode = 'full') {
   // 핵심 모드 경제(E-1): 지갑은 푼, 시작 재고 더하기, 하루 값 띠 기준값.
   if (isCore(s)) {
     for (const [f, n] of Object.entries(coreMoney.purse)) if (s.families[f]) s.families[f].purse = n;
-    for (const [addr, qty] of coreStock) s.ledger.produce(addr, qty);
+    // 시작 닥(공방 선반)은 장인 출신만: 다른 출신은 그 시나리오의 시작 재고를 쓴다.
+    for (const [addr, qty] of coreStock) if (!(opts.origin && opts.origin !== 'artisan' && addr === 'player:workshop:shelf:bark')) s.ledger.produce(addr, qty);
     closeQuotes(s);
     s.npc = freshNpc(s);   // E-2 NPC 가게·처음 나온 물건
     s.hiring = freshHiring();   // E-3 일꾼 후보(오늘 뽑힌 번호)
     for (const p of s.people) if (p.family === 'player') p.growth.level = 0;   // E-3 레벨업(고른 수)
+    if (opts.origin !== undefined) applyOrigin(s, opts.origin, opts.head);   // E-6 출신
   }
   if (!isCore(s)) grantCarts(s);
   runAi(s, act);
@@ -519,12 +554,15 @@ export function loadGame(text) {
     if (!scn) return null;
     useScenario(scn);
     s.scenario = scn.id;
+    // E-6 출신: core 전용 칸. 있으면 출신 id이고 그 출신의 시나리오여야 한다. 없으면 그대로(옛 저장).
+    if (s.origin !== undefined && (s.mode !== 'core' || typeof s.origin !== 'string' || !Object.hasOwn(origins, s.origin) || originScenario(s.origin).id !== s.scenario)) return null;
     if (s?.mode !== undefined && !modes.includes(s.mode)) return null;   // 칸이 없는 옛 저장(v14)은 full
     if (s?.version !== 14 || !Number.isFinite(s.time) || s.time < 0 || ![0, 1, 2, 4].includes(s.speed)
       || !Number.isFinite(s.timeRemainder) || s.timeRemainder < 0 || s.timeRemainder >= SIMULATION_STEP
       || !validLog(s.log) || !Number.isSafeInteger(s.year) || !isObj(s.settings) || Object.keys(s.settings).length !== 1
       || ![1, 2, 4].includes(s.settings.yearsPerDay) || !Number.isSafeInteger(s.rng) || s.rng < 0 || s.rng > 0xFFFFFFFF
       || !validFamilies(s)) return null;
+    if (s.mode === 'core' && isObj(s.buildings)) settleCoreProducts(s);   // E-6 앞 core 저장: 양조·떡 건물 생산품을 core 표로
     if (!validBuildings(s)) return null;
     if (!Array.isArray(s.people) || !s.people.every(p => validPerson(s, p))
       || new Set(s.people.map(p => p.id)).size !== s.people.length

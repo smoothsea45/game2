@@ -4,10 +4,11 @@ import {places} from '../world.mjs';
 import {items} from '../data/items.mjs';
 import {markets} from '../data/markets.mjs';
 import {towns} from '../data/towns.mjs';
-import {counter as rules} from '../data/counter.mjs';
+import {counter as rules, stallCap} from '../data/counter.mjs';
 import {relations as relationRules} from '../data/relations.mjs';
 import {address} from './ledger.mjs';
-import {outputsOf, productsOf} from './buildings.mjs';
+import {keptOnShelf, outputsOf, productsOf} from './buildings.mjs';
+import {buildingTypes} from '../data/buildings.mjs';
 import {ask} from './market.mjs';
 import {addOpinion, neighborsOfTown, reputation, townOfMarket} from './relations.mjs';
 import {clock, josa, note} from './steps.mjs';
@@ -15,14 +16,15 @@ import {FULL_DAY, openPerDay, openSeconds} from './time.mjs';
 import {coreMarketRules, coreMarkets} from '../data/core-economy.mjs';
 import {coreAbilities, shiftOf} from '../data/core-abilities.mjs';
 import {upgradeEffect} from './upgrades.mjs';
-import {coreUpgrades} from '../data/core-upgrades.mjs';
+import {tradeTotal} from './kin.mjs';
+import {treeOf} from '../data/core-upgrades.mjs';
 
 const DAY = FULL_DAY;   // full 시장 수요와 같은 하루(초). core는 시전이 열린 시간에만 손님이 온다(E-1).
 const ownerOf = (s, id) => s.properties[id]?.owner ?? null;
 
 export const counterAddress = (s, id, item) => address(ownerOf(s, id), id, 'counter', item);
 // 판매 칸 한도: cap × 건물 규모(물품 합계). 채울 때만 본다.
-export const counterCap = (s, id) => rules.cap * s.buildings[id].level + upgradeEffect(s, id).cap;   // E-5 판매칸 개선
+export const counterCap = (s, id) => (buildingTypes[s.buildings[id].type].counterGoods ? stallCap : rules.cap) * s.buildings[id].level + upgradeEffect(s, id).cap;   // E-5 판매칸 개선
 // 판매 칸의 생산품 합(이 유형 생산품 전부).
 export const counterTotal = (s, id) => outputsOf(s, id).reduce((sum, item) => sum + s.ledger.get(counterAddress(s, id, item)), 0);
 export const shelfOutputs = (s, id) => outputsOf(s, id).reduce((sum, item) => sum + s.ledger.get(address(ownerOf(s, id), id, 'shelf', item)), 0);
@@ -31,6 +33,7 @@ export function fillAmounts(s, id) {
   let room = counterCap(s, id) - counterTotal(s, id);
   const out = [];
   for (const item of outputsOf(s, id)) {
+    if (keptOnShelf(s, id, item)) continue;   // 지금 생산품의 재료가 되는 중간재(누룩)는 선반에 둔다(E-6)
     const n = Math.min(s.ledger.get(address(ownerOf(s, id), id, 'shelf', item)), Math.max(0, room));
     if (n > 0) { out.push([item, n]); room -= n; }
   }
@@ -57,13 +60,19 @@ export const visitsPerDay = (id, s = null) => {
 // 손님이 찾는 물품 목록: 열린 생산품을 거래 시장 need만큼 되풀이(생산품 순서). 유형·규모·시장마다 한 번 만든다.
 const wantCache = new Map();
 export function wantedList(type, level, market, s = null, id = null) {
+  // 좌판(E-6): 손님은 보이는 core 물건 전부를 시전 수요(round(need), 0이면 1)만큼 찾는다. 보이는 물건이 바뀌므로 캐시하지 않는다.
+  if (buildingTypes[type]?.counterGoods) {
+    const list = [];
+    for (const item of s && id ? outputsOf(s, id) : []) for (let i = 0, n = Math.max(1, Math.round(coreMarkets[market]?.[item]?.need ?? 0)); i < n; i++) list.push(item);
+    return list;
+  }
   const core = s?.mode === 'core', open = core && id ? upgradeEffect(s, id).products : [], key = type + '|' + level + '|' + market + (core ? '|core' : '') + open.join(',');
   let list = wantCache.get(key);
   if (!list) {
     list = [];
     for (const [key0, def] of productsOf(type, s)) {
       if (def.level > level) continue;
-      if (core && Object.hasOwn(coreUpgrades.productUnlock, key0) && !open.includes(key0)) continue;   // 능화판을 들이기 전엔 능화지 손님이 없다(E-5)
+      if (core && Object.hasOwn(treeOf(type)?.productUnlock ?? {}, key0) && !open.includes(key0)) continue;   // 능화판을 들이기 전엔 능화지 손님이 없다(E-5)
       const need = Math.round((core ? coreMarkets : markets)[market]?.[def.sell.item]?.need ?? 0);
       for (let i = 0; i < need; i++) list.push(def.sell.item);
     }
@@ -95,14 +104,17 @@ function visit(s, id, b, family, k) {
     let total = ask(s, market, item);
     const rep = reputation(s, town, family);
     if (rep !== 0) total = Math.max(0, total + Math.trunc(total * rep / relationRules.reputation.price));
+    // 좌판(E-6)은 가주의 셈 능력이 파는 값을 바꾼다(시장에 파는 것과 같은 보정). 셈 3이면 그대로.
+    if (s.mode === 'core' && buildingTypes[b.type].counterGoods) total = tradeTotal(s.people.find(p => p.family === family && p.head === true), total, s);
     s.ledger.consume(from, 1);
     s.families[family].purse += total;
-    s.mandates[id].income += total;
+    if (s.mandates[id]) s.mandates[id].income += total;
     c.served++;
     if (!s.families[family].ai) s.counters.sold += 1;
     return;
   }
   c.missed++;
+  if (buildingTypes[b.type].counterGoods) return;   // 좌판은 모든 물건을 찾는 손님이 와서 빈손이 흔하다: 이웃 호감·기록을 건드리지 않는다
   const neighborList = neighborsOfTown(town);
   if (neighborList.length) addOpinion(s, neighborList[k % neighborList.length].id, family, -rules.miss);
   if (c.missed === 1 && !s.families[family].ai) {

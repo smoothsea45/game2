@@ -406,7 +406,8 @@ function fillCore(panel, game, id) {
 export function renderBuildingSheet(container, game, id, ctx) {
   const panel = panelFor(container, 'building', id, () => buildBuilding(id, ctx));
   panel.ctx = ctx; panel.game = game; panel.container = container;
-  const b = game.buildings[id], type = typeOf(game, id), op = operationOf(game, id), mandate = game.mandates[id];
+  const b = game.buildings[id], type = typeOf(game, id), op = operationOf(game, id), mandate = game.mandates?.[id];
+  const stallOnly = !op && Boolean(type?.counterGoods), counterOn = Boolean(op) || stallOnly;   // 좌판(E-6 상인): 판매 칸만 있다(생산·위임 없음)
   setHeadIcon(panel, buildingIcon(b.type));
   setText(panel.name, placeLabel(game, id));
   const levels = type?.levels?.length ?? 0;
@@ -495,8 +496,9 @@ export function renderBuildingSheet(container, game, id, ctx) {
   panel.status.hidden = !op;
   if (op) setText(panel.status, workshopStatus(game, id) + (refillShortage(game, id) ? ' 가산이 모자라 운영비를 보충하지 못했습니다.' : ''));
   // 판매 칸 줄: 열기/닫기(가주) · 채우기(장인) · 상태 글
-  panel.counter.hidden = !op;
-  if (op) {
+  panel.counter.hidden = !counterOn;
+  panel.counterFill.hidden = stallOnly;
+  if (counterOn) {
     const c = b.counter, total = counterTotal(game, id), cap = counterCap(game, id);
     const openOpt = headOptions(game).find(o => o.id === 'setCounter' && o.target.place === id);
     if (openOpt) setData(panel.counterOpen, 'target', JSON.stringify(openOpt.target));
@@ -563,7 +565,8 @@ export function renderBuildingSheet(container, game, id, ctx) {
     setButton(b, {tip: chooser.name + ' · ' + o.detail, label: items[o.target.item].name + ' 내려놓기', enabled: o.enabled});
   });
   panel.stock.hidden = rows.length === 0;
-  panel.empty.hidden = rows.length > 0 || !op;
+  setText(panel.empty, stallOnly ? '판매 칸이 비었습니다. 시전에서 사 와 내려놓으세요.' : '선반이 비었습니다.');
+  panel.empty.hidden = rows.length > 0 || !counterOn;
   fillCartRow(panel, game, id);
   const coreSheet = isCore(game) && Boolean(op) && game.properties[id]?.owner === 'player';
   setLayout(panel, coreSheet);

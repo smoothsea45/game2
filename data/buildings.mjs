@@ -213,11 +213,22 @@ export const buildingTypes = {
               build:{cost:50, labor:120},
               operation:{
                 buy:{item:'rice', lot:3, restockBelow:1},
-                carry:{liquor:6, clearWine:4, soju:3, rice:3},
+                carry:{liquor:6, clearWine:4, soju:3, rice:3, nuruk:4, charcoal:3},
                 products:{
                   brew:{level:1, sell:{item:'liquor', role:'stall', batch:6}},
                   clearBrew:{level:2, sell:{item:'clearWine', role:'stall', batch:4}, words:{optionCraft:'약주 거르기', doneCrafted:'약주 완성'}},
                   distill:{level:3, sell:{item:'soju', role:'stall', batch:3}, words:{optionCraft:'소주 내리기', doneCrafted:'소주 완성'}}
+                },
+                // 핵심 모드 생산품(E-6 술집 출신): 탁주(쌀 + 누룩) · 누룩(쌀) · 약주(탁주, 규모 2) · 소주(약주 + 숯, 규모 3·소줏고리).
+                coreProducts:{
+                  brewTakju:{level:1, buy:{item:'rice', lot:3, restockBelow:1}, sell:{item:'liquor', role:'stall', batch:4},
+                    words:{optionCraft:'탁주 빚기', doneCrafted:'탁주 완성'}},
+                  makeNuruk:{level:1, buy:{item:'rice', lot:3, restockBelow:1}, sell:{item:'nuruk', role:'stall', batch:1},
+                    words:{optionCraft:'누룩 띄우기', doneCrafted:'누룩 완성'}},
+                  strainYakju:{level:2, buy:{item:'liquor', lot:2, restockBelow:0}, sell:{item:'clearWine', role:'stall', batch:2},
+                    words:{optionCraft:'약주 거르기', doneCrafted:'약주 완성'}},
+                  distillSoju:{level:3, buy:{item:'charcoal', lot:2, restockBelow:0}, sell:{item:'soju', role:'stall', batch:1},
+                    words:{optionCraft:'소주 내리기', doneCrafted:'소주 완성'}}
                 }
               },
               words:{
@@ -280,11 +291,22 @@ export const buildingTypes = {
               build:{cost:50, labor:120},
               operation:{
                 buy:{item:'rice', lot:3, restockBelow:1},
-                carry:{riceCake:6, jeolpyeon:4, yakgwa:3, rice:3},
+                carry:{riceCake:6, jeolpyeon:4, yakgwa:3, rice:3, sesameOil:3, sesame:3, honey:3},
                 products:{
                   steamCake:{level:1, sell:{item:'riceCake', role:'stall', batch:6}},
                   poundCake:{level:2, sell:{item:'jeolpyeon', role:'stall', batch:4}, words:{optionCraft:'절편 치기', doneCrafted:'절편 한 접시 완성'}},
                   fryYakgwa:{level:3, sell:{item:'yakgwa', role:'stall', batch:3}, words:{optionCraft:'약과 지지기', doneCrafted:'약과 한 상자 완성'}}
+                },
+                // 핵심 모드 생산품(E-6 떡집 출신): 시루떡(쌀) · 참기름(참깨, 규모 2) · 절편(쌀 + 꿀, 규모 2) · 약과(쌀 + 꿀 + 참기름, 규모 3·약과판).
+                coreProducts:{
+                  steamSiru:{level:1, buy:{item:'rice', lot:3, restockBelow:1}, sell:{item:'riceCake', role:'stall', batch:3},
+                    words:{optionCraft:'시루떡 찌기', doneCrafted:'시루떡 완성'}},
+                  pressOil:{level:2, buy:{item:'sesame', lot:3, restockBelow:1}, sell:{item:'sesameOil', role:'stall', batch:1},
+                    words:{optionCraft:'참기름 짜기', doneCrafted:'참기름 완성'}},
+                  poundJeol:{level:2, buy:{item:'honey', lot:2, restockBelow:0}, sell:{item:'jeolpyeon', role:'stall', batch:3},
+                    words:{optionCraft:'절편 치기', doneCrafted:'절편 완성'}},
+                  fryYakgwaCore:{level:3, buy:{item:'honey', lot:2, restockBelow:1}, sell:{item:'yakgwa', role:'stall', batch:2},
+                    words:{optionCraft:'약과 지지기', doneCrafted:'약과 완성'}}
                 }
               },
               words:productionWords({shop:'떡집', name:'쌀', unit:'되', obj:'쌀을', sub:'쌀이', verb:'만들', unitObj:'되를', unitBy:'되로', nameBy:'쌀로', shopTo:'으로', shopObj:'을', craft:'한 번 찌기', done:'{out} 한 판 완성'})},
@@ -317,8 +339,18 @@ export const buildingTypes = {
   guardHouse:{name:'호위패', model:'cottage', calling:'rogue', storage:[],
               levels:[{staff:{guard:2}}, {staff:{guard:3}, cost:40, labor:90}, {staff:{guard:4}, cost:80, labor:150}],
               build:{cost:60, labor:120}},
+  // 상인 출신 좌판(E-6): 생산·위임이 없고 판매 칸만 있는 자리. 시전에서 사 와 내려놓으면 곧장 판매 칸에 오르고 손님이 사 간다.
+  // counterGoods: 운영(operation) 없이도 판매 칸을 가진다. 손님이 찾는 물건은 core에서 보이는 물건 전부(engine/counter.mjs wantedList).
+  stall:     {name:'좌판', model:'market', storage:['shelf','counter'], counterGoods:true, levels:[{staff:{}}]},
   market:    {name:'시전', model:'market', storage:['seller','pickup','stall','office'], public:true},
   countryMarket:{name:'장터', model:'cottage', storage:['seller','pickup','stall'], public:true},
   office:    {name:'관아', model:'office', storage:[]},
   lot:       {name:'빈터', storage:[], rentPerDay:4}
 };
+
+// 핵심 모드 문구(E-6): 양조·떡 유형의 옛 문구는 양주 장터·시장 말씨라, core(종로 시전 하나)에서는 장소 말만 바꿔 쓴다.
+const toJongro = text => text.replaceAll('양주 장터', '종로 시전').replaceAll('양주', '종로').replaceAll('장터', '시전').replaceAll('시장', '시전');
+for (const type of ['brewery', 'riceCake']) {
+  const words = buildingTypes[type].words;
+  buildingTypes[type].coreWords = Object.fromEntries(Object.entries(words).map(([key, text]) => [key, toJongro(text)]));
+}

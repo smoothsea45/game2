@@ -6,7 +6,7 @@ import {items} from '../data/items.mjs';
 import {markets} from '../data/markets.mjs';
 import {recipes} from '../data/recipes.mjs';
 import {address} from './ledger.mjs';
-import {buildingOf, operationOf, outputsOf, productsOf, typeOf, wordsOf} from './buildings.mjs';
+import {buildingOf, hasCounter, operationOf, outputsOf, productsOf, typeOf, wordsOf} from './buildings.mjs';
 import {buildingTypes} from '../data/buildings.mjs';
 import {labor} from '../data/labor.mjs';
 import * as payroll from './payroll.mjs';
@@ -36,7 +36,7 @@ import {law, words as lawWords} from '../data/law.mjs';
 import {isCore, lockedProduct} from './mode.mjs';
 import {crewNeedOf, inCrew} from './crew.mjs';
 import * as upgrades from './upgrades.mjs';
-import {coreUpgrades, MAX_TIER} from '../data/core-upgrades.mjs';
+import {treeOf} from '../data/core-upgrades.mjs';
 import {lotAt} from './upgrades.mjs';
 import {giftedToday, neighborHere, neighborsOfTown, presentGain, townOfMarket} from './relations.mjs';
 
@@ -561,7 +561,7 @@ registerAction('setProduct', {
 
 // ---- 판매 칸(4.6-5) -----------------------------------------------------------
 // setCounter: 손님을 받는지(가주, 위치·공사 무관). stock: 장인이 선반의 생산품을 판매 칸으로 옮긴다(시트 전용).
-const counterShops = (s, family) => Object.keys(s.buildings).filter(id => operationOf(s, id) && ownerOf(s, id) === family);
+const counterShops = (s, family) => Object.keys(s.buildings).filter(id => hasCounter(s, id) && ownerOf(s, id) === family);
 registerAction('setCounter', {
   who: isHead, management: true,
   option(s, p) {
@@ -1058,7 +1058,7 @@ registerAction('levelUp', {
 // 둘 다 full optionsFor엔 안 나온다(coreActions에만 있음). 건물 시트의 "개선" 한 장 화면이 부른다(행동 바에서는 뺀다).
 registerAction('buyUpgrade', {
   who: isHead, management: true,
-  option: (s, p) => (isCore(s) ? upgrades.shopsOf(s, p.family).flatMap(place => Object.entries(coreUpgrades.upgrades).filter(([id]) => !upgrades.hasUpgrade(s, place, id)).map(([id, def]) => {
+  option: (s, p) => (isCore(s) ? upgrades.shopsOf(s, p.family).flatMap(place => Object.entries(treeOf(s.buildings[place].type).upgrades).filter(([id]) => !upgrades.hasUpgrade(s, place, id)).map(([id, def]) => {
     const why = upgrades.upgradeBlock(s, place, id);
     return {target: {place, id}, label: def.name, detail: why ?? def.line + ' · 곡식 ' + def.cost + '말', enabled: why === null};
   })) : []),
@@ -1066,8 +1066,8 @@ registerAction('buyUpgrade', {
 });
 registerAction('raiseTier', {
   who: isHead, management: true,
-  option: (s, p) => (isCore(s) ? upgrades.shopsOf(s, p.family).filter(place => s.buildings[place].level < MAX_TIER).map(place => {
-    const next = coreUpgrades.tiers[s.buildings[place].level + 1], why = upgrades.tierBlock(s, place);
+  option: (s, p) => (isCore(s) ? upgrades.shopsOf(s, p.family).filter(place => s.buildings[place].level < upgrades.maxTierAt(s, place)).map(place => {
+    const next = treeOf(s.buildings[place].type).tiers[s.buildings[place].level + 1], why = upgrades.tierBlock(s, place);
     return {target: {place}, label: next.name + '으로 증축', detail: why ?? '곡식 ' + next.cost + '말 · 일꾼 한 자리가 늘고 새 생산품이 열린다', enabled: why === null};
   }) : []),
   exec: (s, p, target) => (isCore(s) ? upgrades.raiseTier(s, p, target?.place) : {ok: false, message: '핵심 모드에서만 할 수 있습니다.'})
