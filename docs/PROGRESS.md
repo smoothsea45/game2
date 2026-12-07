@@ -26,12 +26,13 @@
 **사용자 다시 플레이 답 받기 (E-9 뒤)** — 사용자 피드백 작업이라 새 세션을 자동으로 열지 않는다.
 1. 사용자(와 처음 해 보는 사람)가 새 판을 출신 화면에서 시작해 튜토리얼을 끝까지 따라가 본다. 특히 떡집 1판, 상인 1판.
 2. 답이 오면 막힌 단계(튜토리얼 단계 id)·불친절한 말·수치 문제를 `docs/CORE2.md`에 표로 묶고 고친다. 수치는 `node bench/econ-try.mjs`로 먼저 시험, 화면은 `PORT=8123 node bench/screens-core-e9.mjs [cake|trader]`(정적 서버 먼저)로 단계별 스크린샷.
-3. 알고 남긴 것(CORE2 20절 끝): 위임 봇 기준 2단 53~59분·짓기 81~99분(수수료 20%로 목표보다 느림, 손으로 굴린 값은 안 잼) · 상인 첫 개선 83분(봇이 짓기부터 모음) · 흉작 값 +6푼이 재료 무관 고정 · 상인 `pickHead`는 거의 늘 건너뜀 · 튜토리얼 게임 id가 `출신:가주 이름`.
+3. 아트: 사용자가 `docs/ART-PROMPTS.md`로 GPT에게 그림을 받아 `art/`·`portraits/`에 넣으면 연결한다(물품 아이콘 → 시장 카드·창고 칸, 초상 → 출신·고용인, 사업장 → 짓기 시트, 텍스처 → 3D 재질). 그림 없을 때는 지금 선 아이콘으로 되돌아가게.
+4. 알고 남긴 것(CORE2 20절 끝): 위임 봇 기준 2단 53~59분·짓기 81~99분(수수료 20%로 목표보다 느림, 손으로 굴린 값은 안 잼) · 상인 첫 개선 83분(봇이 짓기부터 모음) · 흉작 값 +6푼이 재료 무관 고정 · 상인 `pickHead`는 거의 늘 건너뜀 · 튜토리얼 게임 id가 `출신:가주 이름`.
 
 E-9 결과(참고, 사용자 2026-12-07 플레이 뒤 "불친절하다"): core만 바뀜(테스트 955개, +5 `tests/core-cards-origin.test.mjs` +9 `tests/core-errands.test.mjs` +7 `tests/core-tutorial.test.mjs` +1 좌판 첫 손님).
 - 이벤트 카드 출신별(`engine/cards.mjs` `cardItem`·`cardRaw`): 주문·장날·비·덤핑은 주 공방 1단 생산품, 흉작은 그 원재료. 상인은 공방 전엔 주문·흉작·덤핑 없음.
 - 짐꾼 심부름(`engine/actions.mjs` `fetchSupply` "{재료} 사 오기" · `sellRun` "{생산품} 팔러 가기"), core에서 옛 `haul` 선택지 뺌, 공방 시트 큰 버튼도 이 둘. 위임 = 시전 매출 20% 수수료(`mandateFee`, `feeNotice`).
-- 상인: 시장 카드 "좌판 n푼 (+m)"·"쌈" 표시 · 좌판 손님 둘에 하나는 찾던 물건이 없으면 판매 칸 물건을 삼(`engine/counter.mjs` visit) · 시작 돈 8000→3000(봇 첫 공방 52분).
+- 상인: (사용자 2026-12-07 "되팔이 값 표시는 밸붕") 정확한 좌판 값 표시 없앰, 가주 셈 6 이상(`priceSense`)이면 모든 출신 시장 카드에 "쌈"·"비쌈"만 · 튜토리얼은 막대 눈금(평소 재고)으로 싼 물건 읽기를 가르침 · 좌판 손님 둘에 하나는 찾던 물건이 없으면 판매 칸 물건을 삼(`engine/counter.mjs` visit) · 시작 돈 8000→3000(봇 첫 공방 52분).
 - 단계 튜토리얼(`tutorial.mjs` 순수 · `tutorial.js`/`tutorial.css` 화면): 공방 11단계 `hello, enter, joinCrew, waitMake, sellRun, waitSell, paid, fetch, waitFetch, upgrade, done` · 상인 11단계 `hello, pickHead, goMarket, openMarket, buyCheap, goStall, putDown, waitCustomer, paid, grow, done`. 테두리·손가락·말풍선, 건너뛰기(두 번), 설정 "튜토리얼 다시 보기". localStorage `hanseong-tutorial`, 출신 화면에서 새 판 시작 때만 켜짐. `bench/screens-core-e9.mjs` 떡집·상인 세로·가로 콘솔 오류 0.
 
 바깥 흐름 결과(참고, 사용자 2026-12-07 "마을이 전부인 것처럼 만들지 말 것"): 바깥 장사꾼이 시전 열린 정시마다 재고를 평소 재고 쪽으로 당김(넘치면 10% 사 가고, 나온 적 있는 물건이 평소 25% 밑이면 10% 들여옴, `engine/npc.mjs` `outsideHour`·`outsideTrade`, 19시 하루 기록 한 줄, 상태 `s.npc.outside`). 무인 30일 바닥값 시간 닥 53→1%·쌀 92→1%. 테스트 +5 `tests/core-outside.test.mjs`. 측정 표 CORE2 19절.

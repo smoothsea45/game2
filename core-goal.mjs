@@ -87,7 +87,7 @@ function traderStep(s) {
       : step('가주가 산 ' + items[item].name + ' ' + qty(item, n) + ' → 좌판으로 가져가 내려놓기', 'move', 'workshop');
   }
   if (onCounter <= 0 && !busy(s, head))
-    return atMarket ? step('좌판 판매 칸이 비었습니다 → 시장에서 \'쌈\' 표시된 물건 사기', 'market', 'market') : step('좌판 판매 칸이 비었습니다 → 가주를 시전으로 보내 시장에서 \'쌈\' 표시된 물건 사기', 'move', 'market');
+    return atMarket ? step('좌판 판매 칸이 비었습니다 → 시장에서 재고 많아 값 싼 물건 사기', 'market', 'market') : step('좌판 판매 칸이 비었습니다 → 가주를 시전으로 보내 시장에서 재고 많아 값 싼 물건 사기', 'move', 'market');
   const hint = buildHint(s);
   if (hint) return step(hint.text, hint.act, hint.place);
   return step('손님이 좌판에서 사 가는 중 · 팔린 만큼 다시 채우세요', 'enter', 'workshop', null);

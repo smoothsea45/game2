@@ -13,7 +13,7 @@ import {markets} from './data/markets.mjs';
 import {ruleOf} from './engine/market.mjs';
 import {coin} from './engine/money.mjs';
 import {tradeLine, forecastText} from './person-view.mjs';
-import {marketGrid} from './goods-view.mjs';
+import {marketGrid, priceSense} from './goods-view.mjs';
 // 돈 표기: 그릴 때마다 지금 판의 모드로(core 냥·푼, full 말).
 let money = n => n + '말', sheetGame = null;
 
@@ -54,7 +54,7 @@ function build() {
   // C-2 핵심 모드: 물건 큰 카드(아이콘·이름·"지금 팔면 n말 · 아침보다 ↑↓"·하루 값 곡선). 전체 게임에서는 숨김.
   const cards = el('div', 'ms-cards'); cards.setAttribute('role', 'group'); cards.setAttribute('aria-label', '물건'); cards.hidden = true;
   const key = el('p', 'ms-key'); key.hidden = true;   // E-4: 격자 머리 한 줄(빨강 사는 값 · 초록 파는 값 · 막대 재고)
-  key.append(el('b', 'ms-ask', '사는 값'), el('b', 'ms-bid', '파는 값'), el('span', null, '막대 재고(눈금 평소)'));
+  key.append(el('b', 'ms-ask', '사는 값'), el('b', 'ms-bid', '파는 값'), el('span', null, '막대 재고(눈금 평소)'), el('span', 'ms-sense-hint', '셈 ' + priceSense + '이면 싼지 비싼지 보입니다'));
   const detail = buildDetail();
   root.append(townRow, title, shift, offices, folks, gift, card.root, key, cards, tabs, detail.root, sell, trade, legend, grid);
   return {root, cards, key, detail, shift, towns: townRow, title, offices, grid, legend, trade, tabs, sell, tab: 'buy', item: null, folks, gift, card, neighbor: null};
@@ -156,13 +156,12 @@ const CURVE_SLOTS = 24;   // 하루 표본 수(full 360초 / 15초, core 1440초
 function makeCard(item) {
   const b = el('button', 'ms-pcard'); b.type = 'button'; b.dataset.act = 'item'; b.dataset.item = item;
   const top = el('span', 'ms-pcard-top'), fore = el('em', 'ms-pcard-fore'); fore.hidden = true;
-  top.append(icon(itemIcon(item)), el('strong', 'ms-pcard-name'), fore);
+  const sense = el('i', 'ms-sense'); sense.hidden = true;
+  top.append(icon(itemIcon(item)), el('strong', 'ms-pcard-name'), sense, fore);
   const prices = el('span', 'ms-pcard-prices'); prices.append(el('b', 'ms-ask'), el('b', 'ms-bid'), el('i', 'ms-none', '없음'));
   const meter = el('span', 'ms-pcard-meter'), bar = el('span', 'ms-pcard-bar'); bar.append(el('i'), el('u'));
   meter.append(bar, el('em', 'ms-pcard-have'));
-  const stall = el('span', 'ms-pcard-stall'); stall.hidden = true;
-  stall.append(el('b', 'ms-stall-price'), el('em', 'ms-stall-gain'), el('i', 'ms-cheap', '쌈'));
-  b.append(top, prices, meter, stall);
+  b.append(top, prices, meter);
   return b;
 }
 // 곡선 좌표: x = 하루 안의 순서, y = 이 물품 값의 최저~최고 안 위치.
@@ -172,16 +171,9 @@ export function curvePoints(bids, rule) {
 }
 // 좁은 칸엔 푼 숫자만(냥·푼 풀이는 tip).
 function fillCardItem(b, g, selected) {
-  const [top, prices, meter, stallRow] = b.children, fore = top.lastChild, ftext = forecastText(g.forecast);
-  // 좌판이 있으면(E-9b) "좌판 n푼 (+m)"과 평소보다 싼 물건의 "쌈" 배지.
-  const [stallPrice, stallGain, cheap] = stallRow.children;
-  stallRow.hidden = !g.stall;
-  if (g.stall) {
-    setText(stallPrice, '좌판 ' + g.stall.price + '푼'); setText(stallGain, '(' + (g.stall.gain >= 0 ? '+' : '−') + Math.abs(g.stall.gain) + ')');
-    setData(stallRow, 'tip', '지금 사서 좌판에서 팔면 ' + money(g.stall.price) + ' · 사는 값 ' + money(g.ask) + ' 빼고 ' + (g.stall.gain >= 0 ? '+' : '−') + Math.abs(g.stall.gain) + '푼');
-    stallGain.dataset.sign = g.stall.gain >= 0 ? 'plus' : 'minus';
-  }
-  cheap.hidden = !g.cheap; b.dataset.cheap = String(Boolean(g.cheap));
+  const [top, prices, meter] = b.children, senseEl = top.children[2], fore = top.lastChild, ftext = forecastText(g.forecast);
+  // 가주 셈이 높으면(priceSense) 싼지·비싼지 배지.
+  senseEl.hidden = !g.sense; setText(senseEl, g.sense === 'cheap' ? '쌈' : g.sense === 'dear' ? '비쌈' : ''); setData(senseEl, 'sense', g.sense ?? ''); b.dataset.cheap = String(g.sense === 'cheap');
   setText(top.children[1], g.name);
   fore.hidden = !ftext; setText(fore, g.forecast === 'up' ? '↑' : g.forecast === 'down' ? '↓' : ''); setData(fore, 'dir', g.forecast ?? ''); setData(fore, 'tip', ftext);
   const [ask, bid, none] = prices.children;
@@ -194,7 +186,7 @@ function fillCardItem(b, g, selected) {
   setData(bar, 'tip', g.tip);
   setData(b, 'absent', String(g.absent));
   const said = g.absent ? '아직 시전에 없음' : '사는 값 ' + money(g.ask) + ' · 파는 값 ' + money(g.bid);
-  const text = g.name + ' · ' + said + ' · ' + g.tip + (ftext ? ' · ' + ftext : '') + (g.stall ? ' · 좌판 ' + money(g.stall.price) + ' (' + (g.stall.gain >= 0 ? '+' : '−') + Math.abs(g.stall.gain) + '푼)' : '') + (g.cheap ? ' · 평소보다 쌈' : '');
+  const text = g.name + ' · ' + said + ' · ' + g.tip + (ftext ? ' · ' + ftext : '') + (g.sense === 'cheap' ? ' · 평소보다 쌈' : g.sense === 'dear' ? ' · 평소보다 비쌈' : '');
   setButton(b, {tip: text, label: text, pressed: selected});
 }
 // 고른 물건의 펼침: 하루 곡선 + "지금 팔면…" 문장 + 예보. 한 번 만들어 둔다.
@@ -338,6 +330,7 @@ export function renderMarketSheet(container, game, market, selectedId, ctx) {
   panel.key.hidden = !core; panel.title.hidden = core;
   if (core) {
     const grid4 = marketGrid(game, market);
+    panel.key.lastChild.hidden = grid4.length > 0 && 'sense' in grid4[0];
     sync(panel.cards, grid4.map(g => g.item), makeCard).forEach((b, i) => fillCardItem(b, grid4[i], b.dataset.item === panel.item));
     const row = view.rows.find(r => r.item === panel.item);
     panel.detail.root.hidden = !row;
