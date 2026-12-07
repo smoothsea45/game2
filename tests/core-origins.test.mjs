@@ -24,7 +24,7 @@ test('data: four origins in card order, locked origins listed, derived scenarios
   assert.deepEqual(originIds, ['artisan', 'tavern', 'cake', 'trader']);
   assert.deepEqual(Object.keys(lockedOrigins), ['yangban', 'nobi']);
   assert.equal(BONUS_POINTS, 3);
-  assert.deepEqual(Object.values(origins).map(o => o.purse), [2000, 2000, 2000, 8000]);
+  assert.deepEqual(Object.values(origins).map(o => o.purse), [2000, 2000, 2000, 3000]);
   assert.equal(originScenario('artisan').id, 'hanji');
   assert.deepEqual(originIds.map(id => originScenario(id).id), ['hanji', 'hanji-tavern', 'hanji-cake', 'hanji-trader']);
   assert.equal(originScenario('tavern'), originScenario('tavern'), 'cached');
@@ -37,7 +37,7 @@ test('each origin: place type and name, head abilities, purse, s.origin, people'
     artisan: {id: 'hanji', type: 'paperShop', name: '한지 공방', abilities: {craft: 6, stamina: 5}, purse: 2000, crafter: true},
     tavern: {id: 'hanji-tavern', type: 'brewery', name: '주막', abilities: {trade: 5, charm: 5}, purse: 2000, crafter: true},
     cake: {id: 'hanji-cake', type: 'riceCake', name: '떡집', abilities: {craft: 5, charm: 5}, purse: 2000, crafter: true},
-    trader: {id: 'hanji-trader', type: 'stall', name: '종로 좌판', abilities: {trade: 6, insight: 6}, purse: 8000, crafter: false}
+    trader: {id: 'hanji-trader', type: 'stall', name: '종로 좌판', abilities: {trade: 6, insight: 6}, purse: 3000, crafter: false}
   };
   for (const id of originIds) {
     const s = make(id), w = want[id], head = headOf(s);
@@ -390,7 +390,7 @@ test('stall: a day of customers misses items without hurting neighbor opinion; m
   for (const s of [a, b]) s.ledger.produce(counterAddress(s, 'workshop', 'paper'), 30);
   run(a, 700); run(b, 700);
   assert.ok(Object.values(a.opinions).every(row => !Object.hasOwn(row, 'player')), 'misses never add opinion about the player for a stall');
-  const gotA = a.families.player.purse - 8000, gotB = b.families.player.purse - 8000;
+  const gotA = a.families.player.purse - 3000, gotB = b.families.player.purse - 3000;
   assert.ok(gotA > 0 && gotB > 0, gotA + ' ' + gotB);
   assert.ok(gotB >= gotA, '셈 9 sells for at least as much as 셈 6: ' + gotB + ' vs ' + gotA);
 });
@@ -402,4 +402,15 @@ test('artisan origin keeps the paper chain and tree; hanji golden state fields a
   assert.ok(command(s, 'apprentice', 'produce').ok);
   run(s, 50);
   assert.equal(held(s, {owner: 'player', place: 'workshop', role: 'shelf', item: 'paper'}), 4);
+});
+
+// E-9d: 좌판 손님은 둘에 하나꼴로 찾던 물건이 없으면 판매 칸의 다른 물건을 산다 → 물건 한 가지만 올려도 첫 손님이 1시간 안에 온다.
+test('stall: with one item on the counter the first customer buys it within an hour of opening', () => {
+  const s = make('trader');
+  assert.equal(clock(s).hour, 7);
+  const item = 'soju', purse = s.families.player.purse;
+  s.ledger.produce(counterAddress(s, 'workshop', item), 2);
+  run(s, 60);
+  assert.ok(s.ledger.get(counterAddress(s, 'workshop', item)) < 2, 'a customer bought the only item on the counter');
+  assert.ok(s.families.player.purse > purse);
 });

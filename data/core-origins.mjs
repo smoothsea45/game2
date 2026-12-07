@@ -17,7 +17,7 @@ export const origins = {
   cake: {name: '떡집 집안', line: '떡집을 물려받았다. 쌀로 시루떡을 쪄 판다.',
     abilities: {craft: 5, charm: 5}, purse: 2000, shop: {type: 'riceCake', name: '떡집'}, goal: '큰 떡집(2단)으로 키우기'},
   trader: {name: '상인 집안', line: '건물은 없고 시전 맞은편 좌판과 돈 꾸러미가 있다. 싸게 사서 비싸게 판다.',
-    abilities: {trade: 6, insight: 6}, purse: 8000, shop: {type: 'stall', name: '종로 좌판'}, goal: '되팔기로 돈을 모아 첫 공방 짓기'}
+    abilities: {trade: 6, insight: 6}, purse: 3000, shop: {type: 'stall', name: '종로 좌판'}, goal: '되팔기로 돈을 모아 첫 공방 짓기'}
 };
 // 잠긴 출신(보이기만, 데이터만).
 export const lockedOrigins = {

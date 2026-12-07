@@ -101,7 +101,11 @@ function visit(s, id, b, family, k) {
   if (c.day !== today) Object.assign(c, {day: today, served: 0, missed: 0});
   const list = wantedList(b.type, b.level, market, s, id);
   if (!list.length) return;
-  const item = list[k % list.length], from = counterAddress(s, id, item);
+  // 좌판(E-9d): 손님은 둘러보다가 찾던 물건이 없으면 둘에 하나는 판매 칸에 있는 다른 물건을 산다(목록 순서로 다음 것). 물건 한두 가지만 올려도 첫 손님이 곧 온다.
+  let item = list[k % list.length];
+  if (buildingTypes[b.type].counterGoods && k % 2 === 0 && !(s.ledger.get(counterAddress(s, id, item)) > 0))
+    item = list.map((_, i) => list[(k + i) % list.length]).find(it => s.ledger.get(counterAddress(s, id, it)) > 0) ?? item;
+  const from = counterAddress(s, id, item);
   if (s.ledger.get(from) > 0) {
     let total = ask(s, market, item);
     const rep = reputation(s, town, family);
