@@ -8,6 +8,7 @@ import {isCore} from './engine/mode.mjs';
 import {craftSecondsOf} from './person-view.mjs';
 
 export const ACTS = ['produce', 'haulBark', 'haul'];
+export const CORE_ACTS = ['produce', 'fetchSupply', 'sellRun'];   // core(E-9c): 한 번 누르는 심부름 둘. 닥 받아 오기는 인수대에 쌓인 게 있을 때만 덧붙는다.
 const portraitOf = p => p.portrait ?? p.look;
 
 // 선반·인수대 재고(플레이어 소유).
@@ -51,12 +52,15 @@ export function workshopCard(game, placeId, workerId) {
   const shelfOf = item => stock.shelf.find(r => r.item === item)?.qty ?? 0;
   const note = mandate?.enabled ? ' · 직접 지시하면 위임이 멈춥니다' : '';
   const asBoss = needsAssign ? ' · 가주가 공방 일에 나섭니다' : '';
+  const fetchOpt = opts.find(x => x.id === 'fetchSupply'), buyQty = Number(/ · (\d+)[^·]* · 짐 칸/.exec(fetchOpt?.detail ?? '')?.[1]) || null;
   const capOf = item => who?.carry?.[item] ?? op.carry[item];
   const defs = {
     produce: {verb: recipe.name, result: items[paper].name + ' ' + outQty + items[paper].unit,
       small: inText + ' 들어감', icon: 'make'},
     haulBark: {verb: items[bark].name + ' 받아 오기', result: items[bark].name + ' ' + Math.min(stock.pickupBark, capOf(bark)) + items[bark].unit,
       small: '시전 인수대에 ' + stock.pickupBark + items[bark].unit + ' 기다림', icon: 'load'},
+    fetchSupply: {verb: items[bark].name + ' 사 오기', result: items[bark].name + ' ' + (buyQty ?? capOf(bark)) + items[bark].unit, small: '시전에서 가산으로 사 선반에 둠', icon: 'load'},
+    sellRun: {verb: items[paper].name + ' 팔러 가기', result: items[paper].name + ' ' + shelfOf(paper) + items[paper].unit, small: '선반 ' + items[paper].name + ' ' + shelfOf(paper) + items[paper].unit + ' → 시전', icon: 'unload'},
     haul: {verb: '시전에 나르기', result: items[paper].name + ' ' + Math.min(shelfOf(paper), capOf(paper)) + items[paper].unit,
       small: '선반 ' + items[paper].name + ' ' + shelfOf(paper) + items[paper].unit, icon: 'unload'}
   };
@@ -72,9 +76,15 @@ export function workshopCard(game, placeId, workerId) {
         small: (short.length ? short.join('·') + '이(가) 없어 들어가면 기다립니다 · ' : '') + '공수 ' + crew.need + '마다 ' + items[paper].name + ' ' + outQty + items[paper].unit + ' (' + inText + ')', icon: 'make'};
   }
   const noRole = '이 일은 짐꾼(또는 가주)이 합니다';
-  const actions = ACTS.map(act => {
+  const acts = crewing ? [...CORE_ACTS, ...(stock.pickupBark > 0 ? ['haulBark'] : [])] : ACTS;
+  const actions = acts.map(act => {
     const d = defs[act], o = opts.find(x => x.id === act);
     let enabled, tip;
+    if (crewing && (act === 'fetchSupply' || act === 'sellRun')) {
+      enabled = Boolean(o?.enabled);
+      tip = !who ? '일꾼이 없습니다.' : !o ? '짐꾼을 고르세요' : o.detail;
+      return {act, verb: o?.label ?? d.verb, result: d.result, small: d.small, icon: d.icon, enabled, needsAssign: false, tip: tip + (enabled ? note : ''), target: o?.target};
+    }
     if (!who) { enabled = false; tip = '일꾼이 없습니다.'; }
     else if (crewing && act === 'produce') {
       const stop = opts.find(x => x.id === 'cancel');
@@ -88,7 +98,7 @@ export function workshopCard(game, placeId, workerId) {
       tip = assign ? d.small + asBoss : '가주가 지금은 일에 나설 수 없습니다.';
     } else if (!o) {
       enabled = false;
-      tip = act === 'produce' ? '이 일은 장인(또는 가주)이 합니다' : noRole;
+      tip = act === 'produce' ? '이 일은 장인(또는 가주)이 합니다' : act === 'haulBark' && stock.pickupBark <= 0 && who ? '시전에서 닥을 사 두면 받아 올 수 있습니다' : noRole;
     } else {
       enabled = Boolean(o.enabled); tip = d.small;
       if (!enabled) {

@@ -137,13 +137,15 @@ test('head works: assigning the head to the workshop adds a worker without takin
 test('head works the shop: 운송 shows up next to 뜨기 and the head can carry paper to the stall', () => {
   const s = fresh(undefined, 'core');
   assert.ok(command(s, 'master', 'assignJob', {place: 'workshop', as: 'crafter'}).ok);
-  assert.ok(options(s, 'master').some(o => o.id === 'produce') && options(s, 'master').some(o => o.id === 'haul'));
+  assert.ok(options(s, 'master').some(o => o.id === 'produce') && options(s, 'master').some(o => o.id === 'sellRun'));
+  assert.ok(!options(s, 'master').some(o => o.id === 'haul'), 'core replaces 운송 with errands');
   s.ledger.produce('player:workshop:shelf:paper', 4);
-  const haul = options(s, 'master').find(o => o.id === 'haul');
-  assert.ok(haul?.enabled, 'haul is offered to the head');
-  assert.ok(command(s, 'master', 'haul').ok);
+  const run = options(s, 'master').find(o => o.id === 'sellRun');
+  assert.ok(run?.enabled, 'sellRun is offered to the head');
+  assert.ok(command(s, 'master', 'sellRun').ok);
   for (let i = 0; i < 90; i++) tick(s, 1);
-  assert.ok(held(s, spots.stallPaper) >= 4, 'paper reached the stall');
+  assert.equal(held(s, spots.shopPaper), 0, 'paper left the shelf');
+  assert.ok(s.counters.sold > 0, 'and was sold at the market');
 });
 
 test('full mode: the head is never offered a job (regression)', () => {

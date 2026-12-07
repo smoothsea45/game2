@@ -18,15 +18,21 @@
 | 7 확장과 마감 | 완료 (7-1~7-8, 테스트 717개, `docs/STAGE7.md`) |
 | 8 길잡이 끝맺음 | 8-1~8-2 완료, 8-3 중단(방향 전환), 테스트 721개 |
 | C 핵심 5분 재시작 | C-1~C-7 구현 완료 + 사용자 요청 5건 + 공방 공동 작업, 테스트 810개 — **사용자 5분 플레이 확인 대기** (`docs/CORE.md`, 전 상태 `archive/v7-full`) |
-| E 연결된 경제 (`docs/CORE2.md`) | E-1~E-8 + 바깥 흐름 완료(테스트 933개) — **사용자 플레이 확인 대기** (`docs/CORE2.md` 17절 체크리스트) |
+| E 연결된 경제 (`docs/CORE2.md`) | E-1~E-9 완료(테스트 955개) — **사용자 다시 플레이 확인 대기** (E-9 친절한 시작, `docs/CORE2.md` 20절) |
 
 ### 다음 작업
 권장 설정: 대화 모델 Opus 5.5 · 수준 high (사용자 플레이 답을 읽고 무엇을 고칠지 고르는 설계 판단)
 
-**사용자 플레이 답을 받아 E 단계 마무리 / 다음 단계 설계** — E-8로 E 단계 작업 묶음이 끝났다. 새 세션을 자동으로 열지 않는다.
-1. 사용자가 https://smoothsea45.github.io/game2/ 에서 출신 2개 이상 각 30분 플레이 후 `docs/CORE2.md` 17절 체크리스트(17문항, ○/△/✕ + 한 줄)에 답한다.
-2. 답이 오면: ✕·△ 항목을 묶어 고칠 목록(E-9…)을 `docs/CORE2.md`에 표로 만들고, 사용자에게 우선순위를 묻는다. 수치 문제면 `node bench/econ-try.mjs <덮어쓰기.json> <일수> <출신> --upgrade --build`(E-8 실험 하네스: data 객체에 값을 얹어 돌림)로 먼저 시험한다.
-3. 알고 남긴 것(CORE2 18·19절): 관아 주문이 한지 고정 · 연쇄 feeder 초가 화면·손재주 보정에 안 들어감 · 상인 수치 봇 민감 · 짓기 직후 일급 안내 없음 · 바깥 흐름 뒤 생산 출신이 목표보다 10~20분 늦음(2단 50~54분·짓기 75~79분, 술집 2단은 별 3 시각이 한계).
+**사용자 다시 플레이 답 받기 (E-9 뒤)** — 사용자 피드백 작업이라 새 세션을 자동으로 열지 않는다.
+1. 사용자(와 처음 해 보는 사람)가 새 판을 출신 화면에서 시작해 튜토리얼을 끝까지 따라가 본다. 특히 떡집 1판, 상인 1판.
+2. 답이 오면 막힌 단계(튜토리얼 단계 id)·불친절한 말·수치 문제를 `docs/CORE2.md`에 표로 묶고 고친다. 수치는 `node bench/econ-try.mjs`로 먼저 시험, 화면은 `PORT=8123 node bench/screens-core-e9.mjs [cake|trader]`(정적 서버 먼저)로 단계별 스크린샷.
+3. 알고 남긴 것(CORE2 20절 끝): 위임 봇 기준 2단 53~59분·짓기 81~99분(수수료 20%로 목표보다 느림, 손으로 굴린 값은 안 잼) · 상인 첫 개선 83분(봇이 짓기부터 모음) · 흉작 값 +6푼이 재료 무관 고정 · 상인 `pickHead`는 거의 늘 건너뜀 · 튜토리얼 게임 id가 `출신:가주 이름`.
+
+E-9 결과(참고, 사용자 2026-12-07 플레이 뒤 "불친절하다"): core만 바뀜(테스트 955개, +5 `tests/core-cards-origin.test.mjs` +9 `tests/core-errands.test.mjs` +7 `tests/core-tutorial.test.mjs` +1 좌판 첫 손님).
+- 이벤트 카드 출신별(`engine/cards.mjs` `cardItem`·`cardRaw`): 주문·장날·비·덤핑은 주 공방 1단 생산품, 흉작은 그 원재료. 상인은 공방 전엔 주문·흉작·덤핑 없음.
+- 짐꾼 심부름(`engine/actions.mjs` `fetchSupply` "{재료} 사 오기" · `sellRun` "{생산품} 팔러 가기"), core에서 옛 `haul` 선택지 뺌, 공방 시트 큰 버튼도 이 둘. 위임 = 시전 매출 20% 수수료(`mandateFee`, `feeNotice`).
+- 상인: 시장 카드 "좌판 n푼 (+m)"·"쌈" 표시 · 좌판 손님 둘에 하나는 찾던 물건이 없으면 판매 칸 물건을 삼(`engine/counter.mjs` visit) · 시작 돈 8000→3000(봇 첫 공방 52분).
+- 단계 튜토리얼(`tutorial.mjs` 순수 · `tutorial.js`/`tutorial.css` 화면): 공방 11단계 `hello, enter, joinCrew, waitMake, sellRun, waitSell, paid, fetch, waitFetch, upgrade, done` · 상인 11단계 `hello, pickHead, goMarket, openMarket, buyCheap, goStall, putDown, waitCustomer, paid, grow, done`. 테두리·손가락·말풍선, 건너뛰기(두 번), 설정 "튜토리얼 다시 보기". localStorage `hanseong-tutorial`, 출신 화면에서 새 판 시작 때만 켜짐. `bench/screens-core-e9.mjs` 떡집·상인 세로·가로 콘솔 오류 0.
 
 바깥 흐름 결과(참고, 사용자 2026-12-07 "마을이 전부인 것처럼 만들지 말 것"): 바깥 장사꾼이 시전 열린 정시마다 재고를 평소 재고 쪽으로 당김(넘치면 10% 사 가고, 나온 적 있는 물건이 평소 25% 밑이면 10% 들여옴, `engine/npc.mjs` `outsideHour`·`outsideTrade`, 19시 하루 기록 한 줄, 상태 `s.npc.outside`). 무인 30일 바닥값 시간 닥 53→1%·쌀 92→1%. 테스트 +5 `tests/core-outside.test.mjs`. 측정 표 CORE2 19절.
 

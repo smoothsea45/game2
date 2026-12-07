@@ -160,7 +160,9 @@ function makeCard(item) {
   const prices = el('span', 'ms-pcard-prices'); prices.append(el('b', 'ms-ask'), el('b', 'ms-bid'), el('i', 'ms-none', '없음'));
   const meter = el('span', 'ms-pcard-meter'), bar = el('span', 'ms-pcard-bar'); bar.append(el('i'), el('u'));
   meter.append(bar, el('em', 'ms-pcard-have'));
-  b.append(top, prices, meter);
+  const stall = el('span', 'ms-pcard-stall'); stall.hidden = true;
+  stall.append(el('b', 'ms-stall-price'), el('em', 'ms-stall-gain'), el('i', 'ms-cheap', '쌈'));
+  b.append(top, prices, meter, stall);
   return b;
 }
 // 곡선 좌표: x = 하루 안의 순서, y = 이 물품 값의 최저~최고 안 위치.
@@ -170,7 +172,16 @@ export function curvePoints(bids, rule) {
 }
 // 좁은 칸엔 푼 숫자만(냥·푼 풀이는 tip).
 function fillCardItem(b, g, selected) {
-  const [top, prices, meter] = b.children, fore = top.lastChild, ftext = forecastText(g.forecast);
+  const [top, prices, meter, stallRow] = b.children, fore = top.lastChild, ftext = forecastText(g.forecast);
+  // 좌판이 있으면(E-9b) "좌판 n푼 (+m)"과 평소보다 싼 물건의 "쌈" 배지.
+  const [stallPrice, stallGain, cheap] = stallRow.children;
+  stallRow.hidden = !g.stall;
+  if (g.stall) {
+    setText(stallPrice, '좌판 ' + g.stall.price + '푼'); setText(stallGain, '(' + (g.stall.gain >= 0 ? '+' : '−') + Math.abs(g.stall.gain) + ')');
+    setData(stallRow, 'tip', '지금 사서 좌판에서 팔면 ' + money(g.stall.price) + ' · 사는 값 ' + money(g.ask) + ' 빼고 ' + (g.stall.gain >= 0 ? '+' : '−') + Math.abs(g.stall.gain) + '푼');
+    stallGain.dataset.sign = g.stall.gain >= 0 ? 'plus' : 'minus';
+  }
+  cheap.hidden = !g.cheap; b.dataset.cheap = String(Boolean(g.cheap));
   setText(top.children[1], g.name);
   fore.hidden = !ftext; setText(fore, g.forecast === 'up' ? '↑' : g.forecast === 'down' ? '↓' : ''); setData(fore, 'dir', g.forecast ?? ''); setData(fore, 'tip', ftext);
   const [ask, bid, none] = prices.children;
@@ -183,7 +194,7 @@ function fillCardItem(b, g, selected) {
   setData(bar, 'tip', g.tip);
   setData(b, 'absent', String(g.absent));
   const said = g.absent ? '아직 시전에 없음' : '사는 값 ' + money(g.ask) + ' · 파는 값 ' + money(g.bid);
-  const text = g.name + ' · ' + said + ' · ' + g.tip + (ftext ? ' · ' + ftext : '');
+  const text = g.name + ' · ' + said + ' · ' + g.tip + (ftext ? ' · ' + ftext : '') + (g.stall ? ' · 좌판 ' + money(g.stall.price) + ' (' + (g.stall.gain >= 0 ? '+' : '−') + Math.abs(g.stall.gain) + '푼)' : '') + (g.cheap ? ' · 평소보다 쌈' : '');
   setButton(b, {tip: text, label: text, pressed: selected});
 }
 // 고른 물건의 펼침: 하루 곡선 + "지금 팔면…" 문장 + 예보. 한 번 만들어 둔다.

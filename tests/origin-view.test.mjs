@@ -18,7 +18,7 @@ test('four origin cards in order with portrait, building glyph, money text, goal
   assert.equal(cake.abilities.find(a => a.key === 'charm').value, 5);
   assert.equal(trader.abilities.find(a => a.key === 'insight').value, 6);
   assert.equal(artisan.abilities.find(a => a.key === 'martial').value, 3);
-  assert.equal(artisan.purseText, '20냥'); assert.equal(trader.purseText, '80냥');
+  assert.equal(artisan.purseText, '20냥'); assert.equal(trader.purseText, '30냥');
   assert.equal(artisan.shop.name, '한지 공방'); assert.equal(trader.shop.name, '종로 좌판');
   assert.equal(new Set(cards.map(c => c.shop.icon)).size, 4, 'each origin has its own building glyph');
 });
