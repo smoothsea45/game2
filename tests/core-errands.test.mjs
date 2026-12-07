@@ -3,10 +3,8 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {fresh, tick, command, options, workshopCommand, headOf} from '../simulation.mjs';
 import {startAction} from '../engine/actions.mjs';
-import {mandateFee} from '../data/core-economy.mjs';
-import {stallMarkup} from '../data/counter.mjs';
-import {tradeTotal} from '../engine/kin.mjs';
-import {marketGrid, isCheap} from '../goods-view.mjs';
+import {mandateFee, priceSense} from '../data/core-economy.mjs';
+import {marketGrid, isCheap, isDear} from '../goods-view.mjs';
 import {ruleOf} from '../engine/market.mjs';
 import {feeNotice} from '../engine/manager.mjs';
 import {nextStep} from '../core-goal.mjs';
@@ -109,19 +107,28 @@ test('mandate start tells the fee', () => {
   assert.ok(s.log.some(l => l.text.includes(feeNotice)));
 });
 
-test('trader market grid: stall price = tradeTotal(head, round(ask x markup)), gain = price - ask, cheap flag; others have no stall', () => {
+test('market grid: sense (cheap/dear) shows only when the head\'s trade >= priceSense; no stall field anywhere', () => {
   const s = make('trader');
-  const head = headOf(s, 'player');
+  assert.equal(headOf(s, 'player').abilities.trade, priceSense);
   const rows = marketGrid(s, 'market').filter(r => !r.absent);
   assert.ok(rows.length > 5);
   for (const r of rows) {
-    assert.equal(r.stall.price, tradeTotal(head, Math.round(r.ask * (1 + stallMarkup)), s), r.item);
-    assert.equal(r.stall.gain, r.stall.price - r.ask);
-    assert.equal(r.cheap, isCheap(ruleOf(s, 'market', r.item), r.ask));
+    assert.equal(r.stall, undefined);
+    assert.equal(r.cheap, undefined);
+    const rule = ruleOf(s, 'market', r.item);
+    assert.equal(r.sense, isCheap(rule, r.ask) ? 'cheap' : isDear(rule, r.ask) ? 'dear' : null, r.item);
   }
-  for (const id of ['artisan', 'tavern', 'cake']) assert.ok(marketGrid(make(id), 'market').every(r => r.stall === undefined && r.cheap === undefined), id);
+  const c = make('cake'), head = headOf(c, 'player');
+  assert.ok(head.abilities.trade < priceSense);
+  assert.ok(marketGrid(c, 'market').every(r => r.sense === undefined && r.stall === undefined && r.cheap === undefined));
+  head.abilities.trade = priceSense;
+  assert.ok(marketGrid(c, 'market').filter(r => !r.absent).every(r => r.sense !== undefined));
+  const rule = {base: 20, min: 10, max: 20, spread: 2};
+  assert.ok(isCheap(rule, 17) && !isDear(rule, 17));
+  assert.ok(isDear(rule, 22) && !isCheap(rule, 22));
+  assert.ok(!isDear(rule, 18) && !isCheap(rule, 18));
 });
 
-test('trader goal points at the 쌈 badge', () => {
-  assert.match(nextStep(make('trader')).text, /쌈/);
+test('trader goal points at cheap goods', () => {
+  assert.match(nextStep(make('trader')).text, /값 싼 물건/);
 });

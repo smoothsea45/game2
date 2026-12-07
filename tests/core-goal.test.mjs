@@ -96,9 +96,9 @@ test('trader (stall, no production): put goods down, then buy cheap goods, then 
   assert.equal(JSON.stringify(s), before, 'reading does not change the game');
   // 판매 칸이 비었다 → 시전에서 값이 싼 물건 사기
   let n = nextStep(s);
-  assert.match(n.text, /'쌈' 표시된 물건 사기/); assert.equal(n.act, 'move'); assert.equal(n.place, 'market');
+  assert.match(n.text, /값 싼 물건 사기/); assert.equal(n.act, 'move'); assert.equal(n.place, 'market');
   head.at = 'market';
-  n = nextStep(s); assert.equal(n.act, 'market'); assert.match(n.text, /'쌈' 표시된 물건 사기/);
+  n = nextStep(s); assert.equal(n.act, 'market'); assert.match(n.text, /값 싼 물건 사기/);
   // 가주 짐에 물건이 있다 → 좌판으로 가서 내려놓기
   s.ledger.produce('player::' + head.id + ':charcoal', 3);
   n = nextStep(s);

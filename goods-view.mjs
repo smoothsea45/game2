@@ -1,8 +1,7 @@
 // 그림 중심 화면의 순수 뷰(E-4): 시장 격자·생산 카드·창고 격자. DOM 없음, 게임 상태는 읽기만 한다.
 import {headOf, held, marketView} from './simulation.mjs';
 import {buildingTypes} from './data/buildings.mjs';
-import {stallMarkup} from './data/counter.mjs';
-import {tradeTotal} from './engine/kin.mjs';
+import {priceSense} from './data/core-economy.mjs';
 import {items} from './data/items.mjs';
 import {recipes} from './data/recipes.mjs';
 import {operationOf} from './engine/buildings.mjs';
@@ -25,15 +24,19 @@ export const hasStall = game => game.mode === 'core' && Object.keys(game.buildin
 // 평소(시장 시트 막대 가운데 눈금 = 평소 재고)보다 싼 값: ask <= round((base+min)/2) + spread.
 export const isCheap = (rule, ask) => ask <= Math.round((rule.base + rule.min) / 2) + (rule.spread ?? 0);
 
-// 시장 격자: 물품마다 한 칸. 좌판이 있으면 stall {price, gain}(지금 사서 좌판에서 팔 때 받을 값·남는 돈)과 cheap(쌈).
+// 비싼 값: 파는 값(ask - spread)이 최고 값 쪽 4분의 1 안.
+export const isDear = (rule, ask) => ask - (rule.spread ?? 0) >= (rule.max ?? rule.base) - Math.round(((rule.max ?? rule.base) - rule.min) / 4);
+
+// 시장 격자: 물품마다 한 칸. core에서 가주 셈이 priceSense 이상이면 sense('cheap' 쌈 | 'dear' 비쌈 | null).
+export {priceSense};
 export function marketGrid(game, market) {
   const view = marketView(game, market);
   if (!view) return [];
-  const stall = hasStall(game), head = stall ? headOf(game, 'player') : null;
+  const head = game.mode === 'core' ? headOf(game, 'player') : null, sees = Boolean(head) && (head.abilities?.trade ?? 0) >= priceSense;
   return view.rows.map(row => {
     const rule = ruleOf(game, market, row.item), usual = usualStock(rule);
-    const extra = stall && head && !row.absent ? (() => { const price = tradeTotal(head, Math.round(row.ask * (1 + stallMarkup)), game); return {stall: {price, gain: price - row.ask}, cheap: isCheap(rule, row.ask)}; })() : {};
-    return {...extra, item: row.item, name: row.name, unit: row.unit, ask: row.ask, bid: row.bid, stock: row.stock, usual,
+    const sense = sees && !row.absent ? (isCheap(rule, row.ask) ? 'cheap' : isDear(rule, row.ask) ? 'dear' : null) : null;
+    return {...(sees ? {sense} : {}), item: row.item, name: row.name, unit: row.unit, ask: row.ask, bid: row.bid, stock: row.stock, usual,
       fill: usual > 0 ? clamp01(row.stock / (2 * usual)) : row.stock > 0 ? 1 : 0,
       forecast: row.forecast ?? null, absent: Boolean(row.absent), tip: stockTip(row, rule)};
   });
