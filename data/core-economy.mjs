@@ -85,6 +85,12 @@ export const npcShops = {
   pasteur: {name: '풀집 장씨',      trade: 'paper', recipes: ['cookPaste', 'pasteJangji'], purse: 2000, hands: 1,
             keep: {ricePaste: 2}}
 };
+// 바깥 흐름(사용자 2026-12-07: 한성 시전이 세상 전부가 아니다): 시전이 열린 매 정시(07~19시)마다
+//   재고가 평소 재고(값이 최저~평소 값 가운데가 되는 재고)를 넘으면 그 넘친 몫의 pull만큼 바깥 장사꾼(객상)이 사 가고,
+//   이미 시전에 나온 적 있는 물건이 평소 재고 × importTo보다 적으면 모자란 몫의 pull만큼 들여온다.
+//   그래서 플레이어·NPC 없이도 값은 큰 흐름(평소 값 근처)으로 돌아오고, 플레이어·NPC는 그 위에서 하루쯤 값을 흔든다.
+//   들여오는 쪽은 평소의 importTo까지만이라 생산자(플레이어) 몫을 남긴다.
+export const outsideTrade = {pull: 0.1, importTo: 0.25};
 export const npcRules = {
   sellEvery: 20,      // 물품 하나를 시전에 내놓는 간격(게임초 = 분)
   floor: 1.15,        // 시전 값이 최저값(min) × floor 미만이면 팔지 않고 쌓아 둔다

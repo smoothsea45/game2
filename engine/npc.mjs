@@ -2,12 +2,13 @@
 // 1) 농가 수레: 새벽 05:00 원재료를 시전에 부린다(옛 restockDaily 입고를 대신한다). 3D 자리는 farmCartPoses(시각만 본다).
 // 2) NPC 가게(data/core-economy.mjs npcShops): 시전에서 재료를 사서 core 생산법으로 만들고 시전에 판다. 가문이 아니다.
 // 3) 처음엔 없는 물건: 시전 재고가 한 번이라도 생긴 물건을 s.npc.seen에 차례로 적는다(시장 시트 표시 목록).
-// 상태 s.npc = {shops: {id: {purse, stock: {물품: 수}, job: null | {recipe, effort}, sellAt}}, seen: [물품]}
+// 4) 바깥 흐름(data/core-economy.mjs outsideTrade): 시전이 열린 정시마다 바깥 장사꾼이 넘친 물건을 사 가고 모자란 물건을 들여온다.
+// 상태 s.npc = {shops: {id: {purse, stock: {물품: 수}, job: null | {recipe, effort}, sellAt}}, seen: [물품], outside: {day, sold: {물품: 수}, brought: {물품: 수}}}
 //   (core 전용, 저장 v14 그대로: 없으면 지금 시전 재고로 채움·full에 있으면 저장 거부).
 // NPC 창고는 장부 밖이다(가문·장소가 없다). 시전과 오가는 물건은 시전 판매 칸(market:market:seller)에서 생기고 사라진다.
 import {items} from '../data/items.mjs';
 import {recipes} from '../data/recipes.mjs';
-import {coreMarkets, farmCarts, npcRules, npcShops} from '../data/core-economy.mjs';
+import {coreMarkets, farmCarts, npcRules, npcShops, outsideTrade} from '../data/core-economy.mjs';
 import {address} from './ledger.mjs';
 import {ask, bid, coreDemandScale, stockOf} from './market.mjs';
 import {coreAbilities} from '../data/core-abilities.mjs';
@@ -26,13 +27,18 @@ const priced = () => Object.keys(coreMarkets[MARKET]).filter(item => coreMarkets
 export function freshNpc(s) {
   const shops = {};
   for (const [id, def] of Object.entries(npcShops)) shops[id] = {purse: def.purse, stock: {}, job: null, sellAt: 0};
-  return {shops, seen: priced().filter(item => stockOf(s, MARKET, item) > 0)};
+  return {shops, seen: priced().filter(item => stockOf(s, MARKET, item) > 0), outside: freshOutside()};
 }
+const freshOutside = () => ({day: 0, sold: {}, brought: {}});
+const validTally = o => o && typeof o === 'object' && !Array.isArray(o) && Object.entries(o).every(([item, q]) => priced().includes(item) && isCount(q));
 export function validNpc(s) {
   if (!core(s)) return s.npc === undefined;
   if (s.npc === undefined) { s.npc = freshNpc(s); return true; }
   const n = s.npc;
-  if (!n || typeof n !== 'object' || Object.keys(n).length !== 2 || !Array.isArray(n.seen)) return false;
+  if (n && typeof n === 'object' && n.outside === undefined) n.outside = freshOutside();   // 바깥 흐름 전 저장
+  if (!n || typeof n !== 'object' || Object.keys(n).length !== 3 || !Array.isArray(n.seen)) return false;
+  const o = n.outside;
+  if (!o || Object.keys(o).length !== 3 || !isCount(o.day) || !validTally(o.sold) || !validTally(o.brought)) return false;
   if (new Set(n.seen).size !== n.seen.length || !n.seen.every(item => priced().includes(item))) return false;
   if (!n.shops || Object.keys(n.shops).length !== Object.keys(npcShops).length) return false;
   return Object.entries(npcShops).every(([id, def]) => {
@@ -170,6 +176,38 @@ function markSeen(s) {
   }
 }
 
+// ---- 바깥 흐름 -----------------------------------------------------------------
+// 평소 재고: 값이 최저값과 평소 값(base) 가운데가 되는 재고(goods-view.mjs usualStock과 같은 셈).
+export const usualStock = rule => rule.perUnits * Math.round((rule.base - rule.min) / 2 / (rule.step ?? 1));
+function outsideHour(s) {
+  const o = s.npc.outside, today = clockAt(s.time, true).day;
+  if (o.day !== today) Object.assign(o, {day: today, sold: {}, brought: {}});
+  for (const item of priced()) {
+    const usual = usualStock(coreMarkets[MARKET][item]), stock = stockOf(s, MARKET, item);
+    if (stock > usual) {
+      const n = Math.ceil((stock - usual) * outsideTrade.pull);
+      s.ledger.consume(seller(item), n);
+      o.sold[item] = (o.sold[item] ?? 0) + n;
+    } else if (s.npc.seen.includes(item)) {   // 처음엔 없는 물건(E-2)은 바깥에서도 들여오지 않는다
+      const floor = Math.floor(usual * outsideTrade.importTo);
+      if (stock >= floor) continue;
+      const n = Math.ceil((floor - stock) * outsideTrade.pull);
+      s.ledger.produce(seller(item), n);
+      o.brought[item] = (o.brought[item] ?? 0) + n;
+    }
+  }
+}
+// 시전이 닫힐 때 오늘 바깥 장사꾼이 사 가고 들여온 것 중 많은 것 셋씩을 한 줄로 적는다.
+function outsideNote(s) {
+  const o = s.npc.outside;
+  const top = (tally, verb) => {
+    const list = Object.entries(tally).sort((a, z) => z[1] - a[1]).slice(0, 3).map(([item, q]) => items[item].name + ' ' + q + items[item].unit);
+    return list.length ? list.join('·') + josa(list.at(-1), '을/를') + ' ' + verb : null;
+  };
+  const parts = [top(o.sold, '사 갔'), top(o.brought, '들여왔')].filter(Boolean);
+  if (parts.length) note(s, '바깥 장사꾼이 오늘 ' + parts.join('고 ') + '다.');
+}
+
 // 한 단계: 자정 지갑 정리 → 새벽 수레 → 가게 일(06~19시) → 시전 판매(07~19시) → 처음 나온 물건 적기.
 export function npcTick(s, oldTime, newDay = false) {
   if (!core(s)) return;
@@ -189,6 +227,9 @@ export function npcTick(s, oldTime, newDay = false) {
     }
     if (open) sellExcess(s, id, sh);
   }
+  // 바깥 흐름: 시전이 열린 정시(08~19시)마다, 19시에 하루 기록.
+  if (Math.floor(s.time / 60) > Math.floor(oldTime / 60) && (open || crossedHour(oldTime, s.time, coreHours.close))) outsideHour(s);
+  if (crossedHour(oldTime, s.time, coreHours.close)) outsideNote(s);
   markSeen(s);
 }
 
