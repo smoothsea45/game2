@@ -1,9 +1,9 @@
 // 균형 실험(E-8): 덮어쓸 수치 JSON(파일 경로 또는 문자열)을 data 객체에 얹고 core-econ 봇을 돌려 요약만 찍는다.
 // node bench/econ-try.mjs <overrides.json|-> <일수> <출신> [--upgrade] [--build [type]]
-// overrides: {recipes:{key:{...}}, markets:{item:{...}}, npc:{id:{...}}, npcRules:{...}, rules:{...}}
+// overrides: {recipes:{key:{...}}, markets:{item:{...}}, npc:{id:{...}}, npcRules:{...}, rules:{...}, outside:{pull, importTo}}
 import {readFileSync} from 'node:fs';
 import {recipes} from '../data/recipes.mjs';
-import {coreMarkets, npcShops, npcRules, coreMarketRules} from '../data/core-economy.mjs';
+import {coreMarkets, npcShops, npcRules, coreMarketRules, outsideTrade} from '../data/core-economy.mjs';
 import {runCoreEcon} from './core-econ.mjs';
 
 const [src = '-', daysArg = '10', origin = 'artisan', ...rest] = process.argv.slice(2);
@@ -13,6 +13,7 @@ for (const [k, v] of Object.entries(o.markets ?? {})) { const r = coreMarkets.ma
 for (const [k, v] of Object.entries(o.npc ?? {})) Object.assign(npcShops[k], v);
 Object.assign(npcRules, o.npcRules ?? {});
 Object.assign(coreMarketRules, o.rules ?? {});
+Object.assign(outsideTrade, o.outside ?? {});
 const upgrade = rest.includes('--upgrade'), bi = rest.indexOf('--build');
 const build = bi < 0 ? null : rest[bi + 1] && !rest[bi + 1].startsWith('-') ? rest[bi + 1] : origin === 'trader' ? 'paperShop' : {artisan: 'paperShop', tavern: 'brewery', cake: 'riceCake'}[origin];
 const r = runCoreEcon(Number(daysArg), {origin, upgrade, build});
