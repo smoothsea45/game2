@@ -88,7 +88,7 @@ export function workshopCard(game, placeId, workerId) {
       tip = assign ? d.small + asBoss : '가주가 지금은 일에 나설 수 없습니다.';
     } else if (!o) {
       enabled = false;
-      tip = act === 'produce' ? '이 일은 장인(또는 가주)이 합니다' : noRole;
+      tip = act === 'produce' ? '이 일은 장인(또는 가주)이 합니다' : act === 'haulBark' && stock.pickupBark <= 0 && who ? '시전에서 닥을 사 두면 받아 올 수 있습니다' : noRole;
     } else {
       enabled = Boolean(o.enabled); tip = d.small;
       if (!enabled) {

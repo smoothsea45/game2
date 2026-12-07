@@ -1,5 +1,8 @@
 // 그림 중심 화면의 순수 뷰(E-4): 시장 격자·생산 카드·창고 격자. DOM 없음, 게임 상태는 읽기만 한다.
-import {held, marketView} from './simulation.mjs';
+import {headOf, held, marketView} from './simulation.mjs';
+import {buildingTypes} from './data/buildings.mjs';
+import {stallMarkup} from './data/counter.mjs';
+import {tradeTotal} from './engine/kin.mjs';
 import {items} from './data/items.mjs';
 import {recipes} from './data/recipes.mjs';
 import {operationOf} from './engine/buildings.mjs';
@@ -17,13 +20,20 @@ const clamp01 = n => Math.max(0, Math.min(1, n));
 export const usualStock = rule => rule.perUnits * Math.round((rule.base - rule.min) / 2 / (rule.step ?? 1));
 export const stockTip = (row, rule) => '평소 재고 ' + usualStock(rule) + (row.unit ?? '') + ' · 지금 ' + row.stock + (row.unit ?? '');
 
-// 시장 격자: 물품마다 한 칸.
+// 플레이어가 좌판(counterGoods 유형) 건물을 가졌는가(E-9b).
+export const hasStall = game => game.mode === 'core' && Object.keys(game.buildings).some(id => game.properties[id]?.owner === 'player' && buildingTypes[game.buildings[id].type]?.counterGoods);
+// 평소(시장 시트 막대 가운데 눈금 = 평소 재고)보다 싼 값: ask <= round((base+min)/2) + spread.
+export const isCheap = (rule, ask) => ask <= Math.round((rule.base + rule.min) / 2) + (rule.spread ?? 0);
+
+// 시장 격자: 물품마다 한 칸. 좌판이 있으면 stall {price, gain}(지금 사서 좌판에서 팔 때 받을 값·남는 돈)과 cheap(쌈).
 export function marketGrid(game, market) {
   const view = marketView(game, market);
   if (!view) return [];
+  const stall = hasStall(game), head = stall ? headOf(game, 'player') : null;
   return view.rows.map(row => {
     const rule = ruleOf(game, market, row.item), usual = usualStock(rule);
-    return {item: row.item, name: row.name, unit: row.unit, ask: row.ask, bid: row.bid, stock: row.stock, usual,
+    const extra = stall && head && !row.absent ? (() => { const price = tradeTotal(head, Math.round(row.ask * (1 + stallMarkup)), game); return {stall: {price, gain: price - row.ask}, cheap: isCheap(rule, row.ask)}; })() : {};
+    return {...extra, item: row.item, name: row.name, unit: row.unit, ask: row.ask, bid: row.bid, stock: row.stock, usual,
       fill: usual > 0 ? clamp01(row.stock / (2 * usual)) : row.stock > 0 ? 1 : 0,
       forecast: row.forecast ?? null, absent: Boolean(row.absent), tip: stockTip(row, rule)};
   });

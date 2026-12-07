@@ -115,6 +115,12 @@
 .ms-pcard-bar i {display: block; height: 100%; border-radius: 3px; background: #6a8b5e}
 .ms-pcard-bar u {position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: #6b4e2a; text-decoration: none}
 .ms-pcard-have {font: 600 10px Georgia, var(--serif); font-style: normal; color: #6a795d; min-width: 14px; text-align: right; font-variant-numeric: tabular-nums}
+.ms-pcard-stall {display: flex; align-items: baseline; gap: 3px; font: 700 10px var(--serif); color: #5a4a2a; white-space: nowrap; overflow: hidden; min-width: 0}
+.ms-pcard-stall[hidden] {display: none}
+.ms-stall-gain[data-sign="plus"] {color: #1f6b43; font-style: normal}
+.ms-stall-gain[data-sign="minus"] {color: #a3392a; font-style: normal}
+.ms-cheap {margin-left: auto; padding: 0 4px; border-radius: 3px; background: #c4572b; color: #fff; font: 700 10px var(--serif); font-style: normal}
+.ms-cheap[hidden] {display: none}
 .ms-pcard[data-absent="true"] {opacity: .62; border-style: dashed}
 .ms-pcard:focus-visible {outline: 2px solid var(--copper); outline-offset: 1px}
 .ms-detail {display: grid; gap: 4px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: #f6f0df}
@@ -141,12 +147,13 @@
   #book-dialog:has(.ms[data-core="true"]) {padding-bottom: 8px}
   .ms[data-core="true"] {gap: 3px}
   .ms[data-core="true"] .ms-tab {min-height: 34px}
-  .ms-pcard {padding: 2px 5px; gap: 0 5px; grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: "ico name fore" "ico prices prices" "ico meter meter"; align-items: center}
+  .ms-pcard {padding: 2px 5px; gap: 0 5px; grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: "ico name fore" "ico prices prices" "ico meter meter" "ico stall stall"; align-items: center}
   .ms-pcard-top {display: contents}
   .ms-pcard-top .glyph {grid-area: ico; width: 22px; height: 22px}
   .ms-pcard-name {grid-area: name}
   .ms-pcard-top .ms-pcard-fore {grid-area: fore}
   .ms-pcard-prices {grid-area: prices; font-size: 13px}
   .ms-pcard-meter {grid-area: meter}
+  .ms-pcard-stall {grid-area: stall}
   .ms-curve {height: 26px}
 }

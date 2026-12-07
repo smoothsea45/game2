@@ -12,6 +12,10 @@ import {buyLot, quoteBuy} from './market.mjs';
 import {lotAt} from './upgrades.mjs';
 import {fillAmounts, needsFill} from './counter.mjs';
 import {banBar} from './offices.mjs';
+import {mandateFee} from '../data/core-economy.mjs';
+
+// core 위임 수수료 안내(E-9b). 공방 시트도 같은 문구를 쓴다.
+export const feeNotice = '위임하면 시전 매출의 ' + Math.round(mandateFee * 100) + '%를 관리 수수료로 뗍니다.';
 
 // 운영 유형인 건물마다 위임 장부 하나.
 export function freshMandates(s) {
@@ -59,7 +63,8 @@ export function changeMandate(s, cmd, amount, id = 'workshop', family = 'player'
     shop.manualPause = false;
     const [crafter] = staffOf(s, id).crafter, [hauler] = staffOf(s, id).hauler;
     const pair = crafter && hauler ? crafter.name + josa(crafter.name, '와/과') + ' ' + hauler.name : '직원';
-    return {ok: true, message: enable ? words(s, id, 'mandateStart', {pair}) : '위임을 멈췄습니다. 진행 중인 일은 마무리합니다.'};
+    const feeLine = enable && isCore(s) ? ' ' + feeNotice : '';
+    return {ok: true, message: enable ? words(s, id, 'mandateStart', {pair}) + feeLine : '위임을 멈췄습니다. 진행 중인 일은 마무리합니다.'};
   }
   if (cmd === 'refill') {
     if (typeof amount !== 'boolean') return {ok: false, message: '자동 보충을 켜거나 끄세요.'};

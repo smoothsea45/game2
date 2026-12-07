@@ -653,7 +653,7 @@ export function options(s, id) {
 }
 // 규칙 본문. AI 가주도 같은 선택지를 본다(공정성) — 공개 options만 AI 인물을 막는다.
 const BODY_FREE = ['cancel', 'dismiss', 'assignJob'];
-const MARKET_HOURS = ['sell', 'buy', 'labor', 'hire', 'fillOrder'];
+const MARKET_HOURS = ['sell', 'buy', 'labor', 'hire', 'fillOrder', 'fetchSupply', 'sellRun'];
 function optionsFor(s, p) {
   // 행동의 option은 선택지 하나 또는 배열(각 원소 {target?, label, detail, enabled})을 돌려줄 수 있다.
   const make = (name, choice) => (Array.isArray(choice) ? choice : [choice]).map(c => ({id: name, ...c}));
