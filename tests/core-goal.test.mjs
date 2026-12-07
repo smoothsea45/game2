@@ -20,7 +20,7 @@ test('next step follows the paper loop: craft → haul → go sell → buy bark'
   assert.equal(JSON.stringify(s), before, 'reading the next step does not change the game');
   command(s, 'apprentice', 'produce'); run(s, 45);
   n = nextStep(s);
-  assert.match(n.text, /시전에 나르기/); assert.equal(n.who, 'porter');
+  assert.match(n.text, /짐꾼 '한지 팔러 가기'/); assert.equal(n.who, 'porter');
   haulBy(s, 'porter'); run(s, 60);
   assert.ok(held(s, spots.stallPaper) > 0);
   n = nextStep(s);
@@ -33,7 +33,7 @@ test('next step follows the paper loop: craft → haul → go sell → buy bark'
   s.crews.workshop.held = false;
   s.ledger.consume('player:workshop:shelf:paper', held(s, spots.shopPaper));
   s.ledger.consume('player:market:stall:paper', held(s, spots.stallPaper));
-  assert.match(nextStep(s).text, /닥 사기/);
+  assert.match(nextStep(s).text, /짐꾼 '닥 사 오기'/);
 });
 
 test('a filled order comes first; star 5 changes the goal line', () => {
@@ -71,7 +71,7 @@ test('tavern: the goal and steps name the shop product (탁주) and ingredient (
   s.ledger.consume('player:workshop:shelf:rice', held(s, {owner: 'player', place: 'workshop', role: 'shelf', item: 'rice'}));
   s.ledger.consume('player:workshop:shelf:nuruk', held(s, {owner: 'player', place: 'workshop', role: 'shelf', item: 'nuruk'}));
   n = nextStep(s);
-  assert.match(n.text, /쌀(이|가) 없습니다/); assert.equal(n.act, 'move'); assert.equal(n.place, 'market');
+  assert.match(n.text, /쌀(이|가) 없습니다 → 공방에서 짐꾼 '쌀 사 오기'/); assert.equal(n.act, 'enter'); assert.equal(n.who, 'porter');
   // 시전 매대에 탁주가 쌓이면 팔러 간다
   s.ledger.produce('player:market:stall:liquor', 6);
   n = nextStep(s);

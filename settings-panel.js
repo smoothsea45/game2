@@ -1,7 +1,7 @@
 // 설정 패널: 턴당 연수(1·2·4년). setYearsPerDay는 다음 새 날부터 적용된다.
 const choices = [1, 2, 4];
 
-export function renderSettingsPanel(container, game, setYears, setGuideOn, sound, setSound, core = false, reset = null) {
+export function renderSettingsPanel(container, game, setYears, setGuideOn, sound, setSound, core = false, reset = null, replay = null) {
   container.replaceChildren();
   const box = document.createElement('section');
   box.className = 'settings-panel';
@@ -80,6 +80,14 @@ export function renderSettingsPanel(container, game, setYears, setGuideOn, sound
     rb.disabled = true; reset?.();
   };
   // 핵심 모드(C-2): 해 흐름·길잡이 설정은 의미가 없어 소리만 둔다.
-  box.append(...(core ? [] : [h, p, row, gh, gp, grow]), sh, srow, vrow, ...(reset ? [rh, rp, rb] : []));
+  // 핵심 모드(E-9c): 출신별 단계 튜토리얼을 지금 판에서 처음부터 다시 본다.
+  const tut = [];
+  if (core && replay) {
+    const th = document.createElement('h3'), tp = document.createElement('p'), tb = document.createElement('button');
+    th.textContent = '튜토리얼'; tp.textContent = '처음 하는 사람을 위한 단계 안내를 지금 판에서 처음부터 다시 봅니다.';
+    tb.type = 'button'; tb.className = 'settings-replay'; tb.textContent = '튜토리얼 다시 보기'; tb.onclick = () => replay();
+    tut.push(th, tp, tb);
+  }
+  box.append(...(core ? [] : [h, p, row, gh, gp, grow]), sh, srow, vrow, ...tut, ...(reset ? [rh, rp, rb] : []));
   container.append(box);
 }

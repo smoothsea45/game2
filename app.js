@@ -32,6 +32,8 @@ import {createUpgradeSheet} from './upgrade-sheet.js';
 import {createBuildSheet} from './build-sheet.js';
 import {buildSheet} from './build-view.mjs';
 import {createOriginSheet} from './origin-sheet.js';
+import {createTutorial} from './tutorial.js';
+import {startTutorial} from './tutorial.mjs';
 import {upgradeTree} from './upgrade-view.mjs';
 import {personCard,levelCard,hireCards} from './person-view.mjs';
 import {cardText,orderChip} from './event-card-view.mjs';
@@ -452,6 +454,7 @@ function startOrigin(opts){
   const head=headOf(next,'player')??next.people[0];
   return familyStore.save(next,{selected:head.id,following:null,place:'home'},null).then(result=>{
     if(result==='conflict'||result==='unavailable'||result==='invalid'||result==='blocked'){notify('새 가문을 저장하지 못했습니다.',true);return false;}
+    startTutorial(globalThis.localStorage,next);   // E-9c: 새 판은 튜토리얼 처음부터(옛 저장은 기록이 없어 꺼진 채)
     introOrigin=false;game=next;location.reload();return true;
   });
 }
@@ -460,6 +463,13 @@ const upgradeSheet=core?createUpgradeSheet({dialog:el('upgrade-dialog'),icon,pau
 const buildDialog=core?createBuildSheet({dialog:el('build-dialog'),icon,pause:pauseNow,resume:resumeTo,notify:(t,e)=>notify(t,e),view:(place,type)=>buildSheet(game,place,type),
   build:(place,type)=>issue('buildShop',{place,type},headOf(game,'player').id)}):null;
 const openBuild=id=>buildDialog?.show(id,placed=>{if(canEnter(placed))enterPlace(placed);else showPlace(placed);});
+// E-9c 튜토리얼: 건물 안 일꾼 칩·큰 버튼, 명단, 행동 바, 시장 시트를 가리킨다. help는 3D에서만 할 수 있는 일(들어가기·보내기·좌판 열기).
+const tutorial=core&&!trial?createTutorial({core,getGame:()=>game,
+  ui:()=>({selected,inside:insideId,sheet:dialog.open?openPocket:null,worker:document.querySelector('#interior-body .ws-chip[aria-pressed="true"]')?.dataset.worker??null}),
+  run:h=>{if(h.act==='enter'){if(h.place)enterPlace(h.place);return;}
+    if(h.act==='building'){if(insideId)leavePlace();openBuilding(h.place);return;}
+    if(h.act==='move'&&h.who){if(insideId)leavePlace();selectPerson(h.who);issue('move',h.place,h.who);}},
+  blocked:()=>['dusk-dialog','event-dialog','unlock-dialog','levelup-dialog','person-dialog','hire-dialog','upgrade-dialog','build-dialog','origin-dialog','succession-dialog','extinct-dialog'].some(id=>el(id).open)}):null;
 el('pause').onclick=()=>setSpeed(game.speed?0:lastSpeed);
 document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>setSpeed(Number(b.dataset.speed)));
 document.querySelectorAll('[data-view]').forEach(button=>button.onclick=()=>{
@@ -789,7 +799,7 @@ function renderPocketBody(){
     const sig='settings|'+game.settings.yearsPerDay+'|'+game.guide.off+'|'+soundSettings.on+'|'+soundSettings.volume;
     if(sig===pocketSignature)return;
     pocketSignature=sig;
-    renderSettingsPanel(content,game,n=>{const r=setYearsPerDay(game,n);notify(r.message,!r.ok);if(r.ok)persist();pocketSignature='';renderHUD();},on=>{const r=setGuide(game,on);notify(r.message,!r.ok);persist();guideDirty=true;pocketSignature='';renderHUD();},soundSettings,change=>{soundSettings={...soundSettings,...change};saveSoundSettings(soundSettings);sound.applySettings();pocketSignature='';renderPocket();},core,resetGame);return;
+    renderSettingsPanel(content,game,n=>{const r=setYearsPerDay(game,n);notify(r.message,!r.ok);if(r.ok)persist();pocketSignature='';renderHUD();},on=>{const r=setGuide(game,on);notify(r.message,!r.ok);persist();guideDirty=true;pocketSignature='';renderHUD();},soundSettings,change=>{soundSettings={...soundSettings,...change};saveSoundSettings(soundSettings);sound.applySettings();pocketSignature='';renderPocket();},core,resetGame,tutorial?()=>{tutorial.restart();dismissBook();notify('튜토리얼을 처음부터 다시 보여 드립니다.');}:null);return;
   }
   if(which==='building'){
     if(inspectedPlace&&sheetKind(inspectedPlace)!=='building'){showPlace(inspectedPlace);return;}   // 건물을 판 뒤(7-3) 같은 터를 장소 시트로

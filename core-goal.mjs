@@ -56,13 +56,16 @@ export function nextStep(s) {
   if (stall > 0)
     return atMarket ? step('시전 매대에 ' + sellName + ' ' + qty(sellItem, stall) + ' → 가주를 눌러 "' + sellName + ' 집기" 뒤 시장에서 "팔기"', 'select', 'market')
       : step('시전 매대에 ' + sellName + ' ' + qty(sellItem, stall) + ' → 가주를 시전으로 보내 팔기', 'move', 'market');
-  if (shelfMade > 0 && hauler && !busy(s, hauler)) return step('공방 선반에 ' + sellName + ' ' + qty(sellItem, shelfMade) + ' → 공방에서 "시전에 나르기"', 'enter', w, hauler.id);
+  if (shelfMade > 0 && hauler && !busy(s, hauler)) return step('공방 선반에 ' + sellName + ' ' + qty(sellItem, shelfMade) + ' → 공방에서 짐꾼 \'' + sellName + ' 팔러 가기\'', 'enter', w, hauler.id);
   // 공방 공동 작업: 아무도 일에 없고 재료가 있으면 사람을 넣으라고 한다(한 번 넣으면 재료가 떨어질 때까지 이어서 한다).
   const crew = crewView(s, w), recipeName = recipes[op.recipe].name;
   if (shelfBuy + (crew.held ? 1 : 0) > 0 && crew.members.length === 0 && !(crafter && inCrew(s, crafter)))
     return step('공방에 ' + buyName + ' ' + qty(buyItem, shelfBuy) + ' → 공방에서 일꾼을 "' + recipeName + '에 넣기"', 'enter', w, crafter && !busy(s, crafter) ? crafter.id : head.id);
   if (pickup > 0 && hauler && !busy(s, hauler)) return step('시전에 산 ' + buyName + ' ' + qty(buyItem, pickup) + ' → 공방에서 짐꾼 "' + buyName + ' 받아 오기"', 'enter', w, hauler.id);
-  if (shelfBuy <= 0 && pickup <= 0 && !busy(s, head))
+  // 재료가 없으면 짐꾼이 사 온다(E-9b). 짐꾼이 일하는 중이면 기다리고, 짐꾼이 없을 때만 가주가 직접 시전에 간다.
+  if (shelfBuy <= 0 && pickup <= 0 && hauler && !busy(s, hauler))
+    return step(buyName + josa(buyName, '이/가') + ' 없습니다 → 공방에서 짐꾼 \'' + buyName + ' 사 오기\'', 'enter', w, hauler.id);
+  if (shelfBuy <= 0 && pickup <= 0 && !busy(s, head) && !hauler)
     return atMarket ? step(buyName + josa(buyName, '이/가') + ' 없습니다 → 시장에서 "' + buyName + ' 사기"', 'market', 'market') : step(buyName + josa(buyName, '이/가') + ' 없습니다 → 가주를 시전으로 보내 ' + buyName + ' 사기', 'move', 'market');
   const hint = buildHint(s);
   if (hint) return step(hint.text, hint.act, hint.place);
