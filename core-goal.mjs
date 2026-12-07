@@ -37,14 +37,14 @@ export function nextStep(s) {
     : '목표: 평판 ★' + GOAL_STAR + ' — ' + sellName + josa(sellName, '을/를') + ' 팔면 별이 오릅니다 (관아 주문은 덤)';
   const head = headOf(s, 'player'), crafter = job(s, 'crafter', w), hauler = job(s, 'hauler', w);
   const atMarket = head?.at === 'market', headMade = head ? carried(s, head)[sellItem] ?? 0 : 0;
-  const headPaper = head ? carried(s, head).paper ?? 0 : 0;
   const stall = held(s, at(sellItem, 'stall', 'market')), shelfMade = held(s, at(sellItem, 'shelf', w)), shelfBuy = held(s, at(buyItem, 'shelf', w)), pickup = held(s, at(buyItem, 'pickup', 'market'));
-  const order = cardOrder(s), paperStall = held(s, at('paper', 'stall', 'market'));
+  const order = cardOrder(s), orderItem = order ? order.item ?? 'paper' : null;
+  const orderHeld = order ? (head ? carried(s, head)[orderItem] ?? 0 : 0) + held(s, at(orderItem, 'stall', 'market')) : 0;
   const step = (text, act, place, who = head?.id ?? null) => ({goal, text, act, place, who});
   if (!head) return step('가주가 없습니다', null, null, null);
-  if (order && headPaper + paperStall >= order.qty)
+  if (order && orderHeld >= order.qty)
     return atMarket ? step('관아 주문 납품: 가주를 눌러 행동 바 "관아 주문 납품"', 'select', 'market')
-      : step('관아 주문 ' + items.paper.name + ' ' + order.qty + '장이 모였습니다 → 가주를 시전으로', 'move', 'market');
+      : step('관아 주문 ' + items[orderItem].name + ' ' + qty(orderItem, order.qty) + josa(items[orderItem].unit, '이/가') + ' 모였습니다 → 가주를 시전으로', 'move', 'market');
   if (headMade > 0)
     return atMarket ? step('가주가 ' + sellName + ' ' + qty(sellItem, headMade) + josa(items[sellItem].unit, '을/를') + ' 들었습니다 → 시장에서 "팔기"', 'market', 'market')
       : step('가주가 든 ' + sellName + josa(sellName, '을/를') + ' 팔러 → 시전으로', 'move', 'market');

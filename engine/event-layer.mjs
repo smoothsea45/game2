@@ -13,7 +13,8 @@ function layer(s, market, key, item, fold, base) {
   }
   // 핵심 모드 이벤트 카드(C-5, s.cards): 시장이 하나뿐이라 시장을 가리지 않는다.
   for (const a of s.cards?.active ?? []) {
-    const m = live(a, s.time) ? cards[a.key].fx?.[a.choice]?.[key]?.[item] : undefined;
+    // 카드 보정은 물건 없는 수치이고, 기록된 물건(a.item: 카드 물건·흉작 원재료) 하나에만 붙는다.
+    const m = live(a, s.time) && a.item === item ? cards[a.key].fx?.[a.choice]?.[key] : undefined;
     if (m !== undefined) v = fold(v, m);
   }
   return v;
