@@ -14,17 +14,15 @@ const until = (s, ui, t, id, sec = 600) => { for (let i = 0; i < sec / 2 && idOf
 
 test('step ids per origin: workshop kinds share one list, trader has its own', () => {
   for (const o of ['artisan', 'tavern', 'cake']) assert.deepEqual(ids(fresh(undefined, 'core', {origin: o})),
-    ['hello', 'enter', 'pickHauler', 'fetch', 'waitFetch', 'joinCrew', 'waitMake', 'sellRun', 'waitSell', 'paid', 'upgrade', 'done']);
+    ['hello', 'enter', 'joinCrew', 'waitMake', 'sellRun', 'waitSell', 'paid', 'fetch', 'waitFetch', 'upgrade', 'done']);
   assert.deepEqual(ids(fresh(undefined, 'core', {origin: 'trader'})),
     ['hello', 'pickHead', 'goMarket', 'openMarket', 'buyCheap', 'goStall', 'putDown', 'waitCustomer', 'paid', 'grow', 'done']);
 });
 
-test('cake: one full lap, advancing only when the player does the thing', () => {
+test('cake: one full lap on the starting stock, then the buying lesson', () => {
   const s = fresh(undefined, 'core', {origin: 'cake'});
-  drain(s, 'rice');
   const ui = {selected: 'master', inside: null, sheet: null, worker: null};
-  let t = tutorialStart(s);
-  t = tutorialAdvance(s, ui, t);
+  let t = tutorialAdvance(s, ui, tutorialStart(s));
   assert.equal(idOf(s, ui, t), 'hello');
   assert.match(tutorialNow(s, ui, t).text, /떡집의 주인/);
   t = nextBtn(s, ui, t);
@@ -32,19 +30,8 @@ test('cake: one full lap, advancing only when the player does the thing', () => 
   assert.equal(tutorialNow(s, ui, t).help.act, 'enter');
   assert.equal(tutorialAdvance(s, ui, t), t, 'nothing done -> same record');
   ui.inside = 'workshop'; t = tutorialAdvance(s, ui, t);
-  assert.equal(idOf(s, ui, t), 'pickHauler');
   let n = tutorialNow(s, ui, t);
-  assert.match(n.text, /돌석/); assert.deepEqual(n.target, {kind: 'workerChip', id: 'porter'});
-  ui.worker = 'porter'; t = tutorialAdvance(s, ui, t);
-  n = tutorialNow(s, ui, t);
-  assert.equal(n.id, 'fetch'); assert.match(n.text, /'쌀 사 오기'/); assert.deepEqual(n.target, {kind: 'big', act: 'fetchSupply'});
-  assert.ok(command(s, 'porter', 'fetchSupply').ok);
-  t = tutorialAdvance(s, ui, t);
-  n = tutorialNow(s, ui, t);
-  assert.equal(n.id, 'waitFetch'); assert.equal(n.wait, true); assert.match(n.text, /돌석이 시전에서 쌀을 사 오는 중/);
-  t = until(s, ui, t, 'joinCrew');
-  assert.ok(shelf(s, 'rice') >= 1);
-  n = tutorialNow(s, ui, t);
+  assert.equal(n.id, 'joinCrew', 'starting stock does not skip anything');
   assert.match(n.text, /순덕을 고르고 '시루떡 찌기에 넣기'/);
   assert.deepEqual(n.target, {kind: 'workerChip', id: 'apprentice'}, 'wrong worker chip is selected -> point at the chip first');
   ui.worker = 'apprentice';
@@ -68,7 +55,16 @@ test('cake: one full lap, advancing only when the player does the thing', () => 
   n = tutorialNow(s, ui, t);
   assert.match(n.text, /팔렸습니다! 돈 .*(푼|냥)(이|가) 들어왔고/);
   assert.equal(n.next, '다음');
-  t = nextBtn(s, ui, t); assert.equal(idOf(s, ui, t), 'upgrade');
+  t = nextBtn(s, ui, t);
+  n = tutorialNow(s, ui, t);
+  assert.equal(n.id, 'fetch'); assert.match(n.text, /쌀이 줄었습니다.*'쌀 사 오기'/); assert.deepEqual(n.target, {kind: 'big', act: 'fetchSupply'});
+  assert.equal(tutorialAdvance(s, ui, t), t, 'stock alone does not finish the lesson');
+  for (let i = 0; i < 60 && !options(s, 'porter').find(o => o.id === 'fetchSupply')?.enabled; i++) run(s, 2);   // 짐꾼이 돌아올 때까지
+  assert.ok(command(s, 'porter', 'fetchSupply').ok);
+  t = tutorialAdvance(s, ui, t);
+  n = tutorialNow(s, ui, t);
+  assert.equal(n.id, 'waitFetch'); assert.equal(n.wait, true); assert.match(n.text, /돌석이 시전에서 쌀을 사 오는 중/);
+  t = until(s, ui, t, 'upgrade');
   assert.deepEqual(tutorialNow(s, ui, t).target, {kind: 'upgrade'});
   assert.match(tutorialNow(s, ui, t).text, /20%/);
   t = nextBtn(s, ui, t); assert.equal(tutorialNow(s, ui, t).next, '끝');
@@ -115,15 +111,15 @@ test('trader: buy cheap, carry to the stall, put down, wait for a customer', () 
   assert.equal(tutorialNow(s, ui, t), null);
 });
 
-test('skip-ahead: a shelf with enough input skips pick/fetch/wait; a made product skips making', () => {
+test('starting stock does not skip the buying lesson; it comes after paid', () => {
   const s = fresh(undefined, 'core', {origin: 'tavern'});
   const ui = {selected: 'master', inside: 'workshop'};
-  let t = tutorialNext(s, tutorialAdvance(s, ui, tutorialStart(s)));
-  t = tutorialAdvance(s, ui, t);
-  assert.equal(idOf(s, ui, t), 'joinCrew', 'stock on the shelf from the start');
+  let t = tutorialAdvance(s, ui, tutorialNext(s, tutorialAdvance(s, ui, tutorialStart(s))));
+  assert.equal(idOf(s, ui, t), 'joinCrew');
+  assert.ok(!ids(s).slice(0, ids(s).indexOf('paid')).includes('fetch'));
   s.ledger.produce('player:workshop:shelf:liquor', 2);
   t = tutorialAdvance(s, ui, t);
-  assert.equal(idOf(s, ui, t), 'sellRun');
+  assert.equal(idOf(s, ui, t), 'sellRun', 'a made product skips making');
 });
 
 test('tutorialNext moves only read-only steps; a doing step ignores it', () => {
@@ -141,12 +137,12 @@ test('each workshop origin speaks with its own goods', () => {
     const s = fresh(undefined, 'core', {origin: o}); drain(s, o === 'artisan' ? 'bark' : 'rice');
     const ui = {selected: 'master', inside: 'workshop', worker: 'porter'};
     let all = '';
-    for (let i = 0; i < 12; i++) { all += tutorialNow(s, ui, {index: i, mark: null}).text + '\n'; }
+    for (let i = 0; i < 11; i++) { all += tutorialNow(s, ui, {index: i, mark: null}).text + '\n'; }
     return all;
   };
-  assert.match(texts('artisan'), /닥 사 오기[\s\S]*한지/);
+  assert.match(texts('artisan'), /한지[\s\S]*닥 사 오기/);
   const tavern = texts('tavern'), cake = texts('cake');
-  assert.match(tavern, /쌀 사 오기[\s\S]*탁주/); assert.match(cake, /쌀 사 오기[\s\S]*시루떡/);
+  assert.match(tavern, /탁주[\s\S]*쌀 사 오기/); assert.match(cake, /시루떡[\s\S]*쌀 사 오기/);
   for (const text of [tavern, cake]) assert.doesNotMatch(text, /한지|닥/);
   assert.doesNotMatch(cake, /탁주/);
 });

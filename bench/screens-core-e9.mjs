@@ -31,7 +31,6 @@ async function run(origin, view, options) {
   await page.click('.og-start');
   await page.waitForFunction(() => globalThis.hanseongBench?.visual, null, {timeout: 20000});
   await page.waitForTimeout(1500);
-  if (origin !== 'trader') await page.evaluate(() => { const g = globalThis.hanseongBench.game(); for (const it of ['rice', 'bark', 'nuruk', 'honey']) { const a = 'player:workshop:shelf:' + it, n = g.ledger.get(a); if (n) g.ledger.consume(a, n); } });
   const log = [], issues = [];
   let last = '', stuck = 0;
   for (let i = 0; i < 400; i++) {

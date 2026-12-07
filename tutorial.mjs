@@ -19,7 +19,7 @@ const eul = name => name + josa(name, '을/를'), iga = name => name + josa(name
 const total = c => Object.values(c).reduce((n, v) => n + v, 0);
 
 // 단계가 시작될 때 찍는 값.
-export const markOf = s => ({purse: s.families.player.purse, sold: s.counters.sold, prod: (() => { const w = mainShop(s); return w ? shelfOf(s, w, operationOf(s, w).sell.item) : 0; })(), counter: counterTotal(s, 'workshop')});
+export const markOf = s => ({buy: (() => { const w = mainShop(s); return w ? shelfOf(s, w, operationOf(s, w).buy.item) : 0; })(), purse: s.families.player.purse, sold: s.counters.sold, prod: (() => { const w = mainShop(s); return w ? shelfOf(s, w, operationOf(s, w).sell.item) : 0; })(), counter: counterTotal(s, 'workshop')});
 
 function workshopContext(s, w) {
   const op = operationOf(s, w), recipe = recipes[op.recipe], buy = op.buy.item, sell = op.sell.item;
@@ -28,7 +28,6 @@ function workshopContext(s, w) {
   const crew = crewView(s, w);
   return {w, op, recipe, buy, sell, hauler, crafter, head, need, crew, shop: places[w].name,
     buyName: items[buy].name, sellName: items[sell].name,
-    enough: shelfOf(s, w, buy) >= need || crew.held,
     prod: shelfOf(s, w, sell)};
 }
 
@@ -40,13 +39,7 @@ const workshopSteps = [
     done: () => false},
   // 짐꾼·일꾼은 공방 안 띠에서 고른다(명단에는 가족만 있다). 그래서 들어가기가 먼저다.
   {id: 'enter', title: '공방 들어가기', build: c => ({text: '먼저 ' + c.shop + '에 들어가 보세요. 일꾼과 짐꾼에게 일을 시키는 곳입니다.', target: null, help: {label: c.shop + ' 들어가기', act: 'enter', place: c.w}}),
-    done: (s, ui, m, c) => ui.inside === c.w || c.enough && c.crew.members.length > 0 || c.prod > 0},
-  {id: 'pickHauler', title: '짐꾼 고르기', build: c => ({text: '짐꾼 ' + eul(c.hauler?.name ?? '') + ' 누르세요.', target: {kind: 'workerChip', id: c.hauler?.id}}),
-    done: (s, ui, m, c) => c.enough || !c.hauler || ui.worker === c.hauler.id || ui.selected === c.hauler.id},
-  {id: 'fetch', title: '사 오기', build: (c, s, m, ui) => ({text: `'${c.buyName} 사 오기'를 누르세요. 짐꾼이 시전에 가서 가산으로 사 옵니다.`, target: chipOrBig(ui, c.hauler, 'fetchSupply')}),
-    done: (s, ui, m, c) => c.enough || !c.hauler || busy(s, c.hauler)},
-  {id: 'waitFetch', title: '기다리기', wait: true, build: c => ({text: iga(c.hauler?.name ?? '짐꾼') + ' 시전에서 ' + eul(c.buyName) + ' 사 오는 중… (아래 시계가 흐릅니다)', target: {kind: 'workerChip', id: c.hauler?.id}}),
-    done: (s, ui, m, c) => c.enough || !c.hauler},
+    done: (s, ui, m, c) => ui.inside === c.w || c.prod > 0},
   {id: 'joinCrew', title: '만들기', build: (c, s, m, ui) => ({text: `일꾼 ${eul(c.crafter?.name ?? '')} 고르고 '${c.recipe.name}에 넣기'를 누르세요.`, target: chipOrBig(ui, c.crafter, 'produce')}),
     done: (s, ui, m, c) => c.crew.members.length > 0 || c.prod > 0},
   {id: 'waitMake', title: '만드는 중', wait: true, build: c => ({text: '만드는 중… 공수가 다 차면 선반에 ' + iga(c.sellName) + ' 나옵니다. 사람을 더 넣으면 빨라집니다.', target: {kind: 'prod'}}),
@@ -57,6 +50,10 @@ const workshopSteps = [
     done: (s, ui, m) => s.families.player.purse > m.purse || s.counters.sold > m.sold},
   {id: 'paid', title: '팔렸습니다', next: '다음', build: (c, s, m) => ({text: '팔렸습니다! 돈 ' + coinWords(Math.max(0, s.families.player.purse - m.purse)) + josa(coinWords(Math.max(0, s.families.player.purse - m.purse)), '이/가') + ' 들어왔고 평판이 쌓였습니다. 이걸 되풀이하면 별이 오릅니다.', target: null}),
     done: () => false},
+  {id: 'fetch', title: '사 오기', fresh: true, build: (c, s, m, ui) => ({text: `재료 ${iga(c.buyName)} 줄었습니다. 짐꾼 ${eul(c.hauler?.name ?? '')} 고르고 '${c.buyName} 사 오기'를 누르세요 — 재료가 떨어지기 전에 사 두어야 일이 멈추지 않습니다.`, target: chipOrBig(ui, c.hauler, 'fetchSupply')}),
+    done: (s, ui, m, c) => !c.hauler || c.hauler.plans.some(pl => pl.action === 'fetchSupply') || shelfOf(s, c.w, c.buy) > m.buy},
+  {id: 'waitFetch', title: '기다리기', wait: true, build: c => ({text: iga(c.hauler?.name ?? '짐꾼') + ' 시전에서 ' + eul(c.buyName) + ' 사 오는 중… (아래 시계가 흐릅니다)', target: {kind: 'workerChip', id: c.hauler?.id}}),
+    done: (s, ui, m, c) => !c.hauler || shelfOf(s, c.w, c.buy) > m.buy || (!c.hauler.plans.some(pl => pl.action === 'fetchSupply') && !busy(s, c.hauler))},
   {id: 'upgrade', title: '키우기', next: '다음', build: () => ({text: `돈이 모이면 공방 시트의 '개선'으로 공방을 키웁니다(더 빨리·더 많이). 손이 바쁘면 '위임'도 있지만 매출의 20%를 수수료로 뗍니다.`, target: {kind: 'upgrade'}}),
     done: () => false},
   {id: 'done', title: '끝', next: '끝', build: () => ({text: `이제 위쪽 '할 일' 칩이 다음 일을 알려 줍니다. 막히면 칩을 누르세요.`, target: {kind: 'chip'}}),
