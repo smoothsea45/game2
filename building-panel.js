@@ -9,6 +9,7 @@ import {recipes} from './data/recipes.mjs';
 import {carts, cartKinds, cartRules} from './data/vehicles.mjs';
 import {operationOf, productsOf, typeOf} from './engine/buildings.mjs';
 import {counterCap, counterTotal} from './engine/counter.mjs';
+import {feeNotice} from './engine/manager.mjs';
 import {upgradeButton} from './upgrade-view.mjs';
 import {address} from './engine/ledger.mjs';
 import {icon, itemIcon, buildingIcon} from './icons.js';
@@ -475,7 +476,7 @@ export function renderBuildingSheet(container, game, id, ctx) {
       if (haulOpt?.target !== undefined) panel.haul.dataset.target = JSON.stringify(haulOpt.target); else delete panel.haul.dataset.target;
       setButton(panel.haul, {tip: haulOpt ? haulOpt.label + ' · ' + haulOpt.detail + noteDelegated : hauler.name + '은(는) 지금 운송을 받을 수 없습니다.', label: haulOpt?.label ?? '한지 운송', enabled: Boolean(haulOpt?.enabled)});
     }
-    setButton(panel.delegate, {tip: (mandate.enabled ? '위임 끄기' : '위임 켜기') + ' · ' + workshopStatus(game, id), label: mandate.enabled ? '위임 끄기' : '위임 켜기', pressed: mandate.enabled});
+    setButton(panel.delegate, {tip: (mandate.enabled ? '위임 끄기' : '위임 켜기') + ' · ' + workshopStatus(game, id) + (isCore(game) ? ' · ' + feeNotice : ''), label: mandate.enabled ? '위임 끄기' : '위임 켜기', pressed: mandate.enabled});
   }
   const next = !b.works && levels && type.levels[b.level];
   panel.expand.hidden = !next;
@@ -494,7 +495,7 @@ export function renderBuildingSheet(container, game, id, ctx) {
   }
   panel.acts.hidden = !op && !next;
   panel.status.hidden = !op;
-  if (op) setText(panel.status, workshopStatus(game, id) + (refillShortage(game, id) ? ' 가산이 모자라 운영비를 보충하지 못했습니다.' : ''));
+  if (op) setText(panel.status, workshopStatus(game, id) + (refillShortage(game, id) ? ' 가산이 모자라 운영비를 보충하지 못했습니다.' : '') + (isCore(game) ? ' ' + feeNotice : ''));
   // 판매 칸 줄: 열기/닫기(가주) · 채우기(장인) · 상태 글
   panel.counter.hidden = !counterOn;
   panel.counterFill.hidden = stallOnly;

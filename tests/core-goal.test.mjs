@@ -4,6 +4,10 @@ import {test} from 'node:test';
 import {fresh, tick, command, held, spots} from '../simulation.mjs';
 import {nextStep} from '../core-goal.mjs';
 import {staffView, packOf} from '../staff-view.mjs';
+import {startAction} from '../engine/actions.mjs';
+
+// core 짐꾼 선택지에서 옛 운송은 빠졌다(E-9b). 위임이 쓰는 내부 행동으로 같은 일을 시킨다.
+const haulBy = (s, id) => startAction(s, s.people.find(p => p.id === id), 'haul');
 
 const run = (s, sec) => { for (let i = 0; i < sec * 64; i++) tick(s, 1 / 64); };
 
@@ -17,7 +21,7 @@ test('next step follows the paper loop: craft → haul → go sell → buy bark'
   command(s, 'apprentice', 'produce'); run(s, 45);
   n = nextStep(s);
   assert.match(n.text, /시전에 나르기/); assert.equal(n.who, 'porter');
-  command(s, 'porter', 'haul'); run(s, 60);
+  haulBy(s, 'porter'); run(s, 60);
   assert.ok(held(s, spots.stallPaper) > 0);
   n = nextStep(s);
   assert.equal(n.act, 'move'); assert.equal(n.place, 'market'); assert.equal(n.who, 'master');
@@ -49,7 +53,7 @@ test('staff view lists hired workers (not family) with a pack of slots', () => {
   const porter = v.find(p => p.id === 'porter');
   assert.deepEqual(porter.pack.map(r => [r.item, r.qty, r.cap]), [['paper', 0, 4], ['bark', 0, 3]]);
   assert.deepEqual(v.find(p => p.id === 'apprentice').pack, []);
-  command(s, 'apprentice', 'produce'); run(s, 45); command(s, 'porter', 'haul');
+  command(s, 'apprentice', 'produce'); run(s, 45); haulBy(s, 'porter');
   const p = s.people.find(q => q.id === 'porter');
   for (let i = 0; i < 64 * 60 && !(packOf(s, p).find(r => r.item === 'paper').qty > 0); i++) tick(s, 1 / 64);
   assert.equal(packOf(s, p).find(r => r.item === 'paper').qty, 4);
@@ -92,9 +96,9 @@ test('trader (stall, no production): put goods down, then buy cheap goods, then 
   assert.equal(JSON.stringify(s), before, 'reading does not change the game');
   // 판매 칸이 비었다 → 시전에서 값이 싼 물건 사기
   let n = nextStep(s);
-  assert.match(n.text, /값이 싼 물건 사기/); assert.equal(n.act, 'move'); assert.equal(n.place, 'market');
+  assert.match(n.text, /'쌈' 표시된 물건 사기/); assert.equal(n.act, 'move'); assert.equal(n.place, 'market');
   head.at = 'market';
-  n = nextStep(s); assert.equal(n.act, 'market'); assert.match(n.text, /값이 싼 물건 사기/);
+  n = nextStep(s); assert.equal(n.act, 'market'); assert.match(n.text, /'쌈' 표시된 물건 사기/);
   // 가주 짐에 물건이 있다 → 좌판으로 가서 내려놓기
   s.ledger.produce('player::' + head.id + ':charcoal', 3);
   n = nextStep(s);

@@ -23,6 +23,7 @@ import {banBar} from './offices.mjs';
 import {paceScale, workPace} from './event-layer.mjs';
 import {clockAt} from './time.mjs';
 import {coinText} from './money.mjs';
+import {mandateFee} from '../data/core-economy.mjs';
 
 const EPS = 0.000001;
 export const isCount = n => Number.isSafeInteger(n) && n >= 0;
@@ -404,13 +405,16 @@ registerStep('sell', {
     total = tradeTotal(p, total, s);   // 셈 능력 보정(3이면 그대로)
     const rep = reputation(s, townOfMarket(step.market), step.family);   // 고을 평판 보정(0이면 계산 생략)
     if (rep !== 0) total = Math.max(0, total + Math.trunc(total * rep / relationRules.reputation.price));
+    // E-9b: core 위임 판매(step.mandate, 플레이어 가문)는 대금에서 관리 수수료를 떼고(사라짐) 나머지만 받는다.
+    const fee = s.mode === 'core' && step.mandate !== undefined && !s.families[step.family].ai ? Math.round(total * mandateFee) : 0;
+    total -= fee;
     const unitPrice = count ? Math.floor(total / count) : oldPrice + premium;
     s.ledger.move(step.from, address('market', step.market, 'seller', step.item), count);
     if (step.counter) s.counters[step.counter] += count;
     s.families[step.family].purse += total;
     if (count > 0) gainXp(p, kinRules.xp.trade, s);
-    Object.assign(plan.vars, {qty: count, unit: unitPrice, total, oldPrice, price: bid(s, step.market, step.item)});
-    if (!(step.route && count === 0)) note(s, fillText(step.text, textVars(s, p, plan)));
+    Object.assign(plan.vars, {qty: count, unit: unitPrice, total, fee, oldPrice, price: bid(s, step.market, step.item)});
+    if (!(step.route && count === 0)) note(s, fillText(step.text, textVars(s, p, plan)) + (fee > 0 ? ' (수수료 곡식 ' + fee + '말)' : ''));
     if (step.shop) s.mandates[step.shop].income += total;
     if (step.route) {
       s.routes[step.route].income += total;

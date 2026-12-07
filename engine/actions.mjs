@@ -6,7 +6,7 @@ import {items} from '../data/items.mjs';
 import {markets} from '../data/markets.mjs';
 import {recipes} from '../data/recipes.mjs';
 import {address} from './ledger.mjs';
-import {buildingOf, buyOf, buysOf, hasCounter, operationOf, outputsOf, productsOf, typeOf, wordsOf} from './buildings.mjs';
+import {buildingOf, buyOf, buysOf, hasCounter, keptOnShelf, operationOf, outputsOf, productsOf, typeOf, wordsOf} from './buildings.mjs';
 import {buildingTypes} from '../data/buildings.mjs';
 import {labor} from '../data/labor.mjs';
 import * as payroll from './payroll.mjs';
@@ -15,7 +15,7 @@ import {isTrader, room, slotsOf, sources, dropTarget, lotOf, marketHere, tradedA
 import {assign, bindPlanner, carryAddress, josa, kinds, carried, cargoCount, clock, currentStep, fillText, interruptible, makePlan,
   note, premiumOf, runUndo} from './steps.mjs';
 import {exiled, sick} from './body.mjs';
-import {buyLot, quoteBuy, quoteBuyFor, quoteSell, rulesOf, stockOf} from './market.mjs';
+import {affordable, buyLot, buyMult, quoteBuy, quoteBuyFor, quoteSell, rulesOf, stockOf} from './market.mjs';
 import {saleBar, salePrice, sellBuilding} from './sale.mjs';
 import {seatsUsed, ageOf, breakOff, courtOf, craftSeconds, fertileAge, heirBlock, isRepeat, isSuitor, marry, marryPerson, personTargets, personWeddingBlock, residentsAt, spouseOf, tradeTotal} from './kin.mjs';
 import {abilityKeys, callings, openCallings, kin as kinRules, traitRules, traits as traitData} from '../data/kin.mjs';
@@ -213,7 +213,7 @@ function deliverSteps(s, p, shop, item) {
   ];
 }
 registerAction('haul', {
-  who: isHauler,
+  who: (p, s) => !isCore(s) && isHauler(p, s),   // core(E-9b)는 fetchSupply·sellRun이 대신한다(위임 manager는 startAction으로 그대로 씀)
   option(s, p) {
     const shop = p.job.place, op = operationOf(s, shop), item = haulItem(s, p, shop), held = carried(s, p);
     const paper = Boolean(held[item]), bark = Boolean(held[barkItem(s, shop, p)]);
@@ -242,6 +242,7 @@ registerAction('haulBark', {
     const shop = p.job.place, op = operationOf(s, shop), item = barkItem(s, shop, p), held = carried(s, p);
     const paper = Boolean(heldOutput(s, p, shop)), bark = Boolean(held[item]);
     const waiting = s.ledger.get(pickup(s, shop, item));
+    if (isCore(s) && !bark && !buysOf(s, shop).some(b => s.ledger.get(pickup(s, shop, b.item)) > 0)) return null;   // E-9b: 인수대에 물건이 있을 때만
     return {
       label: words(s, shop, bark ? 'optionFetchResume' : 'optionFetch'),
       detail: bark ? words(s, shop, 'optionFetchResumeDetail', {held: held[item]})
@@ -266,6 +267,69 @@ registerAction('haulBark', {
     ], {done});
   }
 });
+// ---- core 손으로 굴리는 심부름(E-9b, docs/CORE2.md 20절) ---------------------------
+// 한 번 누르면 끝나는 두 심부름. 위임(manager)은 옛 haul·stallBuy·stallSell을 그대로 쓰고, 손으로 굴리면 수수료가 없다.
+const errandShop = (s, p) => (isCore(s) && p.job?.place && operationOf(s, p.job.place) ? p.job.place : null);
+const emptyHanded = (s, p) => cargoCount(s, p) === 0;
+registerAction('fetchSupply', {
+  who: isHauler,
+  option(s, p) {
+    const shop = errandShop(s, p);
+    if (!shop) return null;
+    const op = operationOf(s, shop), buy = buyOf(s, shop), item = buy.item, market = places[shop].trade, name = nameOf(item);
+    const cap = Math.min(capacity(p, op, item, s), room(s, p, item));
+    const base = {label: name + ' 사 오기'};
+    if (!emptyHanded(s, p)) return {...base, detail: '지고 있는 짐을 먼저 내려놓아야 합니다.', enabled: false};
+    const {qty, total} = affordable(s, market, item, cap, s.families[p.family].purse, buyMult(s, p));
+    const stock = stockOf(s, market, item);
+    const why = !interruptible(p) ? '하던 일을 마친 뒤에 갑니다.' : stock <= 0 ? '시전에 ' + name + ' 재고가 없습니다.'
+      : qty <= 0 ? '돈이 모자랍니다.' : null;
+    const guess = '약 ' + coinWords(total) + ' · ' + qty + items[item].unit + ' · 짐 칸 ' + cap;
+    return {...base, detail: (why ? why + ' ' : '') + '시전에서 ' + name + josa(name, '을/를') + ' 사 공방 선반에 둡니다. ' + guess, enabled: !why};
+  },
+  plan(s, p) {
+    const shop = errandShop(s, p) ?? shopOf(s, p), op = operationOf(s, shop), item = buyOf(s, shop).item, name = nameOf(item);
+    const cap = Math.min(capacity(p, op, item, s), room(s, p, item));
+    return makePlan('fetchSupply', [
+      {kind: 'walk', to: places[shop].trade, tag: 'errandBuy', label: '시전으로 ' + name + ' 사러 가는 중'},
+      {kind: 'buy', market: places[shop].trade, item, qty: cap, to: carryAddress(p, item), wallet: 'purse:' + p.family,
+        text: places[shop].name + '에서 ' + name + ' {qty}' + items[item].unit + josa(items[item].unit, '을/를') + ' 곡식 {total}말에 샀다.', ifNone: '살 수 있는 ' + name + josa(name, '이/가') + ' 없어 빈손으로 돌아섭니다.'},
+      {kind: 'walk', to: shop, tag: 'errandHome', label: name + ' 지고 공방으로 돌아가는 중'},
+      move(carryAddress(p, item), shelf(s, shop, item), {all: true}),
+      {kind: 'note', text: p.name + '이(가) ' + name + ' {moved}' + items[item].unit + josa(items[item].unit, '을/를') + ' 공방 선반에 두었다.'}
+    ], {done: name + ' 사 오기를 마쳤습니다.'});
+  }
+});
+// 팔 생산품: 선반에 있는 것(지금 생산품 먼저), 중간재(keptOnShelf)는 팔지 않는다.
+const sellable = (s, shop) => outputsOf(s, shop).find(item => s.ledger.get(shelf(s, shop, item)) > 0 && !keptOnShelf(s, shop, item));
+registerAction('sellRun', {
+  who: isHauler,
+  option(s, p) {
+    const shop = errandShop(s, p);
+    if (!shop) return null;
+    const op = operationOf(s, shop), item = sellable(s, shop) ?? outputsOf(s, shop)[0], name = nameOf(item), market = places[shop].trade;
+    const label = name + ' 팔러 가기';
+    const onShelf = s.ledger.get(shelf(s, shop, item));
+    if (!sellable(s, shop)) return {label, detail: '선반에 팔 ' + name + josa(name, '이/가') + ' 없습니다. 만들어 두세요.', enabled: false};
+    if (!emptyHanded(s, p)) return {label, detail: '지고 있는 짐을 먼저 내려놓아야 합니다.', enabled: false};
+    const qty = Math.min(onShelf, capacity(p, op, item, s), room(s, p, item));
+    const price = tradeTotal(p, quoteSell(s, market, item, qty) + qty * premiumOf(s, p.family, market, item), s);
+    const why = interruptible(p) ? null : '하던 일을 마친 뒤에 갑니다.';
+    return {label, detail: (why ? why + ' ' : '') + '선반의 ' + name + ' ' + qty + items[item].unit + '을 지고 시전에 가 팝니다. 약 ' + coinWords(price) + ' · 짐 칸 ' + capacity(p, op, item, s), enabled: !why};
+  },
+  plan(s, p, args) {
+    const shop = errandShop(s, p) ?? shopOf(s, p), op = operationOf(s, shop), item = args.item ?? sellable(s, shop) ?? outputsOf(s, shop)[0];
+    const name = nameOf(item), market = places[shop].trade, carry = carryAddress(p, item);
+    return makePlan('sellRun', [
+      {kind: 'walk', to: shop, tag: 'errandLoad', label: '선반의 ' + name + ' 챙기는 중'},
+      move(shelf(s, shop, item), carry, {max: Math.min(capacity(p, op, item, s), room(s, p, item)), ifNone: '선반에 팔 ' + name + josa(name, '이/가') + ' 없습니다.'}),
+      {kind: 'walk', to: market, tag: 'errandSell', label: name + ' 지고 시전으로 가는 중'},
+      {kind: 'sell', market, item, from: carry, all: true, family: p.family, counter: 'sold', shop, text: soldText(s, shop, item)},
+      {kind: 'walk', to: shop, tag: 'errandHome', label: '공방으로 돌아가는 중'}
+    ], {args: {item}, done: name + ' 팔러 가기를 마쳤습니다.'});
+  }
+});
+
 // 관리인용: 닥 인수·판매를 위해 시전으로 간다.
 registerAction('marketErrand', {
   plan(s, p) {
