@@ -1,0 +1,180 @@
+{
+  "schema_version": "1.0",
+  "title": "한성가록 인물 초상 8종",
+  "repository_directory": "art/portraits",
+  "background_hex": "#F1E5CF",
+  "native_format": "indexed PNG",
+  "display_scale": 7,
+  "resampling": "nearest-neighbor",
+  "integration_status": "이미지 파일 준비 완료; 게임 코드 연결은 별도",
+  "portraits": [
+    {
+      "name": "headF",
+      "role": "여성 가주",
+      "file": "headF.png",
+      "display_path": "art/portraits/headF.png",
+      "native_path": "art/portraits/source/headF-native-208x156.png",
+      "display_size": [
+        1456,
+        1092
+      ],
+      "native_size": [
+        208,
+        156
+      ],
+      "display_mode": "RGB",
+      "native_mode": "P",
+      "sha256": "de62ba2b1b19cdaae135f2bad0214c0fd4fe06479c04e3e48118d6d3fc6f4107",
+      "git_blob_sha1": "f1d2e63df71844f65b77990b33055f8b75f73ada",
+      "native_sha256": "3bdf4fe3c96966b8ffd4f8f059815d71c7b00a73d40971d2e45595f61cfd45f4",
+      "native_git_blob_sha1": "36b105c49c9a130889e64c4eb7dafcab828f800c"
+    },
+    {
+      "name": "jumo",
+      "role": "주모",
+      "file": "jumo.png",
+      "display_path": "art/portraits/jumo.png",
+      "native_path": "art/portraits/source/jumo-native-208x156.png",
+      "display_size": [
+        1456,
+        1092
+      ],
+      "native_size": [
+        208,
+        156
+      ],
+      "display_mode": "RGB",
+      "native_mode": "P",
+      "sha256": "4e818ab1445a42a7ff8c41813d3256cec8ae390e3165c37047a99cb100fc8a5c",
+      "git_blob_sha1": "875ec2ef6bf5d46602e54095b8227046a6cc64ec",
+      "native_sha256": "081b06053c8c7fda3236a6c09f1b1a4432e38d0106e977d072c93eeadad6b9af",
+      "native_git_blob_sha1": "1181615ccb334b224f72473c266dd217793fc1df"
+    },
+    {
+      "name": "elder",
+      "role": "늙은 장인",
+      "file": "elder.png",
+      "display_path": "art/portraits/elder.png",
+      "native_path": "art/portraits/source/elder-native-208x156.png",
+      "display_size": [
+        1456,
+        1092
+      ],
+      "native_size": [
+        208,
+        156
+      ],
+      "display_mode": "RGB",
+      "native_mode": "P",
+      "sha256": "b9202d8161df3761c4c77177596b433c5d8f94df62ab4433a9d574a119f37003",
+      "git_blob_sha1": "2a6d367c8a87a1035c1da290de39f3d5ae654939",
+      "native_sha256": "71e4f6f1b0eab44edb89ce9bb3f280165cba8399a53373e85fb02363a77e2726",
+      "native_git_blob_sha1": "951f088fb9d2ed19dbaece5777159c83481a5af3"
+    },
+    {
+      "name": "cake",
+      "role": "떡집 가주",
+      "file": "cake.png",
+      "display_path": "art/portraits/cake.png",
+      "native_path": "art/portraits/source/cake-native-208x156.png",
+      "display_size": [
+        1456,
+        1092
+      ],
+      "native_size": [
+        208,
+        156
+      ],
+      "display_mode": "RGB",
+      "native_mode": "P",
+      "sha256": "ed36008e2f72e04ca46519add38096334758ac9936c7fe730099a581dbf62ffb",
+      "git_blob_sha1": "82e98f0d0781188507da8472cf9cbc237942754f",
+      "native_sha256": "f461d7bb5e1f73d36f6895cdc6ea50ccfbcfadefa1fff01c847ce8c0daf59758",
+      "native_git_blob_sha1": "3a88b29187fbd0ad651c97b58a78d367047fd49b"
+    },
+    {
+      "name": "trader",
+      "role": "상인 가주",
+      "file": "trader.png",
+      "display_path": "art/portraits/trader.png",
+      "native_path": "art/portraits/source/trader-native-208x156.png",
+      "display_size": [
+        1456,
+        1092
+      ],
+      "native_size": [
+        208,
+        156
+      ],
+      "display_mode": "RGB",
+      "native_mode": "P",
+      "sha256": "de3218307e3200b7fcf3a99f0e17a866c4f8705dd152bf91d6202cb06239f07a",
+      "git_blob_sha1": "f744aa641ca27a415eb425d0e269c3317a586df9",
+      "native_sha256": "b8cda040c4bcbf324277a1a40dd5f18ec54c8aac09e69ca155effef8b7ad5224",
+      "native_git_blob_sha1": "3d11ef40e26bac50593c41a962f1099c8a4f9e63"
+    },
+    {
+      "name": "maid",
+      "role": "여성 일꾼",
+      "file": "maid.png",
+      "display_path": "art/portraits/maid.png",
+      "native_path": "art/portraits/source/maid-native-208x156.png",
+      "display_size": [
+        1456,
+        1092
+      ],
+      "native_size": [
+        208,
+        156
+      ],
+      "display_mode": "RGB",
+      "native_mode": "P",
+      "sha256": "027cc9588e4fa0839df53648947026bfaf3b4684c152588197e3c028c68d562a",
+      "git_blob_sha1": "2879c7da38310d602ca81e7305d833753ca09b48",
+      "native_sha256": "3135d7630b41cee431756ffeaf22177d49a9fe1b45ef00bb5c40f331fc0c6ebd",
+      "native_git_blob_sha1": "6a725b25a32aaa258df472318ce7e7f5b4880341"
+    },
+    {
+      "name": "official",
+      "role": "관아 아전",
+      "file": "official.png",
+      "display_path": "art/portraits/official.png",
+      "native_path": "art/portraits/source/official-native-208x156.png",
+      "display_size": [
+        1456,
+        1092
+      ],
+      "native_size": [
+        208,
+        156
+      ],
+      "display_mode": "RGB",
+      "native_mode": "P",
+      "sha256": "ffb19eaf01aa0bd96c9c9fe8bf8ab4e307c5437285a1cdb4d37df0b5d8cad0c9",
+      "git_blob_sha1": "b4eec2632173cda65de394f18633511fb33e0954",
+      "native_sha256": "fee3d3404195692796de256eb3908d152355fb6e700e75b2637b61ce8ab888c1",
+      "native_git_blob_sha1": "c3f6f8e8e1fb01bd8df35874b13754bcaa617f9a"
+    },
+    {
+      "name": "default",
+      "role": "기본 평민·빈자리 기본 얼굴",
+      "file": "default.png",
+      "display_path": "art/portraits/default.png",
+      "native_path": "art/portraits/source/default-native-208x156.png",
+      "display_size": [
+        1456,
+        1092
+      ],
+      "native_size": [
+        208,
+        156
+      ],
+      "display_mode": "RGB",
+      "native_mode": "P",
+      "sha256": "c42e21bcfd930ac8a5c5808e2939e929677d73a1036b39a6a7252ac7e6eb29bb",
+      "git_blob_sha1": "797ac37ed76f2f31d58f3774274c8047bd2eb6e0",
+      "native_sha256": "b8ad8a2d602134c2551c92124ccf7785d00bc65b2209435e75eaea6405091fe8",
+      "native_git_blob_sha1": "da47f52fdd84c9b3199799e4625d951d533f68d3"
+    }
+  ]
+}
