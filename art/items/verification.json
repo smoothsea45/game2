@@ -1,0 +1,1323 @@
+{
+  "created_date": "2026-12-08",
+  "inspection_method": "Read-only PNG verification, pixel reads and exact RGBA array comparison; no image modifications or additional generated images.",
+  "expected_count": 20,
+  "actual_count": 20,
+  "technical_all_pass": true,
+  "visual_review_status": "completed_selected_six",
+  "alpha_note": "Transparency is judged from alpha, not hidden RGB. Alpha-zero pixels may retain arbitrary RGB and composite fully transparently. Low positive alpha is separately counted and reviewed on light/dark backgrounds.",
+  "visual_review": {
+    "selected_ids": [
+      "clearWine",
+      "soju",
+      "fineCloth",
+      "dyedCloth",
+      "bark",
+      "patternPaper"
+    ],
+    "reference_evidence": [
+      "Original generated images viewed directly (clearWine, soju, fineCloth, dyedCloth during generation; bark and patternPaper during this review).",
+      "Existing original-source 64px overview inspected as source-size baseline.",
+      "Final 128×128 indexed native images inspected for all six selected items.",
+      "1024×1024 RGBA output inspected directly for clearWine and fineCloth."
+    ],
+    "material_shape_degradation_found": false,
+    "summary": "선택 6종에서 축소·팔레트 변환 때문에 물체 형태나 구별 요소가 무너진 사례는 발견하지 못했다. 얇은 섬유·종이마개·꽃무늬의 미세한 단순화는 있으나 실루엣과 핵심 식별 요소가 유지된다.",
+    "charcoal_note": "교체된 숯 아이콘은 유연하고 접힌 짚자루 입구·몸통 주름으로 읽힌다. 새 원본, 수정본 복사, 128px 원본 및 1024px 출력 연결을 확인했다."
+  },
+  "awaiting_final_rgb_repeat_fix": false,
+  "final_check_status": "passed",
+  "verified_stage": "after exact RGBA byte-repetition export and charcoal-v2 source replacement",
+  "alpha_visual_review": {
+    "status": "passed",
+    "preview_file": "/workspace/scratch/a464a7c4c261/deliverables/HANSEONG-ITEMS-v1/review/EXPORT-ALPHA-LIGHT-DARK-128.png",
+    "preview_native_icon_size": [
+      128,
+      128
+    ],
+    "light_background": "#F8F2E6",
+    "dark_background": "#171B22",
+    "item_count": 20,
+    "conspicuous_residual_background_found": false,
+    "conspicuous_stray_low_alpha_specks_found": false,
+    "observations": [
+      "20종 모두 밝은 배경과 어두운 배경에 자연스럽게 합성된다.",
+      "알파 0의 숨은 RGB는 실제 합성에 드러나지 않는다.",
+      "낮은 알파 잔여 픽셀은 존재하지만 128px 실제 크기 비교에서 눈에 띄는 바탕 사각형이나 흩어진 얼룩은 보이지 않았다.",
+      "흰 병·흰 천의 외곽, 검은 숯과 짚자루, 종이의 가장자리도 양쪽 배경에서 식별된다."
+    ],
+    "method": "Inspection-only contact sheet composed from final native128 PNGs on solid backgrounds. Source/generated/native/display files were not edited."
+  },
+  "provenance_note": "batch-brewing-textile.json retains the initial charcoal-v1 generation entry; batch-charcoal-revision.json is the authoritative replacement record for current charcoal source.",
+  "source_or_export_images_modified_by_reviewer": false,
+  "scope": "art/items: 20 new icons; native and 8x PNG exports",
+  "assets": [
+    {
+      "id": "bark",
+      "native_size": [
+        128,
+        128
+      ],
+      "output_size": [
+        1024,
+        1024
+      ],
+      "source_size": [
+        1254,
+        1254
+      ],
+      "native_mode": "P",
+      "output_mode": "RGBA",
+      "unique_rgba_colors": 254,
+      "native_alpha_min": 0,
+      "native_alpha_max": 254,
+      "native_transparent_pixel_count": 10604,
+      "native_partial_alpha_pixel_count": 5780,
+      "native_opaque_bbox": [
+        6,
+        12,
+        122,
+        119
+      ],
+      "source_opaque_bbox": [
+        59,
+        118,
+        1194,
+        1163
+      ],
+      "checks": {
+        "png_decode_success": true,
+        "native_size_128x128": true,
+        "indexed_png": true,
+        "palette_at_most_256": true,
+        "actual_alpha": true,
+        "output_size_1024x1024": true,
+        "exact_8x_nearest_rgba_repeat": true,
+        "source_file_present": true
+      },
+      "technical_pass": true,
+      "native_sha256": "d57be89d205a7aae80f0456993a7c7dbca9a3026df30c6dd5d74b699bb8550bf",
+      "output_sha256": "a799640c7d5accd65b4527dd87d5ce13766b888987e3d7eb11433ac5a31fe77e",
+      "source_sha256": "de44f0d00e9c5ad00e8b4893f40219fafa11e2f045a821a7fe16b91b341b6873",
+      "expansion_difference": {
+        "output_blocks_are_uniform_8x8": true,
+        "alpha_channel_exact_8x": true,
+        "different_rgba_samples": 0,
+        "max_any_channel_difference": 0
+      },
+      "visual_review": {
+        "verdict": "pass",
+        "preserved": "닥 섬유 묶음의 길쭉한 외곽과 가운데 묶은 줄이 유지된다.",
+        "loss": "가장 가는 섬유 끝 몇 가닥은 줄어들지만 풀린 섬유 다발과 결속부를 구별할 수 있다."
+      },
+      "native_low_alpha_pixel_count_1_31": 360,
+      "native_alpha_zero_hidden_rgb_pixel_count": 10604,
+      "previous_snapshot_hashes": {
+        "native_sha256": "d57be89d205a7aae80f0456993a7c7dbca9a3026df30c6dd5d74b699bb8550bf",
+        "output_sha256": "a9e67a970e0da68c08f325a9389bc4388da2588ae5adc7c95bdf2ec691c8f1c7",
+        "source_sha256": "de44f0d00e9c5ad00e8b4893f40219fafa11e2f045a821a7fe16b91b341b6873"
+      }
+    },
+    {
+      "id": "charcoal",
+      "native_size": [
+        128,
+        128
+      ],
+      "output_size": [
+        1024,
+        1024
+      ],
+      "source_size": [
+        1254,
+        1254
+      ],
+      "native_mode": "P",
+      "output_mode": "RGBA",
+      "unique_rgba_colors": 255,
+      "native_alpha_min": 0,
+      "native_alpha_max": 253,
+      "native_transparent_pixel_count": 9471,
+      "native_partial_alpha_pixel_count": 6913,
+      "native_opaque_bbox": [
+        17,
+        18,
+        111,
+        114
+      ],
+      "source_opaque_bbox": [
+        164,
+        177,
+        1087,
+        1119
+      ],
+      "checks": {
+        "png_decode_success": true,
+        "native_size_128x128": true,
+        "indexed_png": true,
+        "palette_at_most_256": true,
+        "actual_alpha": true,
+        "output_size_1024x1024": true,
+        "exact_8x_nearest_rgba_repeat": true,
+        "source_file_present": true
+      },
+      "technical_pass": true,
+      "native_sha256": "fa09b48692e7b5d65d03cb15839d5a5a8c0c8f14850e412a426c9ef29ac91ba3",
+      "output_sha256": "8b1721ce6449886e267ce1e39f89ed6c0ccd0c9730705761febe602fd600d1b3",
+      "source_sha256": "93a3a5797d14961bdef2261488c3b6e6e817d4bcfa98897555b35b54b33bb05a",
+      "expansion_difference": {
+        "output_blocks_are_uniform_8x8": true,
+        "alpha_channel_exact_8x": true,
+        "different_rgba_samples": 0,
+        "max_any_channel_difference": 0
+      },
+      "replacement_pending": false,
+      "replacement_note": "Replaced by the revised flexible straw-sack icon; final source/native/display checked.",
+      "native_low_alpha_pixel_count_1_31": 226,
+      "native_alpha_zero_hidden_rgb_pixel_count": 9471,
+      "previous_snapshot_hashes": {
+        "native_sha256": "e842741b4e576283130f1577cf0d49d29045b9695510aced2b5ed828e29a23ec",
+        "output_sha256": "bb26b67d57bb24615a0ae8779286e8dfd10ce268fb7ef9d9b3942521d1f29e62",
+        "source_sha256": "ae4f7c29744d63fdfccf74ad3c5a20026adfacc25d2d873a6c9bb61a1ce22ed4"
+      },
+      "replacement_verification": {
+        "revision_metadata": "/workspace/scratch/a464a7c4c261/deliverables/HANSEONG-ITEMS-v1/batch-charcoal-revision.json",
+        "generated_source_path": "/workspace/scratch/a464a7c4c261/generated_images/exec-245088e9-f29a-4d3c-ac56-13cf6280a715.png",
+        "revision_path": "/workspace/scratch/a464a7c4c261/deliverables/HANSEONG-ITEMS-v1/generated-revisions/charcoal-v2-straw-sack.png",
+        "raw_source_copies_identical": true,
+        "sha256_matches_revision_record": true,
+        "source_differs_from_old_basket": true,
+        "old_basket_archive_preserved": true,
+        "native_differs_from_prior_basket": true
+      },
+      "visual_review": {
+        "verdict": "pass",
+        "preserved": "검은 목탄의 큰 덩어리, 유연한 짚자루 입구와 몸통 주름이 최종 128px에서도 유지된다.",
+        "revision_verdict": "단단한 바구니 외형 문제가 수정되었다."
+      }
+    },
+    {
+      "id": "clearWine",
+      "native_size": [
+        128,
+        128
+      ],
+      "output_size": [
+        1024,
+        1024
+      ],
+      "source_size": [
+        1254,
+        1254
+      ],
+      "native_mode": "P",
+      "output_mode": "RGBA",
+      "unique_rgba_colors": 254,
+      "native_alpha_min": 0,
+      "native_alpha_max": 254,
+      "native_transparent_pixel_count": 10167,
+      "native_partial_alpha_pixel_count": 6217,
+      "native_opaque_bbox": [
+        18,
+        7,
+        105,
+        124
+      ],
+      "source_opaque_bbox": [
+        177,
+        71,
+        1029,
+        1215
+      ],
+      "checks": {
+        "png_decode_success": true,
+        "native_size_128x128": true,
+        "indexed_png": true,
+        "palette_at_most_256": true,
+        "actual_alpha": true,
+        "output_size_1024x1024": true,
+        "exact_8x_nearest_rgba_repeat": true,
+        "source_file_present": true
+      },
+      "technical_pass": true,
+      "native_sha256": "2455569e0b66b2e1a30367084c033ec3b390e1a035ea1b775ff54e145fc9e970",
+      "output_sha256": "b1eee53c0452ccaf412360ac322ddc1aab9bb55ef5cb9fdbffe8fb3b0c81dcfd",
+      "source_sha256": "c10748667fadda8c7d4d6a9415f9e49a74c5f8e3a964378806ba4ff7e2fc2505",
+      "expansion_difference": {
+        "output_blocks_are_uniform_8x8": true,
+        "alpha_channel_exact_8x": true,
+        "different_rgba_samples": 0,
+        "max_any_channel_difference": 0
+      },
+      "visual_review": {
+        "verdict": "pass",
+        "preserved": "백자병·종이마개·작은 잔의 분리된 실루엣이 유지된다. 잔의 입구와 옅은 술 색도 128px에서 읽힌다.",
+        "loss": "종이마개 안쪽의 미세한 말림 결은 단순해졌으나 물품 식별을 해치지 않는다."
+      },
+      "native_low_alpha_pixel_count_1_31": 991,
+      "native_alpha_zero_hidden_rgb_pixel_count": 10167,
+      "previous_snapshot_hashes": {
+        "native_sha256": "2455569e0b66b2e1a30367084c033ec3b390e1a035ea1b775ff54e145fc9e970",
+        "output_sha256": "4dddee6edd555a8e3be3adf073000f1965a700230b1c23a6f79bd31eb93b3f55",
+        "source_sha256": "c10748667fadda8c7d4d6a9415f9e49a74c5f8e3a964378806ba4ff7e2fc2505"
+      }
+    },
+    {
+      "id": "cloth",
+      "native_size": [
+        128,
+        128
+      ],
+      "output_size": [
+        1024,
+        1024
+      ],
+      "source_size": [
+        1254,
+        1254
+      ],
+      "native_mode": "P",
+      "output_mode": "RGBA",
+      "unique_rgba_colors": 256,
+      "native_alpha_min": 0,
+      "native_alpha_max": 254,
+      "native_transparent_pixel_count": 9236,
+      "native_partial_alpha_pixel_count": 7148,
+      "native_opaque_bbox": [
+        6,
+        18,
+        120,
+        115
+      ],
+      "source_opaque_bbox": [
+        56,
+        170,
+        1176,
+        1125
+      ],
+      "checks": {
+        "png_decode_success": true,
+        "native_size_128x128": true,
+        "indexed_png": true,
+        "palette_at_most_256": true,
+        "actual_alpha": true,
+        "output_size_1024x1024": true,
+        "exact_8x_nearest_rgba_repeat": true,
+        "source_file_present": true
+      },
+      "technical_pass": true,
+      "native_sha256": "cfe73bdf385004efea67469851342801a736857b2af0378a3bec446226d7b2d5",
+      "output_sha256": "8c8d85af20b1e8e7848134be3c6e9a2513340a21c3b645701886dc3466387a9d",
+      "source_sha256": "1eda0ce6f7871cca683002f0e8c3c373a6e3c4ea689a08435cf1d8c05cd67413",
+      "expansion_difference": {
+        "output_blocks_are_uniform_8x8": true,
+        "alpha_channel_exact_8x": true,
+        "different_rgba_samples": 0,
+        "max_any_channel_difference": 0
+      },
+      "native_low_alpha_pixel_count_1_31": 199,
+      "native_alpha_zero_hidden_rgb_pixel_count": 9236,
+      "previous_snapshot_hashes": {
+        "native_sha256": "cfe73bdf385004efea67469851342801a736857b2af0378a3bec446226d7b2d5",
+        "output_sha256": "545c54b0acc38e2e7914711e4f4ef0fe9074828f39da1030e57c4aee533e9731",
+        "source_sha256": "1eda0ce6f7871cca683002f0e8c3c373a6e3c4ea689a08435cf1d8c05cd67413"
+      }
+    },
+    {
+      "id": "cotton",
+      "native_size": [
+        128,
+        128
+      ],
+      "output_size": [
+        1024,
+        1024
+      ],
+      "source_size": [
+        1254,
+        1254
+      ],
+      "native_mode": "P",
+      "output_mode": "RGBA",
+      "unique_rgba_colors": 256,
+      "native_alpha_min": 0,
+      "native_alpha_max": 254,
+      "native_transparent_pixel_count": 9414,
+      "native_partial_alpha_pixel_count": 6970,
+      "native_opaque_bbox": [
+        9,
+        17,
+        119,
+        114
+      ],
+      "source_opaque_bbox": [
+        84,
+        168,
+        1169,
+        1118
+      ],
+      "checks": {
+        "png_decode_success": true,
+        "native_size_128x128": true,
+        "indexed_png": true,
+        "palette_at_most_256": true,
+        "actual_alpha": true,
+        "output_size_1024x1024": true,
+        "exact_8x_nearest_rgba_repeat": true,
+        "source_file_present": true
+      },
+      "technical_pass": true,
+      "native_sha256": "a3c62d441047fe272c97a30e1d949d7d1c568381b53018e8f4430dd60491f895",
+      "output_sha256": "c57ac1636209fe97a00d19b83b425d2e92a196cca37e7d7ed96505b1b3b77b67",
+      "source_sha256": "ee974418f42d63f41c62a82823d3ad687fd47f14cd5bfee8f3141164524d0442",
+      "expansion_difference": {
+        "output_blocks_are_uniform_8x8": true,
+        "alpha_channel_exact_8x": true,
+        "different_rgba_samples": 0,
+        "max_any_channel_difference": 0
+      },
+      "native_low_alpha_pixel_count_1_31": 235,
+      "native_alpha_zero_hidden_rgb_pixel_count": 9414,
+      "previous_snapshot_hashes": {
+        "native_sha256": "a3c62d441047fe272c97a30e1d949d7d1c568381b53018e8f4430dd60491f895",
+        "output_sha256": "639f0f95e08e285434593ef45d43f2b041dc4c27905702c4f33b9df80b65ca2a",
+        "source_sha256": "ee974418f42d63f41c62a82823d3ad687fd47f14cd5bfee8f3141164524d0442"
+      }
+    },
+    {
+      "id": "dyedCloth",
+      "native_size": [
+        128,
+        128
+      ],
+      "output_size": [
+        1024,
+        1024
+      ],
+      "source_size": [
+        1254,
+        1254
+      ],
+      "native_mode": "P",
+      "output_mode": "RGBA",
+      "unique_rgba_colors": 254,
+      "native_alpha_min": 0,
+      "native_alpha_max": 254,
+      "native_transparent_pixel_count": 9441,
+      "native_partial_alpha_pixel_count": 6943,
+      "native_opaque_bbox": [
+        13,
+        22,
+        115,
+        115
+      ],
+      "source_opaque_bbox": [
+        128,
+        209,
+        1122,
+        1123
+      ],
+      "checks": {
+        "png_decode_success": true,
+        "native_size_128x128": true,
+        "indexed_png": true,
+        "palette_at_most_256": true,
+        "actual_alpha": true,
+        "output_size_1024x1024": true,
+        "exact_8x_nearest_rgba_repeat": true,
+        "source_file_present": true
+      },
+      "technical_pass": true,
+      "native_sha256": "75fb94ab7a5682ec49c177b07f3ae24f25695a82135d31389663553059db83f2",
+      "output_sha256": "4397211a403b4d9cf1a778b02201ba20a1a708a63582c54d7418d0dcab52662c",
+      "source_sha256": "5b03e2ab66cc35c469849a83c8d6e55236079b7007c060b6f06f6f87338325da",
+      "expansion_difference": {
+        "output_blocks_are_uniform_8x8": true,
+        "alpha_channel_exact_8x": true,
+        "different_rgba_samples": 0,
+        "max_any_channel_difference": 0
+      },
+      "visual_review": {
+        "verdict": "pass",
+        "preserved": "남색·빨강·노랑 세 층의 경계와 접힌 단면이 명확하다.",
+        "loss": "작은 주름 음영 일부만 줄었으며 층 수·색 순서·외곽은 유지된다."
+      },
+      "native_low_alpha_pixel_count_1_31": 168,
+      "native_alpha_zero_hidden_rgb_pixel_count": 9441,
+      "previous_snapshot_hashes": {
+        "native_sha256": "75fb94ab7a5682ec49c177b07f3ae24f25695a82135d31389663553059db83f2",
+        "output_sha256": "4252c5a5bf8a450f0e81978bc5b5d18a2a1c1432615fe20a74a8d3c6887a7bb8",
+        "source_sha256": "5b03e2ab66cc35c469849a83c8d6e55236079b7007c060b6f06f6f87338325da"
+      }
+    },
+    {
+      "id": "fineCloth",
+      "native_size": [
+        128,
+        128
+      ],
+      "output_size": [
+        1024,
+        1024
+      ],
+      "source_size": [
+        1254,
+        1254
+      ],
+      "native_mode": "P",
+      "output_mode": "RGBA",
+      "unique_rgba_colors": 255,
+      "native_alpha_min": 0,
+      "native_alpha_max": 254,
+      "native_transparent_pixel_count": 10224,
+      "native_partial_alpha_pixel_count": 6160,
+      "native_opaque_bbox": [
+        11,
+        21,
+        119,
+        112
+      ],
+      "source_opaque_bbox": [
+        107,
+        208,
+        1161,
+        1096
+      ],
+      "checks": {
+        "png_decode_success": true,
+        "native_size_128x128": true,
+        "indexed_png": true,
+        "palette_at_most_256": true,
+        "actual_alpha": true,
+        "output_size_1024x1024": true,
+        "exact_8x_nearest_rgba_repeat": true,
+        "source_file_present": true
+      },
+      "technical_pass": true,
+      "native_sha256": "aca4d53894eb75e335f12c63f43f6ad311f64e77433e267f10eac5f4d815df99",
+      "output_sha256": "68561efa73b58d2f7acb3ca7af2ae6ffb1b44594360d4ccb73ab700248eb3094",
+      "source_sha256": "490b0bdbc8f135f9101160992cce2c4277a1c0fc9d3e4589753ee5740790e5a1",
+      "expansion_difference": {
+        "output_blocks_are_uniform_8x8": true,
+        "alpha_channel_exact_8x": true,
+        "different_rgba_samples": 0,
+        "max_any_channel_difference": 0
+      },
+      "visual_review": {
+        "verdict": "pass",
+        "preserved": "붉은 끈·매듭·여러 겹 접힌 흰 천 단면이 유지되어 무명 두루마리와 구별된다.",
+        "loss": "가느다란 끈 끝과 접힌 가장자리가 일부 계단으로 정리되는 정상적인 축소 효과다."
+      },
+      "native_low_alpha_pixel_count_1_31": 263,
+      "native_alpha_zero_hidden_rgb_pixel_count": 10224,
+      "previous_snapshot_hashes": {
+        "native_sha256": "aca4d53894eb75e335f12c63f43f6ad311f64e77433e267f10eac5f4d815df99",
+        "output_sha256": "a4441e819f3ccfad89ae450f59ec2ca38ff04c47e0960e45f169131011e034c5",
+        "source_sha256": "490b0bdbc8f135f9101160992cce2c4277a1c0fc9d3e4589753ee5740790e5a1"
+      }
+    },
+    {
+      "id": "honey",
+      "native_size": [
+        128,
+        128
+      ],
+      "output_size": [
+        1024,
+        1024
+      ],
+      "source_size": [
+        1254,
+        1254
+      ],
+      "native_mode": "P",
+      "output_mode": "RGBA",
+      "unique_rgba_colors": 253,
+      "native_alpha_min": 0,
+      "native_alpha_max": 254,
+      "native_transparent_pixel_count": 10838,
+      "native_partial_alpha_pixel_count": 5546,
+      "native_opaque_bbox": [
+        12,
+        25,
+        118,
+        107
+      ],
+      "source_opaque_bbox": [
+        111,
+        247,
+        1154,
+        1047
+      ],
+      "checks": {
+        "png_decode_success": true,
+        "native_size_128x128": true,
+        "indexed_png": true,
+        "palette_at_most_256": true,
+        "actual_alpha": true,
+        "output_size_1024x1024": true,
+        "exact_8x_nearest_rgba_repeat": true,
+        "source_file_present": true
+      },
+      "technical_pass": true,
+      "native_sha256": "3ce745547c84c7ae3d2b96e6d0c8e0679cdfadb3abcdf1e75454a2be30ddf92d",
+      "output_sha256": "0d554ad6a6240ceccd9934440c420784efc7b933b51e64c73fcd04c7c733f5b1",
+      "source_sha256": "5be57cc7a6b4ed3e2cfa05a1efb7ec81d88ba3792e22cc8e8c58bca4c3220746",
+      "expansion_difference": {
+        "output_blocks_are_uniform_8x8": true,
+        "alpha_channel_exact_8x": true,
+        "different_rgba_samples": 0,
+        "max_any_channel_difference": 0
+      },
+      "native_low_alpha_pixel_count_1_31": 148,
+      "native_alpha_zero_hidden_rgb_pixel_count": 10838,
+      "previous_snapshot_hashes": {
+        "native_sha256": "3ce745547c84c7ae3d2b96e6d0c8e0679cdfadb3abcdf1e75454a2be30ddf92d",
+        "output_sha256": "81ecd48652022b00010057082b9394709e18ed561ba67bcac1275352c219d415",
+        "source_sha256": "5be57cc7a6b4ed3e2cfa05a1efb7ec81d88ba3792e22cc8e8c58bca4c3220746"
+      }
+    },
+    {
+      "id": "jeolpyeon",
+      "native_size": [
+        128,
+        128
+      ],
+      "output_size": [
+        1024,
+        1024
+      ],
+      "source_size": [
+        1254,
+        1254
+      ],
+      "native_mode": "P",
+      "output_mode": "RGBA",
+      "unique_rgba_colors": 256,
+      "native_alpha_min": 0,
+      "native_alpha_max": 254,
+      "native_transparent_pixel_count": 8932,
+      "native_partial_alpha_pixel_count": 7452,
+      "native_opaque_bbox": [
+        11,
+        24,
+        118,
+        110
+      ],
+      "source_opaque_bbox": [
+        103,
+        232,
+        1150,
+        1074
+      ],
+      "checks": {
+        "png_decode_success": true,
+        "native_size_128x128": true,
+        "indexed_png": true,
+        "palette_at_most_256": true,
+        "actual_alpha": true,
+        "output_size_1024x1024": true,
+        "exact_8x_nearest_rgba_repeat": true,
+        "source_file_present": true
+      },
+      "technical_pass": true,
+      "native_sha256": "35a52a5ec8efc5bc3b2905f223cd2d1a2a273812a1ff5182ee19ca325a0a24ec",
+      "output_sha256": "b0c29f7eeb5a3f410b215f9be539385f0fbf5436c39092283847463bb47bea94",
+      "source_sha256": "6e382b8dd514d1aba703c4b2e5f62aa39bfc057b287efa328ebb0e376977b1e9",
+      "expansion_difference": {
+        "output_blocks_are_uniform_8x8": true,
+        "alpha_channel_exact_8x": true,
+        "different_rgba_samples": 0,
+        "max_any_channel_difference": 0
+      },
+      "native_low_alpha_pixel_count_1_31": 226,
+      "native_alpha_zero_hidden_rgb_pixel_count": 8932,
+      "previous_snapshot_hashes": {
+        "native_sha256": "35a52a5ec8efc5bc3b2905f223cd2d1a2a273812a1ff5182ee19ca325a0a24ec",
+        "output_sha256": "d84e4870e1f34576ed356b4521bc2be41133d09528cf50b7c2cea31e665c0918",
+        "source_sha256": "6e382b8dd514d1aba703c4b2e5f62aa39bfc057b287efa328ebb0e376977b1e9"
+      }
+    },
+    {
+      "id": "liquor",
+      "native_size": [
+        128,
+        128
+      ],
+      "output_size": [
+        1024,
+        1024
+      ],
+      "source_size": [
+        1254,
+        1254
+      ],
+      "native_mode": "P",
+      "output_mode": "RGBA",
+      "unique_rgba_colors": 255,
+      "native_alpha_min": 0,
+      "native_alpha_max": 254,
+      "native_transparent_pixel_count": 9000,
+      "native_partial_alpha_pixel_count": 7384,
+      "native_opaque_bbox": [
+        15,
+        21,
+        115,
+        117
+      ],
+      "source_opaque_bbox": [
+        148,
+        202,
+        1122,
+        1145
+      ],
+      "checks": {
+        "png_decode_success": true,
+        "native_size_128x128": true,
+        "indexed_png": true,
+        "palette_at_most_256": true,
+        "actual_alpha": true,
+        "output_size_1024x1024": true,
+        "exact_8x_nearest_rgba_repeat": true,
+        "source_file_present": true
+      },
+      "technical_pass": true,
+      "native_sha256": "b1a6552ff2e961b0a542ced49a448b9da7027ad78875a008c927d263691d2dc8",
+      "output_sha256": "9e5531a1529bca3a99e0884db9815594719ce677a54cecbf87683bc113fb36c0",
+      "source_sha256": "9a983a48721f1071af20db4e007f7c8ae38419f92502d19c0802d0d7e8d04af2",
+      "expansion_difference": {
+        "output_blocks_are_uniform_8x8": true,
+        "alpha_channel_exact_8x": true,
+        "different_rgba_samples": 0,
+        "max_any_channel_difference": 0
+      },
+      "native_low_alpha_pixel_count_1_31": 142,
+      "native_alpha_zero_hidden_rgb_pixel_count": 9000,
+      "previous_snapshot_hashes": {
+        "native_sha256": "b1a6552ff2e961b0a542ced49a448b9da7027ad78875a008c927d263691d2dc8",
+        "output_sha256": "b215ec1a33eb6051546af016ba40ee04e247237377651de36e228acb97caf789",
+        "source_sha256": "9a983a48721f1071af20db4e007f7c8ae38419f92502d19c0802d0d7e8d04af2"
+      }
+    },
+    {
+      "id": "nuruk",
+      "native_size": [
+        128,
+        128
+      ],
+      "output_size": [
+        1024,
+        1024
+      ],
+      "source_size": [
+        1254,
+        1254
+      ],
+      "native_mode": "P",
+      "output_mode": "RGBA",
+      "unique_rgba_colors": 255,
+      "native_alpha_min": 0,
+      "native_alpha_max": 253,
+      "native_transparent_pixel_count": 9513,
+      "native_partial_alpha_pixel_count": 6871,
+      "native_opaque_bbox": [
+        11,
+        23,
+        117,
+        107
+      ],
+      "source_opaque_bbox": [
+        106,
+        224,
+        1148,
+        1052
+      ],
+      "checks": {
+        "png_decode_success": true,
+        "native_size_128x128": true,
+        "indexed_png": true,
+        "palette_at_most_256": true,
+        "actual_alpha": true,
+        "output_size_1024x1024": true,
+        "exact_8x_nearest_rgba_repeat": true,
+        "source_file_present": true
+      },
+      "technical_pass": true,
+      "native_sha256": "6a14984d086a8384c66c0850787edfd245f81a7771f4c2170d8626f404e1d37a",
+      "output_sha256": "e7c650158387a9e4553d6bd83d074cef070548461d358c8ef95b51a367b86b96",
+      "source_sha256": "e39def208407221cb11380d7d6374ebab768cc242718a456753d1d84c2585fae",
+      "expansion_difference": {
+        "output_blocks_are_uniform_8x8": true,
+        "alpha_channel_exact_8x": true,
+        "different_rgba_samples": 0,
+        "max_any_channel_difference": 0
+      },
+      "native_low_alpha_pixel_count_1_31": 314,
+      "native_alpha_zero_hidden_rgb_pixel_count": 9513,
+      "previous_snapshot_hashes": {
+        "native_sha256": "6a14984d086a8384c66c0850787edfd245f81a7771f4c2170d8626f404e1d37a",
+        "output_sha256": "4018279e20ca5e980b8ad8c76cdac94a4e2fa2094658206bce8a836b49e62cdd",
+        "source_sha256": "e39def208407221cb11380d7d6374ebab768cc242718a456753d1d84c2585fae"
+      }
+    },
+    {
+      "id": "paper",
+      "native_size": [
+        128,
+        128
+      ],
+      "output_size": [
+        1024,
+        1024
+      ],
+      "source_size": [
+        1254,
+        1254
+      ],
+      "native_mode": "P",
+      "output_mode": "RGBA",
+      "unique_rgba_colors": 256,
+      "native_alpha_min": 0,
+      "native_alpha_max": 254,
+      "native_transparent_pixel_count": 9944,
+      "native_partial_alpha_pixel_count": 6440,
+      "native_opaque_bbox": [
+        8,
+        23,
+        121,
+        111
+      ],
+      "source_opaque_bbox": [
+        80,
+        227,
+        1179,
+        1082
+      ],
+      "checks": {
+        "png_decode_success": true,
+        "native_size_128x128": true,
+        "indexed_png": true,
+        "palette_at_most_256": true,
+        "actual_alpha": true,
+        "output_size_1024x1024": true,
+        "exact_8x_nearest_rgba_repeat": true,
+        "source_file_present": true
+      },
+      "technical_pass": true,
+      "native_sha256": "ca6aa0e8c27b3c721304757576c55706a6e4d9b70b2e6799f40690f6af867e3a",
+      "output_sha256": "50c62919142726492616d871e50df9416bf50a8318f2d4bb05ad509f8cd43ed3",
+      "source_sha256": "a7cc2fed3f312d8394f4f47de1a26404f4be3b38e9d9ce175487e290705a23cd",
+      "expansion_difference": {
+        "output_blocks_are_uniform_8x8": true,
+        "alpha_channel_exact_8x": true,
+        "different_rgba_samples": 0,
+        "max_any_channel_difference": 0
+      },
+      "native_low_alpha_pixel_count_1_31": 356,
+      "native_alpha_zero_hidden_rgb_pixel_count": 9944,
+      "previous_snapshot_hashes": {
+        "native_sha256": "ca6aa0e8c27b3c721304757576c55706a6e4d9b70b2e6799f40690f6af867e3a",
+        "output_sha256": "021843892a0478ce1644159722f728c48841d3198369390d52d6d5460641c30e",
+        "source_sha256": "a7cc2fed3f312d8394f4f47de1a26404f4be3b38e9d9ce175487e290705a23cd"
+      }
+    },
+    {
+      "id": "patternPaper",
+      "native_size": [
+        128,
+        128
+      ],
+      "output_size": [
+        1024,
+        1024
+      ],
+      "source_size": [
+        1254,
+        1254
+      ],
+      "native_mode": "P",
+      "output_mode": "RGBA",
+      "unique_rgba_colors": 255,
+      "native_alpha_min": 0,
+      "native_alpha_max": 253,
+      "native_transparent_pixel_count": 8981,
+      "native_partial_alpha_pixel_count": 7403,
+      "native_opaque_bbox": [
+        6,
+        18,
+        122,
+        117
+      ],
+      "source_opaque_bbox": [
+        56,
+        172,
+        1193,
+        1147
+      ],
+      "checks": {
+        "png_decode_success": true,
+        "native_size_128x128": true,
+        "indexed_png": true,
+        "palette_at_most_256": true,
+        "actual_alpha": true,
+        "output_size_1024x1024": true,
+        "exact_8x_nearest_rgba_repeat": true,
+        "source_file_present": true
+      },
+      "technical_pass": true,
+      "native_sha256": "9e871d530d60d9ede225f550ad4437fa616c84120eb47d9a7affd3699081c2d1",
+      "output_sha256": "387c0dce33b1c4fd6767adfe046ffc8e7af0c9b532ba15eb236c33743011d0fc",
+      "source_sha256": "8bc418d7a502979dfb71906bc684690704fa3b77c2ac8ce120f5c69395741b65",
+      "expansion_difference": {
+        "output_blocks_are_uniform_8x8": true,
+        "alpha_channel_exact_8x": true,
+        "different_rgba_samples": 0,
+        "max_any_channel_difference": 0
+      },
+      "visual_review": {
+        "verdict": "pass",
+        "preserved": "종이 여러 장의 층과 격자 속 꽃무늬가 128px에서 유지되어 무늬 없는 한지·장지와 구별된다.",
+        "loss": "꽃잎 한 장씩의 세부 모양은 축소에서 단순해지지만 반복 문양의 유무는 명확하다."
+      },
+      "native_low_alpha_pixel_count_1_31": 244,
+      "native_alpha_zero_hidden_rgb_pixel_count": 8981,
+      "previous_snapshot_hashes": {
+        "native_sha256": "9e871d530d60d9ede225f550ad4437fa616c84120eb47d9a7affd3699081c2d1",
+        "output_sha256": "563156745dd3daf536b5a56eafa19bdbb0f64503c9dccb3b5d5541281c7a8f19",
+        "source_sha256": "8bc418d7a502979dfb71906bc684690704fa3b77c2ac8ce120f5c69395741b65"
+      }
+    },
+    {
+      "id": "riceCake",
+      "native_size": [
+        128,
+        128
+      ],
+      "output_size": [
+        1024,
+        1024
+      ],
+      "source_size": [
+        1254,
+        1254
+      ],
+      "native_mode": "P",
+      "output_mode": "RGBA",
+      "unique_rgba_colors": 253,
+      "native_alpha_min": 0,
+      "native_alpha_max": 253,
+      "native_transparent_pixel_count": 8594,
+      "native_partial_alpha_pixel_count": 7790,
+      "native_opaque_bbox": [
+        6,
+        19,
+        123,
+        121
+      ],
+      "source_opaque_bbox": [
+        57,
+        186,
+        1197,
+        1182
+      ],
+      "checks": {
+        "png_decode_success": true,
+        "native_size_128x128": true,
+        "indexed_png": true,
+        "palette_at_most_256": true,
+        "actual_alpha": true,
+        "output_size_1024x1024": true,
+        "exact_8x_nearest_rgba_repeat": true,
+        "source_file_present": true
+      },
+      "technical_pass": true,
+      "native_sha256": "16b877fa108d5ce055003ad638918338534634d24cf2d104091919c6fb37151d",
+      "output_sha256": "97bd039b4d7a663966292ed3d8ac53dc9f37603366753fe87901ddf1bf24a264",
+      "source_sha256": "0fd79b2c22ac16f4bca2e68d332e6a8b04a81e5a4be189c0eeea0187170aea55",
+      "expansion_difference": {
+        "output_blocks_are_uniform_8x8": true,
+        "alpha_channel_exact_8x": true,
+        "different_rgba_samples": 0,
+        "max_any_channel_difference": 0
+      },
+      "native_low_alpha_pixel_count_1_31": 128,
+      "native_alpha_zero_hidden_rgb_pixel_count": 8594,
+      "previous_snapshot_hashes": {
+        "native_sha256": "16b877fa108d5ce055003ad638918338534634d24cf2d104091919c6fb37151d",
+        "output_sha256": "3f2038e98336e9f6ba7fea8370b8016eb572af4d26bd1e8e864e2b20b0c87858",
+        "source_sha256": "0fd79b2c22ac16f4bca2e68d332e6a8b04a81e5a4be189c0eeea0187170aea55"
+      }
+    },
+    {
+      "id": "ricePaste",
+      "native_size": [
+        128,
+        128
+      ],
+      "output_size": [
+        1024,
+        1024
+      ],
+      "source_size": [
+        1254,
+        1254
+      ],
+      "native_mode": "P",
+      "output_mode": "RGBA",
+      "unique_rgba_colors": 256,
+      "native_alpha_min": 0,
+      "native_alpha_max": 254,
+      "native_transparent_pixel_count": 8483,
+      "native_partial_alpha_pixel_count": 7901,
+      "native_opaque_bbox": [
+        12,
+        10,
+        114,
+        123
+      ],
+      "source_opaque_bbox": [
+        120,
+        93,
+        1109,
+        1198
+      ],
+      "checks": {
+        "png_decode_success": true,
+        "native_size_128x128": true,
+        "indexed_png": true,
+        "palette_at_most_256": true,
+        "actual_alpha": true,
+        "output_size_1024x1024": true,
+        "exact_8x_nearest_rgba_repeat": true,
+        "source_file_present": true
+      },
+      "technical_pass": true,
+      "native_sha256": "c11b56642da325b5d3a6bfb323dfb6d3066014535405b1b7a097d5344eae62ae",
+      "output_sha256": "3c403de582ea8c92e55cdead655a8dda633d12d9b2e577db76238ce93f5e8a7d",
+      "source_sha256": "c96a0ed30c5c91102cc4421bd8477c4dd1ab60dc4afe8d24fecc2707cbec2ac2",
+      "expansion_difference": {
+        "output_blocks_are_uniform_8x8": true,
+        "alpha_channel_exact_8x": true,
+        "different_rgba_samples": 0,
+        "max_any_channel_difference": 0
+      },
+      "native_low_alpha_pixel_count_1_31": 218,
+      "native_alpha_zero_hidden_rgb_pixel_count": 8483,
+      "previous_snapshot_hashes": {
+        "native_sha256": "c11b56642da325b5d3a6bfb323dfb6d3066014535405b1b7a097d5344eae62ae",
+        "output_sha256": "c6bb1f48063add8cb18592c5de18e2270fb53d6c69f8b53a07e2727f0b870c70",
+        "source_sha256": "c96a0ed30c5c91102cc4421bd8477c4dd1ab60dc4afe8d24fecc2707cbec2ac2"
+      }
+    },
+    {
+      "id": "sesame",
+      "native_size": [
+        128,
+        128
+      ],
+      "output_size": [
+        1024,
+        1024
+      ],
+      "source_size": [
+        1254,
+        1254
+      ],
+      "native_mode": "P",
+      "output_mode": "RGBA",
+      "unique_rgba_colors": 256,
+      "native_alpha_min": 0,
+      "native_alpha_max": 254,
+      "native_transparent_pixel_count": 9744,
+      "native_partial_alpha_pixel_count": 6640,
+      "native_opaque_bbox": [
+        13,
+        19,
+        115,
+        114
+      ],
+      "source_opaque_bbox": [
+        128,
+        185,
+        1123,
+        1117
+      ],
+      "checks": {
+        "png_decode_success": true,
+        "native_size_128x128": true,
+        "indexed_png": true,
+        "palette_at_most_256": true,
+        "actual_alpha": true,
+        "output_size_1024x1024": true,
+        "exact_8x_nearest_rgba_repeat": true,
+        "source_file_present": true
+      },
+      "technical_pass": true,
+      "native_sha256": "b1ba3f2a459cc9fe1aea8203c404a9171a490ef188b9385f001d0c7b5e42a7c2",
+      "output_sha256": "80d819fd54f8cbf65eb2f4053d476af09f4fc8ef1c3d6e0522d141b294dbb726",
+      "source_sha256": "8fa15ae361c72f006f9fb878d5f1e6eea95a6ce975ea061e6072f4992181dc67",
+      "expansion_difference": {
+        "output_blocks_are_uniform_8x8": true,
+        "alpha_channel_exact_8x": true,
+        "different_rgba_samples": 0,
+        "max_any_channel_difference": 0
+      },
+      "native_low_alpha_pixel_count_1_31": 267,
+      "native_alpha_zero_hidden_rgb_pixel_count": 9744,
+      "previous_snapshot_hashes": {
+        "native_sha256": "b1ba3f2a459cc9fe1aea8203c404a9171a490ef188b9385f001d0c7b5e42a7c2",
+        "output_sha256": "f909c5a293a32590e9c1bb050403773a4fe8bb09b5d66516426512adddc3953f",
+        "source_sha256": "8fa15ae361c72f006f9fb878d5f1e6eea95a6ce975ea061e6072f4992181dc67"
+      }
+    },
+    {
+      "id": "sesameOil",
+      "native_size": [
+        128,
+        128
+      ],
+      "output_size": [
+        1024,
+        1024
+      ],
+      "source_size": [
+        1254,
+        1254
+      ],
+      "native_mode": "P",
+      "output_mode": "RGBA",
+      "unique_rgba_colors": 254,
+      "native_alpha_min": 0,
+      "native_alpha_max": 255,
+      "native_transparent_pixel_count": 11447,
+      "native_partial_alpha_pixel_count": 4934,
+      "native_opaque_bbox": [
+        26,
+        18,
+        101,
+        118
+      ],
+      "source_opaque_bbox": [
+        251,
+        170,
+        984,
+        1153
+      ],
+      "checks": {
+        "png_decode_success": true,
+        "native_size_128x128": true,
+        "indexed_png": true,
+        "palette_at_most_256": true,
+        "actual_alpha": true,
+        "output_size_1024x1024": true,
+        "exact_8x_nearest_rgba_repeat": true,
+        "source_file_present": true
+      },
+      "technical_pass": true,
+      "native_sha256": "23a9372a62faa0656e6e3c26ea775530de0d825a13a5f9a9964688e5218d5fe5",
+      "output_sha256": "76213a17e56abb011f0b27bfd471a51ffba67a15d89214dbb002316be2b81003",
+      "source_sha256": "d0c3a57220de6f78eb4fd63d9f712fda4feb0418c5cbd0f5ee85b998b0937004",
+      "expansion_difference": {
+        "output_blocks_are_uniform_8x8": true,
+        "alpha_channel_exact_8x": true,
+        "different_rgba_samples": 0,
+        "max_any_channel_difference": 0
+      },
+      "native_low_alpha_pixel_count_1_31": 164,
+      "native_alpha_zero_hidden_rgb_pixel_count": 11447,
+      "previous_snapshot_hashes": {
+        "native_sha256": "23a9372a62faa0656e6e3c26ea775530de0d825a13a5f9a9964688e5218d5fe5",
+        "output_sha256": "6b9427796d2e43d036917e64f81aea5289b7616387c73b9b37fede680053d7ed",
+        "source_sha256": "d0c3a57220de6f78eb4fd63d9f712fda4feb0418c5cbd0f5ee85b998b0937004"
+      }
+    },
+    {
+      "id": "soju",
+      "native_size": [
+        128,
+        128
+      ],
+      "output_size": [
+        1024,
+        1024
+      ],
+      "source_size": [
+        1254,
+        1254
+      ],
+      "native_mode": "P",
+      "output_mode": "RGBA",
+      "unique_rgba_colors": 253,
+      "native_alpha_min": 0,
+      "native_alpha_max": 254,
+      "native_transparent_pixel_count": 12615,
+      "native_partial_alpha_pixel_count": 3769,
+      "native_opaque_bbox": [
+        33,
+        15,
+        94,
+        117
+      ],
+      "source_opaque_bbox": [
+        319,
+        146,
+        915,
+        1141
+      ],
+      "checks": {
+        "png_decode_success": true,
+        "native_size_128x128": true,
+        "indexed_png": true,
+        "palette_at_most_256": true,
+        "actual_alpha": true,
+        "output_size_1024x1024": true,
+        "exact_8x_nearest_rgba_repeat": true,
+        "source_file_present": true
+      },
+      "technical_pass": true,
+      "native_sha256": "50f27c59a52552239edf0c468487c4b058bb81e8fd913d6625e62b08736344b3",
+      "output_sha256": "b17450ee6fb1213a611fddcda52dfbf4500e1ea326079085193249e264d07ba6",
+      "source_sha256": "69253efa82f45f23289e1be6b7a6701a3553452cb2b386d9269e023048ba4a0a",
+      "expansion_difference": {
+        "output_blocks_are_uniform_8x8": true,
+        "alpha_channel_exact_8x": true,
+        "different_rgba_samples": 0,
+        "max_any_channel_difference": 0
+      },
+      "visual_review": {
+        "verdict": "pass",
+        "preserved": "좁은 목과 옅은 푸른 선이 남고, 잔이 없어 약주와 구별된다.",
+        "loss": "도자기 표면의 미세 명암이 단순해졌으나 몸통과 목이 뭉개지지 않는다."
+      },
+      "native_low_alpha_pixel_count_1_31": 103,
+      "native_alpha_zero_hidden_rgb_pixel_count": 12615,
+      "previous_snapshot_hashes": {
+        "native_sha256": "50f27c59a52552239edf0c468487c4b058bb81e8fd913d6625e62b08736344b3",
+        "output_sha256": "5f068a3956e95291e621a1588aa9dd2db85b1dcd49f2e6caa87755b648328c7f",
+        "source_sha256": "69253efa82f45f23289e1be6b7a6701a3553452cb2b386d9269e023048ba4a0a"
+      }
+    },
+    {
+      "id": "thickPaper",
+      "native_size": [
+        128,
+        128
+      ],
+      "output_size": [
+        1024,
+        1024
+      ],
+      "source_size": [
+        1254,
+        1254
+      ],
+      "native_mode": "P",
+      "output_mode": "RGBA",
+      "unique_rgba_colors": 256,
+      "native_alpha_min": 0,
+      "native_alpha_max": 253,
+      "native_transparent_pixel_count": 8367,
+      "native_partial_alpha_pixel_count": 8017,
+      "native_opaque_bbox": [
+        10,
+        16,
+        118,
+        119
+      ],
+      "source_opaque_bbox": [
+        94,
+        160,
+        1155,
+        1157
+      ],
+      "checks": {
+        "png_decode_success": true,
+        "native_size_128x128": true,
+        "indexed_png": true,
+        "palette_at_most_256": true,
+        "actual_alpha": true,
+        "output_size_1024x1024": true,
+        "exact_8x_nearest_rgba_repeat": true,
+        "source_file_present": true
+      },
+      "technical_pass": true,
+      "native_sha256": "8a11f3c8f74d1f4e8d2012c41e9dff5f8387d02a6ef0041cdaf8684f567998b5",
+      "output_sha256": "a4d27a4ba511437fb4373da8cf066ec7c75028c3faa70d026026c696cc57ace3",
+      "source_sha256": "da92800e7ba0d413409244a5aa513763c1702424214cccbd228e57fba3ba0646",
+      "expansion_difference": {
+        "output_blocks_are_uniform_8x8": true,
+        "alpha_channel_exact_8x": true,
+        "different_rgba_samples": 0,
+        "max_any_channel_difference": 0
+      },
+      "native_low_alpha_pixel_count_1_31": 212,
+      "native_alpha_zero_hidden_rgb_pixel_count": 8367,
+      "previous_snapshot_hashes": {
+        "native_sha256": "8a11f3c8f74d1f4e8d2012c41e9dff5f8387d02a6ef0041cdaf8684f567998b5",
+        "output_sha256": "0832a83d0578b0224147a6d1b906a59f2dc741c75cc8e46c947341761c38f04e",
+        "source_sha256": "da92800e7ba0d413409244a5aa513763c1702424214cccbd228e57fba3ba0646"
+      }
+    },
+    {
+      "id": "yakgwa",
+      "native_size": [
+        128,
+        128
+      ],
+      "output_size": [
+        1024,
+        1024
+      ],
+      "source_size": [
+        1254,
+        1254
+      ],
+      "native_mode": "P",
+      "output_mode": "RGBA",
+      "unique_rgba_colors": 256,
+      "native_alpha_min": 0,
+      "native_alpha_max": 254,
+      "native_transparent_pixel_count": 9800,
+      "native_partial_alpha_pixel_count": 6584,
+      "native_opaque_bbox": [
+        13,
+        20,
+        115,
+        114
+      ],
+      "source_opaque_bbox": [
+        123,
+        192,
+        1122,
+        1115
+      ],
+      "checks": {
+        "png_decode_success": true,
+        "native_size_128x128": true,
+        "indexed_png": true,
+        "palette_at_most_256": true,
+        "actual_alpha": true,
+        "output_size_1024x1024": true,
+        "exact_8x_nearest_rgba_repeat": true,
+        "source_file_present": true
+      },
+      "technical_pass": true,
+      "native_sha256": "f25aec5bdcc94bb5363b510aa8fa7310459bc336021245a29e3e33de69d78c97",
+      "output_sha256": "971fbd073a259d461c5cfc97af804d65db9f941d05b5108690f71fa2766a7088",
+      "source_sha256": "719debf585554e8b2ddc05afd2e4edbc97c1a6039c49b738e5eed65a7c12eea1",
+      "expansion_difference": {
+        "output_blocks_are_uniform_8x8": true,
+        "alpha_channel_exact_8x": true,
+        "different_rgba_samples": 0,
+        "max_any_channel_difference": 0
+      },
+      "native_low_alpha_pixel_count_1_31": 159,
+      "native_alpha_zero_hidden_rgb_pixel_count": 9800,
+      "previous_snapshot_hashes": {
+        "native_sha256": "f25aec5bdcc94bb5363b510aa8fa7310459bc336021245a29e3e33de69d78c97",
+        "output_sha256": "7d5785b65709a4f45429230d289d72017cf4dc2f65a13e0525cf0d4e50a07dde",
+        "source_sha256": "719debf585554e8b2ddc05afd2e4edbc97c1a6039c49b738e5eed65a7c12eea1"
+      }
+    }
+  ]
+}
