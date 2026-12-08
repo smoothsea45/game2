@@ -1,0 +1,591 @@
+{
+  "schema_version": "1.0",
+  "project": "한성가록",
+  "created_date": "2026-12-08",
+  "batch": "core-items-20",
+  "status": "awaiting_user_review",
+  "asset_count": 20,
+  "native_size": [
+    128,
+    128
+  ],
+  "display_size": [
+    1024,
+    1024
+  ],
+  "scale": 8,
+  "display_export": "exact 8x repetition of decoded native RGBA bytes",
+  "background": "transparent alpha",
+  "generation": "Built-in image generation using the previously approved rice pilot, followed by fixed-grid indexed PNG export.",
+  "style_reference": {
+    "label_ko": "승인된 쌀 시안",
+    "original_size": [
+      1254,
+      1254
+    ],
+    "sha256": "c37d2a6644d975f2df851c7246c4bcb805e9b3b77936f2632a494d84836d085d"
+  },
+  "game_ui_integration": "not_performed",
+  "assets": [
+    {
+      "id": "bark",
+      "label_ko": "닥 (묶음)",
+      "path": "art/items/bark.png",
+      "native_path": "art/items/source/bark-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "d57be89d205a7aae80f0456993a7c7dbca9a3026df30c6dd5d74b699bb8550bf",
+      "display_sha256": "a799640c7d5accd65b4527dd87d5ce13766b888987e3d7eb11433ac5a31fe77e",
+      "native_git_blob_sha": "6e0e7a52fc182a2f0951609b836e2be17e93df26",
+      "display_git_blob_sha": "178a7578f9990c44e4ee809e01be25ffa920db8f",
+      "generation_source_sha256": "de44f0d00e9c5ad00e8b4893f40219fafa11e2f045a821a7fe16b91b341b6873",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 254,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true
+    },
+    {
+      "id": "paper",
+      "label_ko": "한지 (장)",
+      "path": "art/items/paper.png",
+      "native_path": "art/items/source/paper-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "ca6aa0e8c27b3c721304757576c55706a6e4d9b70b2e6799f40690f6af867e3a",
+      "display_sha256": "50c62919142726492616d871e50df9416bf50a8318f2d4bb05ad509f8cd43ed3",
+      "native_git_blob_sha": "c443c2ef6f73fc0fb738367e3fb25bfda26cdea7",
+      "display_git_blob_sha": "58238c533381bc72d7789031d298d9b719b6e4f3",
+      "generation_source_sha256": "a7cc2fed3f312d8394f4f47de1a26404f4be3b38e9d9ce175487e290705a23cd",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 256,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true
+    },
+    {
+      "id": "thickPaper",
+      "label_ko": "장지 (장)",
+      "path": "art/items/thickPaper.png",
+      "native_path": "art/items/source/thickPaper-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "8a11f3c8f74d1f4e8d2012c41e9dff5f8387d02a6ef0041cdaf8684f567998b5",
+      "display_sha256": "a4d27a4ba511437fb4373da8cf066ec7c75028c3faa70d026026c696cc57ace3",
+      "native_git_blob_sha": "6f30d9fbc080bbd56eaf8592b785ac5eec685e5e",
+      "display_git_blob_sha": "0428df7ba9d405b3a3beea77cb2fb887743c7a95",
+      "generation_source_sha256": "da92800e7ba0d413409244a5aa513763c1702424214cccbd228e57fba3ba0646",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 256,
+      "alpha_min": 0,
+      "alpha_max": 253,
+      "exact_8x_rgba_verified": true
+    },
+    {
+      "id": "patternPaper",
+      "label_ko": "능화지 (장)",
+      "path": "art/items/patternPaper.png",
+      "native_path": "art/items/source/patternPaper-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "9e871d530d60d9ede225f550ad4437fa616c84120eb47d9a7affd3699081c2d1",
+      "display_sha256": "387c0dce33b1c4fd6767adfe046ffc8e7af0c9b532ba15eb236c33743011d0fc",
+      "native_git_blob_sha": "bbb7bf837806cdc9ee8d359c11c660ae97627540",
+      "display_git_blob_sha": "561dc853bb7db9773bf07e8b421ca1f617c734d2",
+      "generation_source_sha256": "8bc418d7a502979dfb71906bc684690704fa3b77c2ac8ce120f5c69395741b65",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 255,
+      "alpha_min": 0,
+      "alpha_max": 253,
+      "exact_8x_rgba_verified": true
+    },
+    {
+      "id": "ricePaste",
+      "label_ko": "쌀풀 (그릇)",
+      "path": "art/items/ricePaste.png",
+      "native_path": "art/items/source/ricePaste-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "c11b56642da325b5d3a6bfb323dfb6d3066014535405b1b7a097d5344eae62ae",
+      "display_sha256": "3c403de582ea8c92e55cdead655a8dda633d12d9b2e577db76238ce93f5e8a7d",
+      "native_git_blob_sha": "2ce77bb6302cd5677446af63d5c54888ece6653f",
+      "display_git_blob_sha": "5d8ea461d29fe3239aed0dfd5f934536c82cfd57",
+      "generation_source_sha256": "c96a0ed30c5c91102cc4421bd8477c4dd1ab60dc4afe8d24fecc2707cbec2ac2",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 256,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true
+    },
+    {
+      "id": "nuruk",
+      "label_ko": "누룩 (덩이)",
+      "path": "art/items/nuruk.png",
+      "native_path": "art/items/source/nuruk-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "6a14984d086a8384c66c0850787edfd245f81a7771f4c2170d8626f404e1d37a",
+      "display_sha256": "e7c650158387a9e4553d6bd83d074cef070548461d358c8ef95b51a367b86b96",
+      "native_git_blob_sha": "8c2a13f83d23c5064849dafddaf6cef21fe6b2e2",
+      "display_git_blob_sha": "e2df6e5808e2b2b2b5dd8af6db855b74b971b0e7",
+      "generation_source_sha256": "e39def208407221cb11380d7d6374ebab768cc242718a456753d1d84c2585fae",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 255,
+      "alpha_min": 0,
+      "alpha_max": 253,
+      "exact_8x_rgba_verified": true
+    },
+    {
+      "id": "liquor",
+      "label_ko": "탁주 (동이)",
+      "path": "art/items/liquor.png",
+      "native_path": "art/items/source/liquor-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "b1a6552ff2e961b0a542ced49a448b9da7027ad78875a008c927d263691d2dc8",
+      "display_sha256": "9e5531a1529bca3a99e0884db9815594719ce677a54cecbf87683bc113fb36c0",
+      "native_git_blob_sha": "9f415f3156453d63c261b575ac3dbb127c727778",
+      "display_git_blob_sha": "0f7c09f0136c4405148f9019775756ec83fbd970",
+      "generation_source_sha256": "9a983a48721f1071af20db4e007f7c8ae38419f92502d19c0802d0d7e8d04af2",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 255,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true
+    },
+    {
+      "id": "clearWine",
+      "label_ko": "약주 (병)",
+      "path": "art/items/clearWine.png",
+      "native_path": "art/items/source/clearWine-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "2455569e0b66b2e1a30367084c033ec3b390e1a035ea1b775ff54e145fc9e970",
+      "display_sha256": "b1eee53c0452ccaf412360ac322ddc1aab9bb55ef5cb9fdbffe8fb3b0c81dcfd",
+      "native_git_blob_sha": "f8c47b8c0aad891bd51d7fc26e7ab88aec13a7cf",
+      "display_git_blob_sha": "f7574f6c2c981c93e318a19878fc66fef57fcb13",
+      "generation_source_sha256": "c10748667fadda8c7d4d6a9415f9e49a74c5f8e3a964378806ba4ff7e2fc2505",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 254,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true
+    },
+    {
+      "id": "soju",
+      "label_ko": "소주 (병)",
+      "path": "art/items/soju.png",
+      "native_path": "art/items/source/soju-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "50f27c59a52552239edf0c468487c4b058bb81e8fd913d6625e62b08736344b3",
+      "display_sha256": "b17450ee6fb1213a611fddcda52dfbf4500e1ea326079085193249e264d07ba6",
+      "native_git_blob_sha": "096270502af6819dad74794e9a573c5094bb6c66",
+      "display_git_blob_sha": "7120c7370f1ca81a68a6e1977744790c45500809",
+      "generation_source_sha256": "69253efa82f45f23289e1be6b7a6701a3553452cb2b386d9269e023048ba4a0a",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 253,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true
+    },
+    {
+      "id": "charcoal",
+      "label_ko": "숯 (섬)",
+      "path": "art/items/charcoal.png",
+      "native_path": "art/items/source/charcoal-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "fa09b48692e7b5d65d03cb15839d5a5a8c0c8f14850e412a426c9ef29ac91ba3",
+      "display_sha256": "8b1721ce6449886e267ce1e39f89ed6c0ccd0c9730705761febe602fd600d1b3",
+      "native_git_blob_sha": "9b9449de5072f058e0087ba0e19a50b21323ff40",
+      "display_git_blob_sha": "7653360e2f704e70927824a11f65b99d23cc8c32",
+      "generation_source_sha256": "93a3a5797d14961bdef2261488c3b6e6e817d4bcfa98897555b35b54b33bb05a",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 255,
+      "alpha_min": 0,
+      "alpha_max": 253,
+      "exact_8x_rgba_verified": true
+    },
+    {
+      "id": "riceCake",
+      "label_ko": "시루떡 (판)",
+      "path": "art/items/riceCake.png",
+      "native_path": "art/items/source/riceCake-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "16b877fa108d5ce055003ad638918338534634d24cf2d104091919c6fb37151d",
+      "display_sha256": "97bd039b4d7a663966292ed3d8ac53dc9f37603366753fe87901ddf1bf24a264",
+      "native_git_blob_sha": "3d6f75b0521815a1cbb549363fbc1b645649b4fc",
+      "display_git_blob_sha": "0c81ecad98285942f7ed290024d8835074f41956",
+      "generation_source_sha256": "0fd79b2c22ac16f4bca2e68d332e6a8b04a81e5a4be189c0eeea0187170aea55",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 253,
+      "alpha_min": 0,
+      "alpha_max": 253,
+      "exact_8x_rgba_verified": true
+    },
+    {
+      "id": "jeolpyeon",
+      "label_ko": "절편 (접시)",
+      "path": "art/items/jeolpyeon.png",
+      "native_path": "art/items/source/jeolpyeon-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "35a52a5ec8efc5bc3b2905f223cd2d1a2a273812a1ff5182ee19ca325a0a24ec",
+      "display_sha256": "b0c29f7eeb5a3f410b215f9be539385f0fbf5436c39092283847463bb47bea94",
+      "native_git_blob_sha": "7fd24cbe354ad86ba251f9f9ae08fe61ab7faad6",
+      "display_git_blob_sha": "42ac2c70347ceb785ed1e7354fb3ff4371355d10",
+      "generation_source_sha256": "6e382b8dd514d1aba703c4b2e5f62aa39bfc057b287efa328ebb0e376977b1e9",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 256,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true
+    },
+    {
+      "id": "yakgwa",
+      "label_ko": "약과 (상자)",
+      "path": "art/items/yakgwa.png",
+      "native_path": "art/items/source/yakgwa-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "f25aec5bdcc94bb5363b510aa8fa7310459bc336021245a29e3e33de69d78c97",
+      "display_sha256": "971fbd073a259d461c5cfc97af804d65db9f941d05b5108690f71fa2766a7088",
+      "native_git_blob_sha": "526cdda324f8b7c8732d81f5ad6a42ede3d6956e",
+      "display_git_blob_sha": "10e07c2549d5345a33586bd650e98a62c5dd86d6",
+      "generation_source_sha256": "719debf585554e8b2ddc05afd2e4edbc97c1a6039c49b738e5eed65a7c12eea1",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 256,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true
+    },
+    {
+      "id": "honey",
+      "label_ko": "꿀 (종지)",
+      "path": "art/items/honey.png",
+      "native_path": "art/items/source/honey-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "3ce745547c84c7ae3d2b96e6d0c8e0679cdfadb3abcdf1e75454a2be30ddf92d",
+      "display_sha256": "0d554ad6a6240ceccd9934440c420784efc7b933b51e64c73fcd04c7c733f5b1",
+      "native_git_blob_sha": "5b6b331780db877d16b2f7c77abefcaf3a9c6c52",
+      "display_git_blob_sha": "f2256e22af4137f3d0149595c88dc9ad03dfb4b0",
+      "generation_source_sha256": "5be57cc7a6b4ed3e2cfa05a1efb7ec81d88ba3792e22cc8e8c58bca4c3220746",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 253,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true
+    },
+    {
+      "id": "sesame",
+      "label_ko": "참깨 (되)",
+      "path": "art/items/sesame.png",
+      "native_path": "art/items/source/sesame-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "b1ba3f2a459cc9fe1aea8203c404a9171a490ef188b9385f001d0c7b5e42a7c2",
+      "display_sha256": "80d819fd54f8cbf65eb2f4053d476af09f4fc8ef1c3d6e0522d141b294dbb726",
+      "native_git_blob_sha": "8fe88fb4388b7268e99127eb8e337ac790c78ab4",
+      "display_git_blob_sha": "2559a2b9f47375af4fe820a69401bd92915256d9",
+      "generation_source_sha256": "8fa15ae361c72f006f9fb878d5f1e6eea95a6ce975ea061e6072f4992181dc67",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 256,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true
+    },
+    {
+      "id": "sesameOil",
+      "label_ko": "참기름 (병)",
+      "path": "art/items/sesameOil.png",
+      "native_path": "art/items/source/sesameOil-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "23a9372a62faa0656e6e3c26ea775530de0d825a13a5f9a9964688e5218d5fe5",
+      "display_sha256": "76213a17e56abb011f0b27bfd471a51ffba67a15d89214dbb002316be2b81003",
+      "native_git_blob_sha": "dd5689b4710ce02171610af7b1a9186c97ae2043",
+      "display_git_blob_sha": "2c685923d7a669818aa6f021fe91d0b16fbc68f8",
+      "generation_source_sha256": "d0c3a57220de6f78eb4fd63d9f712fda4feb0418c5cbd0f5ee85b998b0937004",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 254,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "exact_8x_rgba_verified": true
+    },
+    {
+      "id": "cotton",
+      "label_ko": "목화 (근)",
+      "path": "art/items/cotton.png",
+      "native_path": "art/items/source/cotton-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "a3c62d441047fe272c97a30e1d949d7d1c568381b53018e8f4430dd60491f895",
+      "display_sha256": "c57ac1636209fe97a00d19b83b425d2e92a196cca37e7d7ed96505b1b3b77b67",
+      "native_git_blob_sha": "1018020c050cd5aa857be6f2b414f05032c70965",
+      "display_git_blob_sha": "5bec07dfa0c84c5d067a52230597d9b820b39ad2",
+      "generation_source_sha256": "ee974418f42d63f41c62a82823d3ad687fd47f14cd5bfee8f3141164524d0442",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 256,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true
+    },
+    {
+      "id": "cloth",
+      "label_ko": "무명 (필)",
+      "path": "art/items/cloth.png",
+      "native_path": "art/items/source/cloth-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "cfe73bdf385004efea67469851342801a736857b2af0378a3bec446226d7b2d5",
+      "display_sha256": "8c8d85af20b1e8e7848134be3c6e9a2513340a21c3b645701886dc3466387a9d",
+      "native_git_blob_sha": "22bb8e0fd82ea1a106ce0590099deb897e155816",
+      "display_git_blob_sha": "04552ed1f06ec142d1c4558c33eaa0a19162e619",
+      "generation_source_sha256": "1eda0ce6f7871cca683002f0e8c3c373a6e3c4ea689a08435cf1d8c05cd67413",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 256,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true
+    },
+    {
+      "id": "fineCloth",
+      "label_ko": "세목 (필)",
+      "path": "art/items/fineCloth.png",
+      "native_path": "art/items/source/fineCloth-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "aca4d53894eb75e335f12c63f43f6ad311f64e77433e267f10eac5f4d815df99",
+      "display_sha256": "68561efa73b58d2f7acb3ca7af2ae6ffb1b44594360d4ccb73ab700248eb3094",
+      "native_git_blob_sha": "32f68d214f83918a0e26bf2196cfce2bb2a3d158",
+      "display_git_blob_sha": "e09237db63566dc511ea6328511ef255b56ed182",
+      "generation_source_sha256": "490b0bdbc8f135f9101160992cce2c4277a1c0fc9d3e4589753ee5740790e5a1",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 255,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true
+    },
+    {
+      "id": "dyedCloth",
+      "label_ko": "색무명 (필)",
+      "path": "art/items/dyedCloth.png",
+      "native_path": "art/items/source/dyedCloth-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "75fb94ab7a5682ec49c177b07f3ae24f25695a82135d31389663553059db83f2",
+      "display_sha256": "4397211a403b4d9cf1a778b02201ba20a1a708a63582c54d7418d0dcab52662c",
+      "native_git_blob_sha": "0055bbe41bbbd34143c5ccf85e91a17170a560c8",
+      "display_git_blob_sha": "5505386b1da72b1cacd78808acc031ffa0e8042e",
+      "generation_source_sha256": "5b03e2ab66cc35c469849a83c8d6e55236079b7007c060b6f06f6f87338325da",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 254,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true
+    }
+  ]
+}
