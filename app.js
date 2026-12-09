@@ -46,7 +46,7 @@ import {renderSuccession, renderExtinct, successionSignature} from './succession
 import {renderSchedule} from './schedule-panel.js';
 import {scheduleActive} from './opportunity.mjs';
 import {renderPlacePanel,placeLabel} from './place-panel.js';
-import {icon,installIcons,itemIcon} from './icons.js';
+import {icon,installIcons,itemIcon,itemGlyph,setFace} from './icons.js';
 import {installTooltips} from './tooltip.js';
 import {createFloaters} from './floats.js';
 import {neighbors} from './data/neighbors.mjs';
@@ -92,7 +92,7 @@ const view = id => personView(game,id);
 const byJob = as => game.people.find(p => p.job?.as===as&&p.job.place==='workshop');
 // 가주가 없을 때(승계 대기·단절)는 살아 있는 가족, 그마저 없으면 첫 인물.
 const playerHead = () => headOf(game,'player')??game.people.find(p=>p.family==='player')??game.people[0];
-const portraitOf = p => p.portrait ?? p.look;
+import {portraitKeyOf as portraitOf, portraitSrc} from './art.mjs';
 const opportunityEvent = () => game.events.yangjuAppointment;
 let selected=actor(savedView?.selected)?savedView.selected:(byJob('crafter')??playerHead()).id;
 let following=actor(savedView?.following)?savedView.following:null;
@@ -135,7 +135,7 @@ function buildRoster(){
     const b=document.createElement('button');b.type='button';b.className='person';b.dataset.person=id;
     b.dataset.tip=person.name+' · '+person.role;b.setAttribute('aria-label',b.dataset.tip+' 선택');
     b.setAttribute('aria-expanded','false');
-    const img=document.createElement('img');img.src='./portraits/'+portraitOf(person)+'.webp';img.alt='';img.draggable=false;
+    const img=setFace(document.createElement('img'),portraitOf(person));
     const label=document.createElement('span');label.textContent=person.role;
     b.append(img,label);b.onclick=()=>{const again=core&&id===selected&&!el('action-bar').hidden;selectPerson(id);if(again)personDialog?.show(id);};b.setAttribute('aria-controls','action-bar');
     el('roster').append(b);rosterNodes[id]=b;
@@ -507,11 +507,11 @@ function renderBar(){
   const full=place+' · '+av.action+(av.cargo?' · '+(av.cargoItem==='bark'?'닥 '+av.cargo+'묶음':'한지 '+av.cargo+'장'):'')+(av.batchesLeft>1?' · 남은 작업 '+av.batchesLeft+'회':'')+(av.mode==='work'?' · '+Math.ceil(av.remaining)+'초':'')+(a.wage!==undefined?' · 일급 '+coin(game,a.wage)+(a.owed>0?' · 밀린 품삯 '+coin(game,a.owed):''):'');
   const short=place+' · '+av.action+(av.mode==='work'?' · '+Math.ceil(av.remaining)+'초':'');
   actionBar.render({
-    name:a.name,role:a.role,portrait:'./portraits/'+portraitOf(a)+'.webp',
+    name:a.name,role:a.role,portrait:portraitSrc(portraitOf(a)),
     status:pendingMove?'→ '+places[pendingMove].name:short,statusTip:pendingMove?'→ '+places[pendingMove].name:full,
     progress:av.mode==='work'&&av.duration?1-av.remaining/av.duration:null,following:following===selected,
     body:{health:av.health},options:core?choices.filter(c=>!['assignJob','releaseJob'].includes(c.id)):choices,note:pendingMove?null:note,slots:slotsFor(!landscape.matches),shop:marketIds(game).includes(a.at)&&choices.some(c=>c.id==='buy'),hints:currentStep?.acts??[],
-    pack:Object.entries(carried(game,a)).filter(([,q])=>q>0).map(([k,q])=>({glyph:itemIcon(k),name:items[k].name,unit:items[k].unit,qty:q})),
+    pack:Object.entries(carried(game,a)).filter(([,q])=>q>0).map(([k,q])=>({item:k,glyph:itemIcon(k),name:items[k].name,unit:items[k].unit,qty:q})),
     pending:pendingMove?{id:pendingMove,name:places[pendingMove].name,canMove:['idle','waitPaper','move'].includes(av.task)}:null
   });
 }
@@ -631,7 +631,7 @@ function dumpChip(d){
   if(!at||!layer)return;
   const group=document.createElement('div');group.className='float-group';group.style.left=at.x+'px';group.style.top=(at.y-6)+'px';
   const chip=document.createElement('span');chip.className='float-chip';chip.dataset.sign='down';chip.style.animationDuration='2.4s';
-  chip.append(icon(itemIcon(d.item)));
+  chip.append(itemGlyph(d.item));
   const b=document.createElement('b');b.textContent=items[d.item].name+(d.drop>0?' 값 ↓'+d.drop:' '+d.qty+items[d.item].unit+' 풀림');chip.append(b);
   group.append(chip);layer.append(group);setTimeout(()=>group.remove(),2600);
 }

@@ -1,6 +1,6 @@
 // 송사 패널(6-4): 사건 카드(죄목·시각·장소·범인·역할·증거 칸 4개·기한 막대·판결 한 줄), 탐문·검험·고소·속전 버튼,
 // 고소 단계(피고 고르기 = 다른 가문 성인 초상 줄), 재판 일정, 형 집행 중 목록. 판단은 court-view.mjs(순수 함수)가 하고 여기는 그리기만 한다.
-import {icon} from './icons.js';
+import {icon, setFace} from './icons.js';
 import {courtPanel} from './court-view.mjs';
 
 const el = (tag, cls, text) => {
@@ -32,7 +32,7 @@ function accusedRow(card, ctx, refresh) {
   const row = el('div', 'cp-faces');
   for (const q of card.accusable) {
     const b = el('button', 'cp-face'); b.type = 'button'; b.dataset.accused = q.id; b.dataset.family = q.family;
-    const pic = el('img'); pic.alt = ''; pic.draggable = false; pic.src = './portraits/' + q.portrait + '.webp';
+    const pic = setFace(el('img'), q.portrait);
     b.append(pic, el('b', null, q.name), el('i', null, q.familyName));
     b.setAttribute('aria-disabled', String(!q.enabled)); tipped(b, q.name + ' 고소 · ' + q.detail);
     b.onclick = () => {

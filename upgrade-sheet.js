@@ -1,6 +1,7 @@
 // 개선 나무 시트(E-5): 공방 시트·건물 안 띠의 "개선" 큰 버튼이 연다. 한 장 화면 — 세로는 단별 가로 띠 3개(위 → 아래), 가로는 열 3개.
 // 산 것은 금색 테두리, 살 수 있는 것은 밝게, 잠긴 것은 흐리게. 누르면 산다(살 수 없으면 까닭을 알린다).
 import {mk} from './person-card.js';
+import {artImg} from './icons.js';
 export function createUpgradeSheet({dialog, icon, pause, resume, view, buy, raise, notify}) {
   dialog.tabIndex = -1;
   let was = 0, shown = false, place = 'workshop';
@@ -40,6 +41,7 @@ export function createUpgradeSheet({dialog, icon, pause, resume, view, buy, rais
     for (const col of tree.columns) {
       const tier = mk('section', 'us-tier'); tier.dataset.tier = String(col.tier); tier.dataset.reached = String(col.reached); tier.dataset.current = String(col.current);
       const top = mk('div', 'us-tier-head');
+      if (col.art) top.append(artImg(col.art, 'shop-art us-pic'));
       top.append(mk('h3', 'us-tier-name', col.name + (col.current ? ' · 지금' : '')));
       if (col.raise) top.append(cardNode(col.raise));
       const cards = mk('div', 'us-cards');

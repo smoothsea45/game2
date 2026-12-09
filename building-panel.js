@@ -12,7 +12,7 @@ import {counterCap, counterTotal} from './engine/counter.mjs';
 import {feeNotice} from './engine/manager.mjs';
 import {upgradeButton} from './upgrade-view.mjs';
 import {address} from './engine/ledger.mjs';
-import {icon, itemIcon, buildingIcon} from './icons.js';
+import {icon, itemIcon, itemGlyph, setFace, buildingIcon} from './icons.js';
 import {placeLabel} from './place-panel.js';
 import {renderRoutePanel} from './route-panel.js';
 import {cartsAt} from './engine/trade.mjs';
@@ -23,7 +23,7 @@ import {productionCard, storeGrid} from './goods-view.mjs';
 const panels = new WeakMap();
 const keeperNames = {shelf: '선반', counter: '판매 칸', reserved: '작업용'};
 const statusText = {works: '공사 중', working: '일하는 중', noInput: '재료 없음', idle: '쉬는 중'};
-const portraitOf = p => p.portrait ?? p.look;
+import {portraitKeyOf as portraitOf} from './art.mjs';
 
 export function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -86,7 +86,7 @@ function setHeadIcon(panel, glyph) {
 function personButton(person) {
   const wrap = el('div', 'bs-staff-cell');
   const b = el('button', 'bs-person'); b.type = 'button'; b.dataset.act = 'person'; b.dataset.person = person.id;
-  const img = el('img'); img.alt = ''; img.draggable = false; img.src = './portraits/' + portraitOf(person) + '.webp';
+  const img = setFace(el('img'), portraitOf(person));
   b.append(img, el('span'));
   wrap.append(b);
   return wrap;
@@ -237,7 +237,7 @@ function buildBuilding(id, ctx) {
 const RING = 2 * Math.PI * 19;
 function workerChip(w) {
   const b = el('button', 'ws-chip'); b.type = 'button'; b.dataset.act = 'pickWorker'; b.dataset.worker = w.id;
-  const img = el('img'); img.alt = ''; img.draggable = false; img.src = './portraits/' + w.portrait + '.webp';
+  const img = setFace(el('img'), w.portrait);
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 44 44'); svg.setAttribute('class', 'ws-ring'); svg.setAttribute('aria-hidden', 'true');
   const track = document.createElementNS(svg.namespaceURI, 'circle'), arc = document.createElementNS(svg.namespaceURI, 'circle');
   for (const [c, cls] of [[track, 'ws-ring-track'], [arc, 'ws-ring-arc']]) { c.setAttribute('cx', '22'); c.setAttribute('cy', '22'); c.setAttribute('r', '19'); c.setAttribute('class', cls); svg.append(c); }
@@ -312,7 +312,7 @@ function goodCell(cell, name) {
   const b = el('span', 'ws-cell'); b.setAttribute('role', 'img');
   if (!cell) { b.dataset.empty = 'true'; b.setAttribute('aria-label', '빈 칸'); return b; }
   const text = cell.cap ? cell.qty + '/' + cell.cap : String(cell.qty), full = items[cell.item].name + ' ' + text + items[cell.item].unit;
-  b.append(icon(itemIcon(cell.item)), el('b', null, text));
+  b.append(itemGlyph(cell.item), el('b', null, text));
   b.dataset.tip = full; b.setAttribute('aria-label', full);
   return b;
 }
@@ -330,7 +330,7 @@ function fillProduction(panel, card, prod) {
   setData(panel.crew, 'state', prod.state);
   if (panel.prodOut.dataset.k !== outKey) {
     panel.prodOut.dataset.k = outKey;
-    const c = el('span', 'ws-good'); c.append(icon(itemIcon(prod.out.item)), el('b', null, '×' + prod.out.qty));
+    const c = el('span', 'ws-good'); c.append(itemGlyph(prod.out.item), el('b', null, '×' + prod.out.qty));
     c.dataset.tip = prod.out.name + ' ' + prod.out.qty + items[prod.out.item].unit; c.setAttribute('aria-label', c.dataset.tip);
     panel.prodOut.replaceChildren(c);
   }
@@ -338,7 +338,7 @@ function fillProduction(panel, card, prod) {
     panel.prodIns.dataset.k = inKey;
     panel.prodIns.replaceChildren(...prod.inputs.map(i => {
       const c = el('span', 'ws-good'); c.dataset.short = String(i.short);
-      c.append(icon(itemIcon(i.item)), el('b', null, '×' + i.qty));
+      c.append(itemGlyph(i.item), el('b', null, '×' + i.qty));
       if (i.why) c.append(el('em', 'ws-why', i.why));
       const tip = items[i.item].name + ' ' + i.qty + items[i.item].unit + ' 필요 · 선반 ' + i.have + (i.short ? ' · 모자람' + (i.why ? ' · ' + i.why : '') : '');
       c.dataset.tip = tip; c.setAttribute('aria-label', tip);
@@ -441,7 +441,7 @@ export function renderBuildingSheet(container, game, id, ctx) {
     sync(panel.products, kinds.map(([key]) => key), key => {
       const chip = el('button', 'bs-btn bs-chip'); chip.type = 'button'; chip.dataset.act = 'setProduct';
       const item = kinds.find(([k]) => k === key)[1].sell.item;
-      chip.append(icon(itemIcon(item)), el('i', 'bs-name', items[item].name)); return chip;
+      chip.append(itemGlyph(item), el('i', 'bs-name', items[item].name)); return chip;
     }).forEach((chip, i) => {
       const [key, def] = kinds[i], name = items[def.sell.item].name, o = choices.find(c => c.target.product === key);
       const now = b.product === key, locked = def.level > b.level;
@@ -538,7 +538,7 @@ export function renderBuildingSheet(container, game, id, ctx) {
     .sort((x, y) => (x.item === y.item ? x.holder.localeCompare(y.holder) : x.item.localeCompare(y.item)));
   const cells = sync(panel.stock, rows.map(r => r.holder + ':' + r.item), key => {
     const [holder, item] = key.split(':'), cell = el('span', 'bs-item');
-    cell.setAttribute('role', 'group'); cell.append(icon(itemIcon(item)), el('i', 'bs-name', items[item].name), el('b'));
+    cell.setAttribute('role', 'group'); cell.append(itemGlyph(item), el('i', 'bs-name', items[item].name), el('b'));
     cell.dataset.holder = holder; return cell;
   });
   cells.forEach((cell, i) => {
@@ -559,7 +559,7 @@ export function renderBuildingSheet(container, game, id, ctx) {
   const drops = trades.filter(c => c.id === 'putDown');
   panel.carry.hidden = drops.length === 0;
   sync(panel.carry, drops.map(c => c.target.item), item => {
-    const b = iconButton('putDown', 'unload', true, '내려놓기'); b.prepend(icon(itemIcon(item))); return b;
+    const b = iconButton('putDown', 'unload', true, '내려놓기'); b.prepend(itemGlyph(item)); return b;
   }).forEach((b, i) => {
     const o = drops[i];
     setData(b, 'target', JSON.stringify(o.target)); setData(b, 'person', chooser.id);

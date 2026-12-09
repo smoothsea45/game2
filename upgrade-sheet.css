@@ -10,7 +10,7 @@
 .us-tier {display: grid; gap: 4px; padding: 6px; border: 1px solid #cfc6aa; border-radius: 6px; background: #f6f0df}
 .us-tier[data-reached=false] {background: #eee9da}
 .us-tier[data-current=true] {border-color: var(--copper)}
-.us-tier-head {display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px}
+.us-tier-head {display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 8px}
 .us-tier-name {margin: 0; font: 700 13px var(--serif); white-space: nowrap}
 .us-cards {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px}
 .us-card {display: flex; align-items: center; gap: 6px; min-height: 52px; padding: 4px 6px; border: 1px solid #b7ae97; border-radius: 6px; background: #fffaf0; color: var(--ink); text-align: left; font: inherit; cursor: pointer; min-width: 0}
@@ -45,3 +45,5 @@
   .us-card {min-height: 40px}
   .us-line {display: none}
 }
+.us-pic {width: 36px; height: 24px}
+@media (orientation: landscape) {.us-pic {display: none}}

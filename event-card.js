@@ -1,4 +1,6 @@
 // 이벤트 카드(C-5): event-card-view의 문구를 모달 dialog로 보인다. dusk-card.js와 같은 모양, 엔진 규칙 없음.
+import {itemArt} from './art.mjs';
+import {itemGlyph} from './icons.js';
 export function createEventCard({dialog, icon, pause, resume, bell, choose, notify}) {
   dialog.tabIndex = -1;
   dialog.addEventListener('cancel', e => e.preventDefault());   // Esc로는 닫지 않는다: 버튼으로만
@@ -11,7 +13,7 @@ export function createEventCard({dialog, icon, pause, resume, bell, choose, noti
     dialog.replaceChildren();
     dialog.dataset.card = card.key;
     const title = mk('h2', 'event-title'); title.id = 'event-title';
-    title.append(icon(card.icon), mk('span', '', card.title));
+    title.append(icon(card.icon), ...(card.item && itemArt(card.item) ? [itemGlyph(card.item)] : []), mk('span', '', card.title));
     const body = mk('p', 'event-body', card.body);
     const choices = mk('div', 'event-choices');
     for (const c of ['a', 'b']) {

@@ -1,5 +1,6 @@
 // 핵심 모드 인물 카드(E-3): person-view의 문구를 dialog로 보인다. 능력 막대 8개·특성·단계·효과 줄. 엔진 규칙 없음.
 // 닫을 때까지 멈춘다(dusk-card와 같은 모양, Esc·닫기·바깥 누름으로 닫는다).
+import {setFace} from './icons.js';
 export const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 // 능력 막대: 1~10칸. 3이 기준(가운데 표시).
 export function abilityBar(a, effect = true) {
@@ -28,7 +29,7 @@ export function createPersonCard({dialog, icon, pause, resume, view}) {
     dialog.replaceChildren();
     dialog.dataset.person = id;
     const head = mk('div', 'pc-head');
-    const img = mk('img', 'pc-face'); img.src = './portraits/' + card.portrait + '.webp'; img.alt = ''; img.draggable = false;
+    const img = setFace(mk('img', 'pc-face'), card.portrait);
     const names = mk('div', 'pc-names'); const h = mk('h2', 'pc-name', card.name); h.id = 'person-title';
     names.append(h, mk('span', 'pc-role', card.role + (card.level ? ' · ' + card.level.text : '')));
     const close = mk('button', 'pc-close'); close.type = 'button'; close.setAttribute('aria-label', '닫기'); close.append(icon('close'));

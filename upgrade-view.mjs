@@ -4,6 +4,7 @@ import {treeOf} from './data/core-upgrades.mjs';
 import {coinWords} from './engine/money.mjs';
 import {hasUpgrade, upgradeBlock} from './engine/upgrades.mjs';
 import {hireWage} from './engine/payroll.mjs';
+import {shopArt} from './art.mjs';
 
 const purseOf = (game, place) => game.families[game.properties[place]?.owner]?.purse ?? 0;
 
@@ -34,7 +35,7 @@ export function upgradeTree(game, place = 'workshop') {
   if (!tree || game.upgrades === undefined) return null;
   const {tiers, upgrades} = tree;
   const columns = Object.keys(tiers).map(Number).map(tier => ({
-    tier, name: tiers[tier].name, current: b.level === tier, reached: b.level >= tier,
+    tier, name: tiers[tier].name, art: shopArt(b.type, tier), current: b.level === tier, reached: b.level >= tier,
     raise: tier > 1 ? raiseCard(game, place, tier, tiers) : null,
     cards: Object.keys(upgrades).filter(id => upgrades[id].tier === tier).map(id => upgradeCard(game, place, id, upgrades))
   }));

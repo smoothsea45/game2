@@ -1,7 +1,7 @@
 // 변동 떠오름(3.7-1). 장부 스냅숏의 차이를 장면 위 칩(아이콘 + ±수치)으로 보여 준다. 화면만, 엔진·저장 불변.
 // 앵커: place:<건물id>(그 장소의 내 재고), person:<인물id>(든 짐 + 가주는 곡식 지갑), nb:<이웃id>(이웃 장식 인물, 호감 얼굴 칩).
 // 4-4: 호감 변동 얼굴 칩(`+8`)과 소문 파동 말풍선 칩(가문 머리 글자 + 값). 이전 tick 대비 상태 차이로 감지한다.
-import {icon, itemIcon} from './icons.js';
+import {icon, itemIcon, itemGlyph} from './icons.js';
 import {clock} from './engine/steps.mjs';
 import {appointChips, appointSnapshot} from './office-view.mjs';
 import {caseSnapshot, courtChips} from './court-view.mjs';
@@ -73,7 +73,8 @@ export function createFloaters(layer, locate, {clock = () => performance.now(), 
         if (kind) node.dataset.kind = kind;
         if (outsider) node.dataset.outsider = 'true';
         if (verdict) node.dataset.verdict = verdict;
-        node.append(icon(kind === 'face' ? faceGlyph(delta) : kind === 'rumor' ? 'rumor' : kind === 'appoint' ? 'brush' : kind === 'quarrel' ? 'fist' : kind === 'verdict' ? 'scrollSeal' : anchorIcon(item)), document.createElement('b'));
+        const named = kind === 'face' ? faceGlyph(delta) : kind === 'rumor' ? 'rumor' : kind === 'appoint' ? 'brush' : kind === 'quarrel' ? 'fist' : kind === 'verdict' ? 'scrollSeal' : null;
+        node.append(named || item === PURSE ? icon(named ?? anchorIcon(item)) : itemGlyph(item), document.createElement('b'));
         g.node.append(node);
         chip = {node, delta: 0}; g.chips.set(item, chip);
       }

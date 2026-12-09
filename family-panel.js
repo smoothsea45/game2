@@ -4,7 +4,7 @@ import {abilityKeys, callings, kin as kinRules, traits as traitData} from './dat
 import {reputationFace, faceGlyphs, reputationText, reputationTip, rumorLine} from './social-view.mjs';
 import {buildingTypes} from './data/buildings.mjs';
 import {josa} from './engine/steps.mjs';
-import {icon, abilityIcons} from './icons.js';
+import {icon, abilityIcons, setFace} from './icons.js';
 import {createVitals, setVitals} from './vitals.js';
 import {rankChips} from './office-view.mjs';
 import {sentenceChip} from './court-view.mjs';
@@ -31,7 +31,7 @@ export function familySignature(game, family = 'player') {
 }
 
 const RUMORS = 5;
-const portraitOf = p => p.portrait ?? p.look;
+import {portraitKeyOf as portraitOf} from './art.mjs';
 function chip(glyph, tip, extra, text) {
   const n = el('span', 'family-chip'); n.append(icon(glyph)); if (text) n.append(el('i', null, text)); n.dataset.tip = tip; n.setAttribute('role', 'img'); n.setAttribute('aria-label', tip);
   if (extra) n.dataset.kind = extra;
@@ -84,7 +84,7 @@ export function renderFamilyPanel(container, game, act, select, family = 'player
     const li = el('li', 'family-member');
     li.dataset.person = m.id;
     const pic = el('img', 'family-portrait'); pic.alt = ''; pic.draggable = false;
-    pic.src = './portraits/' + (person ? portraitOf(person) : 'default') + '.webp';
+    setFace(pic, person ? portraitOf(person) : 'default');
     const name = el('button', 'family-name', m.name);
     name.type = 'button'; name.dataset.tip = m.name + ' · ' + m.role + ' · 눌러서 행동 고르기'; name.setAttribute('aria-label', m.name + ' 선택');
     name.onclick = () => select(m.id);

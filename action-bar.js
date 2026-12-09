@@ -1,7 +1,7 @@
 // 인물 행동 바(3.6-4). 인물을 고르면 화면 아래에 이름 띠 + 원형 아이콘 버튼 한 줄이 뜬다.
 // 버튼 = options()를 아이콘으로. 설명은 길게 누르기(data-tip), 이름은 aria-label.
 // 노드를 만들어 두고 바뀐 값만 쓴다(HUD가 0.2초마다 다시 그려도 길게 누르는 버튼이 사라지지 않는다).
-import {icon, itemIcon, buildingIcon} from './icons.js';
+import {icon, itemIcon, itemGlyph, buildingIcon} from './icons.js';
 import {places} from './simulation.mjs';
 import {items as itemData} from './data/items.mjs';
 import {createVitals, setVitals} from './vitals.js';
@@ -256,14 +256,14 @@ export function createActionBar(root, ctx) {
     bar.last = state;
     bar.hints = new Set(state.hints ?? []);
     if (bar.lastName !== state.name) { bar.step = null; bar.lastName = state.name; }
-    if (bar.portraitSrc !== state.portrait) { portrait.src = state.portrait; bar.portraitSrc = state.portrait; }
+    if (bar.portraitSrc !== state.portrait) { portrait.src = state.portrait; portrait.classList.add('face-art'); portrait.classList.toggle('px', state.portrait.includes('/art/portraits/')); bar.portraitSrc = state.portrait; }
     setText(name, state.name); setData(name, 'tip', state.name + ' · ' + state.role);
     setText(status, state.note ?? state.status); setData(status, 'tip', state.note ?? state.statusTip ?? state.status);
     const packKey = JSON.stringify(state.pack ?? []);
     if (bar.packKey !== packKey) {
       bar.packKey = packKey;
       const list = state.pack ?? [];
-      pack.replaceChildren(...(list.length ? list.flatMap(i => [icon(i.glyph), el('i', null, String(i.qty))]) : [el('i', 'ab-pack-empty', '빈손')]));
+      pack.replaceChildren(...(list.length ? list.flatMap(i => [i.item ? itemGlyph(i.item) : icon(i.glyph), el('i', null, String(i.qty))]) : [el('i', 'ab-pack-empty', '빈손')]));
       setData(pack, 'tip', '짐 · ' + (list.length ? list.map(i => i.name + ' ' + i.qty + i.unit).join(', ') : '지닌 물건 없음'));
       setAttr(pack, 'aria-label', pack.dataset.tip);
     }

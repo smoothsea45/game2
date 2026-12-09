@@ -8,7 +8,7 @@ import {traits as traitData} from './data/kin.mjs';
 export const abilityOrder = ['craft', 'trade', 'vigor', 'stamina', 'charm', 'insight', 'letters', 'martial'];
 const MINUS = '−';
 export const pct = x => { const n = Math.round(x * 100); return n === 0 ? '0%' : (n > 0 ? '+' : MINUS) + Math.abs(n) + '%'; };
-const portraitOf = p => p.portrait ?? p.look;
+import {portraitKeyOf as portraitOf} from './art.mjs';
 
 // 플레이어의 공방(생산법이 있는 건물). 없으면 null.
 export function workshopOf(game) {

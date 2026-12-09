@@ -9,7 +9,7 @@ import {craftSecondsOf} from './person-view.mjs';
 
 export const ACTS = ['produce', 'haulBark', 'haul'];
 export const CORE_ACTS = ['produce', 'fetchSupply', 'sellRun'];   // core(E-9c): 한 번 누르는 심부름 둘. 닥 받아 오기는 인수대에 쌓인 게 있을 때만 덧붙는다.
-const portraitOf = p => p.portrait ?? p.look;
+import {portraitKeyOf as portraitOf} from './art.mjs';
 
 // 선반·인수대 재고(플레이어 소유).
 export function workshopStock(game, placeId) {
