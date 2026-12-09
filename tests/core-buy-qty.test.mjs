@@ -60,7 +60,7 @@ test('tradeBar: numbers, fill-up amount and reasons', () => {
   assert.ok(v.maxCost >= v.lotCost);
   command(s, h.id, 'buy', {item: 'bark', qty: v.max}); run(s, 5);
   v = tradeBar(s, 'market', 'bark', h.id);
-  assert.equal(v.have, carried(s, h).bark);
+  assert.equal(v.have, carried(s, h).bark); assert.equal(v.cap, v.have + v.room);
   if (v.room === 0) assert.match(v.why, /짐 칸이 찼습니다/);
   s.families.player.purse = 0; assert.match(tradeBar(s, 'market', 'bark', h.id).why, /찼습니다|모자랍니다|재고/);
   assert.equal(tradeBar(s, 'market', 'bark', 'nobody'), null);
@@ -75,10 +75,10 @@ test('tradeBar: money reason when purse is empty and pack has room', () => {
 
 test('packLine: totals and text', () => {
   const [s, h] = atMarket();
-  assert.equal(packLine(s, h.id).total, 0); assert.match(packLine(s, h.id).text, /비었음/);
+  assert.equal(packLine(s, h.id).total, 0); assert.equal(packLine(s, h.id).text, '가주 짐: 비었음');
   command(s, h.id, 'buy', {item: 'bark', qty: 6}); run(s, 5);
   const l = packLine(s, h.id);
-  assert.equal(l.total, carried(s, h).bark); assert.match(l.text, /가주 짐: 닥 \d+ · 칸 \d+\/\d+/);
+  assert.equal(l.total, carried(s, h).bark); assert.match(l.text, /^가주 짐: 닥 \d+\/\d+$/);
 });
 
 test('tutorial trader texts carry lot, capacity and the close hint', () => {

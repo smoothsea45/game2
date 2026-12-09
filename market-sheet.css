@@ -186,3 +186,20 @@
 #book-dialog[data-core="true"] #close .glyph {width: 18px; height: 18px}
 .world-toast {position: fixed; z-index: 12}
 .ms-done {margin: 6px 0 0; padding: 6px 8px; border-radius: 3px; background: #dfeccf; color: #25492f; font: 700 12px/1.4 var(--serif)}
+.ms-bar2[data-why="true"] .ms-bar2-price, .ms-bar2[data-why="true"] .ms-bar2-pack {display: none}
+@media (orientation: landscape) and (max-height: 500px) {
+  .ms-bar2 {display: flex; align-items: center; gap: 6px; min-height: 0; max-height: 56px; padding: 3px 8px 12px}
+  .ms-bar2-head {display: contents}
+  .ms-bar2-head .glyph {width: 20px; height: 20px; flex: none}
+  .ms-bar2-head strong, .ms-bar2-price, .ms-bar2-pack {white-space: nowrap; flex: none}
+  .ms-bar2-why {flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+  .ms-bar2-why[hidden] {display: none}
+  .ms-bar2-btns {margin-left: auto; flex: none}
+  .ms-bar2-btn {flex: none; min-width: 0; min-height: 36px; padding: 2px 8px}
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #book-dialog:has(.ms[data-core="true"]) .dialog-head {margin-bottom: 4px; padding-bottom: 2px}
+  .ms[data-core="true"] .ms-shift, .ms[data-core="true"] .ms-key {display: none}
+  .ms-pack {padding: 1px 8px}
+}
+.ms-bar2[data-why="true"] .ms-bar2-btns {display: none}

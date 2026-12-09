@@ -79,14 +79,14 @@ function fillBar(bar, v, game) {
   if (!v) { bar.have = null; return; }
   const [glyph, name, price, pk] = bar.head.children;
   if (bar.icon !== v.item) { bar.icon = v.item; glyph.replaceWith(icon(itemIcon(v.item))); }
-  setText(name, v.name); setText(price, '사는 값 ' + coin(game, v.ask) + ' / ' + v.unit);
-  setText(pk, '가주 짐 ' + v.name + ' ' + v.have + ' · 빈 칸 ' + v.room);
+  setText(name, v.name); setText(price, coin(game, v.ask) + ' / ' + v.unit); setData(price, 'tip', '사는 값');
+  setText(pk, '짐 ' + v.name + ' ' + v.have + '/' + v.cap);
   if (bar.have !== null && v.have > bar.have) {
     const gain = v.have - bar.have;
     pk.dataset.gain = '+' + gain; pk.classList.remove('pulse'); void pk.offsetWidth; pk.classList.add('pulse');
   }
   bar.have = v.have; bar.pkItem = v.item;
-  setText(bar.why, v.why ?? ''); bar.why.hidden = !v.why;
+  setText(bar.why, v.why ?? ''); bar.why.hidden = !v.why; setData(bar.why, 'tip', v.why ?? ''); bar.root.dataset.why = String(Boolean(v.why));
   const lot = v.lotQty;
   setText(bar.one.children[1], '사기 ' + (lot || v.lot)); setText(bar.one.lastChild, lot ? coin(game, v.lotCost) : '');
   setData(bar.one, 'target', JSON.stringify({item: v.item, qty: v.lot})); setData(bar.one, 'order', 'buy');

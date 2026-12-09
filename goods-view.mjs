@@ -100,10 +100,10 @@ export {forecastText};
 export function packLine(game, personId) {
   const p = game.people.find(q => q.id === personId);
   if (!p) return null;
-  const pack = carried(game, p), lines = Object.entries(pack).filter(([, n]) => n > 0).map(([item, qty]) => ({item, name: items[item].name, qty}));
+  const pack = carried(game, p), lines = Object.entries(pack).filter(([, n]) => n > 0).map(([item, qty]) => ({item, name: items[item].name, qty, cap: qty + room(game, p, item)}));
   const total = lines.reduce((a, l) => a + l.qty, 0), slots = slotsOf(p), used = slotsUsed(game, p);
   const who = p.head ? '가주' : p.name;
-  return {total, slots, used, lines, text: who + ' 짐: ' + (lines.length ? lines.map(l => l.name + ' ' + l.qty).join(' · ') : '비었음') + ' · 칸 ' + used + '/' + slots};
+  return {total, slots, used, lines, text: who + ' 짐: ' + (lines.length ? lines.map(l => l.name + ' ' + l.qty + '/' + l.cap).join(' · ') : '비었음')};
 }
 
 // core 시장 시트 아래 붙는 거래 막대(사기 탭). 고른 물건 하나의 한 번 사기·가득 사기 수와 못 사는 이유.
@@ -117,6 +117,6 @@ export function tradeBar(game, market, item, personId) {
   const one = buyable(lot), all = buyable(Math.max(lot, free));   // 가득 = 짐 칸 한도까지
   const why = stock < 1 ? '시전 재고가 없습니다' : free < 1 ? '짐 칸이 찼습니다 → 좌판(공방)에 가서 내려놓으세요'
     : one.qty < 1 ? '돈이 모자랍니다' : null;
-  return {item, name: items[item].name, unit: items[item].unit, ask: quoteBuyFor(game, p, market, item, 1), have: carried(game, p)[item] ?? 0,
+  return {item, name: items[item].name, unit: items[item].unit, ask: quoteBuyFor(game, p, market, item, 1), have: carried(game, p)[item] ?? 0, cap: (carried(game, p)[item] ?? 0) + free,
     room: free, lot, lotQty: one.qty, lotCost: one.total, max: all.qty, maxCost: all.total, why};
 }
