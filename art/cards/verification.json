@@ -1,0 +1,385 @@
+{
+  "schema_version": "1.0",
+  "project": "한성가록",
+  "date": "2026-12-09",
+  "scope": "Phase 5: eight event-card illustrations",
+  "status": "passed_production_review",
+  "user_approval": "awaiting_user_review",
+  "numeric_verification": {
+    "numeric_status": "passed",
+    "asset_count": 8,
+    "native_png_count": 8,
+    "display_png_count": 8,
+    "small_review_count": 8,
+    "overview_count": 3,
+    "generated_originals_preserved": 8,
+    "visual_review_status": "passed_production_review",
+    "checks": [
+      {
+        "id": "order",
+        "checks": {
+          "native_size_384x192": true,
+          "display_size_1536x768": true,
+          "small_size_192x96": true,
+          "source_exact_2_to_1": true,
+          "native_indexed_png": true,
+          "palette_256_or_less": true,
+          "native_fully_opaque": true,
+          "display_fully_opaque": true,
+          "small_fully_opaque": true,
+          "small_uses_only_native_colors": true,
+          "exact_4x_rgba_pixels": true,
+          "native_sha256_matches": true,
+          "display_sha256_matches": true,
+          "generated_source_preserved": true
+        },
+        "display_pixel_mismatches": 0
+      },
+      {
+        "id": "fair",
+        "checks": {
+          "native_size_384x192": true,
+          "display_size_1536x768": true,
+          "small_size_192x96": true,
+          "source_exact_2_to_1": true,
+          "native_indexed_png": true,
+          "palette_256_or_less": true,
+          "native_fully_opaque": true,
+          "display_fully_opaque": true,
+          "small_fully_opaque": true,
+          "small_uses_only_native_colors": true,
+          "exact_4x_rgba_pixels": true,
+          "native_sha256_matches": true,
+          "display_sha256_matches": true,
+          "generated_source_preserved": true
+        },
+        "display_pixel_mismatches": 0
+      },
+      {
+        "id": "rain",
+        "checks": {
+          "native_size_384x192": true,
+          "display_size_1536x768": true,
+          "small_size_192x96": true,
+          "source_exact_2_to_1": true,
+          "native_indexed_png": true,
+          "palette_256_or_less": true,
+          "native_fully_opaque": true,
+          "display_fully_opaque": true,
+          "small_fully_opaque": true,
+          "small_uses_only_native_colors": true,
+          "exact_4x_rgba_pixels": true,
+          "native_sha256_matches": true,
+          "display_sha256_matches": true,
+          "generated_source_preserved": true
+        },
+        "display_pixel_mismatches": 0
+      },
+      {
+        "id": "dump",
+        "checks": {
+          "native_size_384x192": true,
+          "display_size_1536x768": true,
+          "small_size_192x96": true,
+          "source_exact_2_to_1": true,
+          "native_indexed_png": true,
+          "palette_256_or_less": true,
+          "native_fully_opaque": true,
+          "display_fully_opaque": true,
+          "small_fully_opaque": true,
+          "small_uses_only_native_colors": true,
+          "exact_4x_rgba_pixels": true,
+          "native_sha256_matches": true,
+          "display_sha256_matches": true,
+          "generated_source_preserved": true
+        },
+        "display_pixel_mismatches": 0
+      },
+      {
+        "id": "blight",
+        "checks": {
+          "native_size_384x192": true,
+          "display_size_1536x768": true,
+          "small_size_192x96": true,
+          "source_exact_2_to_1": true,
+          "native_indexed_png": true,
+          "palette_256_or_less": true,
+          "native_fully_opaque": true,
+          "display_fully_opaque": true,
+          "small_fully_opaque": true,
+          "small_uses_only_native_colors": true,
+          "exact_4x_rgba_pixels": true,
+          "native_sha256_matches": true,
+          "display_sha256_matches": true,
+          "generated_source_preserved": true
+        },
+        "display_pixel_mismatches": 0
+      },
+      {
+        "id": "push",
+        "checks": {
+          "native_size_384x192": true,
+          "display_size_1536x768": true,
+          "small_size_192x96": true,
+          "source_exact_2_to_1": true,
+          "native_indexed_png": true,
+          "palette_256_or_less": true,
+          "native_fully_opaque": true,
+          "display_fully_opaque": true,
+          "small_fully_opaque": true,
+          "small_uses_only_native_colors": true,
+          "exact_4x_rgba_pixels": true,
+          "native_sha256_matches": true,
+          "display_sha256_matches": true,
+          "generated_source_preserved": true
+        },
+        "display_pixel_mismatches": 0
+      },
+      {
+        "id": "dusk",
+        "checks": {
+          "native_size_384x192": true,
+          "display_size_1536x768": true,
+          "small_size_192x96": true,
+          "source_exact_2_to_1": true,
+          "native_indexed_png": true,
+          "palette_256_or_less": true,
+          "native_fully_opaque": true,
+          "display_fully_opaque": true,
+          "small_fully_opaque": true,
+          "small_uses_only_native_colors": true,
+          "exact_4x_rgba_pixels": true,
+          "native_sha256_matches": true,
+          "display_sha256_matches": true,
+          "generated_source_preserved": true
+        },
+        "display_pixel_mismatches": 0
+      },
+      {
+        "id": "unlock",
+        "checks": {
+          "native_size_384x192": true,
+          "display_size_1536x768": true,
+          "small_size_192x96": true,
+          "source_exact_2_to_1": true,
+          "native_indexed_png": true,
+          "palette_256_or_less": true,
+          "native_fully_opaque": true,
+          "display_fully_opaque": true,
+          "small_fully_opaque": true,
+          "small_uses_only_native_colors": true,
+          "exact_4x_rgba_pixels": true,
+          "native_sha256_matches": true,
+          "display_sha256_matches": true,
+          "generated_source_preserved": true
+        },
+        "display_pixel_mismatches": 0
+      }
+    ],
+    "preview_checks": {
+      "previews": [
+        {
+          "path": "art/cards/preview-all.webp",
+          "size": [
+            980,
+            510
+          ],
+          "source_size": [
+            192,
+            96
+          ],
+          "assets": [
+            "order",
+            "fair",
+            "rain",
+            "dump",
+            "blight",
+            "push",
+            "dusk",
+            "unlock"
+          ],
+          "bytes": 185158,
+          "source_pixels_preserved": true,
+          "format": "lossless WebP",
+          "review_only": true
+        },
+        {
+          "path": "art/cards/preview-c1.webp",
+          "size": [
+            892,
+            702
+          ],
+          "source_size": [
+            384,
+            192
+          ],
+          "assets": [
+            "order",
+            "fair",
+            "rain",
+            "dump"
+          ],
+          "bytes": 268852,
+          "source_pixels_preserved": true,
+          "format": "lossless WebP",
+          "review_only": true
+        },
+        {
+          "path": "art/cards/preview-c2.webp",
+          "size": [
+            892,
+            702
+          ],
+          "source_size": [
+            384,
+            192
+          ],
+          "assets": [
+            "blight",
+            "push",
+            "dusk",
+            "unlock"
+          ],
+          "bytes": 274584,
+          "source_pixels_preserved": true,
+          "format": "lossless WebP",
+          "review_only": true
+        }
+      ],
+      "input_pngs_unchanged": 16,
+      "review_sizes": [
+        [
+          384,
+          192
+        ],
+        [
+          192,
+          96
+        ]
+      ],
+      "scope": "Static 2:1 composition reviews. The current event/dusk/unlock UI has no illustration slot; this is not a screenshot or validation of an integrated game card."
+    }
+  },
+  "visual_review": {
+    "status": "passed_production_review",
+    "method": "Inspect 384x192 full native scenes and 192x96 nearest-neighbor half-size scenes together for event readability, clipping, visible letters and style consistency.",
+    "assets": [
+      {
+        "id": "order",
+        "status": "passed_production_review",
+        "note": "The two central adults and the offered document remain identifiable at both review sizes; heads and hands stay inside the frame; no readable writing is present."
+      },
+      {
+        "id": "fair",
+        "status": "passed_production_review",
+        "note": "Central trading, a porter and a drummer communicate a busy market. The crowd remains separate from the cart-centered dumping scene at half size."
+      },
+      {
+        "id": "rain",
+        "status": "passed_production_review",
+        "note": "Rain, straw capes and the central bundle being pulled under the eaves communicate the event; cool rain and a warm roof provide a clear contrast."
+      },
+      {
+        "id": "dump",
+        "status": "passed_production_review",
+        "note": "The large cart and stacked mixed goods, unloading worker and disapproving neighboring sellers distinguish excess supply from ordinary market traffic."
+      },
+      {
+        "id": "blight",
+        "status": "passed_production_review",
+        "note": "Cracked fields, scant harvest and a nearly empty ox cart communicate crop failure. The farmer and cart remain within the frame."
+      },
+      {
+        "id": "push",
+        "status": "passed_production_review",
+        "note": "The standing shopkeeper gesture and tired adult workers remain legible at half size; no threatening physical action or child worker is depicted."
+      },
+      {
+        "id": "dusk",
+        "status": "passed_production_review",
+        "note": "The merchant, hands, coins, ledger and lamp create a clear accounting focal point; no readable coin inscription or ledger text is visible."
+      },
+      {
+        "id": "unlock",
+        "status": "passed_production_review",
+        "note": "The blank wooden sign being raised at the expanded shop and the neighbors identify the expansion event; the sign remains unlettered."
+      }
+    ],
+    "independent_second_review": {
+      "status": "passed_production_review",
+      "asset_count": 8,
+      "sizes": [
+        [
+          384,
+          192
+        ],
+        [
+          192,
+          96
+        ]
+      ],
+      "notes": "All eight scenes remain distinguishable at native and half size. No conspicuous clipping of key faces or hands, legible unwanted text or watermark was observed. No regeneration required."
+    }
+  },
+  "ui_context": {
+    "source_commit": "62999d779c989bed35be6f1d2445cfadf3eae6c7",
+    "files": [
+      "event-card.js",
+      "dusk-card.js",
+      "unlock-card.js",
+      "style.css"
+    ],
+    "observed_event_dialog_width_css": "min(380px, 92vw)",
+    "existing_event_image_slot": false,
+    "existing_dusk_image_slot": false,
+    "existing_unlock_image_slot": false,
+    "art_delivery_ratio": "2:1",
+    "native_size": [
+      384,
+      192
+    ],
+    "display_size": [
+      1536,
+      768
+    ],
+    "review_sizes": [
+      [
+        384,
+        192
+      ],
+      [
+        192,
+        96
+      ]
+    ],
+    "review_scope": "Native and half-size static review previews only. No finalized in-game image area or crop rules exist in these card implementations.",
+    "game_integration": "not_performed"
+  },
+  "historical_context": {
+    "review_date": "2026-12-09",
+    "asset": "dusk",
+    "decision": "Use small generic copper-alloy round coins with square holes and plain backs. Do not depict or name Sangpyeong Tongbo inscriptions. The scene follows the game's abstract money-accounting language and is not a reconstruction of widespread coin use in Hanseong in 1600.",
+    "sources": [
+      {
+        "title": "국립중앙박물관: 조선통보",
+        "url": "https://www.museum.go.kr/MUSEUM/contents/M0502000000.do?relicId=2082&schM=view&searchId=search",
+        "supports": "The collection describes early Joseon coinage and an uninscribed reverse."
+      },
+      {
+        "title": "한국민족문화대백과사전: 상평통보",
+        "url": "https://encykorea.aks.ac.kr/Article/E0027386",
+        "supports": "Sangpyeong Tongbo's adoption as standard circulating currency dates to 1678, later than the game's 1600 setting."
+      }
+    ],
+    "limits": "No claim of full costume, architecture or monetary-history authentication is made."
+  },
+  "preservation": {
+    "generated_originals_preserved": 8,
+    "existing_asset_images_changed": 0
+  },
+  "limitations": [
+    "No event-card illustration slot or crop rule currently exists in the inspected event/dusk/unlock UI. These are static scene and small-size reviews, not screenshots or tests of integrated game dialogs.",
+    "In-game layout, responsive sizing and any future crop must be checked when the images are connected.",
+    "Production review does not constitute user approval."
+  ]
+}
