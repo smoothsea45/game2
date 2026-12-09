@@ -181,7 +181,8 @@ function buildBuilding(id, ctx) {
   panel.sell = iconButton('sellBuilding', 'lot', true, '팔기'); panel.sellRow.append(panel.sell);
   buildCore(panel);
   panel.fullNodes = [panel.staff, panel.products, panel.acts, panel.headRow, panel.status, panel.counter, panel.ops, panel.stock, panel.empty, panel.carry];
-  panel.root.append(panel.core, panel.details, ...panel.fullNodes, panel.cartRow, panel.routes, panel.sellRow);
+  panel.done = el('p', 'ms-done', "판매 칸에 올렸습니다. 손님이 와서 사 갑니다 — '닫기'로 마을로 돌아가세요."); panel.done.hidden = true;
+  panel.root.append(panel.core, panel.details, ...panel.fullNodes, panel.done, panel.cartRow, panel.routes, panel.sellRow);
   panel.layout = 'full';
   panel.ctx = ctx; panel.staffNodes = new Map();
   listen(panel, ctx, (button, act) => {
@@ -568,6 +569,7 @@ export function renderBuildingSheet(container, game, id, ctx) {
   panel.stock.hidden = rows.length === 0;
   setText(panel.empty, stallOnly ? '판매 칸이 비었습니다. 시전에서 사 와 내려놓으세요.' : '선반이 비었습니다.');
   panel.empty.hidden = rows.length > 0 || !counterOn;
+  panel.done.hidden = !(stallOnly && rows.length > 0 && game.mode === 'core');
   fillCartRow(panel, game, id);
   const coreSheet = isCore(game) && Boolean(op) && game.properties[id]?.owner === 'player';
   setLayout(panel, coreSheet);

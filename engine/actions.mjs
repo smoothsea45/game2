@@ -405,18 +405,20 @@ registerAction('sell', {
 registerAction('buy', {
   who: trader,
   option: (s, p) => {
+    const core = isCore(s);   // core는 짐·돈·재고가 한 단위라도 있으면 산다(plan이 줄여 산다)
     const market = tradeMarket(p), block = notParked(p, market);
     return Object.keys(items).filter(item => tradedAt(market, item, s)).map(item => {
       const lot = lotOf(s, p.family, market, item), left = stockOf(s, market, item), price = quoteBuyFor(s, p, market, item, lot);
       const base = unitOf(item, lot) + ' 사기 · 곡식 ' + price + '말 (시장 재고 ' + left + ')';
-      const why = block ?? (left < lot ? '시장 재고가 모자랍니다.' : s.families[p.family].purse < price ? '곡식이 모자랍니다.'
-        : room(s, p, item) < lot ? '짐 칸이 찼습니다.' : null);
+      const why = block ?? (left < (core ? 1 : lot) ? '시장 재고가 모자랍니다.' : s.families[p.family].purse < (core ? quoteBuyFor(s, p, market, item, 1) : price) ? '곡식이 모자랍니다.'
+        : room(s, p, item) < (core ? 1 : lot) ? '짐 칸이 찼습니다.' : null);
       return {target: {item}, qty: lot, label: nameOf(item) + ' 사기', detail: why ? why + ' ' + base : base, enabled: !why};
     });
   },
-  plan(s, p, {item}) {
+  plan(s, p, {item, qty}) {
     const market = p.at;
-    return makePlan('buy', [{kind: 'buy', market, item, qty: lotOf(s, p.family, market, item), to: carryAddress(p, item),
+    const want = isCore(s) ? Math.max(1, Math.min(qty ?? lotOf(s, p.family, market, item), room(s, p, item), stockOf(s, market, item))) : lotOf(s, p.family, market, item);
+    return makePlan('buy', [{kind: 'buy', market, item, qty: want, to: carryAddress(p, item),
       wallet: 'purse:' + p.family, text: handText(market, item, '{total}말에 사서 짐에 넣었다.')}]);
   }
 });

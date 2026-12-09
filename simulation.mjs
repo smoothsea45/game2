@@ -727,6 +727,13 @@ function act(s, p, cmd, target) {
     const response = eventHooks[name]?.command?.(s, p, cmd, target);
     if (response) return response;
   }
+  // core 사기: target.qty(양의 정수)는 사려는 수. 선택지는 qty 없이 찾고 plan이 짐 칸·재고·돈에 맞춰 줄인다.
+  let buyQty;
+  if (cmd === 'buy' && target && typeof target === 'object' && Object.hasOwn(target, 'qty')) {
+    if (!isCore(s)) return result(false, '이 모드에서는 수량을 정해 살 수 없습니다.');
+    if (!Number.isSafeInteger(target.qty) || target.qty < 1) return result(false, '수량은 1 이상의 정수여야 합니다.');
+    buyQty = target.qty; target = {item: target.item};
+  }
   const list = optionsFor(s, p).filter(o => o.id === cmd);
   // target 없이 부르면 같은 행동의 선택지가 하나뿐일 때 그것을 쓴다(가주 거래 {shop} 등).
   if (target === undefined && list.length === 1) target = list[0].target;
@@ -735,7 +742,7 @@ function act(s, p, cmd, target) {
   const action = actions[cmd];
   if (!action.management) manualControl(s, p);
   if (action.exec) return action.exec(s, p, target ?? {});
-  if (!startAction(s, p, cmd, target ?? {})) return result(false, option.detail);
+  if (!startAction(s, p, cmd, buyQty === undefined ? target ?? {} : {...target, qty: buyQty})) return result(false, option.detail);
   return result(true, option.label + ' · ' + (viewOf(s, p).mode === 'idle' ? '완료' : '지시함'));
 }
 

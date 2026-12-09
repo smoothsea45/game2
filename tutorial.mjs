@@ -10,6 +10,7 @@ import {carried, josa} from './engine/steps.mjs';
 import {coinWords} from './engine/money.mjs';
 import {marketGrid} from './goods-view.mjs';
 import {ruleOf} from './engine/market.mjs';
+import {lotOf, room} from './engine/pack.mjs';
 import {recipes} from './data/recipes.mjs';
 import {items} from './data/items.mjs';
 
@@ -70,7 +71,8 @@ function traderContext(s) {
   // 싼 쪽: '쌈' 카드가 있으면 그것, 없으면 사는 값이 평소 값(base)에 가장 낮은 물건.
   const ratio = g => g.ask / Math.max(1, ruleOf(s, 'market', g.item).base);
   const best = grid.find(g => g.sense === 'cheap') ?? [...grid].sort((a, b) => ratio(a) - ratio(b))[0] ?? null;
-  return {head, load, moving, onCounter: counterTotal(s, 'workshop'), best, sees, name: head?.name ?? '가주'};
+  const lot = best ? lotOf(s, 'player', 'market', best.item) : 0, cap = best && head ? (carried(s, head)[best.item] ?? 0) + room(s, head, best.item) : 0;
+  return {head, load, moving, onCounter: counterTotal(s, 'workshop'), best, sees, lot, cap, unit: best?.unit ?? '', name: head?.name ?? '가주'};
 }
 const traderSteps = [
   {id: 'hello', title: '시작', next: '시작', build: () => ({text: '상인은 물건을 만들지 않습니다. 시전에서 싸게 사서 → 내 좌판에 내려놓으면 → 손님이 웃돈을 주고 사 갑니다.', target: null}),
@@ -83,14 +85,14 @@ const traderSteps = [
     done: (s, ui, m, c) => !c.head || c.head.at === 'market' || ui.sheet === 'market' || c.load > 0},
   {id: 'openMarket', title: '장보기', build: () => ({text: `'장보기'를 눌러 시장을 여세요.`, target: {kind: 'shopButton'}}),
     done: (s, ui, m, c) => ui.sheet === 'market' || c.load > 0},
-  {id: 'buyCheap', title: '싸게 사기', build: c => ({text: `막대 눈금은 평소 재고입니다. 재고가 눈금보다 많으면 값이 내려가 쌉니다. 사는 값(빨강)이 낮은 물건을 사서 좌판에 두면 손님이 웃돈을 주고 삽니다.` + (c.sees ? ` '쌈'이 붙은 물건이 쉽습니다.` : ``),
+  {id: 'buyCheap', title: '싸게 사기', build: c => ({text: `사는 값(빨강)이 낮은 물건이 쌉니다. 한 번 누르면 ${c.lot}${c.unit}, 가주 짐은 ${c.cap}${c.unit}까지 — '가득 사기'로 한 번에 채울 수 있습니다.` + (c.sees ? ` '쌈'이 붙은 물건이 쉽습니다.` : ``),
     target: c.best ? {kind: 'marketItem', item: c.best.item, buy: true} : {kind: 'marketCheap'}}),
     done: (s, ui, m, c) => c.load > 0 || c.onCounter > 0},
   {id: 'goStall', title: '좌판으로', build: c => c.moving
     ? {text: c.name + josa(c.name, '이/가') + ' 좌판으로 가는 중…', target: null, wait: true}
     : {text: '산 물건을 좌판으로 가져가세요.', target: null, help: {label: '좌판으로 가져가기', act: 'move', place: 'workshop', who: c.head?.id}},
     done: (s, ui, m, c) => !c.head || c.head.at === 'workshop' || c.onCounter > 0},
-  {id: 'putDown', title: '내려놓기', build: c => ({text: `가주를 눌러 '내려놓기' — 물건이 좌판 판매 칸에 오릅니다.`, target: {kind: 'putDown'}, help: {label: '좌판 열기', act: 'building', place: 'workshop'}, hintWho: c.name}),
+  {id: 'putDown', title: '내려놓기', build: c => ({text: `가주를 눌러 '내려놓기' — 물건이 좌판 판매 칸에 오릅니다. 다 했으면 '닫기'.`, target: {kind: 'putDown'}, help: {label: '좌판 열기', act: 'building', place: 'workshop'}, hintWho: c.name}),
     done: (s, ui, m, c) => c.onCounter > 0},
   {id: 'waitCustomer', title: '손님 기다리기', wait: true, fresh: true, build: () => ({text: '손님을 기다리는 중… 좌판 물건이 팔리면 돈이 들어옵니다.', target: null}),
     done: (s, ui, m) => s.families.player.purse > m.purse},

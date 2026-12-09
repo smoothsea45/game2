@@ -2,6 +2,7 @@ import {browserSaveLock, openFamilyStore, slotOf} from './persistence.mjs';
 import {makeRoadMap} from './road-map.js';
 import {renownView, places, fresh, tick, command, options, price, clock, loadGame, districtName, held, carrying, personView, spots, headOf, workshopCommand, routeCommand, familyView, setYearsPerDay, chooseSuccessor, guideView, setGuide, markSeen, eventsView, isCore, hiddenPlaces, cardView, chooseCard, pendingLevels} from './simulation.mjs';
 
+import {packLine} from './goods-view.mjs';
 import {renderBuildingSheet, renderHomeSheet, renderBuildingList} from './building-panel.js';
 import {interiorKind, interiorStock, interiorPoses, interiorBand} from './interior-view.mjs';
 import {renderStaffPanel} from './staff-panel.js';
@@ -107,6 +108,8 @@ document.addEventListener('click',event=>{
 
 const landscape=matchMedia('(orientation: landscape)');
 const dialog=el('book-dialog');
+document.body.append(el('toast'));   // 시트(book-dialog)보다 위에 보이도록 body 직속으로
+if(isCore(game)){dialog.dataset.core='true';const c=el('close');c.append(' 닫기');}
 let pendingMove=null,currentStep=null,floaters=null,guideGame=null,guideSec=-1,guideDirty=false,guideSig='',guideBox=null,guideLocked=false,stepSig='null',tipTimer=0;
 const brawlUntil=new Map();let caseGame=null,prevCase=null;   // 6-4: 새 다툼 사건의 두 인물을 1초 흔든다(게임 시각)
 const barOpen=()=>!el('action-bar').hidden;
@@ -603,8 +606,10 @@ function renderHUD(){
   for(const [key,b] of Object.entries(rosterNodes)){
     const person=actor(key),pv=view(key);
     // 바뀐 값만 DOM에 쓴다(roster 58개 기준).
-    const sig=(key===selected)+'|'+pv.mode+'|'+pv.action;
+    const load=core?(packLine(game,key)?.total??0):0;
+    const sig=(key===selected)+'|'+pv.mode+'|'+pv.action+'|'+load;
     if(b._sig===sig)continue;b._sig=sig;
+    if(core){b.dataset.load=String(load);let badge=b.querySelector('.person-load');if(load>0){if(!badge){badge=document.createElement('b');badge.className='person-load';b.append(badge);}badge.textContent='짐 '+load;}else badge?.remove();}
     b.setAttribute('aria-pressed',String(key===selected));
     b.dataset.mode=pv.mode;b.dataset.tip=person.name+' · '+person.role+' · '+pv.action;
   }

@@ -13,7 +13,7 @@ import {markets} from './data/markets.mjs';
 import {ruleOf} from './engine/market.mjs';
 import {coin} from './engine/money.mjs';
 import {tradeLine, forecastText} from './person-view.mjs';
-import {marketGrid, priceSense} from './goods-view.mjs';
+import {marketGrid, priceSense, packLine, tradeBar} from './goods-view.mjs';
 // 돈 표기: 그릴 때마다 지금 판의 모드로(core 냥·푼, full 말).
 let money = n => n + '말', sheetGame = null;
 
@@ -56,8 +56,46 @@ function build() {
   const key = el('p', 'ms-key'); key.hidden = true;   // E-4: 격자 머리 한 줄(빨강 사는 값 · 초록 파는 값 · 막대 재고)
   key.append(el('b', 'ms-ask', '사는 값'), el('b', 'ms-bid', '파는 값'), el('span', null, '막대 재고(눈금 평소)'), el('span', 'ms-sense-hint', '셈 ' + priceSense + '이면 싼지 비싼지 보입니다'));
   const detail = buildDetail();
-  root.append(townRow, title, shift, offices, folks, gift, card.root, key, cards, tabs, detail.root, sell, trade, legend, grid);
-  return {root, cards, key, detail, shift, towns: townRow, title, offices, grid, legend, trade, tabs, sell, tab: 'buy', item: null, folks, gift, card, neighbor: null};
+  const pack = el('p', 'ms-pack'); pack.hidden = true;   // core: 가주 짐 한 줄
+  const bar = buildBar();
+  root.append(townRow, title, shift, pack, offices, folks, gift, card.root, key, cards, tabs, detail.root, sell, trade, legend, grid, bar.root);
+  return {pack, bar, root, cards, key, detail, shift, towns: townRow, title, offices, grid, legend, trade, tabs, sell, tab: 'buy', item: null, folks, gift, card, neighbor: null};
+}
+// ---- core 거래 막대(시트 아래에 붙음) -----------------------------------------------
+function buildBar() {
+  const root = el('div', 'ms-bar2'); root.hidden = true; root.setAttribute('role', 'group'); root.setAttribute('aria-label', '고른 물건 사기');
+  const head = el('p', 'ms-bar2-head'); head.append(icon('buy'), el('strong'), el('span', 'ms-bar2-price'), el('span', 'ms-bar2-pack'));
+  const why = el('p', 'ms-bar2-why'); why.setAttribute('role', 'alert');
+  const btns = el('div', 'ms-bar2-btns');
+  for (const kind of ['one', 'max']) {
+    const b = el('button', 'ms-btn ms-bar2-btn'); b.type = 'button'; b.dataset.act = 'trade'; b.dataset.kind = 'buy'; b.dataset.bar = kind;
+    b.append(icon('buy'), el('i', 'ms-cap'), el('b')); btns.append(b);
+  }
+  root.append(head, why, btns);
+  return {root, head, why, one: btns.children[0], max: btns.children[1], icon: null, have: null};
+}
+function fillBar(bar, v, game) {
+  bar.root.hidden = !v;
+  if (!v) { bar.have = null; return; }
+  const [glyph, name, price, pk] = bar.head.children;
+  if (bar.icon !== v.item) { bar.icon = v.item; glyph.replaceWith(icon(itemIcon(v.item))); }
+  setText(name, v.name); setText(price, coin(game, v.ask) + ' / ' + v.unit); setData(price, 'tip', '사는 값');
+  setText(pk, '짐 ' + v.name + ' ' + v.have + '/' + v.cap);
+  if (bar.have !== null && v.have > bar.have) {
+    const gain = v.have - bar.have;
+    pk.dataset.gain = '+' + gain; pk.classList.remove('pulse'); void pk.offsetWidth; pk.classList.add('pulse');
+  }
+  bar.have = v.have; bar.pkItem = v.item;
+  setText(bar.why, v.why ?? ''); bar.why.hidden = !v.why; setData(bar.why, 'tip', v.why ?? ''); bar.root.dataset.why = String(Boolean(v.why));
+  const lot = v.lotQty;
+  setText(bar.one.children[1], '사기 ' + (lot || v.lot)); setText(bar.one.lastChild, lot ? coin(game, v.lotCost) : '');
+  setData(bar.one, 'target', JSON.stringify({item: v.item, qty: v.lot})); setData(bar.one, 'order', 'buy');
+  setButton(bar.one, {tip: v.name + ' ' + (lot || v.lot) + v.unit + ' 사기', label: '사기 ' + (lot || v.lot), enabled: lot > 0});
+  const showMax = v.max > v.lot && !v.why;
+  bar.max.hidden = !showMax;
+  setText(bar.max.children[1], '가득 사기 ' + v.max); setText(bar.max.lastChild, coin(game, v.maxCost));
+  setData(bar.max, 'target', JSON.stringify({item: v.item, qty: v.max})); setData(bar.max, 'order', 'buy');
+  setButton(bar.max, {tip: v.name + ' ' + v.max + v.unit + ' 가득 사기', label: '가득 사기 ' + v.max, enabled: showMax});
 }
 // ---- 이웃 줄·부탁 카드 -------------------------------------------------------------
 function makeFolk(id) {
@@ -340,8 +378,17 @@ export function renderMarketSheet(container, game, market, selectedId, ctx) {
     label: b.dataset.tab === 'buy' ? '사기' : '팔기', pressed: b.dataset.tab === panel.tab}));
   const selling = panel.tab === 'sell';
   panel.sell.hidden = !selling;
+  {
+    const pl = core && person?.family === 'player' && person.at === market ? packLine(game, selectedId) : null;
+    panel.pack.hidden = !pl; if (pl) setText(panel.pack, pl.text);
+  }
   panel.grid.hidden = selling || core; panel.legend.hidden = selling || core;
-  if (selling) { panel.trade.hidden = true; fillSell(panel, sellRows(game, market, selectedId)); return; }
+  if (selling) { panel.bar.root.hidden = true; panel.trade.hidden = true; fillSell(panel, sellRows(game, market, selectedId)); return; }
+  const barData = core && panel.item ? tradeBar(game, market, panel.item, selectedId) : null;
+  fillBar(panel.bar, barData, game);
+  if (core) {
+    if (barData || (panel.item && person?.family === 'player' && person.at === market)) { panel.trade.hidden = true; return; }
+  }
   panel.trade.hidden = !panel.item;
   if (!panel.item) return;
   const row = view.rows.find(r => r.item === panel.item), rows = buyRows(game, market, panel.item, selectedId);
@@ -412,7 +459,7 @@ function listen(panel) {
     if (act === 'tab') { panel.tab = button.dataset.tab; panel.ctx.refresh(); return; }
     if (act === 'item') {
       panel.item = panel.item === button.dataset.item ? null : button.dataset.item; panel.ctx.refresh();
-      if (panel.item && panel.root.dataset.core === 'true') requestAnimationFrame(() => (panel.tab === 'buy' ? panel.trade : panel.detail.root).scrollIntoView?.({block: 'nearest'}));
+      if (panel.item && panel.root.dataset.core === 'true' && panel.tab !== 'buy') requestAnimationFrame(() => panel.detail.root.scrollIntoView?.({block: 'nearest'}));
       return;
     }
     if (button.getAttribute('aria-disabled') === 'true') { if (button.dataset.tip) panel.ctx.notify(button.dataset.tip, true); return; }
