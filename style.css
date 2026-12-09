@@ -417,3 +417,4 @@ body[data-mode=core] #order-chip {top:calc(var(--edge-top) + 150px)}
   body[data-mode=core] #order-chip {top:calc(var(--edge-top) + 180px)}
   body[data-mode=core] #pause-badge {top:calc(var(--edge-top) + 180px)}
 }
+.person-load {position:absolute;left:1px;top:1px;z-index:1;padding:1px 4px;border-radius:8px;background:#ac672e;color:#fff8e2;font:700 10px/1.2 var(--serif);pointer-events:none}

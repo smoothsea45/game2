@@ -6,9 +6,9 @@ import {items} from './data/items.mjs';
 import {recipes} from './data/recipes.mjs';
 import {operationOf} from './engine/buildings.mjs';
 import {crewRate, crewView} from './engine/crew.mjs';
-import {ruleOf} from './engine/market.mjs';
+import {affordable, buyMult, quoteBuyFor, ruleOf, stockOf} from './engine/market.mjs';
 import {carried} from './engine/steps.mjs';
-import {slotsOf} from './engine/pack.mjs';
+import {lotOf, room, slotsOf, slotsUsed} from './engine/pack.mjs';
 import {capacity} from './engine/actions.mjs';
 import {workshopStock} from './workshop-view.mjs';
 import {forecastText} from './person-view.mjs';
@@ -95,3 +95,28 @@ export function storeGrid(game, placeId, personId) {
 }
 
 export {forecastText};
+
+// 가주 짐 한 줄(core 시장 시트·인물 칩): {total, slots, used, lines: [{item, name, qty}], text}
+export function packLine(game, personId) {
+  const p = game.people.find(q => q.id === personId);
+  if (!p) return null;
+  const pack = carried(game, p), lines = Object.entries(pack).filter(([, n]) => n > 0).map(([item, qty]) => ({item, name: items[item].name, qty}));
+  const total = lines.reduce((a, l) => a + l.qty, 0), slots = slotsOf(p), used = slotsUsed(game, p);
+  const who = p.head ? '가주' : p.name;
+  return {total, slots, used, lines, text: who + ' 짐: ' + (lines.length ? lines.map(l => l.name + ' ' + l.qty).join(' · ') : '비었음') + ' · 칸 ' + used + '/' + slots};
+}
+
+// core 시장 시트 아래 붙는 거래 막대(사기 탭). 고른 물건 하나의 한 번 사기·가득 사기 수와 못 사는 이유.
+// {item, name, unit, ask, have, room, lot, lotQty, lotCost, max, maxCost, why}  lotQty/max = 실제 살 수 있는 수.
+export function tradeBar(game, market, item, personId) {
+  const p = game.people.find(q => q.id === personId);
+  if (!p || p.family !== 'player' || !items[item] || p.at !== market) return null;
+  const purse = game.families[p.family].purse, mult = buyMult(game, p), stock = stockOf(game, market, item), free = room(game, p, item);
+  const lot = lotOf(game, p.family, market, item);
+  const buyable = n => affordable(game, market, item, Math.min(n, free), purse, mult);
+  const one = buyable(lot), all = buyable(Math.max(lot, free));   // 가득 = 짐 칸 한도까지
+  const why = stock < 1 ? '시전 재고가 없습니다' : free < 1 ? '짐 칸이 찼습니다 → 좌판(공방)에 가서 내려놓으세요'
+    : one.qty < 1 ? '돈이 모자랍니다' : null;
+  return {item, name: items[item].name, unit: items[item].unit, ask: quoteBuyFor(game, p, market, item, 1), have: carried(game, p)[item] ?? 0,
+    room: free, lot, lotQty: one.qty, lotCost: one.total, max: all.qty, maxCost: all.total, why};
+}
