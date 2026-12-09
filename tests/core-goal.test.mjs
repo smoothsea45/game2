@@ -109,5 +109,5 @@ test('trader (stall, no production): put goods down, then buy cheap goods, then 
   s.ledger.consume('player::' + head.id + ':charcoal', 3);
   s.ledger.produce('player:workshop:counter:charcoal', 3);
   n = nextStep(s);
-  assert.match(n.text, /손님이 좌판에서 사 가는 중/); assert.equal(n.place, 'workshop');
+  assert.match(n.text, /손님이 좌판에서 사 가는 중/); assert.equal(n.place, 'workshop'); assert.equal(n.act, 'look', 'stall has no interior: the chip looks at it instead of entering');
 });

@@ -7,6 +7,7 @@ import {renderBuildingSheet, renderHomeSheet, renderBuildingList} from './buildi
 import {interiorKind, interiorStock, interiorPoses, interiorBand} from './interior-view.mjs';
 import {renderStaffPanel} from './staff-panel.js';
 import {nextStep} from './core-goal.mjs';
+import {counterFrame,lastVisitor} from './counter-visitors.mjs';
 import {typeOf} from './engine/buildings.mjs';
 import {carried} from './engine/steps.mjs';
 import {items} from './data/items.mjs';
@@ -220,6 +221,8 @@ function issue(id,target,person=selected){
   if(result.ok){
     if(before)checkpoint=before;
     if(id==='move'&&typeof target==='string'&&actor(person)&&Math.abs(actor(person).x-places[target].x)>40) following=person;
+    // 짐꾼 심부름(core): 건물 안에서 눌러도 밖으로 나와 짐꾼을 따라간다(시전까지 가서 팔고 사는 모습이 보이게).
+    if(core&&(id==='sellRun'||id==='fetchSupply')){if(insideId)leavePlace();following=person;const a=actor(person);if(a&&Number.isFinite(a.x))visual?.closeUp?.(a.x,a.z,2.2);}
     persist();pendingMove=null;
     if(id==='startOpportunity'&&openPocket!=='goal')openBook('goal');
   }
@@ -354,6 +357,7 @@ let insideId=null;
 const canEnter=id=>core&&Boolean(visual?.enter)&&Boolean(interiorKind(game,id));
 function openPlace(id){if(core&&buildSheet(game,id)){dismissBar();openBuild(id);return;}if(canEnter(id))enterPlace(id);else showPlace(id);}
 function enterPlace(id){
+  if(!canEnter(id)){showPlace(id);return;}   // 내부가 없는 곳(좌판 등)은 시트로: 들어가면 나오기 띠가 없어 갇힌다
   following=null;dismissBook();dismissBar();setCameraMenu(false);
   // 가로 화면은 띠가 오른쪽 기둥(interior.css)이라 그만큼 건물을 왼쪽으로 민다.
   const side=landscape.matches?Math.min(340,innerWidth*.42)/Math.max(1,el('scene').clientWidth):0;
@@ -535,10 +539,17 @@ function renderNext(){
   }
   if(chip.hidden)chip.hidden=false;
 }
+// 판매 칸 앞(손님이 서는 곳과 길 사이)으로 다가가 본다.
+function lookAtCounter(id){
+  const f=counterFrame(id);
+  if(!f||!visual?.viewFront){visual?.focusPlace?.(id);return;}
+  visual.viewFront(id,f.stand);
+}
 el('next-chip').onclick=()=>{
   const n=nextNow;if(!n)return;
   if(n.act==='build'){if(n.place){if(insideId)leavePlace();openBuild(n.place);}return;}
   if(n.act==='enter'){if(n.place)enterPlace(n.place);return;}
+  if(n.act==='look'){if(insideId)leavePlace();dismissBook();following=null;if(n.place)lookAtCounter(n.place);return;}
   if(insideId)leavePlace();
   if(n.act==='select'&&n.who){selectPerson(n.who);return;}
   if(n.act==='market'){openShop();return;}
@@ -636,7 +647,23 @@ function dumpChip(d){
   group.append(chip);layer.append(group);setTimeout(()=>group.remove(),2600);
 }
 // 지갑이 늘면(판 값) 엽전 몇 개가 판 사람 머리 위에서 금고 버튼으로 날아간다.
+// 판매 칸(좌판·공방) 손님이 산 것: 판매 수가 늘면 그 손님 번호를 적어 3D 손님이 보따리를 들고 떠나게 하고, 엽전은 그 건물에서 날린다.
+const visitBought=new Set();let counterSeen=null,counterSaleAt=null;
+function watchCounters(){
+  const now={};counterSaleAt=null;
+  for(const [id,b] of Object.entries(game.buildings)){
+    if(!b.counter?.open||game.properties[id]?.owner!=='player')continue;
+    now[id]={day:b.counter.day,served:b.counter.served??0};
+    const was=counterSeen?.game===game?counterSeen.list[id]:null;
+    const gained=was&&was.day===now[id].day?now[id].served-was.served:0;
+    if(gained>0){const last=lastVisitor(game,id);for(let j=0;j<Math.min(gained,6);j++)visitBought.add(id+':'+(last-j));counterSaleAt=id;}
+  }
+  counterSeen={game,list:now};
+  if(visitBought.size>64)for(const k of [...visitBought].slice(0,visitBought.size-32))visitBought.delete(k);
+}
 function sellerPoint(){
+  const stall=counterSaleAt&&visual?.projectPlace?.(counterSaleAt);
+  if(stall)return sceneToPage(stall);
   const seller=game.people.find(p=>p.family==='player'&&p.at==='market');
   return sceneToPage((seller&&visual?.projectActor?.(seller.id))||visual?.projectPlace?.('market')||{x:el('scene').clientWidth/2,y:el('scene').clientHeight/2});
 }
@@ -684,8 +711,8 @@ function renderStarRow(){
 }
 function marketLife(){
   if(!pulse)return;
-  pulse.sample(game);
-  visual?.setMarket?.({crowd:crowdSize(game,'market'),piles:pulse.piles(game),shop:{paper:held(game,spots.shopPaper),bark:held(game,spots.shopBark)}});
+  pulse.sample(game);watchCounters();
+  visual?.setMarket?.({crowd:crowdSize(game,'market'),piles:pulse.piles(game),shop:{paper:held(game,spots.shopPaper),bark:held(game,spots.shopBark)},bought:visitBought});
   for(const d of pulse.dumps)if(d.id>seenDump){seenDump=d.id;dumpChip(d);}
   const {sale,dusk}=dayBook.observe(game);
   if(sale&&sale.gain>0){coinsFly(sale.gain);if(sale.regular)heartFloat(sale.streak);}

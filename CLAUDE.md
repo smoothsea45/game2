@@ -14,7 +14,7 @@
 - `data/*.mjs` 물품·건물·생산법·시장·시나리오 · `data/core-economy.mjs` core 경제(푼 값·철·장날·띠·연쇄 업종, E-1) · `data/core-origins.mjs` 출신 4개 = 파생 시나리오(E-6) · `data/core-upgrades.mjs` 유형별 개선 나무 · `world.mjs` 장소·도로·길찾기(`useScenario`) · `estate.mjs` 토지
 - `engine/time.mjs` 시각(core 1초 = 1분·하루 1440초, 철·오일장·시전 시간) · `engine/money.mjs` 냥·푼 표기(`coinText`) · `engine/market.mjs` `ruleOf`(모드별 시장 규칙)·core 하루 값 띠 `s.quotes`
 - `opportunity.mjs` 빈터·면담 약속 사건 · `persistence.mjs` 브라우저 저장
-- `app.js` UI 진입점 · `action-bar.js` 인물 행동 바 · `*-panel.js`·`market-sheet.js` 패널·시트 · `scene.js` 3D 장면 · `interior.js`·`interior-view.mjs` 건물 내부 단면(C-7) · `core-goal.mjs` 지금 할 일 · `origin-view.mjs`·`origin-sheet.js` 출신 화면 · `staff-view.mjs`·`staff-panel.js` 고용인 메뉴 · `architecture.js` 한옥 · `landscape.js` 지형 · `characters.js` 인물 모델
+- `app.js` UI 진입점 · `action-bar.js` 인물 행동 바 · `*-panel.js`·`market-sheet.js` 패널·시트 · `scene.js` 3D 장면 · `interior.js`·`interior-view.mjs` 건물 내부 단면(C-7) · `core-goal.mjs` 지금 할 일 · `counter-visitors.mjs` 판매 칸 손님 걸음(순수) · `origin-view.mjs`·`origin-sheet.js` 출신 화면 · `staff-view.mjs`·`staff-panel.js` 고용인 메뉴 · `architecture.js` 한옥 · `landscape.js` 지형 · `characters.js` 인물 모델
 - `tests/*.test.mjs` 규칙 테스트
 
 ## 규칙
