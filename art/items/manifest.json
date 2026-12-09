@@ -1,10 +1,10 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "project": "한성가록",
   "created_date": "2026-12-08",
-  "batch": "core-items-20",
+  "batch": "core-items-21",
   "status": "awaiting_user_review",
-  "asset_count": 20,
+  "asset_count": 21,
   "native_size": [
     128,
     128
@@ -586,6 +586,66 @@
       "alpha_min": 0,
       "alpha_max": 254,
       "exact_8x_rgba_verified": true
+    },
+    {
+      "id": "rice",
+      "label_ko": "쌀 (되)",
+      "path": "art/items/rice.png",
+      "native_path": "art/items/source/rice-native-128x128.png",
+      "status": "source_style_approved_export_awaiting_user_review",
+      "production_status": "files_ready",
+      "source_style_approval": "accepted_by_user",
+      "export_review_status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "scale": 8,
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": false,
+      "native_sha256": "597e73deba1615dbc064570fd4b3635f5e4c708955c61c851e2c90c43a5064f4",
+      "display_sha256": "1b9600d0c269024cf880c3474c9919516827eed8cdb1695fac7e029c57c90ce2",
+      "native_git_blob_sha": "f8382b7fc641c11e83da6416265adeb96d012050",
+      "display_git_blob_sha": "93f7e712b85e5d82e80e27f243f07acc8544eb4f",
+      "native_bytes": 9249,
+      "display_bytes": 41398,
+      "generation_source_filename": "rice.png",
+      "generation_source_sha256": "c37d2a6644d975f2df851c7246c4bcb805e9b3b77936f2632a494d84836d085d",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "source_bytes_preserved": true,
+      "production_kind": "export_of_existing_approved_original",
+      "unique_rgba_colors": 255,
+      "alpha_min": 0,
+      "alpha_max": 253,
+      "exact_integer_rgba_repeat_verified": true,
+      "qa_status": "passed",
+      "in_game_review": "not_performed",
+      "game_ui_integration": "not_performed",
+      "exact_8x_rgba_verified": true
     }
-  ]
+  ],
+  "updated_date": "2026-12-09",
+  "previous_batch": "core-items-20",
+  "previous_asset_statuses_preserved": true,
+  "approval_note": "The original 20 asset entries and their review states are preserved from the current repository manifest. The rice original style was accepted; its new fixed-grid export awaits user review.",
+  "verification_scope": {
+    "existing_20": "verification.json",
+    "rice": "rice-export.json",
+    "prompts_existing_20": "PROMPTS.json",
+    "rice_generation": "not regenerated; exported from the approved original"
+  },
+  "previews": {
+    "all_21": "preview-all.webp",
+    "existing_20": "preview.png",
+    "existing_20_at_64px": "review/preview-64.png"
+  }
 }

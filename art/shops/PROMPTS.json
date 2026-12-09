@@ -1,0 +1,390 @@
+{
+  "schema_version": "1.0",
+  "project": "한성가록",
+  "created_date": "2026-12-09",
+  "style_id": "HSG-RTS90-v1",
+  "scope": "Exact executed prompts for 13 newly generated shops. paperShop-1 was not regenerated.",
+  "asset_count": 13,
+  "reference_note": "Reference filenames identify preserved generation originals, not the newly quantized exports. SHA-256 disambiguates each reference.",
+  "not_regenerated": [
+    {
+      "id": "paperShop-1",
+      "source_filename": "paperShop-1.png",
+      "source_sha256": "820db5e6d58acad6ee3fae5640ca267fdbc41f4c354998c0a669e2c6db031e79",
+      "production_kind": "export_of_existing_approved_original"
+    }
+  ],
+  "assets": [
+    {
+      "id": "paperShop-2",
+      "path": "art/shops/paperShop-2.png",
+      "label_ko": "지소",
+      "source_batch": "batch-paper-home-office.json",
+      "subject_prompt_original": "A larger tiled-roof paper mill (jiso): two vats, a drying yard with many hanji sheets on boards, a storeroom of bark bundles, a small sales counter at the front.",
+      "prompt": "Create ONE building/location asset for the same Korean Joseon historical trading game as the attached APPROVED small paper workshop. The reference defines the art style, camera, object scale, palette and light; do not modify or replace the original reference file.\nDeliver a landscape 1536×1024 scene. Match the reference's approximately 35-degree elevated three-quarter view, visible front and right sides, aligned ground plane, warm upper-left light, earth-brown timber and clay, restrained straw/ivory colors, and broad readable light/shadow planes. Deliberate crisp stair-stepped pixel clusters with the visual detail density of an approximately 384×256 logical RTS scene enlarged cleanly. Appealing late-1990s PC RTS building-sprite finish. Natural Joseon timber architecture, tiled roofs where specified, Korean hanbok and period hair on any people.\nShow the COMPLETE building/compound footprint and ground patch within the frame, with clear unobstructed margins on all sides; no cropped roof, carts or people. Use a completely plain opaque light grey-brown background surrounding the ground patch: no decorative texture, no paper backdrop, no vignette or scene outside this location. No transparency.\nNo written text, characters, letters, numbers, readable signs, watermarks, captions or interface. Any signboard must be blank. No modern objects, modern machinery, western industrial buildings, photorealistic microtexture, painterly watercolor, smooth vector outlines, glossy 3D or photographic people. Keep the same coherent style and camera as the reference.\nREQUIRED SUBJECT follows; make every listed element clearly visible and distinguishable.\n\nA larger tiled-roof paper mill (jiso): TWO distinct visible papermaking vats, a drying yard with MANY hanji sheets on boards, an OPEN storeroom visibly containing long pale bark bundles, and a SMALL SALES COUNTER at the FRONT. This is the level-2 expansion of the attached level-1 paper workshop. Retain recognizable warm timber framing, rectangular wooden pulp vats, cream paper on wooden drying boards, handcraft activity and the front/right orientation. The old modest thatched workshop has grown wider into a dark grey Korean tiled-roof mill with an attached bark storeroom, an expanded right-side drying yard, and a front counter selling neat paper stacks. The two vats should be side by side and both unobscured; place a hanbok-clad worker lifting a paper mould at one, another worker at the second. Several rows of drying boards in the yard, bark bundles plainly visible through the storeroom's open bay, and the sales counter distinctly separate from the production vats. A clear readable economic production building, larger than level 1 but still one modest mill and its adjacent yard.",
+      "reference_images": [
+        {
+          "filename": "paperShop-1.png",
+          "sha256": "820db5e6d58acad6ee3fae5640ca267fdbc41f4c354998c0a669e2c6db031e79"
+        }
+      ],
+      "transparent_background_requested": false,
+      "requested_size": [
+        1536,
+        1024
+      ],
+      "generation_mode": "built-in imagegen",
+      "generation_source_filename": "paperShop-2.png",
+      "generation_source_sha256": "13c0335fdeaa9a0b327c74fa1882e9667312ad74373262eaf80bda43aa6d4a2f",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "status": "generated_then_exported; awaiting_user_review"
+    },
+    {
+      "id": "paperShop-3",
+      "path": "art/shops/paperShop-3.png",
+      "label_ko": "큰 지소",
+      "source_batch": "batch-paper-home-office.json",
+      "subject_prompt_original": "A grand paper mill compound with several tiled buildings, many workers, a press for patterned paper, carts loading stacks of paper.",
+      "prompt": "Create ONE building/location asset for the same Korean Joseon historical trading game as the attached APPROVED small paper workshop. The reference defines the art style, camera, object scale, palette and light; do not modify or replace the original reference file.\nDeliver a landscape 1536×1024 scene. Match the reference's approximately 35-degree elevated three-quarter view, visible front and right sides, aligned ground plane, warm upper-left light, earth-brown timber and clay, restrained straw/ivory colors, and broad readable light/shadow planes. Deliberate crisp stair-stepped pixel clusters with the visual detail density of an approximately 384×256 logical RTS scene enlarged cleanly. Appealing late-1990s PC RTS building-sprite finish. Natural Joseon timber architecture, tiled roofs where specified, Korean hanbok and period hair on any people.\nShow the COMPLETE building/compound footprint and ground patch within the frame, with clear unobstructed margins on all sides; no cropped roof, carts or people. Use a completely plain opaque light grey-brown background surrounding the ground patch: no decorative texture, no paper backdrop, no vignette or scene outside this location. No transparency.\nNo written text, characters, letters, numbers, readable signs, watermarks, captions or interface. Any signboard must be blank. No modern objects, modern machinery, western industrial buildings, photorealistic microtexture, painterly watercolor, smooth vector outlines, glossy 3D or photographic people. Keep the same coherent style and camera as the reference.\nREQUIRED SUBJECT follows; make every listed element clearly visible and distinguishable.\n\nA GRAND PAPER MILL COMPOUND with SEVERAL tiled buildings, MANY workers, a PRESS FOR PATTERNED PAPER, and CARTS LOADING STACKS OF PAPER. This is level 3 of the SAME mill seen in the references: reference 1 gives the approved style and orientation, reference 2 gives its existing level-2 buildings and equipment. Expand that recognizable mill into a prosperous courtyard compound of three or four related dark-grey-tiled timber buildings. Keep the established main mill's general front/right orientation and papermaking vats/drying-board tradition visible; add storage and finishing wings around a larger yard. Make a large simple hand-operated WOODEN PRESS for patterned hanji clearly visible under an open work shed, with a broad plate/pressing bed, lever or screw frame, and pale patterned sheets nearby. This must not be a modern printer. Show at least two period wooden handcarts actively being loaded with tied stacks of cream paper at the accessible front of the yard. Many small adult workers in plain hanbok carry paper, handle vats, tend drying boards, operate the press and load the carts. The workshop complex and workforce are visibly a substantial upgrade from level 2. No readable lettering on papers, buildings or carts.",
+      "reference_images": [
+        {
+          "filename": "paperShop-1.png",
+          "sha256": "820db5e6d58acad6ee3fae5640ca267fdbc41f4c354998c0a669e2c6db031e79"
+        },
+        {
+          "filename": "paperShop-2.png",
+          "sha256": "13c0335fdeaa9a0b327c74fa1882e9667312ad74373262eaf80bda43aa6d4a2f"
+        }
+      ],
+      "transparent_background_requested": false,
+      "requested_size": [
+        1536,
+        1024
+      ],
+      "generation_mode": "built-in imagegen",
+      "generation_source_filename": "paperShop-3.png",
+      "generation_source_sha256": "ae4784acfd1ae23ac16f90e00877697ef6c69aab01248a684c6cda90bb9a79ac",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "status": "generated_then_exported; awaiting_user_review"
+    },
+    {
+      "id": "brewery-1",
+      "path": "art/shops/brewery-1.png",
+      "label_ko": "주막",
+      "source_batch": "batch-brewing-stall-lot.json",
+      "subject_prompt_original": "A humble thatched roadside tavern (jumak): earthenware jars along the wall, a low wooden platform where customers drink, the hostess ladling makgeolli.",
+      "prompt": "Create one finished building/scene asset for the SAME Joseon Korean merchant-management game as the attached approved papermaking workshop. The reference locks the rendering and camera: late-1990s PC RTS pixel-art scenery, warm upper-left light, earthy ochre plaster, warm timber, straw gold, restrained tile grey and muted hanbok colors. Use deliberate crisp stepped pixel clusters and broad readable shadow planes at approximately 384×256 logical scene density. The small people and architecture must use the same pixel scale. No photographic surface detail, no modern smooth 3D, no vector art, no soft painted brushwork or random pixel-filter noise.\nCOMPOSITION: horizontal 1536×1024 target, 3:2 aspect ratio. Same elevated roughly 35-degree downward three-quarter view as the approved reference: see the building's front and right side and the roofs from above. Keep the scene grounded on a compact ochre-earth footprint with the same ground baseline, complete architecture/objects/figures visible and clear safety margins. No cropping any roof, person, sign or boundary wall.\nBACKGROUND: opaque completely plain low-saturation light grey-brown around the ground footprint, close to #C4B5A5. No paper texture, decorative pattern, scenery behind it, vignette, gradient, horizon, sky, border, labels, text, letters, numbers or watermark. Objects may cast compact local shadows within the earth footprint; the outer backdrop remains plain.\nHistorical Joseon timber/plaster/stone/thatch or Korean grey-tile construction, small naturally proportioned Korean adult figures in simple hanbok where specified. No modern items, glass bottles, machinery, electric lighting or oversized decorative roofs.\n\nASSET: TIER 1, a humble thatched roadside tavern (jumak). Build a modest SINGLE open-front timber-and-ochre-plaster cottage under a rope-secured warm straw roof. Keep its angle and general architectural proportions close to the approved papermaking workshop, while making its function unmistakably a tavern.\nMANDATORY DETAILS: several brown earthenware brewing jars lined along the RIGHT side wall; a low wooden drinking platform at the FRONT LEFT with two small customers seated and drinking from simple cups; the tavern hostess near the open entrance at FRONT CENTER ladling opaque white makgeolli from a wide brown jar into a serving bowl. Clearly show her ladle and the milky drink. Simple wooden supports, a few utilitarian bowls, no excessive props.\nThis is the first stage of a later brewery upgrade, so establish a clear reusable layout: drinking place front-left, brewing/service entrance center, jar storage along the right wall. Keep the whole cottage and earth plot within frame. Do not include papermaking equipment, drying paper, a pulp vat or paper bundles from the style reference. No signs with writing. Return this ONE tavern asset only.",
+      "reference_images": [
+        {
+          "filename": "paperShop-1.png",
+          "sha256": "820db5e6d58acad6ee3fae5640ca267fdbc41f4c354998c0a669e2c6db031e79"
+        }
+      ],
+      "transparent_background_requested": false,
+      "requested_size": [
+        1536,
+        1024
+      ],
+      "generation_mode": "built-in imagegen",
+      "generation_source_filename": "brewery-1.png",
+      "generation_source_sha256": "73a9ec220ce906639aedfeebb62c8a4dc962c3a59ebbc6507114e1b4a449f927",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "status": "generated_then_exported; awaiting_user_review"
+    },
+    {
+      "id": "brewery-2",
+      "path": "art/shops/brewery-2.png",
+      "label_ko": "술도가",
+      "source_batch": "batch-brewing-stall-lot.json",
+      "subject_prompt_original": "A tiled brewery (suldoga): rows of large fermentation jars, a nuruk drying room, workers carrying jars, a drinking hall (suljeong) at the front.",
+      "prompt": "Create one finished building/scene asset for the SAME Joseon Korean merchant-management game as the attached approved papermaking workshop. The reference locks the rendering and camera: late-1990s PC RTS pixel-art scenery, warm upper-left light, earthy ochre plaster, warm timber, straw gold, restrained tile grey and muted hanbok colors. Use deliberate crisp stepped pixel clusters and broad readable shadow planes at approximately 384×256 logical scene density. The small people and architecture must use the same pixel scale. No photographic surface detail, no modern smooth 3D, no vector art, no soft painted brushwork or random pixel-filter noise.\nCOMPOSITION: horizontal 1536×1024 target, 3:2 aspect ratio. Same elevated roughly 35-degree downward three-quarter view as the approved reference: see the building's front and right side and the roofs from above. Keep the scene grounded on a compact ochre-earth footprint with the same ground baseline, complete architecture/objects/figures visible and clear safety margins. No cropping any roof, person, sign or boundary wall.\nBACKGROUND: opaque completely plain low-saturation light grey-brown around the ground footprint, close to #C4B5A5. No paper texture, decorative pattern, scenery behind it, vignette, gradient, horizon, sky, border, labels, text, letters, numbers or watermark. Objects may cast compact local shadows within the earth footprint; the outer backdrop remains plain.\nHistorical Joseon timber/plaster/stone/thatch or Korean grey-tile construction, small naturally proportioned Korean adult figures in simple hanbok where specified. No modern items, glass bottles, machinery, electric lighting or oversized decorative roofs.\n\nREFERENCE ORDER: image 1 is this tavern's preceding tier and is the structural/layout continuity reference; image 2 is the approved papermaking workshop and is only the rendering/camera reference.\nASSET: TIER 2 upgrade of the SAME tavern into a tiled brewery (suldoga). Retain the same facing, main entrance location, front-left drinking area and right-side jar area. Replace the humble thatched roof with restrained Korean grey roof tiles and expand the cottage into a modest attached brewery wing around a compact yard. It must read as a recognizable upgrade, not a different street or unrelated building.\nMANDATORY DETAILS: two clear rows of LARGE brown fermentation jars in the right-side yard; a visible nuruk drying ROOM in the attached rear/side work wing, its open wall/door showing wooden racks with flat tan round nuruk cakes; two small workers carrying brown jars in the work yard; a proper open drinking hall (suljeong) at the front-left, with seated customers and a hostess serving cups.\nUse simple utilitarian Korean tiled construction, no palace ornament. The nuruk drying racks must visibly contain rough tan fermentation cakes rather than sheets of paper. Show more production capacity than tier 1 without a giant industrial still yet. The entire connected compound, jar rows, workroom, drinking hall and figures fit comfortably within the 3:2 frame on the same plain grey-brown backdrop. No words or markings.",
+      "reference_images": [
+        {
+          "filename": "brewery-1.png",
+          "sha256": "73a9ec220ce906639aedfeebb62c8a4dc962c3a59ebbc6507114e1b4a449f927"
+        },
+        {
+          "filename": "paperShop-1.png",
+          "sha256": "820db5e6d58acad6ee3fae5640ca267fdbc41f4c354998c0a669e2c6db031e79"
+        }
+      ],
+      "transparent_background_requested": false,
+      "requested_size": [
+        1536,
+        1024
+      ],
+      "generation_mode": "built-in imagegen",
+      "generation_source_filename": "brewery-2.png",
+      "generation_source_sha256": "29365959cb29f132d438f13ca7b76a822380177e39c2cb51d8d7a04b0bc38a3d",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "status": "generated_then_exported; awaiting_user_review"
+    },
+    {
+      "id": "brewery-3",
+      "path": "art/shops/brewery-3.png",
+      "label_ko": "큰 술도가",
+      "source_batch": "batch-brewing-stall-lot.json",
+      "subject_prompt_original": "A large brewery compound with a soju still (sojugori) steaming over a fire, many jar rows, a big drinking hall with guests.",
+      "prompt": "Create one finished building/scene asset for the SAME Joseon Korean merchant-management game as the attached approved papermaking workshop. The reference locks the rendering and camera: late-1990s PC RTS pixel-art scenery, warm upper-left light, earthy ochre plaster, warm timber, straw gold, restrained tile grey and muted hanbok colors. Use deliberate crisp stepped pixel clusters and broad readable shadow planes at approximately 384×256 logical scene density. The small people and architecture must use the same pixel scale. No photographic surface detail, no modern smooth 3D, no vector art, no soft painted brushwork or random pixel-filter noise.\nCOMPOSITION: horizontal 1536×1024 target, 3:2 aspect ratio. Same elevated roughly 35-degree downward three-quarter view as the approved reference: see the building's front and right side and the roofs from above. Keep the scene grounded on a compact ochre-earth footprint with the same ground baseline, complete architecture/objects/figures visible and clear safety margins. No cropping any roof, person, sign or boundary wall.\nBACKGROUND: opaque completely plain low-saturation light grey-brown around the ground footprint, close to #C4B5A5. No paper texture, decorative pattern, scenery behind it, vignette, gradient, horizon, sky, border, labels, text, letters, numbers or watermark. Objects may cast compact local shadows within the earth footprint; the outer backdrop remains plain.\nHistorical Joseon timber/plaster/stone/thatch or Korean grey-tile construction, small naturally proportioned Korean adult figures in simple hanbok where specified. No modern items, glass bottles, machinery, electric lighting or oversized decorative roofs.\n\nREFERENCE ORDER: image 1 is the preceding tier-2 brewery and fixes building orientation, family appearance and the main layout. Image 2 supplies the approved pixel-art rendering/camera.\nASSET: TIER 3, expand the SAME tiled brewery into a large mature brewing compound. Preserve the front-left drinking hall and right-side fermentation-yard arrangement and the same roof direction. Extend the existing utilitarian Korean grey-tile buildings with connected production and jar-storage bays; keep the silhouette organized and all additions on one coherent earth plot.\nMANDATORY DETAILS: at the FRONT/OPEN WORK YARD, a clearly visible traditional Korean soju still (sojugori) working above a small stone-and-brick fire hearth. It consists of stacked dark earthenware brewing/distillation vessels with an upper cooling bowl and a simple side spout toward a receiving vessel. Show a modest warm fire in the hearth and a short clearly drawn pixel-steam plume so distillation is readable. No shiny modern metal industrial still. Add MANY organized rows of brown earthenware fermentation jars in the right-side yard and a roofed jar-storage bay (dok storage) behind them. Keep a nuruk work/drying area within the established production buildings. Enlarge the open FRONT-LEFT drinking hall so several seated guests at low tables and a serving hostess are clearly visible; workers handle jars in the courtyard.\nThe tier must look larger and busier than tier 2 through connected architecture, jar capacity and the working sojugori, while maintaining the same camera, pixel density, color family and plain opaque backdrop. Do not turn it into a whole village or distant panorama. Keep complete roofs, boundary edges, guests, jar rows and steam within the image margins. No signage or writing.\nTier 2 had only two seated customers; tier 3 should visibly contain at least four seated guests at two low tables within the enlarged drinking hall. Show at least three organized groups or rows of jars so the production increase is obvious. The steaming sojugori and its fire must be unobstructed in the open work yard. Keep a minimum roughly five-percent clear margin around the complete compound.",
+      "reference_images": [
+        {
+          "filename": "brewery-2.png",
+          "sha256": "29365959cb29f132d438f13ca7b76a822380177e39c2cb51d8d7a04b0bc38a3d"
+        },
+        {
+          "filename": "paperShop-1.png",
+          "sha256": "820db5e6d58acad6ee3fae5640ca267fdbc41f4c354998c0a669e2c6db031e79"
+        }
+      ],
+      "transparent_background_requested": false,
+      "requested_size": [
+        1536,
+        1024
+      ],
+      "generation_mode": "built-in imagegen",
+      "generation_source_filename": "brewery-3.png",
+      "generation_source_sha256": "bbc935011d70ea03400388105c96b0b6f6f844a9c57b07e70bb3ffd439197c62",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "status": "generated_then_exported; awaiting_user_review"
+    },
+    {
+      "id": "riceCake-1",
+      "path": "art/shops/riceCake-1.png",
+      "label_ko": "떡집",
+      "source_batch": "batch-cake-market.json",
+      "subject_prompt_original": "A small rice cake shop: a steaming earthenware siru steamer on a fire, a wooden pounding board, slabs of rice cake on the counter.",
+      "prompt": "Use case: historical-scene. Create one complete building-and-yard game asset for Hanseong in Joseon Korea around 1600. The provided approved paper workshop is the STYLE, PALETTE, LIGHTING AND CAMERA reference, not a request to copy paper-making tools. Match its original late-1990s RTS pre-rendered pixel-art feel: deliberate crisp pixel clusters, stepped silhouettes, broad warm light/midtone/shadow regions and compact modeled forms, at approximately 384x256 logical visual density. Avoid a photograph with a pixel filter, vector illustration, smooth modern 3D rendering, painterly blur and excessive tiny texture noise.\nWide 1536x1024 canvas requested, 3:2 aspect ratio. View from the same elevated three-quarter angle as the approved workshop, roughly 35 degrees downward, showing the broad open front and the right side receding toward the upper right. Use the same ground-line orientation and warm upper-left light. Show the entire building, roof, equipment, people and compact earthen yard, with clear margin around the complete footprint; nothing is cropped. The building is the main subject; people are small supporting workers or customers in simple Joseon hanbok, with modest natural faces, no enlarged cartoon eyes. Authentic Korean timber posts, earthen plaster, wooden shutters and thatch or Korean giwa tiles as specified. Keep a plain solid light warm gray-taupe opaque background around the compact yard. No landscape backdrop, no paper texture, no vignette, no graphic frame or border, no modern objects, no letters, numbers, signs with writing, logos or watermarks anywhere in the picture.\n\nAsset riceCake-1.png — A small rice cake shop: a steaming earthenware siru steamer on a fire, a wooden pounding board, slabs of rice cake on the counter.\nStage 1 of a continuous rice-cake-shop upgrade series. Build a modest single small thatched-roof shop with warm wooden front posts and pale earth-plaster right wall. Its simple layout must be memorable for later expansion: steaming station at the left, a wooden pounding board toward the center-front, sales counter at the front-right. Exactly one clearly visible dark earthenware siru steamer sits on a low clay stove with a small visible fire glow in the stove opening; a restrained white steam wisp rises from the steamer. Show a broad wooden rice-cake pounding board and a substantial wooden tteokme mallet beside or on the board. Thick rectangular off-white rice-cake slabs with red-bean layers sit on the short wooden counter. Include two small workers in cream and muted-brown hanbok, one tending the work area and one arranging cakes. Keep the equipment bold and separated enough to read at game size. This is a rice-cake shop, not a paper workshop or Western bakery.",
+      "reference_images": [
+        {
+          "filename": "paperShop-1.png",
+          "sha256": "820db5e6d58acad6ee3fae5640ca267fdbc41f4c354998c0a669e2c6db031e79"
+        }
+      ],
+      "transparent_background_requested": false,
+      "requested_size": [
+        1536,
+        1024
+      ],
+      "generation_mode": "built-in imagegen",
+      "generation_source_filename": "riceCake-1.png",
+      "generation_source_sha256": "c5ce5397fbe9c3b0379319167cc977f1832cad10c60f19ea5343b4fd10d392c5",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "status": "generated_then_exported; awaiting_user_review"
+    },
+    {
+      "id": "riceCake-2",
+      "path": "art/shops/riceCake-2.png",
+      "label_ko": "큰 떡집",
+      "source_batch": "batch-cake-market.json",
+      "subject_prompt_original": "A bigger rice cake shop: two siru steamers, a rice storeroom with sacks, workers stamping jeolpyeon, a display counter of cakes.",
+      "prompt": "Use case: historical-scene. Create one complete building-and-yard game asset for Hanseong in Joseon Korea around 1600. The provided approved paper workshop is the STYLE, PALETTE, LIGHTING AND CAMERA reference, not a request to copy paper-making tools. Match its original late-1990s RTS pre-rendered pixel-art feel: deliberate crisp pixel clusters, stepped silhouettes, broad warm light/midtone/shadow regions and compact modeled forms, at approximately 384x256 logical visual density. Avoid a photograph with a pixel filter, vector illustration, smooth modern 3D rendering, painterly blur and excessive tiny texture noise.\nWide 1536x1024 canvas requested, 3:2 aspect ratio. View from the same elevated three-quarter angle as the approved workshop, roughly 35 degrees downward, showing the broad open front and the right side receding toward the upper right. Use the same ground-line orientation and warm upper-left light. Show the entire building, roof, equipment, people and compact earthen yard, with clear margin around the complete footprint; nothing is cropped. The building is the main subject; people are small supporting workers or customers in simple Joseon hanbok, with modest natural faces, no enlarged cartoon eyes. Authentic Korean timber posts, earthen plaster, wooden shutters and thatch or Korean giwa tiles as specified. Keep a plain solid light warm gray-taupe opaque background around the compact yard. No landscape backdrop, no paper texture, no vignette, no graphic frame or border, no modern objects, no letters, numbers, signs with writing, logos or watermarks anywhere in the picture.\n\nAsset riceCake-2.png — A bigger rice cake shop: two siru steamers, a rice storeroom with sacks, workers stamping jeolpyeon, a display counter of cakes.\nStage 2 of the same rice-cake-shop upgrade series. Reference image 1 gives the approved workshop style and camera. Reference image 2 is the actual stage-1 rice-cake shop: preserve its recognizable front-post arrangement, left-side steaming area, central wooden work board and right-side sales counter while expanding the building. Upgrade the main roof to a broader dark gray Korean giwa-tiled roof, with the same warm timber and pale earth-plaster walls. Add a connected small rice-storeroom annex at the back-right, with an open doorway showing several rice sacks inside; do not turn this into a detached unrelated building.\nThere must be TWO separate visible earthenware siru steamer stations side by side on the left, each on its own low clay stove, with modest wisps of steam. The siru must read as warm dark-brown earthenware pottery rather than shiny metal or bamboo baskets. At the central front worktable, show two small workers stamping flat white and muted mugwort-green jeolpyeon with wooden flower stamps; place a recognizable short stamp in a worker's hand above the cakes. A third small worker manages the steaming or counter area. Keep the substantial wooden rice-cake mallet and pounding board visible toward the central-left work area. The front-right display counter has organized trays of layered rice cake and stamped jeolpyeon. The added store room, two separate steamers, busier workshop and tiled roof should make the upgrade clear, while the camera direction, ground orientation and original shop layout remain continuous with stage 1.",
+      "reference_images": [
+        {
+          "filename": "paperShop-1.png",
+          "sha256": "820db5e6d58acad6ee3fae5640ca267fdbc41f4c354998c0a669e2c6db031e79"
+        },
+        {
+          "filename": "riceCake-1.png",
+          "sha256": "c5ce5397fbe9c3b0379319167cc977f1832cad10c60f19ea5343b4fd10d392c5"
+        }
+      ],
+      "transparent_background_requested": false,
+      "requested_size": [
+        1536,
+        1024
+      ],
+      "generation_mode": "built-in imagegen",
+      "generation_source_filename": "riceCake-2.png",
+      "generation_source_sha256": "f23cc166f57911d3478e73b0c3c5fed3a5d214d421634bc736f9d3a946b5e875",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "status": "generated_then_exported; awaiting_user_review"
+    },
+    {
+      "id": "riceCake-3",
+      "path": "art/shops/riceCake-3.png",
+      "label_ko": "떡전",
+      "source_batch": "batch-cake-market.json",
+      "subject_prompt_original": "A famous rice cake market shop (tteokjeon) with a long display counter of many cakes and yakgwa boxes, customers lining up.",
+      "prompt": "Use case: historical-scene. Create one complete building-and-yard game asset for Hanseong in Joseon Korea around 1600. The provided approved paper workshop is the STYLE, PALETTE, LIGHTING AND CAMERA reference, not a request to copy paper-making tools. Match its original late-1990s RTS pre-rendered pixel-art feel: deliberate crisp pixel clusters, stepped silhouettes, broad warm light/midtone/shadow regions and compact modeled forms, at approximately 384x256 logical visual density. Avoid a photograph with a pixel filter, vector illustration, smooth modern 3D rendering, painterly blur and excessive tiny texture noise.\nWide 1536x1024 canvas requested, 3:2 aspect ratio. View from the same elevated three-quarter angle as the approved workshop, roughly 35 degrees downward, showing the broad open front and the right side receding toward the upper right. Use the same ground-line orientation and warm upper-left light. Show the entire building, roof, equipment, people and compact earthen yard, with clear margin around the complete footprint; nothing is cropped. The building is the main subject; people are small supporting workers or customers in simple Joseon hanbok, with modest natural faces, no enlarged cartoon eyes. Authentic Korean timber posts, earthen plaster, wooden shutters and thatch or Korean giwa tiles as specified. Keep a plain solid light warm gray-taupe opaque background around the compact yard. No landscape backdrop, no paper texture, no vignette, no graphic frame or border, no modern objects, no letters, numbers, signs with writing, logos or watermarks anywhere in the picture.\n\nAsset riceCake-3.png — A famous rice cake market shop (tteokjeon) with a long display counter of many cakes and yakgwa boxes, customers lining up.\nStage 3, the prosperous final upgrade of this SAME rice-cake shop. Reference image 1 controls the approved workshop art style and camera; reference image 2 is the actual stage-2 shop and must supply the recognizable building layout. Enlarge its Korean gray-giwa tiled main building and retain the connected rice-storeroom annex at the back-right. Retain the warm timber posts, pale earth-plaster right wall and left-side earthenware steaming stations so this reads as a developed version of the previous shop. The roof and connected frontage are broader and more substantial, but do not add a modern second storey or a palace.\nThe defining feature is a LONG prominent wooden display counter across most of the front, loaded with separated groups of Korean rice cakes: thick rectangular sirutteok slabs with red-bean layers, white and muted-green flower-stamped jeolpyeon, and other simple traditional rice-cake pieces on trays. Include TWO clearly visible open small wooden boxes of amber flower-shaped yakgwa with pale pine nuts, placed at the front-right portion of the counter so the boxes and flower pastries can be recognized. Keep the cakes visible rather than hidden behind people.\nShow about five small Joseon customers visibly lining up outside the counter, with one buying and the others waiting in an orderly short queue on the compact earthen frontage. Their hanbok colors are muted cream, dusty blue, brown and dull red. Several small shop workers serve the long display and continue rice-cake preparation behind it. The two steaming stations may remain visible in the left workshop bay, and the rice sacks remain visible in the right annex doorway. This is a famous specialized rice-cake market shop, not a general market, restaurant, paper shop or Western bakery. No signboard lettering. Keep the entire larger building, queue, yard and roof ends inside clear canvas margins, maintaining the previous camera direction and ground orientation.",
+      "reference_images": [
+        {
+          "filename": "paperShop-1.png",
+          "sha256": "820db5e6d58acad6ee3fae5640ca267fdbc41f4c354998c0a669e2c6db031e79"
+        },
+        {
+          "filename": "riceCake-2.png",
+          "sha256": "f23cc166f57911d3478e73b0c3c5fed3a5d214d421634bc736f9d3a946b5e875"
+        }
+      ],
+      "transparent_background_requested": false,
+      "requested_size": [
+        1536,
+        1024
+      ],
+      "generation_mode": "built-in imagegen",
+      "generation_source_filename": "riceCake-3.png",
+      "generation_source_sha256": "a12a2167e4f8648f35197e3e5a236a33ba1b512ad8d24c071e3be2e17f51f01a",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "status": "generated_then_exported; awaiting_user_review"
+    },
+    {
+      "id": "stall",
+      "path": "art/shops/stall.png",
+      "label_ko": "좌판",
+      "source_batch": "batch-brewing-stall-lot.json",
+      "subject_prompt_original": "A merchant's street stall on Jongno: a straw mat and low wooden rack with assorted goods (paper, jars, cakes), a merchant in a gat hat calling to passers-by.",
+      "prompt": "Create one finished building/scene asset for the SAME Joseon Korean merchant-management game as the attached approved papermaking workshop. The reference locks the rendering and camera: late-1990s PC RTS pixel-art scenery, warm upper-left light, earthy ochre plaster, warm timber, straw gold, restrained tile grey and muted hanbok colors. Use deliberate crisp stepped pixel clusters and broad readable shadow planes at approximately 384×256 logical scene density. The small people and architecture must use the same pixel scale. No photographic surface detail, no modern smooth 3D, no vector art, no soft painted brushwork or random pixel-filter noise.\nCOMPOSITION: horizontal 1536×1024 target, 3:2 aspect ratio. Same elevated roughly 35-degree downward three-quarter view as the approved reference: see the building's front and right side and the roofs from above. Keep the scene grounded on a compact ochre-earth footprint with the same ground baseline, complete architecture/objects/figures visible and clear safety margins. No cropping any roof, person, sign or boundary wall.\nBACKGROUND: opaque completely plain low-saturation light grey-brown around the ground footprint, close to #C4B5A5. No paper texture, decorative pattern, scenery behind it, vignette, gradient, horizon, sky, border, labels, text, letters, numbers or watermark. Objects may cast compact local shadows within the earth footprint; the outer backdrop remains plain.\nHistorical Joseon timber/plaster/stone/thatch or Korean grey-tile construction, small naturally proportioned Korean adult figures in simple hanbok where specified. No modern items, glass bottles, machinery, electric lighting or oversized decorative roofs.\n\nASSET: a humble merchant's street stall on Jongno, represented as ONE isolated street-market asset on its compact earth footprint, without a surrounding street panorama or background buildings.\nMANDATORY DETAILS: a clearly visible STRAW MAT on the ground and a LOW simple WOODEN RACK with assorted goods: cream paper stacks, a few small brown earthenware jars, and distinguishable rice-cake portions on a shallow wooden tray. A small adult merchant wearing a black Korean gat and plain muted hanbok stands just behind the rack, leaning forward with one inviting hand extended as he calls to passers-by. One or two small hanbok-clad passers-by at the edge of the stall complete the scene naturally.\nKeep goods grouped into broad readable shapes, not clutter; no huge tent or shop building that hides the straw mat/rack. Match the approved building asset's camera and small-character proportions. Include no paper-shop equipment, pulp vat or large drying boards from the rendering reference. The entire merchant, goods, mat and passers-by must stay inside the canvas with margins. No readable or pseudo-readable signs.",
+      "reference_images": [
+        {
+          "filename": "paperShop-1.png",
+          "sha256": "820db5e6d58acad6ee3fae5640ca267fdbc41f4c354998c0a669e2c6db031e79"
+        }
+      ],
+      "transparent_background_requested": false,
+      "requested_size": [
+        1536,
+        1024
+      ],
+      "generation_mode": "built-in imagegen",
+      "generation_source_filename": "stall.png",
+      "generation_source_sha256": "a231a1d81657309637d7c8ef0d9aa3e4a6659b52dd015e0bd5ad99ab5b0c5e04",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "status": "generated_then_exported; awaiting_user_review"
+    },
+    {
+      "id": "lot",
+      "path": "art/shops/lot.png",
+      "label_ko": "빈터",
+      "source_batch": "batch-brewing-stall-lot.json",
+      "subject_prompt_original": "An empty walled building lot in Hanseong with stone footings, stakes, and a small wooden sign post, weeds, ready for construction.",
+      "prompt": "Create one finished building/scene asset for the SAME Joseon Korean merchant-management game as the attached approved papermaking workshop. The reference locks the rendering and camera: late-1990s PC RTS pixel-art scenery, warm upper-left light, earthy ochre plaster, warm timber, straw gold, restrained tile grey and muted hanbok colors. Use deliberate crisp stepped pixel clusters and broad readable shadow planes at approximately 384×256 logical scene density. The small people and architecture must use the same pixel scale. No photographic surface detail, no modern smooth 3D, no vector art, no soft painted brushwork or random pixel-filter noise.\nCOMPOSITION: horizontal 1536×1024 target, 3:2 aspect ratio. Same elevated roughly 35-degree downward three-quarter view as the approved reference: see the building's front and right side and the roofs from above. Keep the scene grounded on a compact ochre-earth footprint with the same ground baseline, complete architecture/objects/figures visible and clear safety margins. No cropping any roof, person, sign or boundary wall.\nBACKGROUND: opaque completely plain low-saturation light grey-brown around the ground footprint, close to #C4B5A5. No paper texture, decorative pattern, scenery behind it, vignette, gradient, horizon, sky, border, labels, text, letters, numbers or watermark. Objects may cast compact local shadows within the earth footprint; the outer backdrop remains plain.\nHistorical Joseon timber/plaster/stone/thatch or Korean grey-tile construction, small naturally proportioned Korean adult figures in simple hanbok where specified. No modern items, glass bottles, machinery, electric lighting or oversized decorative roofs.\n\nASSET: an EMPTY walled building lot in Hanseong, ready for construction. This is an unoccupied plot, so include NO PEOPLE, NO ANIMALS and NO finished building.\nMANDATORY DETAILS: a small rectangular ochre-earth plot enclosed on its back and sides by low utilitarian Joseon stone/earth walls, with an open access gap toward the front. Inside are low stone footings outlining a simple future building footprint, several plain wooden construction stakes, sparse small tufts of weeds, and one small wooden signpost near a front corner. Its sign is a completely BLANK unpainted wooden board with NO text, symbols or markings.\nMake the empty space and foundation stones dominant and easy to identify at game size. No roof, ghost building, tall timber framework, scaffolding, toolshed, street panorama or hidden residents. Match the approved reference's elevated three-quarter viewpoint and earth baseline. Keep every boundary wall, stake, weed tuft and blank sign fully inside the image with margins; outer background stays plain opaque light grey-brown.",
+      "reference_images": [
+        {
+          "filename": "paperShop-1.png",
+          "sha256": "820db5e6d58acad6ee3fae5640ca267fdbc41f4c354998c0a669e2c6db031e79"
+        }
+      ],
+      "transparent_background_requested": false,
+      "requested_size": [
+        1536,
+        1024
+      ],
+      "generation_mode": "built-in imagegen",
+      "generation_source_filename": "lot.png",
+      "generation_source_sha256": "99503d95f82c10864597877a8c513f0eebe18684433d612708babbf498e575b8",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "status": "generated_then_exported; awaiting_user_review"
+    },
+    {
+      "id": "market",
+      "path": "art/shops/market.png",
+      "label_ko": "시전",
+      "source_batch": "batch-cake-market.json",
+      "subject_prompt_original": "The Jongno government-licensed market row (sijeon): long tiled shop buildings, shutters open, many goods, crowds.",
+      "prompt": "Use case: historical-scene. Create one complete building-and-yard game asset for Hanseong in Joseon Korea around 1600. The provided approved paper workshop is the STYLE, PALETTE, LIGHTING AND CAMERA reference, not a request to copy paper-making tools. Match its original late-1990s RTS pre-rendered pixel-art feel: deliberate crisp pixel clusters, stepped silhouettes, broad warm light/midtone/shadow regions and compact modeled forms, at approximately 384x256 logical visual density. Avoid a photograph with a pixel filter, vector illustration, smooth modern 3D rendering, painterly blur and excessive tiny texture noise.\nWide 1536x1024 canvas requested, 3:2 aspect ratio. View from the same elevated three-quarter angle as the approved workshop, roughly 35 degrees downward, showing the broad open front and the right side receding toward the upper right. Use the same ground-line orientation and warm upper-left light. Show the entire building, roof, equipment, people and compact earthen yard, with clear margin around the complete footprint; nothing is cropped. The building is the main subject; people are small supporting workers or customers in simple Joseon hanbok, with modest natural faces, no enlarged cartoon eyes. Authentic Korean timber posts, earthen plaster, wooden shutters and thatch or Korean giwa tiles as specified. Keep a plain solid light warm gray-taupe opaque background around the compact yard. No landscape backdrop, no paper texture, no vignette, no graphic frame or border, no modern objects, no letters, numbers, signs with writing, logos or watermarks anywhere in the picture.\n\nAsset market.png — The Jongno government-licensed market row (sijeon): long tiled shop buildings, shutters open, many goods, crowds.\nCreate a compact but busy Jongno sijeon market row: three connected Korean shop bays beneath one long gray giwa-tiled roof with visible timber posts and pale earth-plaster side walls. All wooden shutters are folded open, revealing distinct displays of folded cotton cloth, stacks of paper, ceramic jars and grain measures. Place additional modest goods on the long front counters. About ten to twelve small Joseon townspeople and merchants in muted cream, brown, blue and dull-red hanbok browse or trade in small groups along the earthen frontage. Their scale must remain small compared with the shop buildings. Let the long continuous roof and three open bays define a market street rather than a single workshop. Keep the whole roof row, the right end wall, goods and crowd fully within the image margins. Do not use a gateway, palace, pagoda, modern stall umbrella, written signboards or flags.",
+      "reference_images": [
+        {
+          "filename": "paperShop-1.png",
+          "sha256": "820db5e6d58acad6ee3fae5640ca267fdbc41f4c354998c0a669e2c6db031e79"
+        }
+      ],
+      "transparent_background_requested": false,
+      "requested_size": [
+        1536,
+        1024
+      ],
+      "generation_mode": "built-in imagegen",
+      "generation_source_filename": "market.png",
+      "generation_source_sha256": "2e0d47521be7616272f5505be1d76e3d83a59713b3382aa015bb8b06e7f64e40",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "status": "generated_then_exported; awaiting_user_review"
+    },
+    {
+      "id": "home",
+      "path": "art/shops/home.png",
+      "label_ko": "본가",
+      "source_batch": "batch-paper-home-office.json",
+      "subject_prompt_original": "A modest Joseon family house (bonga) with a tiled main hall, a courtyard, jangdokdae jars, laundry drying.",
+      "prompt": "Create ONE building/location asset for the same Korean Joseon historical trading game as the attached APPROVED small paper workshop. The reference defines the art style, camera, object scale, palette and light; do not modify or replace the original reference file.\nDeliver a landscape 1536×1024 scene. Match the reference's approximately 35-degree elevated three-quarter view, visible front and right sides, aligned ground plane, warm upper-left light, earth-brown timber and clay, restrained straw/ivory colors, and broad readable light/shadow planes. Deliberate crisp stair-stepped pixel clusters with the visual detail density of an approximately 384×256 logical RTS scene enlarged cleanly. Appealing late-1990s PC RTS building-sprite finish. Natural Joseon timber architecture, tiled roofs where specified, Korean hanbok and period hair on any people.\nShow the COMPLETE building/compound footprint and ground patch within the frame, with clear unobstructed margins on all sides; no cropped roof, carts or people. Use a completely plain opaque light grey-brown background surrounding the ground patch: no decorative texture, no paper backdrop, no vignette or scene outside this location. No transparency.\nNo written text, characters, letters, numbers, readable signs, watermarks, captions or interface. Any signboard must be blank. No modern objects, modern machinery, western industrial buildings, photorealistic microtexture, painterly watercolor, smooth vector outlines, glossy 3D or photographic people. Keep the same coherent style and camera as the reference.\nREQUIRED SUBJECT follows; make every listed element clearly visible and distinguishable.\n\nA MODEST JOSEON FAMILY HOUSE (bonga) with a TILED MAIN HALL, a COURTYARD, JANGDOKDAE JARS, and LAUNDRY DRYING. A humble warm timber-and-plaster Korean tiled house with an open wooden porch faces a small clean earth courtyard; a modest low side wing may form an L shape without making it a grand estate. A raised earthen/stone jangdokdae platform holds several brown onggi storage jars of varied sizes, each with a simple lid. A short outdoor laundry line or wooden drying rail holds a few plain ivory hanbok garments at the side of the courtyard. Show the tiled main hall, courtyard, jar platform and laundry all clearly. Low earthen boundary walls with a simple open entrance can define the modest household plot. No shop sales display, mill vats, officials, palace ornaments or modern furniture. Entire house and yard fit inside the asset with margins.",
+      "reference_images": [
+        {
+          "filename": "paperShop-1.png",
+          "sha256": "820db5e6d58acad6ee3fae5640ca267fdbc41f4c354998c0a669e2c6db031e79"
+        }
+      ],
+      "transparent_background_requested": false,
+      "requested_size": [
+        1536,
+        1024
+      ],
+      "generation_mode": "built-in imagegen",
+      "generation_source_filename": "home.png",
+      "generation_source_sha256": "ad223bc45728c2d059f27d8c5330d812d392cf0803c5ec5ef7fbd9d4063b5d03",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "status": "generated_then_exported; awaiting_user_review"
+    },
+    {
+      "id": "office",
+      "path": "art/shops/office.png",
+      "label_ko": "관아",
+      "source_batch": "batch-paper-home-office.json",
+      "subject_prompt_original": "A government office (gwana) gate with officials and a clerk at a desk receiving goods.",
+      "prompt": "Create ONE building/location asset for the same Korean Joseon historical trading game as the attached APPROVED small paper workshop. The reference defines the art style, camera, object scale, palette and light; do not modify or replace the original reference file.\nDeliver a landscape 1536×1024 scene. Match the reference's approximately 35-degree elevated three-quarter view, visible front and right sides, aligned ground plane, warm upper-left light, earth-brown timber and clay, restrained straw/ivory colors, and broad readable light/shadow planes. Deliberate crisp stair-stepped pixel clusters with the visual detail density of an approximately 384×256 logical RTS scene enlarged cleanly. Appealing late-1990s PC RTS building-sprite finish. Natural Joseon timber architecture, tiled roofs where specified, Korean hanbok and period hair on any people.\nShow the COMPLETE building/compound footprint and ground patch within the frame, with clear unobstructed margins on all sides; no cropped roof, carts or people. Use a completely plain opaque light grey-brown background surrounding the ground patch: no decorative texture, no paper backdrop, no vignette or scene outside this location. No transparency.\nNo written text, characters, letters, numbers, readable signs, watermarks, captions or interface. Any signboard must be blank. No modern objects, modern machinery, western industrial buildings, photorealistic microtexture, painterly watercolor, smooth vector outlines, glossy 3D or photographic people. Keep the same coherent style and camera as the reference.\nREQUIRED SUBJECT follows; make every listed element clearly visible and distinguishable.\n\nA JOSEON GOVERNMENT OFFICE (gwana) GATE with OFFICIALS and a CLERK at a DESK RECEIVING GOODS. A dignified but modest Korean timber gatehouse with a dark grey tiled roof and open central gateway, low plaster/earthen side walls and a glimpse of the administrative courtyard behind it. The gate has a BLANK wooden signboard with absolutely no characters. Two adult Korean officials in period hats and restrained blue/dark robes stand near the entrance. At the front side under a small awning or the gatehouse porch, a seated clerk in a simple blue robe works at a clearly visible low wooden desk, receiving and checking bundles or baskets of material goods from a porter in plain hanbok. A plain bound ledger and writing implements may lie on the desk, with NO readable text. Make the goods receipt activity legible: clerk at desk, porter with a bundle, a few baskets or tied packages next to the desk. No throne, military battle, modern crates, banners or grand palace spectacle. Entire gatehouse, staff, desk and goods fit with margin.",
+      "reference_images": [
+        {
+          "filename": "paperShop-1.png",
+          "sha256": "820db5e6d58acad6ee3fae5640ca267fdbc41f4c354998c0a669e2c6db031e79"
+        }
+      ],
+      "transparent_background_requested": false,
+      "requested_size": [
+        1536,
+        1024
+      ],
+      "generation_mode": "built-in imagegen",
+      "generation_source_filename": "office.png",
+      "generation_source_sha256": "370f657b21b14f71a6f108e09e73caa13460f3808f5abde3ba460153b71240d1",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "status": "generated_then_exported; awaiting_user_review"
+    }
+  ]
+}
