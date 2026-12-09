@@ -6,7 +6,7 @@ import {places,yangjuPlot} from './world.mjs';
 import {buildingTypes} from './data/buildings.mjs';
 import {makePerson,simpleGeometry,sharedMaterial} from './characters.js';
 import {createSceneExtras} from './scene-extras.js';
-import {createInterior} from './interior.js';
+import {createInterior,frameOf} from './interior.js';
 import {walkerAt,walkerList} from './walkers.mjs';
 import {neighbors} from './data/neighbors.mjs';
 import {items} from './data/items.mjs';
@@ -249,6 +249,15 @@ export function createScene(container,{onPick,onPan,hiddenPlaces=[]}={}) {
   let hideActorLabel=false,lastDeed,lastMeeting=false;
   let inertialFrame=false,previousFollow=null;
   const eastLimit=Math.max(...Object.values(places).map(p=>p.x))+10;
+  // 한 점으로 다가가 본다(좌판 손님·심부름 가는 짐꾼). 각도는 그대로, 확대만 zoom으로.
+  function closeUp(x,z,zoom=2.4){if(inside)leave(true);inertialFrame=false;tweenTo({x,z,angle,zoom:clamp(zoom,.73,3.5),top:topShare});}
+  // 건물 앞을 정면에서 비스듬히 본다(들어가지 않고): 좌판 앞 손님이 보이게 앞마당(ahead m)까지 화면에 넣는다.
+  function viewFront(id,ahead=3){
+    const f=frameOf(id);if(!f)return;
+    if(inside)leave(true);inertialFrame=false;
+    const g=insideGoal({...f,w:f.w+4},0);if(width>height)g.zoom*=.55;   // 가로 화면은 높이가 낮아 그대로면 좌판 지붕만 보인다
+    tweenTo({...g,x:g.x+Math.sin(f.r)*ahead,z:g.z+Math.cos(f.r)*ahead,top:.5});
+  }
   function focusPlace(id){
     const point=places[id];if(!point)return;
     if(inside)leave(true);
@@ -529,6 +538,6 @@ export function createScene(container,{onPick,onPan,hiddenPlaces=[]}={}) {
     }
     positionLabels();positionCargo();renderer.render(scene,camera);
   }
-  return {render,info:()=>({...renderer.info.render,pixelRatio:renderer.getPixelRatio(),quality}),rotate,zoom,projectActor,projectPlace,projectNeighbor,hintPlaces,focusPlace,enter,leave,insideId:()=>inside?.id??null,setMarket:state=>sceneExtras.setMarket(state),getFocusX:()=>target.x,getFocus:()=>({x:target.x,z:target.z}),reset(){if(inside)leave(true);tween=null;target.set(0,0,-.5);topShare=.53;angle=.30;zoomLevel=homeZoom();updateCamera();},
+  return {render,info:()=>({...renderer.info.render,pixelRatio:renderer.getPixelRatio(),quality}),rotate,zoom,projectActor,projectPlace,projectNeighbor,hintPlaces,focusPlace,closeUp,viewFront,enter,leave,insideId:()=>inside?.id??null,setMarket:state=>sceneExtras.setMarket(state),getFocusX:()=>target.x,getFocus:()=>({x:target.x,z:target.z}),reset(){if(inside)leave(true);tween=null;target.set(0,0,-.5);topShare=.53;angle=.30;zoomLevel=homeZoom();updateCamera();},
     dispose(){observer.disconnect();flag.geometry.dispose();flag.material.dispose();renderer.dispose();canvas.remove();labels.remove();}};
 }

@@ -8,9 +8,10 @@ import {carts} from './data/vehicles.mjs';
 import {law} from './data/law.mjs';
 import {activeCards} from './engine/cards.mjs';
 import {farmCartPoses} from './engine/npc.mjs';
+import {counterVisitors} from './counter-visitors.mjs';
 
 const CART_CAP = 8, TOKEN_CAP = 32, SMOKE_SECONDS = 150;
-const CROWD_MAX = 14, SHEET_CAP = 96, WALK_SECONDS = 5.5;
+const VISITOR_CAP = 12, CROWD_MAX = 14, SHEET_CAP = 96, WALK_SECONDS = 5.5;
 // 종이 더미 색(물품별). 낱장은 얇은 판이라 InstancedMesh 하나로 그린다.
 const SHEET_COLOR = {paper: '#f6efdb', thickPaper: '#d9c08c', patternPaper: '#e7d2d0', bark: '#a7835a'};
 const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -144,8 +145,36 @@ export function createSceneExtras(scene, {low = false} = {}) {
   const sheetMat = new T.Matrix4(), sheetColors = Object.fromEntries(Object.entries(SHEET_COLOR).map(([k, c]) => [k, new T.Color(c)]));
   let pileKey = '', pileState = {}, shopState = {};
 
-  // 화면용 시장 상태: {crowd: 손님 수, piles: {물품: 낱장}}. 없으면 아무것도 안 그린다(전체 게임).
-  function setMarket(state) { crowdTarget = state ? Math.min(CROWD_MAX, state.crowd) : 0; pileState = state?.piles ?? {}; shopState = state?.shop ?? {}; }
+  // 내 판매 칸(좌판·공방) 손님: 손님 번호가 오는 시각(counter-visitors.mjs)대로 걸어와 서서 사고 떠난다. 산 손님은 보따리를 든다.
+  const visitorMesh = new T.InstancedMesh(simpleGeometry('resident'), sharedMaterial, VISITOR_CAP);
+  visitorMesh.frustumCulled = false; visitorMesh.castShadow = true; visitorMesh.receiveShadow = true; visitorMesh.count = 0; scene.add(visitorMesh);
+  const parcelGeo = new T.BoxGeometry(.34, .24, .26);
+  parcelGeo.setAttribute('color', new T.BufferAttribute(new Float32Array(parcelGeo.attributes.position.count * 3).fill(1), 3));
+  const parcels = new T.InstancedMesh(parcelGeo, sharedMaterial, VISITOR_CAP);
+  parcels.frustumCulled = false; parcels.castShadow = true; parcels.count = 0; parcels.setColorAt(0, new T.Color('#b8864e')); scene.add(parcels);
+  const visitorMat = new T.Matrix4(), visitorTint = new T.Color(), parcelColor = new T.Color('#b8864e');
+  let visitorBought = null;
+  function updateVisitors(game, seconds) {
+    const list = counterVisitors(game, {bought: visitorBought});
+    let n = 0, m = 0;
+    for (const v of list) {
+      if (n >= VISITOR_CAP) break;
+      const bob = v.walking ? Math.abs(Math.sin(seconds * 6.8 + v.k)) * .05 : 0;
+      visitorMesh.setMatrixAt(n, visitorMat.makeRotationY(v.heading).setPosition(v.x, bob, v.z));
+      visitorMesh.setColorAt(n++, visitorTint.setHSL(0.08 + rnd(v.k + 505) * 0.1, 0.1, 0.78 + rnd(v.k + 509) * 0.22));
+      if (v.bought) {
+        parcels.setMatrixAt(m, visitorMat.makeRotationY(v.heading).setPosition(v.x + Math.sin(v.heading) * .32, 1.0 + bob, v.z + Math.cos(v.heading) * .32));
+        parcels.setColorAt(m++, parcelColor);
+      }
+    }
+    visitorMesh.count = n; parcels.count = m;
+    visitorMesh.instanceMatrix.needsUpdate = true; parcels.instanceMatrix.needsUpdate = true;
+    if (n && visitorMesh.instanceColor) visitorMesh.instanceColor.needsUpdate = true;
+    if (m && parcels.instanceColor) parcels.instanceColor.needsUpdate = true;
+  }
+
+  // 화면용 시장 상태: {crowd: 손님 수, piles: {물품: 낱장}, bought: 산 판매 칸 손님 key}. 없으면 아무것도 안 그린다(전체 게임).
+  function setMarket(state) { crowdTarget = state ? Math.min(CROWD_MAX, state.crowd) : 0; pileState = state?.piles ?? {}; shopState = state?.shop ?? {}; visitorBought = state?.bought ?? null; }
 
   function updateMarketLife(seconds) {
     const dt = crowdAt === null ? 0 : Math.max(0, Math.min(0.25, seconds - crowdAt));
@@ -212,6 +241,7 @@ export function createSceneExtras(scene, {low = false} = {}) {
 
   function update(game, actors, seconds, target, pxPerMeter, pixelRatio) {
     updateMarketLife(seconds);
+    updateVisitors(game, seconds);
     // 수레
     for (const kind in cartMeshes) cartMeshes[kind].count = 0;
     for (const a of actors) {
