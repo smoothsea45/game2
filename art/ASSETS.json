@@ -2,18 +2,19 @@
   "schema_version": "1.0",
   "project": "한성가록",
   "updated_date": "2026-12-09",
-  "scope": "All 50 produced assets, including native/display paths, hashes, specifications, review states and source-manifest references",
+  "scope": "All 58 produced assets, including native/display paths, hashes, specifications, review states and source-manifest references",
   "counts": {
     "planned_total": 101,
     "core_files_ready": 43,
-    "total_produced": 50,
+    "total_produced": 58,
     "textures": 7,
     "items": 21,
     "portraits": 8,
     "shops": 14,
-    "remaining_to_produce": 51
+    "remaining_to_produce": 43,
+    "cards": 8
   },
-  "production_status": "50_files_ready_of_101_planned",
+  "production_status": "58_files_ready_of_101_planned",
   "approval_note": "Production count is not approval count. Existing core approval states are unchanged; all seven textures await user review.",
   "integration_update": {
     "source_pull_request": 106,
@@ -35,20 +36,40 @@
     "items": "art/items/manifest.json",
     "portraits": "art/portraits/manifest.json",
     "shops": "art/shops/manifest.json",
-    "textures": "art/tex/manifest.json"
+    "textures": "art/tex/manifest.json",
+    "cards": "art/cards/manifest.json"
   },
   "next_phase": {
-    "name": "이벤트 카드",
-    "count": 8,
+    "name": "개선 아이콘",
+    "count": 27,
     "paths": [
-      "art/cards/order.png",
-      "art/cards/fair.png",
-      "art/cards/rain.png",
-      "art/cards/dump.png",
-      "art/cards/blight.png",
-      "art/cards/push.png",
-      "art/cards/dusk.png",
-      "art/cards/unlock.png"
+      "art/upgrades/paperShop-발틀 개량.png",
+      "art/upgrades/paperShop-창고 확장.png",
+      "art/upgrades/paperShop-판매칸.png",
+      "art/upgrades/paperShop-작업대 추가.png",
+      "art/upgrades/paperShop-발틀 하나 더.png",
+      "art/upgrades/paperShop-큰 창고.png",
+      "art/upgrades/paperShop-능화판.png",
+      "art/upgrades/paperShop-큰 판매대.png",
+      "art/upgrades/paperShop-작업대 하나 더.png",
+      "art/upgrades/brewery-누룩방.png",
+      "art/upgrades/brewery-독 창고.png",
+      "art/upgrades/brewery-술청.png",
+      "art/upgrades/brewery-큰 술독.png",
+      "art/upgrades/brewery-누룩방 하나 더.png",
+      "art/upgrades/brewery-큰 독 창고.png",
+      "art/upgrades/brewery-소줏고리.png",
+      "art/upgrades/brewery-큰 술청.png",
+      "art/upgrades/brewery-술독 하나 더.png",
+      "art/upgrades/riceCake-큰 시루.png",
+      "art/upgrades/riceCake-쌀 광.png",
+      "art/upgrades/riceCake-떡 판매대.png",
+      "art/upgrades/riceCake-떡판 추가.png",
+      "art/upgrades/riceCake-시루 하나 더.png",
+      "art/upgrades/riceCake-큰 쌀 광.png",
+      "art/upgrades/riceCake-약과판.png",
+      "art/upgrades/riceCake-큰 판매대.png",
+      "art/upgrades/riceCake-떡판 하나 더.png"
     ]
   },
   "textures_verification_status": "passed_production_review",
@@ -2439,6 +2460,630 @@
       ],
       "subject_prompt_original": "Rough granite foundation stones, irregular, light grey.",
       "qa_scope": "Native/export numeric checks and 3x3 repeated-tile visual review passed; user approval and game integration are separate."
+    },
+    {
+      "id": "order",
+      "label_ko": "관아 주문",
+      "category": "cards",
+      "path": "art/cards/order.png",
+      "native_path": "art/cards/source/order-native-384x192.png",
+      "native_size": [
+        384,
+        192
+      ],
+      "display_size": [
+        1536,
+        768
+      ],
+      "integer_scale": 4,
+      "aspect_ratio": "2:1",
+      "unique_rgba_colors": 256,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "native_sha256": "50ba9176c25f762bb064b56706a240806ff21a563ee4a185b7f7c730f4b67cea",
+      "display_sha256": "a1b08524e0fcb005d9d936fe87d8491609029b42f282dc0394d7ae946baa0b76",
+      "native_git_blob_sha": "c98fa339f1dd304e8f0d88701d8eef9859f9a1a7",
+      "display_git_blob_sha": "46a16e6425a57ad21f84c37af9e36315e15ed637",
+      "native_bytes": 58021,
+      "display_bytes": 133788,
+      "generation_source_filename": "order.png",
+      "generation_source_size": [
+        1774,
+        887
+      ],
+      "generation_source_sha256": "bfa39207ba103affe4b80fe045f56cdf09f11e911ebfae8afbf24c2bdc653397",
+      "source_bytes_preserved": true,
+      "export_method": "Full 2:1 scene sampled with nearest-neighbor to indexed 384x192 (<=256 colors, no dither), without crop or aspect distortion; exact 4x decoded RGBA replication for display.",
+      "exact_4x_rgba_verified": true,
+      "small_review_path": "art/cards/review/order-192x96.webp",
+      "small_review_size": [
+        192,
+        96
+      ],
+      "visual_review_status": "passed_production_review",
+      "approval_status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "game_ui_integration": "not_performed",
+      "status": "awaiting_user_review",
+      "qa_status": "passed_production_review",
+      "numerical_verification_status": "passed",
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "verification_reference": "art/cards/verification.json",
+      "manifest_reference": "art/cards/manifest.json",
+      "prompt_reference": "art/cards/PROMPTS.json#order",
+      "reference_images": [
+        {
+          "reference_kind": "repository_asset",
+          "path": "art/shops/office.png",
+          "filename": "office.png",
+          "sha256": "83b37038fe6a5f478515ab5bc3bc626238c03d7e571b559ed77e51e71131c2d9",
+          "role": "style_and_palette_only"
+        },
+        {
+          "reference_kind": "repository_asset",
+          "path": "art/shops/paperShop-1.png",
+          "filename": "paperShop-1.png",
+          "sha256": "8e1c9f15464cca011ce0353b25c7cea9e407f22af628b38211ffaf91e5b31157",
+          "role": "style_and_palette_only"
+        }
+      ],
+      "subject_prompt_original": "A government runner in uniform delivering a sealed order document to a shopkeeper at a workshop door.",
+      "review_scope": "384x192 native and 192x96 static composition review only; no finalized in-game illustration slot or crop rule exists.",
+      "source_scene_crop": "none",
+      "aspect_distortion": "none"
+    },
+    {
+      "id": "fair",
+      "label_ko": "장날",
+      "category": "cards",
+      "path": "art/cards/fair.png",
+      "native_path": "art/cards/source/fair-native-384x192.png",
+      "native_size": [
+        384,
+        192
+      ],
+      "display_size": [
+        1536,
+        768
+      ],
+      "integer_scale": 4,
+      "aspect_ratio": "2:1",
+      "unique_rgba_colors": 256,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "native_sha256": "75da00d23d993d35e43fabda67990381be86a47acf7c6437125b6ebbf52bf46e",
+      "display_sha256": "d664d8a07d0fc830ea2bfd18eb15c12a8812be1927916f29634a720201ede867",
+      "native_git_blob_sha": "4cb221983ab04a28b93698093cdb98ac5ca836a2",
+      "display_git_blob_sha": "55b84f366afadf098c95a10793d831ce76d707d0",
+      "native_bytes": 60114,
+      "display_bytes": 138593,
+      "generation_source_filename": "fair.png",
+      "generation_source_size": [
+        1774,
+        887
+      ],
+      "generation_source_sha256": "602ac5a97b3e0a70741116bb2bf376a5d561b676e8b814d19d4ef1eceb6c8d8b",
+      "source_bytes_preserved": true,
+      "export_method": "Full 2:1 scene sampled with nearest-neighbor to indexed 384x192 (<=256 colors, no dither), without crop or aspect distortion; exact 4x decoded RGBA replication for display.",
+      "exact_4x_rgba_verified": true,
+      "small_review_path": "art/cards/review/fair-192x96.webp",
+      "small_review_size": [
+        192,
+        96
+      ],
+      "visual_review_status": "passed_production_review",
+      "approval_status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "game_ui_integration": "not_performed",
+      "status": "awaiting_user_review",
+      "qa_status": "passed_production_review",
+      "numerical_verification_status": "passed",
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "verification_reference": "art/cards/verification.json",
+      "manifest_reference": "art/cards/manifest.json",
+      "prompt_reference": "art/cards/PROMPTS.json#fair",
+      "reference_images": [
+        {
+          "reference_kind": "repository_asset",
+          "path": "art/shops/market.png",
+          "filename": "market.png",
+          "sha256": "feab9534ddb9482ae384fab5ffba074313b878982d0e678ec3611f1bf662d8b6",
+          "role": "style_and_palette_only"
+        },
+        {
+          "reference_kind": "generated_original",
+          "filename": "order.png",
+          "source_asset_id": "order",
+          "sha256": "bfa39207ba103affe4b80fe045f56cdf09f11e911ebfae8afbf24c2bdc653397",
+          "role": "series style and composition reference",
+          "note": "Preserved generation original; not the native or display export in the repository."
+        }
+      ],
+      "subject_prompt_original": "A bustling five-day market day: crowds, peddlers with A-frame jige, colorful goods, a drum performer.",
+      "review_scope": "384x192 native and 192x96 static composition review only; no finalized in-game illustration slot or crop rule exists.",
+      "source_scene_crop": "none",
+      "aspect_distortion": "none"
+    },
+    {
+      "id": "rain",
+      "label_ko": "비",
+      "category": "cards",
+      "path": "art/cards/rain.png",
+      "native_path": "art/cards/source/rain-native-384x192.png",
+      "native_size": [
+        384,
+        192
+      ],
+      "display_size": [
+        1536,
+        768
+      ],
+      "integer_scale": 4,
+      "aspect_ratio": "2:1",
+      "unique_rgba_colors": 256,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "native_sha256": "552b4c778d738093ae0e087ce24bc18aacb42de6be03c57843ea4d7e10e51b13",
+      "display_sha256": "674bd8ad582c8b6d4d476181d54d3398e2b712c0bc7404b9877284733e6160c0",
+      "native_git_blob_sha": "a1f27fcb6e3361789e3c7e31a1cce364a568360e",
+      "display_git_blob_sha": "afe9c2cd50d5f3ddcbe058660ccc92c81866ec2e",
+      "native_bytes": 62252,
+      "display_bytes": 142542,
+      "generation_source_filename": "rain.png",
+      "generation_source_size": [
+        1774,
+        887
+      ],
+      "generation_source_sha256": "d3cc361e6a4ae2ccfc6b0bd702f0869cb7d9d8325d081c30945c33fe719f5bc6",
+      "source_bytes_preserved": true,
+      "export_method": "Full 2:1 scene sampled with nearest-neighbor to indexed 384x192 (<=256 colors, no dither), without crop or aspect distortion; exact 4x decoded RGBA replication for display.",
+      "exact_4x_rgba_verified": true,
+      "small_review_path": "art/cards/review/rain-192x96.webp",
+      "small_review_size": [
+        192,
+        96
+      ],
+      "visual_review_status": "passed_production_review",
+      "approval_status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "game_ui_integration": "not_performed",
+      "status": "awaiting_user_review",
+      "qa_status": "passed_production_review",
+      "numerical_verification_status": "passed",
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "verification_reference": "art/cards/verification.json",
+      "manifest_reference": "art/cards/manifest.json",
+      "prompt_reference": "art/cards/PROMPTS.json#rain",
+      "reference_images": [
+        {
+          "reference_kind": "repository_asset",
+          "path": "art/shops/paperShop-1.png",
+          "filename": "paperShop-1.png",
+          "sha256": "8e1c9f15464cca011ce0353b25c7cea9e407f22af628b38211ffaf91e5b31157",
+          "role": "style_and_palette_only"
+        },
+        {
+          "reference_kind": "repository_asset",
+          "path": "art/shops/brewery-1.png",
+          "filename": "brewery-1.png",
+          "sha256": "2cbb947fc8bb3c5d67f44b957cb10b83876cddc0f1fece38b60749f3a67d52e4",
+          "role": "style_and_palette_only"
+        }
+      ],
+      "subject_prompt_original": "Heavy summer rain over a Hanseong street, people under straw rain capes, a shopkeeper pulling goods under the eaves.",
+      "review_scope": "384x192 native and 192x96 static composition review only; no finalized in-game illustration slot or crop rule exists.",
+      "source_scene_crop": "none",
+      "aspect_distortion": "none"
+    },
+    {
+      "id": "dump",
+      "label_ko": "덤핑",
+      "category": "cards",
+      "path": "art/cards/dump.png",
+      "native_path": "art/cards/source/dump-native-384x192.png",
+      "native_size": [
+        384,
+        192
+      ],
+      "display_size": [
+        1536,
+        768
+      ],
+      "integer_scale": 4,
+      "aspect_ratio": "2:1",
+      "unique_rgba_colors": 256,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "native_sha256": "eee01059e0551e05eafe38d6635d474e83388e06b20f6720fd878e0d7472fc25",
+      "display_sha256": "6b3ac1bda049a16fce8e02feb6c37d87eaa4bd23a6a32c85e01447896b46ae69",
+      "native_git_blob_sha": "2ffae8cfc0c60bc4c1aa4ebe29f05e5301a98030",
+      "display_git_blob_sha": "4d068faf79c21d1bf5caac7f389ee4db7ced13d7",
+      "native_bytes": 60617,
+      "display_bytes": 140545,
+      "generation_source_filename": "dump.png",
+      "generation_source_size": [
+        1774,
+        887
+      ],
+      "generation_source_sha256": "daca508bb2a2997cb0768ab38d8d03baae4731b329b4f787c8bcb9ee33211c31",
+      "source_bytes_preserved": true,
+      "export_method": "Full 2:1 scene sampled with nearest-neighbor to indexed 384x192 (<=256 colors, no dither), without crop or aspect distortion; exact 4x decoded RGBA replication for display.",
+      "exact_4x_rgba_verified": true,
+      "small_review_path": "art/cards/review/dump-192x96.webp",
+      "small_review_size": [
+        192,
+        96
+      ],
+      "visual_review_status": "passed_production_review",
+      "approval_status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "game_ui_integration": "not_performed",
+      "status": "awaiting_user_review",
+      "qa_status": "passed_production_review",
+      "numerical_verification_status": "passed",
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "verification_reference": "art/cards/verification.json",
+      "manifest_reference": "art/cards/manifest.json",
+      "prompt_reference": "art/cards/PROMPTS.json#dump",
+      "reference_images": [
+        {
+          "reference_kind": "repository_asset",
+          "path": "art/shops/market.png",
+          "filename": "market.png",
+          "sha256": "feab9534ddb9482ae384fab5ffba074313b878982d0e678ec3611f1bf662d8b6",
+          "role": "style_and_palette_only"
+        },
+        {
+          "reference_kind": "generated_original",
+          "filename": "fair.png",
+          "source_asset_id": "fair",
+          "sha256": "602ac5a97b3e0a70741116bb2bf376a5d561b676e8b814d19d4ef1eceb6c8d8b",
+          "role": "series style and composition reference",
+          "note": "Preserved generation original; not the native or display export in the repository."
+        }
+      ],
+      "subject_prompt_original": "A rival merchant's cart unloading a huge pile of cheap goods at the market while other sellers frown.",
+      "review_scope": "384x192 native and 192x96 static composition review only; no finalized in-game illustration slot or crop rule exists.",
+      "source_scene_crop": "none",
+      "aspect_distortion": "none"
+    },
+    {
+      "id": "blight",
+      "label_ko": "흉작",
+      "category": "cards",
+      "path": "art/cards/blight.png",
+      "native_path": "art/cards/source/blight-native-384x192.png",
+      "native_size": [
+        384,
+        192
+      ],
+      "display_size": [
+        1536,
+        768
+      ],
+      "integer_scale": 4,
+      "aspect_ratio": "2:1",
+      "unique_rgba_colors": 256,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "native_sha256": "6639e1583e9351840cb5fc412663ca665feb1ea87ca358887887022aab1ec13a",
+      "display_sha256": "7f7aa2d62d48b7671bb7bb50623d68f22c7572e35d5c7ebd334f4ab20f39c5f2",
+      "native_git_blob_sha": "1b9a746ff9e2c948a8328e5573be6bcad3dba99a",
+      "display_git_blob_sha": "8ea1a1f014aece9883f0258af94575d9ed135c85",
+      "native_bytes": 62983,
+      "display_bytes": 147299,
+      "generation_source_filename": "blight.png",
+      "generation_source_size": [
+        1774,
+        887
+      ],
+      "generation_source_sha256": "fd52c92cff4ca2dfb4ec5da4245cc94427bc316661b8c03fe488bac2988f37a5",
+      "source_bytes_preserved": true,
+      "export_method": "Full 2:1 scene sampled with nearest-neighbor to indexed 384x192 (<=256 colors, no dither), without crop or aspect distortion; exact 4x decoded RGBA replication for display.",
+      "exact_4x_rgba_verified": true,
+      "small_review_path": "art/cards/review/blight-192x96.webp",
+      "small_review_size": [
+        192,
+        96
+      ],
+      "visual_review_status": "passed_production_review",
+      "approval_status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "game_ui_integration": "not_performed",
+      "status": "awaiting_user_review",
+      "qa_status": "passed_production_review",
+      "numerical_verification_status": "passed",
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "verification_reference": "art/cards/verification.json",
+      "manifest_reference": "art/cards/manifest.json",
+      "prompt_reference": "art/cards/PROMPTS.json#blight",
+      "reference_images": [
+        {
+          "reference_kind": "repository_asset",
+          "path": "art/shops/lot.png",
+          "filename": "lot.png",
+          "sha256": "cb2e100161b35fec9fe4544c9236a0601ab3fdeef12c6a835fa5f23eb24f3f31",
+          "role": "style_and_palette_only"
+        },
+        {
+          "reference_kind": "repository_asset",
+          "path": "art/shops/paperShop-1.png",
+          "filename": "paperShop-1.png",
+          "sha256": "8e1c9f15464cca011ce0353b25c7cea9e407f22af628b38211ffaf91e5b31157",
+          "role": "style_and_palette_only"
+        }
+      ],
+      "subject_prompt_original": "Dry cracked farm fields, a worried farmer holding a thin harvest bundle, ox cart half empty.",
+      "review_scope": "384x192 native and 192x96 static composition review only; no finalized in-game illustration slot or crop rule exists.",
+      "source_scene_crop": "none",
+      "aspect_distortion": "none"
+    },
+    {
+      "id": "push",
+      "label_ko": "일꾼 독려",
+      "category": "cards",
+      "path": "art/cards/push.png",
+      "native_path": "art/cards/source/push-native-384x192.png",
+      "native_size": [
+        384,
+        192
+      ],
+      "display_size": [
+        1536,
+        768
+      ],
+      "integer_scale": 4,
+      "aspect_ratio": "2:1",
+      "unique_rgba_colors": 256,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "native_sha256": "a5c3fd87cd042d52140e3e871e1672a147ea10a26280a8a1936d6fdeff1ba1ed",
+      "display_sha256": "764d7a01ace2364b46df41c9545ee759b704e584f2c40a3a8e91034d89f23d2f",
+      "native_git_blob_sha": "f436edbe835e7f6c6a739185b334190eb430dce4",
+      "display_git_blob_sha": "71463d2f20b713df153f0f4c838f6a0a2e753932",
+      "native_bytes": 61844,
+      "display_bytes": 142613,
+      "generation_source_filename": "push.png",
+      "generation_source_size": [
+        1774,
+        887
+      ],
+      "generation_source_sha256": "d7b9119c5a0ad2154e9050afc91b39a7c88af6fc9549c98ae8432fc6c6c7b4b2",
+      "source_bytes_preserved": true,
+      "export_method": "Full 2:1 scene sampled with nearest-neighbor to indexed 384x192 (<=256 colors, no dither), without crop or aspect distortion; exact 4x decoded RGBA replication for display.",
+      "exact_4x_rgba_verified": true,
+      "small_review_path": "art/cards/review/push-192x96.webp",
+      "small_review_size": [
+        192,
+        96
+      ],
+      "visual_review_status": "passed_production_review",
+      "approval_status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "game_ui_integration": "not_performed",
+      "status": "awaiting_user_review",
+      "qa_status": "passed_production_review",
+      "numerical_verification_status": "passed",
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "verification_reference": "art/cards/verification.json",
+      "manifest_reference": "art/cards/manifest.json",
+      "prompt_reference": "art/cards/PROMPTS.json#push",
+      "reference_images": [
+        {
+          "reference_kind": "repository_asset",
+          "path": "art/shops/paperShop-1.png",
+          "filename": "paperShop-1.png",
+          "sha256": "8e1c9f15464cca011ce0353b25c7cea9e407f22af628b38211ffaf91e5b31157",
+          "role": "style_and_palette_only"
+        },
+        {
+          "reference_kind": "repository_asset",
+          "path": "art/shops/brewery-1.png",
+          "filename": "brewery-1.png",
+          "sha256": "2cbb947fc8bb3c5d67f44b957cb10b83876cddc0f1fece38b60749f3a67d52e4",
+          "role": "style_and_palette_only"
+        }
+      ],
+      "subject_prompt_original": "A shop master encouraging tired workers at dusk, lantern light, workers bowing and getting back to work.",
+      "review_scope": "384x192 native and 192x96 static composition review only; no finalized in-game illustration slot or crop rule exists.",
+      "source_scene_crop": "none",
+      "aspect_distortion": "none"
+    },
+    {
+      "id": "dusk",
+      "label_ko": "해 질 녘 정산",
+      "category": "cards",
+      "path": "art/cards/dusk.png",
+      "native_path": "art/cards/source/dusk-native-384x192.png",
+      "native_size": [
+        384,
+        192
+      ],
+      "display_size": [
+        1536,
+        768
+      ],
+      "integer_scale": 4,
+      "aspect_ratio": "2:1",
+      "unique_rgba_colors": 256,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "native_sha256": "28a72c9a2a326f6d8de32f01cb8b7ea49d99ebf82b0d924b7be274314d4f4f3f",
+      "display_sha256": "3c5c9f5748c9efae3322f38bc3b4329d2a38ed963c82ed36a2ddd2e5e340d100",
+      "native_git_blob_sha": "b04f328ca7e12a4e598a889e5131f86870c4141f",
+      "display_git_blob_sha": "73f3ca7bc4ced215ccc48b6395f5e24c9e956857",
+      "native_bytes": 56268,
+      "display_bytes": 129707,
+      "generation_source_filename": "dusk.png",
+      "generation_source_size": [
+        1774,
+        887
+      ],
+      "generation_source_sha256": "f80914006294a4668fea43e71369c8bd1922cd5a0c46cb491d2e92bc86c946c4",
+      "source_bytes_preserved": true,
+      "export_method": "Full 2:1 scene sampled with nearest-neighbor to indexed 384x192 (<=256 colors, no dither), without crop or aspect distortion; exact 4x decoded RGBA replication for display.",
+      "exact_4x_rgba_verified": true,
+      "small_review_path": "art/cards/review/dusk-192x96.webp",
+      "small_review_size": [
+        192,
+        96
+      ],
+      "visual_review_status": "passed_production_review",
+      "approval_status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "game_ui_integration": "not_performed",
+      "status": "awaiting_user_review",
+      "qa_status": "passed_production_review",
+      "numerical_verification_status": "passed",
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "verification_reference": "art/cards/verification.json",
+      "manifest_reference": "art/cards/manifest.json",
+      "prompt_reference": "art/cards/PROMPTS.json#dusk",
+      "reference_images": [
+        {
+          "reference_kind": "repository_asset",
+          "path": "art/shops/home.png",
+          "filename": "home.png",
+          "sha256": "31fbb25159ac9cd2f38f9093d3f9b517e551ebe0847fa9e4da20d41d400ace3b",
+          "role": "style_and_palette_only"
+        }
+      ],
+      "subject_prompt_original": "A merchant at dusk counting strings of coins (yeopjeon) at a low desk by lamplight, ledger open.",
+      "review_scope": "384x192 native and 192x96 static composition review only; no finalized in-game illustration slot or crop rule exists.",
+      "source_scene_crop": "none",
+      "aspect_distortion": "none",
+      "historical_interpretation": "Use small generic copper-alloy round coins with square holes and plain backs. Do not depict or name Sangpyeong Tongbo inscriptions. The scene follows the game's abstract money-accounting language and is not a reconstruction of widespread coin use in Hanseong in 1600."
+    },
+    {
+      "id": "unlock",
+      "label_ko": "새 단계 해금",
+      "category": "cards",
+      "path": "art/cards/unlock.png",
+      "native_path": "art/cards/source/unlock-native-384x192.png",
+      "native_size": [
+        384,
+        192
+      ],
+      "display_size": [
+        1536,
+        768
+      ],
+      "integer_scale": 4,
+      "aspect_ratio": "2:1",
+      "unique_rgba_colors": 256,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "native_sha256": "3355d30765429a8f0449ef6afe9aee7d7f47b71bace290f83e1e39f684153750",
+      "display_sha256": "9d56e1e6e36fcf4337f0950613bf0f6263b979e424c657101b7d874642adea4f",
+      "native_git_blob_sha": "3328c732e58a7df4bfb6bb112fffd54322a4ace3",
+      "display_git_blob_sha": "cf83a25c79234f7325f693e98a6d6ac0079cf1a9",
+      "native_bytes": 61669,
+      "display_bytes": 142629,
+      "generation_source_filename": "unlock.png",
+      "generation_source_size": [
+        1774,
+        887
+      ],
+      "generation_source_sha256": "31824e49bd38bb37102e3983a6a9fc26454e2d7e34b78508866b0d0be13d0bb1",
+      "source_bytes_preserved": true,
+      "export_method": "Full 2:1 scene sampled with nearest-neighbor to indexed 384x192 (<=256 colors, no dither), without crop or aspect distortion; exact 4x decoded RGBA replication for display.",
+      "exact_4x_rgba_verified": true,
+      "small_review_path": "art/cards/review/unlock-192x96.webp",
+      "small_review_size": [
+        192,
+        96
+      ],
+      "visual_review_status": "passed_production_review",
+      "approval_status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "game_ui_integration": "not_performed",
+      "status": "awaiting_user_review",
+      "qa_status": "passed_production_review",
+      "numerical_verification_status": "passed",
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "verification_reference": "art/cards/verification.json",
+      "manifest_reference": "art/cards/manifest.json",
+      "prompt_reference": "art/cards/PROMPTS.json#unlock",
+      "reference_images": [
+        {
+          "reference_kind": "repository_asset",
+          "path": "art/shops/paperShop-2.png",
+          "filename": "paperShop-2.png",
+          "sha256": "998cbe58fb1fd5e64abec2e43bebaab85a6c42338c5adaaa87d93fce165d5056",
+          "role": "style_and_palette_only"
+        },
+        {
+          "reference_kind": "generated_original",
+          "filename": "dusk.png",
+          "source_asset_id": "dusk",
+          "sha256": "f80914006294a4668fea43e71369c8bd1922cd5a0c46cb491d2e92bc86c946c4",
+          "role": "series style and composition reference",
+          "note": "Preserved generation original; not the native or display export in the repository."
+        }
+      ],
+      "subject_prompt_original": "A proud shop owner hanging a new wooden signboard over an expanded shop, neighbors watching (the signboard is blank).",
+      "review_scope": "384x192 native and 192x96 static composition review only; no finalized in-game illustration slot or crop rule exists.",
+      "source_scene_crop": "none",
+      "aspect_distortion": "none"
     }
-  ]
+  ],
+  "cards_verification_status": "passed_production_review",
+  "cards_ui_context": {
+    "source_commit": "62999d779c989bed35be6f1d2445cfadf3eae6c7",
+    "files": [
+      "event-card.js",
+      "dusk-card.js",
+      "unlock-card.js",
+      "style.css"
+    ],
+    "observed_event_dialog_width_css": "min(380px, 92vw)",
+    "existing_event_image_slot": false,
+    "existing_dusk_image_slot": false,
+    "existing_unlock_image_slot": false,
+    "art_delivery_ratio": "2:1",
+    "native_size": [
+      384,
+      192
+    ],
+    "display_size": [
+      1536,
+      768
+    ],
+    "review_sizes": [
+      [
+        384,
+        192
+      ],
+      [
+        192,
+        96
+      ]
+    ],
+    "review_scope": "Native and half-size static review previews only. No finalized in-game image area or crop rules exist in these card implementations.",
+    "game_integration": "not_performed"
+  }
 }

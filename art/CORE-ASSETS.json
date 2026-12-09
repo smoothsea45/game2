@@ -6,12 +6,13 @@
   "counts": {
     "planned_total": 101,
     "core_files_ready": 43,
-    "total_produced": 50,
+    "total_produced": 58,
     "textures": 7,
     "items": 21,
     "portraits": 8,
     "shops": 14,
-    "remaining_to_produce": 51
+    "remaining_to_produce": 43,
+    "cards": 8
   },
   "status": "core_files_ready; review_states_mixed; core_UI_connected_with_recruit_candidate_portrait_mappings_remaining",
   "approval_summary": {
@@ -22,17 +23,36 @@
   },
   "game_ui_integration": "connected_with_remaining_elder_and_maid_recruit_candidate_mappings",
   "next_phase": {
-    "name": "이벤트 카드",
-    "count": 8,
+    "name": "개선 아이콘",
+    "count": 27,
     "paths": [
-      "art/cards/order.png",
-      "art/cards/fair.png",
-      "art/cards/rain.png",
-      "art/cards/dump.png",
-      "art/cards/blight.png",
-      "art/cards/push.png",
-      "art/cards/dusk.png",
-      "art/cards/unlock.png"
+      "art/upgrades/paperShop-발틀 개량.png",
+      "art/upgrades/paperShop-창고 확장.png",
+      "art/upgrades/paperShop-판매칸.png",
+      "art/upgrades/paperShop-작업대 추가.png",
+      "art/upgrades/paperShop-발틀 하나 더.png",
+      "art/upgrades/paperShop-큰 창고.png",
+      "art/upgrades/paperShop-능화판.png",
+      "art/upgrades/paperShop-큰 판매대.png",
+      "art/upgrades/paperShop-작업대 하나 더.png",
+      "art/upgrades/brewery-누룩방.png",
+      "art/upgrades/brewery-독 창고.png",
+      "art/upgrades/brewery-술청.png",
+      "art/upgrades/brewery-큰 술독.png",
+      "art/upgrades/brewery-누룩방 하나 더.png",
+      "art/upgrades/brewery-큰 독 창고.png",
+      "art/upgrades/brewery-소줏고리.png",
+      "art/upgrades/brewery-큰 술청.png",
+      "art/upgrades/brewery-술독 하나 더.png",
+      "art/upgrades/riceCake-큰 시루.png",
+      "art/upgrades/riceCake-쌀 광.png",
+      "art/upgrades/riceCake-떡 판매대.png",
+      "art/upgrades/riceCake-떡판 추가.png",
+      "art/upgrades/riceCake-시루 하나 더.png",
+      "art/upgrades/riceCake-큰 쌀 광.png",
+      "art/upgrades/riceCake-약과판.png",
+      "art/upgrades/riceCake-큰 판매대.png",
+      "art/upgrades/riceCake-떡판 하나 더.png"
     ]
   },
   "category_manifests": {
