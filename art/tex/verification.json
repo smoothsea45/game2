@@ -1,0 +1,382 @@
+{
+  "schema_version": "1.0",
+  "project": "한성가록",
+  "date": "2026-12-09",
+  "scope": "Phase 4 textures: seven new material tiles",
+  "status": "passed_production_review",
+  "user_approval": "awaiting_user_review",
+  "numeric_verification": {
+    "numeric_status": "passed",
+    "assets_checked": 7,
+    "display_png_count": 7,
+    "native_png_count": 7,
+    "repeat_preview_count": 7,
+    "visual_status": "passed_production_review",
+    "checks": [
+      {
+        "id": "hanji-ui",
+        "checks": {
+          "native_size_256": true,
+          "display_size_1024": true,
+          "native_indexed_png": true,
+          "palette_limit": true,
+          "fully_opaque": true,
+          "exact_4x_pixels": true,
+          "exact_3x3_repeat": true,
+          "native_hash_matches": true,
+          "display_hash_matches": true,
+          "generated_source_preserved": true
+        },
+        "display_pixel_mismatches": 0
+      },
+      {
+        "id": "mudwall",
+        "checks": {
+          "native_size_256": true,
+          "display_size_1024": true,
+          "native_indexed_png": true,
+          "palette_limit": true,
+          "fully_opaque": true,
+          "exact_4x_pixels": true,
+          "exact_3x3_repeat": true,
+          "native_hash_matches": true,
+          "display_hash_matches": true,
+          "generated_source_preserved": true
+        },
+        "display_pixel_mismatches": 0
+      },
+      {
+        "id": "wood",
+        "checks": {
+          "native_size_256": true,
+          "display_size_1024": true,
+          "native_indexed_png": true,
+          "palette_limit": true,
+          "fully_opaque": true,
+          "exact_4x_pixels": true,
+          "exact_3x3_repeat": true,
+          "native_hash_matches": true,
+          "display_hash_matches": true,
+          "generated_source_preserved": true
+        },
+        "display_pixel_mismatches": 0
+      },
+      {
+        "id": "giwa",
+        "checks": {
+          "native_size_256": true,
+          "display_size_1024": true,
+          "native_indexed_png": true,
+          "palette_limit": true,
+          "fully_opaque": true,
+          "exact_4x_pixels": true,
+          "exact_3x3_repeat": true,
+          "native_hash_matches": true,
+          "display_hash_matches": true,
+          "generated_source_preserved": true
+        },
+        "display_pixel_mismatches": 0
+      },
+      {
+        "id": "thatch",
+        "checks": {
+          "native_size_256": true,
+          "display_size_1024": true,
+          "native_indexed_png": true,
+          "palette_limit": true,
+          "fully_opaque": true,
+          "exact_4x_pixels": true,
+          "exact_3x3_repeat": true,
+          "native_hash_matches": true,
+          "display_hash_matches": true,
+          "generated_source_preserved": true
+        },
+        "display_pixel_mismatches": 0
+      },
+      {
+        "id": "road",
+        "checks": {
+          "native_size_256": true,
+          "display_size_1024": true,
+          "native_indexed_png": true,
+          "palette_limit": true,
+          "fully_opaque": true,
+          "exact_4x_pixels": true,
+          "exact_3x3_repeat": true,
+          "native_hash_matches": true,
+          "display_hash_matches": true,
+          "generated_source_preserved": true
+        },
+        "display_pixel_mismatches": 0
+      },
+      {
+        "id": "stone",
+        "checks": {
+          "native_size_256": true,
+          "display_size_1024": true,
+          "native_indexed_png": true,
+          "palette_limit": true,
+          "fully_opaque": true,
+          "exact_4x_pixels": true,
+          "exact_3x3_repeat": true,
+          "native_hash_matches": true,
+          "display_hash_matches": true,
+          "generated_source_preserved": true
+        },
+        "display_pixel_mismatches": 0
+      }
+    ]
+  },
+  "preview_verification": {
+    "overview": {
+      "path": "art/tex/preview-all.webp",
+      "size": [
+        1208,
+        824
+      ],
+      "bytes": 555980,
+      "pixels_preserved": true
+    },
+    "legibility": {
+      "path": "art/tex/review/hanji-ui-legibility.webp",
+      "size": [
+        768,
+        512
+      ],
+      "bytes": 104288,
+      "ink": "#29382e",
+      "font_sizes_px": [
+        14,
+        16,
+        18
+      ]
+    },
+    "input_pngs_unchanged": 14
+  },
+  "visual_review": {
+    "method": "Inspect each decoded 256x256 material tiled 3x3 at 1:1 pixels; inspect the seven-material sheet and hanji with the existing #29382e UI ink at 14/16/18px. Numerical wrap differences are supporting indicators, not a zero-error periodicity claim.",
+    "review_count": 7,
+    "assets": [
+      {
+        "id": "hanji-ui",
+        "status": "passed_production_review",
+        "repeat_preview": "art/tex/review/hanji-ui-repeat-3x3.webp",
+        "note": "Low-contrast cream fibers; no conspicuous rectangle or brightness step in a 3x3 repeat. Primary UI ink remains readable at 14, 16 and 18px in the supplied example."
+      },
+      {
+        "id": "mudwall",
+        "status": "passed_production_review",
+        "repeat_preview": "art/tex/review/mudwall-repeat-3x3.webp",
+        "note": "Ochre plaster with sparse straw and small stones; no conspicuous straight seam, border or broad stain in the 3x3 repeat."
+      },
+      {
+        "id": "wood",
+        "status": "passed_production_review",
+        "repeat_preview": "art/tex/review/wood-repeat-3x3.webp",
+        "note": "Vertical pine grain remains continuous across repeats; no conspicuous cross-grain horizontal boundary or unique oversized knot."
+      },
+      {
+        "id": "giwa",
+        "status": "passed_production_review",
+        "repeat_preview": "art/tex/review/giwa-repeat-3x3.webp",
+        "note": "Regular dark warm-gray roof-tile rows; wrap transitions fall within the normal pattern boundaries and do not form a conspicuous tile rectangle in the 3x3 view."
+      },
+      {
+        "id": "thatch",
+        "status": "passed_production_review",
+        "repeat_preview": "art/tex/review/thatch-repeat-3x3.webp",
+        "note": "Golden-brown straw and rope pattern continues across repeat boundaries; no conspicuous square border or brightness step."
+      },
+      {
+        "id": "road",
+        "status": "passed_production_review",
+        "repeat_preview": "art/tex/review/road-repeat-3x3.webp",
+        "note": "Sparse gravel and short faint track marks repeat without a conspicuous straight seam, broad brightness band or isolated large stain."
+      },
+      {
+        "id": "stone",
+        "status": "passed_production_review",
+        "repeat_preview": "art/tex/review/stone-repeat-3x3.webp",
+        "note": "Irregular foundation stones and restrained joints continue across repeat boundaries; local repetition is traceable but no independent tile rectangle or conspicuous clipped stone is visible."
+      }
+    ]
+  },
+  "seam_metrics": [
+    {
+      "id": "hanji-ui",
+      "metrics": {
+        "horizontal": {
+          "interior_adjacent_mean": 1.1969,
+          "interior_boundary_p95": 2.2917,
+          "wrap_adjacent_mean": 1.5573,
+          "wrap_pixel_p95": 3.3333,
+          "wrap_to_interior_ratio": 1.3011,
+          "wrap_percentile_among_interior_boundaries": 0.6627,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        },
+        "vertical": {
+          "interior_adjacent_mean": 1.485,
+          "interior_boundary_p95": 2.6979,
+          "wrap_adjacent_mean": 1.651,
+          "wrap_pixel_p95": 4.3333,
+          "wrap_to_interior_ratio": 1.1118,
+          "wrap_percentile_among_interior_boundaries": 0.6039,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        }
+      }
+    },
+    {
+      "id": "mudwall",
+      "metrics": {
+        "horizontal": {
+          "interior_adjacent_mean": 3.4882,
+          "interior_boundary_p95": 5.7148,
+          "wrap_adjacent_mean": 4.2461,
+          "wrap_pixel_p95": 11,
+          "wrap_to_interior_ratio": 1.2173,
+          "wrap_percentile_among_interior_boundaries": 0.4824,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        },
+        "vertical": {
+          "interior_adjacent_mean": 4.2936,
+          "interior_boundary_p95": 7.1354,
+          "wrap_adjacent_mean": 4.375,
+          "wrap_pixel_p95": 10.6667,
+          "wrap_to_interior_ratio": 1.019,
+          "wrap_percentile_among_interior_boundaries": 0.4392,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        }
+      }
+    },
+    {
+      "id": "wood",
+      "metrics": {
+        "horizontal": {
+          "interior_adjacent_mean": 8.2329,
+          "interior_boundary_p95": 15.7839,
+          "wrap_adjacent_mean": 9.6029,
+          "wrap_pixel_p95": 23,
+          "wrap_to_interior_ratio": 1.1664,
+          "wrap_percentile_among_interior_boundaries": 0.7216,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        },
+        "vertical": {
+          "interior_adjacent_mean": 1.8013,
+          "interior_boundary_p95": 4.1328,
+          "wrap_adjacent_mean": 3.7604,
+          "wrap_pixel_p95": 11.3333,
+          "wrap_to_interior_ratio": 2.0877,
+          "wrap_percentile_among_interior_boundaries": 0.851,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        }
+      }
+    },
+    {
+      "id": "giwa",
+      "metrics": {
+        "horizontal": {
+          "interior_adjacent_mean": 7.2197,
+          "interior_boundary_p95": 22.418,
+          "wrap_adjacent_mean": 19.9505,
+          "wrap_pixel_p95": 34.6667,
+          "wrap_to_interior_ratio": 2.7633,
+          "wrap_percentile_among_interior_boundaries": 0.9373,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        },
+        "vertical": {
+          "interior_adjacent_mean": 5.3078,
+          "interior_boundary_p95": 16.6615,
+          "wrap_adjacent_mean": 9.0234,
+          "wrap_pixel_p95": 20,
+          "wrap_to_interior_ratio": 1.7,
+          "wrap_percentile_among_interior_boundaries": 0.8275,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        }
+      }
+    },
+    {
+      "id": "thatch",
+      "metrics": {
+        "horizontal": {
+          "interior_adjacent_mean": 14.992,
+          "interior_boundary_p95": 31.901,
+          "wrap_adjacent_mean": 14.7383,
+          "wrap_pixel_p95": 36.6667,
+          "wrap_to_interior_ratio": 0.9831,
+          "wrap_percentile_among_interior_boundaries": 0.5333,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        },
+        "vertical": {
+          "interior_adjacent_mean": 9.1273,
+          "interior_boundary_p95": 23.0924,
+          "wrap_adjacent_mean": 12.7253,
+          "wrap_pixel_p95": 31.6667,
+          "wrap_to_interior_ratio": 1.3942,
+          "wrap_percentile_among_interior_boundaries": 0.8,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        }
+      }
+    },
+    {
+      "id": "road",
+      "metrics": {
+        "horizontal": {
+          "interior_adjacent_mean": 4.9549,
+          "interior_boundary_p95": 8.2188,
+          "wrap_adjacent_mean": 5.6185,
+          "wrap_pixel_p95": 14,
+          "wrap_to_interior_ratio": 1.1339,
+          "wrap_percentile_among_interior_boundaries": 0.6235,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        },
+        "vertical": {
+          "interior_adjacent_mean": 7.1548,
+          "interior_boundary_p95": 10.1576,
+          "wrap_adjacent_mean": 8.9453,
+          "wrap_pixel_p95": 20,
+          "wrap_to_interior_ratio": 1.2503,
+          "wrap_percentile_among_interior_boundaries": 0.7569,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        }
+      }
+    },
+    {
+      "id": "stone",
+      "metrics": {
+        "horizontal": {
+          "interior_adjacent_mean": 13.8515,
+          "interior_boundary_p95": 21.1914,
+          "wrap_adjacent_mean": 11.181,
+          "wrap_pixel_p95": 29.6667,
+          "wrap_to_interior_ratio": 0.8072,
+          "wrap_percentile_among_interior_boundaries": 0.298,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        },
+        "vertical": {
+          "interior_adjacent_mean": 15.7589,
+          "interior_boundary_p95": 29.168,
+          "wrap_adjacent_mean": 17.0156,
+          "wrap_pixel_p95": 61.3333,
+          "wrap_to_interior_ratio": 1.0797,
+          "wrap_percentile_among_interior_boundaries": 0.5451,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        }
+      }
+    }
+  ],
+  "hanji_ui_ink_contrast": {
+    "ink_hex": "#29382e",
+    "minimum_luminance_contrast": 8.4606,
+    "mean_luminance_contrast": 9.477,
+    "note": "Computed for the existing UI primary ink color; this is not a full UI accessibility audit."
+  },
+  "limitations": [
+    "Source asset QA and game integration are separate. These seven textures have not been connected to the live UI or 3D materials in this change.",
+    "The 3x3 repeat review found no conspicuous seam; opposite edge pixels are not asserted to be numerically identical.",
+    "Final in-game texture scale, geometry UVs, lighting and mip/filter behavior need to be checked when the textures are integrated."
+  ],
+  "preservation": {
+    "generated_originals_preserved": 7,
+    "existing_core_asset_images_changed": 0
+  }
+}

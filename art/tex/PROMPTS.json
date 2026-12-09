@@ -1,0 +1,240 @@
+{
+  "schema_version": "1.0",
+  "project": "한성가록",
+  "created_date": "2026-12-09",
+  "style_id": "HSG-RTS90-v1",
+  "asset_count": 7,
+  "scope": "Verbatim executed generation prompts for seven textures; local generation paths and service output hints are excluded.",
+  "reference_role": "Existing shop images provide color/material style only. These outputs are flat material tiles, not shop scenes.",
+  "assets": [
+    {
+      "id": "hanji-ui",
+      "path": "art/tex/hanji-ui.png",
+      "label_ko": "UI 한지",
+      "source_batch_filename": "batch-paper-wall-wood.json",
+      "subject_prompt_original": "Cream hanji paper with visible long fibers, very subtle, for UI panel backgrounds.",
+      "prompt": "Use case: stylized-concept.\nAsset type: one seamless repeating hanji-paper UI texture for a Korean Joseon historical strategy game.\nImage 1 is a STYLE AND COLOR REFERENCE ONLY: use its restrained warm cream/earth palette and deliberate 1990s RTS pixel clusters. Do not depict the workshop, building, people, objects, or lighting from the reference.\nPrimary request: draw only a full-canvas flat surface of clean Korean hanji paper, bright warm cream close to #F1E5CF, with a few long pale mulberry fibers. Quiet, clean and calm; text will sit over this texture.\nStyle: genuine native pixel art designed on a 256×256 grid, shown as a 1024×1024 square with crisp 4×4 square pixels. Deliberate connected pixel clusters and stepped fibers, roughly 8–16 closely related cream colors. No photographic grain, no painting, no blur, no smooth gradients, no antialiasing.\nComposition: flat orthographic face-on material, identical scale everywhere, material fills every pixel to all four corners. Very low contrast: most of the tile remains the cream base; tiny fiber marks stay only slightly lighter or darker. Do not add flecks resembling dirt, stains, creases, writing, ink, borders, or a paper-sheet silhouette.\nLighting: perfectly even diffuse flat albedo, no directional shadow, no vignette, no brighter center or darker edges.\nTiling: seamless in both horizontal and vertical directions. Opposite edges must continue the same tone and fibers with no interruption; no straight frame line or edge band. Randomly dispersed small detail, no obvious repeated central motif or large blotches.\nOutput: a single opaque square material tile, 1024×1024. No text, logo, watermark, sample panel, material ball, scene, margins, transparency, or checkerboard.",
+      "reference_images": [
+        {
+          "path": "art/shops/paperShop-1.png",
+          "filename": "paperShop-1.png",
+          "sha256": "8e1c9f15464cca011ce0353b25c7cea9e407f22af628b38211ffaf91e5b31157",
+          "role": "style_and_palette_only"
+        }
+      ],
+      "generation_source": {
+        "filename": "hanji-ui.png",
+        "sha256": "5b81b2cd4a029c11cdf0c86f4318c40b1a843a9bf6cd782ad6157124dd7a3d45",
+        "size": [
+          1254,
+          1254
+        ],
+        "original_preserved": true
+      },
+      "requested_size": [
+        1024,
+        1024
+      ],
+      "transparent_background_requested": false,
+      "generation_mode": "built-in imagegen"
+    },
+    {
+      "id": "mudwall",
+      "path": "art/tex/mudwall.png",
+      "label_ko": "흙벽",
+      "source_batch_filename": "batch-paper-wall-wood.json",
+      "subject_prompt_original": "Light ochre mud-plaster wall with straw fibers and a few small stones.",
+      "prompt": "Use case: stylized-concept.\nAsset type: one seamless repeating mud-plaster wall material texture for a Joseon Korean historical strategy game.\nImage 1 is a STYLE AND COLOR REFERENCE ONLY: match its warm earthy 1990s RTS pixel art vocabulary. Do not depict the building, roof, people, objects, vignette or lighting.\nPrimary request: the continuous flat surface of a traditional light ochre mud-plaster wall. Sandy beige clay with tiny sparse straw fibers and a few small embedded pebbles, subtle hand-troweled irregularity. Dry and well maintained. No masonry pattern or beams.\nStyle: genuine native pixel art deliberately drawn on a 256×256 grid, presented as 1024×1024 with clear 4×4 square pixels, connected pixel clusters and restrained dither only where useful, about 32 related ochre/sand/clay colors. Large quiet areas with just enough texture to identify earth plaster. No photoreal texture, watercolor, smeared brushwork, antialiasing or blurry grain.\nComposition: orthographic face-on material swatch, completely fills the square canvas from edge to edge, no frame, margins or object silhouette. No bricks, wood beams, holes, graffiti, large cracks, decorative patterns, rubble, green plants or centered object. Fibers and pebbles remain small and evenly scattered.\nLighting: perfectly uniform flat diffuse albedo. No directional light or cast shadow; no top-to-bottom gradient or vignette.\nSeamless repeat: left and right edges continue the material at identical average color and detail density, and top and bottom also continue. Any pattern crossing an edge wraps to the opposite edge at the same place. No visible seam, edge border, dark rim, bright center, repeated large blotch or obvious isolated landmark.\nOutput: a single square opaque 1024×1024 tile. No text, logo, watermark, label, sample sphere, comparison sheet, transparency or checkerboard.",
+      "reference_images": [
+        {
+          "path": "art/shops/paperShop-1.png",
+          "filename": "paperShop-1.png",
+          "sha256": "8e1c9f15464cca011ce0353b25c7cea9e407f22af628b38211ffaf91e5b31157",
+          "role": "style_and_palette_only"
+        }
+      ],
+      "generation_source": {
+        "filename": "mudwall.png",
+        "sha256": "8020f21c5a89aab2a5f1c6f90267f4b8c4249b14e8b6a53eb91ce4e4f564bc80",
+        "size": [
+          1254,
+          1254
+        ],
+        "original_preserved": true
+      },
+      "requested_size": [
+        1024,
+        1024
+      ],
+      "transparent_background_requested": false,
+      "generation_mode": "built-in imagegen"
+    },
+    {
+      "id": "wood",
+      "path": "art/tex/wood.png",
+      "label_ko": "목재",
+      "source_batch_filename": "batch-paper-wall-wood.json",
+      "subject_prompt_original": "Weathered brown pine wood planks, vertical grain, for pillars and doors.",
+      "prompt": "Use case: stylized-concept.\nAsset type: one seamless repeating pine-wood material tile for the pillars and doors of a Joseon Korean historical strategy game.\nImage 1 is a STYLE AND COLOR REFERENCE ONLY: match the warm brown wooden beams of the approved workshop and its 1990s RTS pixel clusters. Do not reproduce any part of the workshop scene or its lighting.\nPrimary request: a flat, full-canvas surface of weathered medium-brown Korean pine wood, vertical grain, four simple vertical plank widths repeating horizontally. Thin subtle irregular vertical joints between planks, visible elongated grain formed from crisp stepped pixel strokes. A few small dark grain flecks; no large knots or attention-grabbing shapes. Keep the wood useful at small scale.\nStyle: true native pixel art drawn on a 256×256 logical grid and enlarged to a 1024×1024 square, with crisp 4×4 pixels and coherent pixel clusters. Restrained approximately 24–32 warm umber, chestnut, ochre-brown and dusty tan colors. No photographic wood scan, blur, painterly brushwork, antialiasing, speckled noise or smooth gradients.\nComposition: completely flat orthographic face-on material surface, fills every pixel of the canvas, vertical grain runs up and down everywhere, no perspective, no frame, no outer bevel, no separate floating boards, no horizontal crosspiece, no nails, no carving, no tools.\nLighting: uniform neutral diffuse albedo; plank-to-plank differences are restrained. Do not bake directional shadows, a light source, vignette, bright middle or dark margins into the tile.\nTile continuity: seamless and periodic in both axes. Vertical plank joints and grain continue naturally across the top/bottom boundary at the same horizontal coordinates; the left and right edge continue the same plank repetition. All edges match in brightness and detail density, without a terminating board end. No distinctive mirrored knots or symmetrical motifs. No visual seam when arranged as a 3×3 repeat.\nOutput: single opaque 1024×1024 square. No lettering, logo, watermark, comparison panel, material sphere, object, sky, transparency or checkerboard.",
+      "reference_images": [
+        {
+          "path": "art/shops/paperShop-1.png",
+          "filename": "paperShop-1.png",
+          "sha256": "8e1c9f15464cca011ce0353b25c7cea9e407f22af628b38211ffaf91e5b31157",
+          "role": "style_and_palette_only"
+        }
+      ],
+      "generation_source": {
+        "filename": "wood.png",
+        "sha256": "734bd8e82a3306e5c667ae781da91b2f95029a91d205513a06bda049719af2c0",
+        "size": [
+          1254,
+          1254
+        ],
+        "original_preserved": true
+      },
+      "requested_size": [
+        1024,
+        1024
+      ],
+      "transparent_background_requested": false,
+      "generation_mode": "built-in imagegen"
+    },
+    {
+      "id": "giwa",
+      "path": "art/tex/giwa.png",
+      "label_ko": "기와",
+      "source_batch_filename": "batch-roofs.json",
+      "subject_prompt_original": "Dark grey Korean giwa clay roof tiles in rows, concave and convex tiles alternating.",
+      "prompt": "Use case: stylized-concept.\nAsset type: one production game texture tile for Hanseong Garok, a 1600 Joseon Korean village in a classic 1990s RTS pixel-art style.\nPrimary request: create ONLY an opaque seamless dark-grey Korean giwa roof MATERIAL, square 1024x1024. NOT a picture of a roof, NOT a building. Fill the entire square edge to edge with the material.\nInput images: the provided home.png is ONLY a palette and pixel-art style reference; do not copy its building, perspective, scenery, outline or background.\nSubject: regular aligned vertical runs of traditional Korean curved clay roofing, concave broad amkiwa channels alternating with narrower convex sukiwa cap rows; small horizontal overlapping tile joints, restrained handcrafted weathering. The relief is communicated with modest local palette steps. A neutral warm charcoal grey range, harmonizing with the muted earthen browns of the reference. The tile rows run exactly vertically and their widths stay constant. No diagonal perspective, roof eaves, ridge, ornaments, wood, sky or surroundings.\nComposition: flat perpendicular orthographic material scan, even scale, no vanishing points. Make a rigorously repeating pattern: opposite LEFT/RIGHT boundaries join continuously with matching tile geometry and tone; opposite TOP/BOTTOM boundaries join continuously with matching courses and tone. Include whole numbers of identical-width repeat periods, keep the pattern phase correct at both boundaries. No border frame, outer gutter, edge darkening or corner fading.\nStyle: intentionally drawn native pixel art, about 256x256 logical pixels enlarged 4x with nearest-neighbor appearance, large coherent pixel clusters, crisp stair-step edges, limited 32-64 colour palette, no photographic detail, no soft brush, no filter or blur, no smooth vector outlines.\nLighting: flat even ambient albedo, uniformly balanced brightness across the entire tile, no directional light gradient, no baked cast shadows, no specular highlights or glossy light bands. Contrast between cap and channel should remain moderate, not deep black gaps.\nAvoid: any text, letters, symbols, watermark, labels, decorative border, isolated subject, poster layout, checkerboard, transparency, mirrored symmetry, prominent crack motifs, large distinctive stains.\nOutput ONLY the single square opaque seamless pixel-art texture.",
+      "reference_images": [
+        {
+          "path": "art/shops/home.png",
+          "filename": "home.png",
+          "sha256": "31fbb25159ac9cd2f38f9093d3f9b517e551ebe0847fa9e4da20d41d400ace3b",
+          "role": "style_and_palette_only"
+        }
+      ],
+      "generation_source": {
+        "filename": "giwa.png",
+        "sha256": "281325e57f75ffdce72fd0968a7b8ae26ae54c6963629f5a9f6e021b4765abda",
+        "size": [
+          1254,
+          1254
+        ],
+        "original_preserved": true
+      },
+      "requested_size": [
+        1024,
+        1024
+      ],
+      "transparent_background_requested": false,
+      "generation_mode": "built-in imagegen"
+    },
+    {
+      "id": "thatch",
+      "path": "art/tex/thatch.png",
+      "label_ko": "초가지붕",
+      "source_batch_filename": "batch-roofs.json",
+      "subject_prompt_original": "Golden-brown rice-straw thatch (choga roof) with rope netting.",
+      "prompt": "Use case: stylized-concept.\nAsset type: one opaque seamless material texture tile for Hanseong Garok, a 1600 Joseon Korean village in a classic 1990s RTS pixel-art style.\nPrimary request: create ONLY a square 1024x1024 TILEABLE RICE-STRAW THATCH MATERIAL. This is a flat material swatch filling every pixel from edge to edge, not an image of a roof or an object.\nInput images: paperShop-1.png is a reference ONLY for the golden-brown straw palette and chunky pixel-art vocabulary. Do not copy the roof shape, lighting, building, perspective, people or scenery.\nSubject: dense overlapping rice-straw bundles in shallow horizontal courses, the individual straw lengths mostly vertical, restrained small variation between warm ochre, honey tan and muted umber. A thin rice-straw rope net ties the thatch down, widely spaced vertical and horizontal cords with subtle knots. Straw and rope should remain easy to distinguish at small size. Avoid excessively regular tiled squares: the straw fibers and small tufts vary naturally while the overall repeated layout remains periodic.\nComposition: perpendicular orthographic surface, uniform scale and level brightness, no perspective, no eaves, ridge or outer silhouette, no background.\nCRITICAL TILEABILITY: form one complete repeat unit with exact wrap-around layout on all four sides. The vertical straw courses and rope net continue seamlessly from the bottom back to the top and from the right back to the left. Keep cords straight and pattern phase aligned. Left/right tone and top/bottom tone match. No border, frame, edge fading, darker band at any image edge or corner.\nStyle: DRAWN PIXEL ART at approximately 256x256 logical resolution, enlarged as chunky 4x4 square pixels, clear deliberate small pixel clusters and stair-step fibers. Limited 32-64 colour palette. Restrained detail, no photographic grain, no painted brush, no smooth lines, no gradient or soft blur. Golden wheat and tan harmonize with the reference building.\nLighting: completely even neutral ambient albedo with only modest local palette steps separating straw fibers and rope, no directional sunlight, no projected shadow, no glossy highlights. Overall tone stays balanced across the full square.\nAvoid: writing, labels, watermark, borders, ornaments, colored ribbon, checkerboard, alpha, seams, thick black gaps, a large distinctive unique stain, mirrored quadrant symmetry, rosette patterns, any building.\nOutput ONLY the single square opaque seamless pixel-art texture.",
+      "reference_images": [
+        {
+          "path": "art/shops/paperShop-1.png",
+          "filename": "paperShop-1.png",
+          "sha256": "8e1c9f15464cca011ce0353b25c7cea9e407f22af628b38211ffaf91e5b31157",
+          "role": "style_and_palette_only"
+        }
+      ],
+      "generation_source": {
+        "filename": "thatch.png",
+        "sha256": "7bff87bee2d53621a3211a0bc11528520319e2830067b683d508257e6ade0646",
+        "size": [
+          1254,
+          1254
+        ],
+        "original_preserved": true
+      },
+      "requested_size": [
+        1024,
+        1024
+      ],
+      "transparent_background_requested": false,
+      "generation_mode": "built-in imagegen"
+    },
+    {
+      "id": "road",
+      "path": "art/tex/road.png",
+      "label_ko": "흙길",
+      "source_batch_filename": "batch-ground-stone.json",
+      "subject_prompt_original": "Packed sandy dirt road with faint cart tracks and footprints.",
+      "prompt": "Use case: stylized-concept.\nAsset type: seamless repeating diffuse material tile for the Korean historical pixel-art RTS game Hanseong Garok.\nPrimary request: Create ONE flat packed-earth road material texture, square 1024 by 1024 pixels, fully opaque and edge-to-edge. It should look deliberately drawn on a 256 by 256 pixel grid, then enlarged exactly 4x: visible square pixel clusters, crisp stepped shapes, limited 32–64 color earthy palette, authentic late-1990s strategy-game pixel craftsmanship. It is NOT a photograph with a mosaic filter, NOT a painting, NOT a 3D render.\nInput images: reference 1 is the game's empty lot, reference 2 is the home's courtyard. Use ONLY their restrained ochre earth color family and pixel vocabulary. Do not depict the buildings or the scene.\nSubject/material: dry compacted sandy earth of a Joseon street. Warm muted medium-light ochre and sandy tan, subtle small irregular pixel clusters, a sparse scattering of tiny subdued pebbles. A few extremely faint short discontinuous traces of old cart wheels and worn footsteps may dissolve into the soil. Keep the road texture broadly uniform; no distinct pair of ruts, no large recognizable footprints, no stones larger than about six logical pixels, no vegetation.\nComposition: perfectly flat orthographic material view filling the entire square, no perspective, no horizon, no road margins, no diorama, no objects, no border. It must tile seamlessly horizontally and vertically: all crossing grain and tiny markings continue naturally over opposite edges; no border bands. Keep tonal distribution evenly balanced all the way to every edge.\nLighting: flat even ambient albedo, no directional light, no cast shadows, no bright center or dark corners.\nAvoid: text, watermark, logos, frame, paper background, vignette, gradients, painterly blending, soft focus, random photographic noise, giant repeated features, mirrored symmetry, regular checkerboard pattern.",
+      "reference_images": [
+        {
+          "path": "art/shops/lot.png",
+          "filename": "lot.png",
+          "sha256": "cb2e100161b35fec9fe4544c9236a0601ab3fdeef12c6a835fa5f23eb24f3f31",
+          "role": "style_and_palette_only"
+        },
+        {
+          "path": "art/shops/home.png",
+          "filename": "home.png",
+          "sha256": "31fbb25159ac9cd2f38f9093d3f9b517e551ebe0847fa9e4da20d41d400ace3b",
+          "role": "style_and_palette_only"
+        }
+      ],
+      "generation_source": {
+        "filename": "road.png",
+        "sha256": "d516aa24d6e6ace7b0dfc9ad4d0cbf0e019b360a540d4e664d40f8d1dd41721d",
+        "size": [
+          1254,
+          1254
+        ],
+        "original_preserved": true
+      },
+      "requested_size": [
+        1024,
+        1024
+      ],
+      "transparent_background_requested": false,
+      "generation_mode": "built-in imagegen"
+    },
+    {
+      "id": "stone",
+      "path": "art/tex/stone.png",
+      "label_ko": "기단석",
+      "source_batch_filename": "batch-ground-stone.json",
+      "subject_prompt_original": "Rough granite foundation stones, irregular, light grey.",
+      "prompt": "Use case: stylized-concept.\nAsset type: seamless repeating granite-foundation masonry diffuse texture for the Korean historical pixel-art RTS game Hanseong Garok.\nPrimary request: Create ONE flat stone masonry material tile, square 1024 by 1024 pixels, completely opaque, filling the whole square. Deliberately draw on a 256 by 256 pixel grid then enlarge 4x: crisp square pixel clusters and stepped shapes, limited 32–64 restrained colors, late-1990s RTS pixel craftsmanship. NOT a photograph converted to dots, NOT an oil painting, NOT a 3D rendered scene.\nInput images: reference 1 is the game's empty lot, reference 2 is the family home. Use ONLY the warm light-gray stone palette and rough granite foundation material visible along their bases. Do not copy their composition or depict a building.\nSubject/material: a continuous surface of irregular rough Korean granite foundation masonry. Warm light gray and beige-gray stones with softly rounded irregular polygonal edges, restrained brown-gray thin packed-earth joints. Varied small and medium shapes, mostly about 20–40 logical pixels wide, roughly fitted without perfectly regular brick courses. Sparse darker gray mineral flecks drawn as intentional pixels, no shiny surfaces. The stones form one coherent building material across the full square, rather than a scattered group of loose rocks.\nComposition: perfectly flat straight-on orthographic material view, no foreshortening and no perspective. Seamlessly tileable horizontally AND vertically. Stones that cross an edge must continue at their exact matching location at the opposite edge; the same mortar network wraps over all edges. No outer outline, no margins, no frame and no prominent central stone. No repeated mirrored motifs.\nLighting: perfectly even flat diffuse albedo, minimal shallow joint shading only; no directional light, no dramatic highlights or deep black shadows, no bright center or edge darkening. Keep consistent value distribution at all four edges.\nAvoid: buildings, dioramas, horizon, road, pavement perspective, modern uniformly rectangular bricks, perfectly geometric pavers, text, labels, logos, watermark, ornamental border, vignette, gradients, blur, photographic grain, painterly strokes, large cracks, grass or moss.",
+      "reference_images": [
+        {
+          "path": "art/shops/lot.png",
+          "filename": "lot.png",
+          "sha256": "cb2e100161b35fec9fe4544c9236a0601ab3fdeef12c6a835fa5f23eb24f3f31",
+          "role": "style_and_palette_only"
+        },
+        {
+          "path": "art/shops/home.png",
+          "filename": "home.png",
+          "sha256": "31fbb25159ac9cd2f38f9093d3f9b517e551ebe0847fa9e4da20d41d400ace3b",
+          "role": "style_and_palette_only"
+        }
+      ],
+      "generation_source": {
+        "filename": "stone.png",
+        "sha256": "cc95ebf9458011c6ae5d85a261318c1f4fe2249ebc188d8db62e80065f0daced",
+        "size": [
+          1254,
+          1254
+        ],
+        "original_preserved": true
+      },
+      "requested_size": [
+        1024,
+        1024
+      ],
+      "transparent_background_requested": false,
+      "generation_mode": "built-in imagegen"
+    }
+  ]
+}
