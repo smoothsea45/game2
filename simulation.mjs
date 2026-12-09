@@ -5,6 +5,7 @@ import {marketOpen, workHours} from './engine/time.mjs';
 import {coreMoney, coreStock} from './data/core-economy.mjs';
 import {origins, originIds, originScenario, BONUS_POINTS, ABILITY_BASE, ABILITY_MAX} from './data/core-origins.mjs';
 import {scenario as hanji} from './data/scenario-hanji.mjs';
+import {originHeadPortrait} from './art.mjs';
 import {items} from './data/items.mjs';
 import {markets} from './data/markets.mjs';
 import {places, finitePoint, doorstep, validTravel, useScenario, activeScenario as scenario} from './world.mjs';
@@ -223,6 +224,7 @@ function applyOrigin(s, origin, head = {}) {
   for (const [key, pts] of Object.entries(head.bonus ?? {})) person.abilities[key] += pts;
   if (typeof head.name === 'string' && head.name.trim()) person.name = head.name.trim();
   if (head.sex) person.kin.sex = head.sex;
+  person.portrait = originHeadPortrait(origin, person.kin.sex);   // 출신·성별 초상(새 판만, 옛 저장은 그대로)
   s.families.player.purse = def.purse;
   s.origin = origin;
 }

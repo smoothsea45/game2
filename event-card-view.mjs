@@ -55,6 +55,7 @@ export function cardText(view) {
   }
   const auto = cards[view.key].auto;
   t.key = view.key;
+  t.item = {order: view.item, fair: view.item, dump: 'paper', blight: view.raw}[view.key] ?? null;   // 도트 그림용 물품
   t.timer = {left: Math.ceil(view.left), text: Math.ceil(view.left) + '초 안에 고르지 않으면 "' + t[auto].verb + '"'};
   return t;
 }

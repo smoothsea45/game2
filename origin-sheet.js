@@ -1,6 +1,8 @@
 // 출신 화면(E-6): core 새 판·"처음부터 다시 시작"에서 뜨는 한 장 시트. 카드 4장(+ 잠긴 2장) → 보너스 3점·이름·성별 → "이 집안으로 시작".
 // 문구·값은 origin-view.mjs(순수). 시작 누르면 start(옵션)을 부르고(앱이 fresh → 저장 → 새로고침) 시트는 그대로 둔다.
 import {mk} from './person-card.js';
+import {setFace, artImg} from './icons.js';
+import {originHeadPortrait} from './art.mjs';
 import {originCards, lockedCards, bonusRows, adjust, remaining, startOptions, defaultName, cleanName, BONUS_POINTS, NAME_MAX} from './origin-view.mjs';
 
 export function createOriginSheet({dialog, icon, start}) {
@@ -28,15 +30,15 @@ export function createOriginSheet({dialog, icon, start}) {
 
   function cardNode(c) {
     const b = mk('button', 'og-card'); b.type = 'button'; b.dataset.origin = c.id; b.setAttribute('aria-pressed', 'false');
-    const face = mk('img', 'og-face'); face.src = './portraits/' + c.portrait + '.webp'; face.alt = ''; face.draggable = false;
+    const face = setFace(mk('img', 'og-face'), c.portrait);
     const names = mk('span', 'og-names'); names.append(mk('b', 'og-name', c.name), mk('i', 'og-line', c.line));
     const top = mk('span', 'og-top'); top.append(face, names);
-    const shop = mk('span', 'og-shop'); shop.append(icon(c.shop.icon), mk('b', '', c.shop.name), mk('i', '', '시작 돈 ' + c.purseText));
+    const shop = mk('span', 'og-shop'); shop.append(c.shop.art ? artImg(c.shop.art, 'shop-art og-pic') : icon(c.shop.icon), mk('b', '', c.shop.name), mk('i', '', '시작 돈 ' + c.purseText));
     const abs = mk('span', 'og-abs'); const rows = c.abilities.map(abilityRow); rows.forEach(r => abs.append(r.row));
     const goal = mk('span', 'og-goal'); goal.append(mk('i', '', '첫 목표'), mk('b', '', c.goal));
     b.append(top, shop, abs, goal);
     b.onclick = () => pick(c.id);
-    nodes[c.id] = {b, rows};
+    nodes[c.id] = {b, rows, face, key: c.portrait};
     return b;
   }
   function lockNode(c) {
@@ -98,6 +100,7 @@ export function createOriginSheet({dialog, icon, start}) {
       const br = on ? bonusRows(c.id, state.bonus) : null;
       rows.forEach((r, i) => paint(r, br ? br[i].value : r.a.value, r.a.origin));
     }
+    for (const c of cards) { const n = nodes[c.id], key = originHeadPortrait(c.id, state.sex); if (n.key !== key) { n.key = key; setFace(n.face, key); } }
     if (!state.id) return;
     const rows = bonusRows(state.id, state.bonus);
     if (nodes.rows.dataset.origin !== state.id) { nodes.rows.dataset.origin = state.id; nodes.rows.replaceChildren(...rows.map(bonusCell)); }

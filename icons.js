@@ -110,6 +110,7 @@ export const glyphs = {
 export const itemIcons = {bark:'bark',paper:'paper',cotton:'cotton',cloth:'cloth',rice:'riceSack',liquor:'liquor',thickPaper:'thickPaper',patternPaper:'stampPaper',fineCloth:'cloth',dyedCloth:'cloth',clearWine:'wineCup',soju:'gourd',herb:'cotton',riceCake:'layerCake',jeolpyeon:'stampCakes',yakgwa:'flowerCake',decoction:'liquor',pill:'bark',cheongsim:'bark',copybook:'paper',eonhae:'paper',jokbo:'paper',ricePaste:'pasteBowl',nuruk:'nurukCake',honey:'honeyJar',sesame:'sesamePod',sesameOil:'oilBottle',charcoal:'charcoal'};
 export const buildingIcons = {home:'hanok',stall:'stall',paperShop:'paperShop',clothShop:'clothShop',brewery:'brewery',riceCake:'layerCake',apothecary:'paperShop',scribe:'paperShop',guardHouse:'hanok',market:'stall',countryMarket:'village',office:'seal',lot:'lot'};
 export const abilityIcons = {craft:'skill',trade:'calc',vigor:'strength',stamina:'stamina',charm:'speech',insight:'eye',letters:'book',martial:'sword'};
+import {itemArt, portraitSrc, isPixelFace} from './art.mjs';
 export const itemIcon = key => itemIcons[key]??'coin';
 export const buildingIcon = type => buildingIcons[type]??'hanok';
 
@@ -122,4 +123,26 @@ export function icon(name) {
 // 정적 HTML의 data-icon 자리표시자를 SVG로 바꾼다.
 export function installIcons(root = document) {
   root.querySelectorAll('[data-icon]').forEach(node => node.replaceWith(icon(node.dataset.icon)));
+}
+
+// 물품 그림: 도트 그림이 있으면 <img class="glyph item-art">(같은 .glyph 크기 규칙을 따른다), 없으면 옛 선 아이콘.
+export function itemGlyph(item) {
+  const src = itemArt(item);
+  if (!src) return icon(itemIcon(item));
+  const img = document.createElement('img');
+  img.className = 'glyph item-art'; img.src = src; img.alt = ''; img.draggable = false;
+  img.setAttribute('aria-hidden', 'true');
+  return img;
+}
+// 초상 <img>에 그림을 넣는다(새 도트 그림만 최근접 확대 표시).
+export function setFace(img, key) {
+  img.src = portraitSrc(key); img.alt = ''; img.draggable = false;
+  img.classList.add('face-art'); img.classList.toggle('px', isPixelFace(key));
+  return img;
+}
+// 사업장 그림 칸(3:2). 그림이 없으면 null.
+export function artImg(src, cls = 'shop-art') {
+  const img = document.createElement('img');
+  img.className = cls; img.src = src; img.alt = ''; img.draggable = false;
+  return img;
 }

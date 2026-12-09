@@ -4,7 +4,7 @@ import {hiddenMarket, isCore, marketView, neighborsAt, options, places, requests
 import {items} from './data/items.mjs';
 import {towns} from './data/towns.mjs';
 import {josa} from './engine/steps.mjs';
-import {icon, itemIcon, buildingIcon} from './icons.js';
+import {icon, itemIcon, itemGlyph, buildingIcon} from './icons.js';
 import {el, setButton, setData, setText, sync} from './building-panel.js';
 import {neighborRows, requestCard} from './social-view.mjs';
 import {banTip, edictBadges} from './office-view.mjs';
@@ -78,7 +78,7 @@ function fillBar(bar, v, game) {
   bar.root.hidden = !v;
   if (!v) { bar.have = null; return; }
   const [glyph, name, price, pk] = bar.head.children;
-  if (bar.icon !== v.item) { bar.icon = v.item; glyph.replaceWith(icon(itemIcon(v.item))); }
+  if (bar.icon !== v.item) { bar.icon = v.item; glyph.replaceWith(itemGlyph(v.item)); }
   setText(name, v.name); setText(price, coin(game, v.ask) + ' / ' + v.unit); setData(price, 'tip', '사는 값');
   setText(pk, '짐 ' + v.name + ' ' + v.have + '/' + v.cap);
   if (bar.have !== null && v.have > bar.have) {
@@ -132,7 +132,7 @@ function buildCard() {
 function fillCard(card, c) {
   setText(card.who, c.initial);
   const [glyph, name, qty] = card.what.children;
-  if (card.icon !== c.item) { card.icon = c.item; glyph.replaceWith(icon(itemIcon(c.item))); }
+  if (card.icon !== c.item) { card.icon = c.item; glyph.replaceWith(itemGlyph(c.item)); }
   setText(name, c.itemName); setText(qty, '×' + c.qty);
   setText(card.pay.lastChild, String(c.reward));
   setData(card.pay, 'tip', '보상 · 곡식 ' + c.reward + '말');
@@ -166,7 +166,7 @@ function giftLine(panel, row) {
 
 function makeItem(item) {
   const b = el('button', 'ms-item'); b.type = 'button'; b.dataset.act = 'item'; b.dataset.item = item;
-  const top = el('span', 'ms-top'); top.append(icon(itemIcon(item)), el('strong', 'ms-name'), el('em', 'ms-arrow'), el('i', 'ms-mult'), el('span', 'ms-edict'));
+  const top = el('span', 'ms-top'); top.append(itemGlyph(item), el('strong', 'ms-name'), el('em', 'ms-arrow'), el('i', 'ms-mult'), el('span', 'ms-edict'));
   const nums = el('span', 'ms-nums'); nums.append(stat('buy'), stat('sell'), stat('sheet'));
   b.append(top, nums);
   return b;
@@ -195,7 +195,7 @@ function makeCard(item) {
   const b = el('button', 'ms-pcard'); b.type = 'button'; b.dataset.act = 'item'; b.dataset.item = item;
   const top = el('span', 'ms-pcard-top'), fore = el('em', 'ms-pcard-fore'); fore.hidden = true;
   const sense = el('i', 'ms-sense'); sense.hidden = true;
-  top.append(icon(itemIcon(item)), el('strong', 'ms-pcard-name'), sense, fore);
+  top.append(itemGlyph(item), el('strong', 'ms-pcard-name'), sense, fore);
   const prices = el('span', 'ms-pcard-prices'); prices.append(el('b', 'ms-ask'), el('b', 'ms-bid'), el('i', 'ms-none', '없음'));
   const meter = el('span', 'ms-pcard-meter'), bar = el('span', 'ms-pcard-bar'); bar.append(el('i'), el('u'));
   meter.append(bar, el('em', 'ms-pcard-have'));
@@ -243,7 +243,7 @@ function buildDetail() {
 function fillDetail(d, row, pulse, market) {
   const rule = ruleOf(sheetGame, market, row.item), morning = pulse?.morning(row.item) ?? null, line = sellLine(row, morning, money);
   const [glyph, name, text, fore] = d.head.children, ftext = forecastText(row.forecast);
-  if (d.icon !== row.item) { d.icon = row.item; glyph.replaceWith(icon(itemIcon(row.item))); }
+  if (d.icon !== row.item) { d.icon = row.item; glyph.replaceWith(itemGlyph(row.item)); }
   setText(name, row.name);
   setText(text, row.absent ? '아직 시전에 없음' : line.text); setData(text, 'dir', row.absent ? 'even' : line.dir);
   fore.hidden = !ftext; setText(fore, ftext); setData(fore, 'dir', row.forecast ?? '');
@@ -414,7 +414,7 @@ function lineButton(kind) {
 }
 function fillLine(line, row, kinds, note) {
   const [glyph, name, qty, noteNode] = line.firstChild.children;
-  if (line.dataset.glyph !== itemIcon(row.item)) { line.dataset.glyph = itemIcon(row.item); glyph.replaceWith(icon(itemIcon(row.item))); }
+  if (line.dataset.glyph !== row.item) { line.dataset.glyph = row.item; glyph.replaceWith(itemGlyph(row.item)); }
   setText(name, row.name); setText(qty, '×' + row.qty); setText(noteNode, note);
   const btns = line.lastChild;
   sync(btns, kinds.map(k => k.kind), lineButton).forEach((b, i) => {

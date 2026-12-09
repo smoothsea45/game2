@@ -1,5 +1,6 @@
 // 일꾼 후보 시트(E-3): 시전 "일꾼 시장"의 오늘 후보 3명. 행동 바 "고용"이 연다. 뽑힌 후보는 "들였음"으로 흐려진다.
 import {mk, abilityBar, traitBadges} from './person-card.js';
+import {setFace} from './icons.js';
 export function createHireSheet({dialog, icon, pause, resume, view, hire, coin, notify}) {
   dialog.tabIndex = -1;
   let was = 0, shown = false;
@@ -15,7 +16,7 @@ export function createHireSheet({dialog, icon, pause, resume, view, hire, coin, 
     for (const c of cards) {
       const card = mk('div', 'hs-card'); card.dataset.candidate = String(c.i); card.dataset.taken = String(c.taken);
       const top = mk('div', 'hs-top');
-      const img = mk('img', 'hs-face'); img.src = './portraits/' + c.portrait + '.webp'; img.alt = ''; img.draggable = false;
+      const img = setFace(mk('img', 'hs-face'), c.portrait);
       const names = mk('div', 'hs-names'); names.append(mk('b', 'hs-name', c.name), mk('span', 'hs-wage', '일당 ' + coin(c.wage)));
       top.append(img, names);
       const abs = mk('div', 'pc-abs hs-abs');

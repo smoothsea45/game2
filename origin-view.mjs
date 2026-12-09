@@ -3,6 +3,7 @@ import {origins, lockedOrigins, originIds, originScenario, BONUS_POINTS, ABILITY
 import {coinWords} from './engine/money.mjs';
 import {coreAbilityName} from './data/core-abilities.mjs';
 import {buildingIcon} from './icons.js';
+import {shopArt, originHeadPortrait} from './art.mjs';
 
 export const abilityOrder = ['craft', 'trade', 'vigor', 'stamina', 'charm', 'insight', 'letters', 'martial'];
 export {BONUS_POINTS, ABILITY_MAX};
@@ -15,8 +16,8 @@ const baseOf = (id, key) => origins[id].abilities[key] ?? ABILITY_BASE;
 export function originCards() {
   return originIds.map(id => {
     const o = origins[id], head = headOf(id);
-    return {id, name: o.name, line: o.line, portrait: head.portrait ?? head.look, headName: head.name,
-      shop: {type: o.shop.type, name: o.shop.name, icon: buildingIcon(o.shop.type)},
+    return {id, name: o.name, line: o.line, portrait: originHeadPortrait(id, 'm'), headName: head.name,
+      shop: {type: o.shop.type, name: o.shop.name, icon: buildingIcon(o.shop.type), art: shopArt(o.shop.type, 1)},
       purse: o.purse, purseText: coinWords(o.purse), goal: o.goal,
       abilities: abilityOrder.map(key => ({key, name: coreAbilityName[key], value: baseOf(id, key), origin: key in o.abilities}))};
   });

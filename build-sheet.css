@@ -38,3 +38,7 @@
   .bs2-line, .bs2-note {display: none}
   .bs2-note.bs2-same {display: block; font-size: 10.5px}
 }
+.bs2-icon.bs2-pic {width: 60px; height: 40px}
+.bs2-pic .shop-art {width: 60px; height: 40px}
+.bs2-lot {width: 42px; height: 28px}
+@media (max-height: 420px) {.bs2-icon.bs2-pic, .bs2-pic .shop-art {width: 45px; height: 30px} .bs2-lot {width: 33px; height: 22px}}
