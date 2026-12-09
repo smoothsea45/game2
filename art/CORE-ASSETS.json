@@ -6,30 +6,33 @@
   "counts": {
     "planned_total": 101,
     "core_files_ready": 43,
+    "total_produced": 50,
+    "textures": 7,
     "items": 21,
     "portraits": 8,
     "shops": 14,
-    "remaining_to_produce": 58
+    "remaining_to_produce": 51
   },
-  "status": "core_files_ready; review_states_mixed; UI_not_connected",
+  "status": "core_files_ready; review_states_mixed; core_UI_connected_with_recruit_candidate_portrait_mappings_remaining",
   "approval_summary": {
     "portraits_confirmed": 8,
     "existing_item_entries_preserved": 20,
     "approved_originals_with_new_exports_awaiting_review": 2,
     "new_shops_awaiting_review": 13
   },
-  "game_ui_integration": "not_performed",
+  "game_ui_integration": "connected_with_remaining_elder_and_maid_recruit_candidate_mappings",
   "next_phase": {
-    "name": "텍스처",
-    "count": 7,
+    "name": "이벤트 카드",
+    "count": 8,
     "paths": [
-      "art/tex/hanji-ui.png",
-      "art/tex/mudwall.png",
-      "art/tex/wood.png",
-      "art/tex/giwa.png",
-      "art/tex/thatch.png",
-      "art/tex/road.png",
-      "art/tex/stone.png"
+      "art/cards/order.png",
+      "art/cards/fair.png",
+      "art/cards/rain.png",
+      "art/cards/dump.png",
+      "art/cards/blight.png",
+      "art/cards/push.png",
+      "art/cards/dusk.png",
+      "art/cards/unlock.png"
     ]
   },
   "category_manifests": {
@@ -1579,5 +1582,25 @@
       "category": "shops",
       "approval_status": "awaiting_user_review"
     }
-  ]
+  ],
+  "integration_update": {
+    "source_pull_request": 106,
+    "source_main_commit": "e98838707127ae2b59d8aac175970d6eeda41749",
+    "recorded_date": "2026-12-09",
+    "module": "art.mjs",
+    "items": "connected in market cards, workshop slots, cargo, floating feedback and event cards",
+    "portraits": "connected to origin/gender-specific heads and portrait slots; elder/maid recruit-candidate mapping remains",
+    "shops": "connected to build cards, upgrade-tier headers and origin cards",
+    "rendering": "native PNG with image-rendering: pixelated",
+    "fallback": "previous line icons or webp when art is absent",
+    "remaining": [
+      "recruit-candidate portraits elder and maid",
+      "all texture UI-background and 3D-material connections"
+    ],
+    "textures": "not_performed"
+  },
+  "asset_record_policy": "The 43 asset objects below are preserved byte-for-value from the prior core inventory. Their per-asset integration fields are historical snapshots; integration_update is authoritative for current PR106 linkage. Approval states and hashes are unchanged.",
+  "all_produced_assets_manifest": "art/ASSETS.json",
+  "textures_manifest": "art/tex/manifest.json",
+  "textures_qa_status": "passed_production_review"
 }

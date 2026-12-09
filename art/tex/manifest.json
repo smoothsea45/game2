@@ -1,0 +1,662 @@
+{
+  "schema_version": "1.0",
+  "project": "한성가록",
+  "created_date": "2026-12-09",
+  "batch": "textures-7",
+  "style_id": "HSG-RTS90-v1",
+  "status": "awaiting_user_review",
+  "production_status": "files_ready",
+  "asset_count": 7,
+  "native_size": [
+    256,
+    256
+  ],
+  "display_size": [
+    1024,
+    1024
+  ],
+  "scale": 4,
+  "native_format": "indexed PNG",
+  "palette_limit": 256,
+  "background": "opaque",
+  "export_method": "Nearest-neighbor sample to 256x256, indexed palette <=256 colors without dithering; exact 4x decoded RGBA pixel replication.",
+  "generation_originals": {
+    "size": [
+      1254,
+      1254
+    ],
+    "preserved": true,
+    "public_identification": "filename, SHA-256 and dimensions only"
+  },
+  "verification": {
+    "numerical": "passed",
+    "repeat_visual": "passed_production_review",
+    "hanji_legibility": "passed_production_review",
+    "user_review": "awaiting_user_review",
+    "report": "verification.json",
+    "method": "Independent Pillow/NumPy read-only checks of size, indexed palette, opaque alpha, exact 4x RGBA repetition, preview pixel preservation and hashes; separate view-image review of 3x3 repeats.",
+    "repeat_scope": "All seven 3x3 repeats passed production visual review. This does not claim identical pixel values across every opposing tile edge.",
+    "hanji_legibility_scope": {
+      "ink_hex": "#29382e",
+      "font_sizes_px": [
+        14,
+        16,
+        18
+      ],
+      "minimum_luminance_contrast": 8.4606,
+      "mean_luminance_contrast": 9.477,
+      "full_ui_accessibility_audit": false
+    }
+  },
+  "approval_note": "All seven textures await user review. Production files, export QA, user approval and game integration are separate states.",
+  "game_ui_integration": "not_performed",
+  "game_3d_material_integration": "not_performed",
+  "previews": {
+    "all": "preview-all.webp",
+    "repeat_pattern": "review/{id}-repeat-3x3.webp",
+    "hanji_legibility": "review/hanji-ui-legibility.webp"
+  },
+  "assets": [
+    {
+      "id": "hanji-ui",
+      "label_ko": "UI 한지",
+      "category": "textures",
+      "path": "art/tex/hanji-ui.png",
+      "native_path": "art/tex/source/hanji-ui-native-256x256.png",
+      "native_size": [
+        256,
+        256
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "integer_scale": 4,
+      "unique_rgba_colors": 222,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "native_sha256": "03a92c2ee226f40c1a0c80dabb262f44c6334b4adc94efc946975c122466c754",
+      "display_sha256": "22a2ae1ff1c92cf068df20407a018d295de3e2bec0666f78b7146a8accf60048",
+      "native_git_blob_sha": "abdd6b85c7aa480fae3aff7d4f1d97876d920b0c",
+      "display_git_blob_sha": "76eb12fb6e3ca3cfc2b6ec4f9328c48e25057706",
+      "native_bytes": 53348,
+      "display_bytes": 138096,
+      "generation_source_filename": "hanji-ui.png",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "generation_source_sha256": "5b81b2cd4a029c11cdf0c86f4318c40b1a843a9bf6cd782ad6157124dd7a3d45",
+      "source_bytes_preserved": true,
+      "export_method": "Nearest-neighbor sample to 256x256, indexed palette <=256 colors without dithering; exact 4x decoded RGBA pixel replication.",
+      "exact_4x_rgba_verified": true,
+      "repeat_preview": "art/tex/review/hanji-ui-repeat-3x3.webp",
+      "repeat_pixels_preserved": true,
+      "seam_metrics": {
+        "horizontal": {
+          "interior_adjacent_mean": 1.1969,
+          "interior_boundary_p95": 2.2917,
+          "wrap_adjacent_mean": 1.5573,
+          "wrap_pixel_p95": 3.3333,
+          "wrap_to_interior_ratio": 1.3011,
+          "wrap_percentile_among_interior_boundaries": 0.6627,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        },
+        "vertical": {
+          "interior_adjacent_mean": 1.485,
+          "interior_boundary_p95": 2.6979,
+          "wrap_adjacent_mean": 1.651,
+          "wrap_pixel_p95": 4.3333,
+          "wrap_to_interior_ratio": 1.1118,
+          "wrap_percentile_among_interior_boundaries": 0.6039,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        }
+      },
+      "ui_ink_contrast": {
+        "ink_hex": "#29382e",
+        "minimum_luminance_contrast": 8.4606,
+        "mean_luminance_contrast": 9.477,
+        "note": "Computed for the existing UI primary ink color; this is not a full UI accessibility audit."
+      },
+      "visual_review_status": "passed_production_review",
+      "approval_status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "game_integration": "not_performed",
+      "status": "awaiting_user_review",
+      "game_ui_integration": "not_performed",
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "qa_status": "passed_production_review",
+      "numerical_verification_status": "passed",
+      "verification_reference": "art/tex/verification.json",
+      "manifest_reference": "art/tex/manifest.json",
+      "prompt_reference": "art/tex/PROMPTS.json#hanji-ui",
+      "reference_images": [
+        {
+          "path": "art/shops/paperShop-1.png",
+          "filename": "paperShop-1.png",
+          "sha256": "8e1c9f15464cca011ce0353b25c7cea9e407f22af628b38211ffaf91e5b31157",
+          "role": "style_and_palette_only"
+        }
+      ],
+      "subject_prompt_original": "Cream hanji paper with visible long fibers, very subtle, for UI panel backgrounds.",
+      "qa_scope": "Native/export numeric checks and 3x3 repeated-tile visual review passed; user approval and game integration are separate."
+    },
+    {
+      "id": "mudwall",
+      "label_ko": "흙벽",
+      "category": "textures",
+      "path": "art/tex/mudwall.png",
+      "native_path": "art/tex/source/mudwall-native-256x256.png",
+      "native_size": [
+        256,
+        256
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "integer_scale": 4,
+      "unique_rgba_colors": 256,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "native_sha256": "a783e09380c04ad289707e062610711ef338a13dbd4ed09e984b5d90efdd08cd",
+      "display_sha256": "3bfb824b932c77a34b4b484c1b6e4c1ef775b31e9aa48d0a16de9b8ea1da7285",
+      "native_git_blob_sha": "e8180b5a9acd4332978b4b7651c1691beee33021",
+      "display_git_blob_sha": "bc8dc784b521426925616f8a6402f953d7dc72f2",
+      "native_bytes": 61767,
+      "display_bytes": 160172,
+      "generation_source_filename": "mudwall.png",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "generation_source_sha256": "8020f21c5a89aab2a5f1c6f90267f4b8c4249b14e8b6a53eb91ce4e4f564bc80",
+      "source_bytes_preserved": true,
+      "export_method": "Nearest-neighbor sample to 256x256, indexed palette <=256 colors without dithering; exact 4x decoded RGBA pixel replication.",
+      "exact_4x_rgba_verified": true,
+      "repeat_preview": "art/tex/review/mudwall-repeat-3x3.webp",
+      "repeat_pixels_preserved": true,
+      "seam_metrics": {
+        "horizontal": {
+          "interior_adjacent_mean": 3.4882,
+          "interior_boundary_p95": 5.7148,
+          "wrap_adjacent_mean": 4.2461,
+          "wrap_pixel_p95": 11,
+          "wrap_to_interior_ratio": 1.2173,
+          "wrap_percentile_among_interior_boundaries": 0.4824,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        },
+        "vertical": {
+          "interior_adjacent_mean": 4.2936,
+          "interior_boundary_p95": 7.1354,
+          "wrap_adjacent_mean": 4.375,
+          "wrap_pixel_p95": 10.6667,
+          "wrap_to_interior_ratio": 1.019,
+          "wrap_percentile_among_interior_boundaries": 0.4392,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        }
+      },
+      "visual_review_status": "passed_production_review",
+      "approval_status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "game_integration": "not_performed",
+      "status": "awaiting_user_review",
+      "game_ui_integration": "not_performed",
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "qa_status": "passed_production_review",
+      "numerical_verification_status": "passed",
+      "verification_reference": "art/tex/verification.json",
+      "manifest_reference": "art/tex/manifest.json",
+      "prompt_reference": "art/tex/PROMPTS.json#mudwall",
+      "reference_images": [
+        {
+          "path": "art/shops/paperShop-1.png",
+          "filename": "paperShop-1.png",
+          "sha256": "8e1c9f15464cca011ce0353b25c7cea9e407f22af628b38211ffaf91e5b31157",
+          "role": "style_and_palette_only"
+        }
+      ],
+      "subject_prompt_original": "Light ochre mud-plaster wall with straw fibers and a few small stones.",
+      "qa_scope": "Native/export numeric checks and 3x3 repeated-tile visual review passed; user approval and game integration are separate."
+    },
+    {
+      "id": "wood",
+      "label_ko": "목재",
+      "category": "textures",
+      "path": "art/tex/wood.png",
+      "native_path": "art/tex/source/wood-native-256x256.png",
+      "native_size": [
+        256,
+        256
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "integer_scale": 4,
+      "unique_rgba_colors": 255,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "native_sha256": "7047541862f80d8a304baac327ee0725f7fad2b0b20fd822d68de5311c75ee80",
+      "display_sha256": "b6232e3ae3df77ab974ec0b506803fc240f7e5b20c86674d63f8b16cac4ea71f",
+      "native_git_blob_sha": "122f16ef9dfc1ba6f1e0a9b4f39678117beca235",
+      "display_git_blob_sha": "45a29351b4760c4447fd08c9efad023b7453868f",
+      "native_bytes": 64683,
+      "display_bytes": 160294,
+      "generation_source_filename": "wood.png",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "generation_source_sha256": "734bd8e82a3306e5c667ae781da91b2f95029a91d205513a06bda049719af2c0",
+      "source_bytes_preserved": true,
+      "export_method": "Nearest-neighbor sample to 256x256, indexed palette <=256 colors without dithering; exact 4x decoded RGBA pixel replication.",
+      "exact_4x_rgba_verified": true,
+      "repeat_preview": "art/tex/review/wood-repeat-3x3.webp",
+      "repeat_pixels_preserved": true,
+      "seam_metrics": {
+        "horizontal": {
+          "interior_adjacent_mean": 8.2329,
+          "interior_boundary_p95": 15.7839,
+          "wrap_adjacent_mean": 9.6029,
+          "wrap_pixel_p95": 23,
+          "wrap_to_interior_ratio": 1.1664,
+          "wrap_percentile_among_interior_boundaries": 0.7216,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        },
+        "vertical": {
+          "interior_adjacent_mean": 1.8013,
+          "interior_boundary_p95": 4.1328,
+          "wrap_adjacent_mean": 3.7604,
+          "wrap_pixel_p95": 11.3333,
+          "wrap_to_interior_ratio": 2.0877,
+          "wrap_percentile_among_interior_boundaries": 0.851,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        }
+      },
+      "visual_review_status": "passed_production_review",
+      "approval_status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "game_integration": "not_performed",
+      "status": "awaiting_user_review",
+      "game_ui_integration": "not_performed",
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "qa_status": "passed_production_review",
+      "numerical_verification_status": "passed",
+      "verification_reference": "art/tex/verification.json",
+      "manifest_reference": "art/tex/manifest.json",
+      "prompt_reference": "art/tex/PROMPTS.json#wood",
+      "reference_images": [
+        {
+          "path": "art/shops/paperShop-1.png",
+          "filename": "paperShop-1.png",
+          "sha256": "8e1c9f15464cca011ce0353b25c7cea9e407f22af628b38211ffaf91e5b31157",
+          "role": "style_and_palette_only"
+        }
+      ],
+      "subject_prompt_original": "Weathered brown pine wood planks, vertical grain, for pillars and doors.",
+      "qa_scope": "Native/export numeric checks and 3x3 repeated-tile visual review passed; user approval and game integration are separate."
+    },
+    {
+      "id": "giwa",
+      "label_ko": "기와",
+      "category": "textures",
+      "path": "art/tex/giwa.png",
+      "native_path": "art/tex/source/giwa-native-256x256.png",
+      "native_size": [
+        256,
+        256
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "integer_scale": 4,
+      "unique_rgba_colors": 254,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "native_sha256": "9f4fa9ec67a8a97484f5a76534c73a64c3abfca70c5ad15b84741b3f22a27950",
+      "display_sha256": "b516aa120ec7523d6e484fdc5d68280fd173863d1aa261a879609bd56bbba626",
+      "native_git_blob_sha": "3b6548ed62cbf1e51eb760543c163b4d1b45d0bc",
+      "display_git_blob_sha": "7de6838f773f64506be5d3692a5aeb0317c2b4a7",
+      "native_bytes": 63794,
+      "display_bytes": 157786,
+      "generation_source_filename": "giwa.png",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "generation_source_sha256": "281325e57f75ffdce72fd0968a7b8ae26ae54c6963629f5a9f6e021b4765abda",
+      "source_bytes_preserved": true,
+      "export_method": "Nearest-neighbor sample to 256x256, indexed palette <=256 colors without dithering; exact 4x decoded RGBA pixel replication.",
+      "exact_4x_rgba_verified": true,
+      "repeat_preview": "art/tex/review/giwa-repeat-3x3.webp",
+      "repeat_pixels_preserved": true,
+      "seam_metrics": {
+        "horizontal": {
+          "interior_adjacent_mean": 7.2197,
+          "interior_boundary_p95": 22.418,
+          "wrap_adjacent_mean": 19.9505,
+          "wrap_pixel_p95": 34.6667,
+          "wrap_to_interior_ratio": 2.7633,
+          "wrap_percentile_among_interior_boundaries": 0.9373,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        },
+        "vertical": {
+          "interior_adjacent_mean": 5.3078,
+          "interior_boundary_p95": 16.6615,
+          "wrap_adjacent_mean": 9.0234,
+          "wrap_pixel_p95": 20,
+          "wrap_to_interior_ratio": 1.7,
+          "wrap_percentile_among_interior_boundaries": 0.8275,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        }
+      },
+      "visual_review_status": "passed_production_review",
+      "approval_status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "game_integration": "not_performed",
+      "status": "awaiting_user_review",
+      "game_ui_integration": "not_performed",
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "qa_status": "passed_production_review",
+      "numerical_verification_status": "passed",
+      "verification_reference": "art/tex/verification.json",
+      "manifest_reference": "art/tex/manifest.json",
+      "prompt_reference": "art/tex/PROMPTS.json#giwa",
+      "reference_images": [
+        {
+          "path": "art/shops/home.png",
+          "filename": "home.png",
+          "sha256": "31fbb25159ac9cd2f38f9093d3f9b517e551ebe0847fa9e4da20d41d400ace3b",
+          "role": "style_and_palette_only"
+        }
+      ],
+      "subject_prompt_original": "Dark grey Korean giwa clay roof tiles in rows, concave and convex tiles alternating.",
+      "qa_scope": "Native/export numeric checks and 3x3 repeated-tile visual review passed; user approval and game integration are separate."
+    },
+    {
+      "id": "thatch",
+      "label_ko": "초가지붕",
+      "category": "textures",
+      "path": "art/tex/thatch.png",
+      "native_path": "art/tex/source/thatch-native-256x256.png",
+      "native_size": [
+        256,
+        256
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "integer_scale": 4,
+      "unique_rgba_colors": 256,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "native_sha256": "82b0e3880a26f2ff00cb290c57fd1eff0f1502afed4aefc9fba580676a760cc8",
+      "display_sha256": "98a04055797f9b30b210a4798e30262b035156f4d7262b24b2462e5071878374",
+      "native_git_blob_sha": "3374911d540ef4c62b68ad098c6259e72f411278",
+      "display_git_blob_sha": "fb9294f0d5cd03033da5b687cb317ca90589027b",
+      "native_bytes": 64649,
+      "display_bytes": 155180,
+      "generation_source_filename": "thatch.png",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "generation_source_sha256": "7bff87bee2d53621a3211a0bc11528520319e2830067b683d508257e6ade0646",
+      "source_bytes_preserved": true,
+      "export_method": "Nearest-neighbor sample to 256x256, indexed palette <=256 colors without dithering; exact 4x decoded RGBA pixel replication.",
+      "exact_4x_rgba_verified": true,
+      "repeat_preview": "art/tex/review/thatch-repeat-3x3.webp",
+      "repeat_pixels_preserved": true,
+      "seam_metrics": {
+        "horizontal": {
+          "interior_adjacent_mean": 14.992,
+          "interior_boundary_p95": 31.901,
+          "wrap_adjacent_mean": 14.7383,
+          "wrap_pixel_p95": 36.6667,
+          "wrap_to_interior_ratio": 0.9831,
+          "wrap_percentile_among_interior_boundaries": 0.5333,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        },
+        "vertical": {
+          "interior_adjacent_mean": 9.1273,
+          "interior_boundary_p95": 23.0924,
+          "wrap_adjacent_mean": 12.7253,
+          "wrap_pixel_p95": 31.6667,
+          "wrap_to_interior_ratio": 1.3942,
+          "wrap_percentile_among_interior_boundaries": 0.8,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        }
+      },
+      "visual_review_status": "passed_production_review",
+      "approval_status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "game_integration": "not_performed",
+      "status": "awaiting_user_review",
+      "game_ui_integration": "not_performed",
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "qa_status": "passed_production_review",
+      "numerical_verification_status": "passed",
+      "verification_reference": "art/tex/verification.json",
+      "manifest_reference": "art/tex/manifest.json",
+      "prompt_reference": "art/tex/PROMPTS.json#thatch",
+      "reference_images": [
+        {
+          "path": "art/shops/paperShop-1.png",
+          "filename": "paperShop-1.png",
+          "sha256": "8e1c9f15464cca011ce0353b25c7cea9e407f22af628b38211ffaf91e5b31157",
+          "role": "style_and_palette_only"
+        }
+      ],
+      "subject_prompt_original": "Golden-brown rice-straw thatch (choga roof) with rope netting.",
+      "qa_scope": "Native/export numeric checks and 3x3 repeated-tile visual review passed; user approval and game integration are separate."
+    },
+    {
+      "id": "road",
+      "label_ko": "흙길",
+      "category": "textures",
+      "path": "art/tex/road.png",
+      "native_path": "art/tex/source/road-native-256x256.png",
+      "native_size": [
+        256,
+        256
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "integer_scale": 4,
+      "unique_rgba_colors": 256,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "native_sha256": "1c861ed93bbfccaae3a99f3d5779d501de55c72d35d1eb4c7ed728dbe366df01",
+      "display_sha256": "26a3825013ec1bf50d4dd85c4f82abffa0bf3821838dfb0685b2bde59befca3e",
+      "native_git_blob_sha": "93831373a21291dd14d5efc317f73185c94200ac",
+      "display_git_blob_sha": "31790a54ab0cb49759953fb4834f3be3bc380b6e",
+      "native_bytes": 64599,
+      "display_bytes": 162917,
+      "generation_source_filename": "road.png",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "generation_source_sha256": "d516aa24d6e6ace7b0dfc9ad4d0cbf0e019b360a540d4e664d40f8d1dd41721d",
+      "source_bytes_preserved": true,
+      "export_method": "Nearest-neighbor sample to 256x256, indexed palette <=256 colors without dithering; exact 4x decoded RGBA pixel replication.",
+      "exact_4x_rgba_verified": true,
+      "repeat_preview": "art/tex/review/road-repeat-3x3.webp",
+      "repeat_pixels_preserved": true,
+      "seam_metrics": {
+        "horizontal": {
+          "interior_adjacent_mean": 4.9549,
+          "interior_boundary_p95": 8.2188,
+          "wrap_adjacent_mean": 5.6185,
+          "wrap_pixel_p95": 14,
+          "wrap_to_interior_ratio": 1.1339,
+          "wrap_percentile_among_interior_boundaries": 0.6235,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        },
+        "vertical": {
+          "interior_adjacent_mean": 7.1548,
+          "interior_boundary_p95": 10.1576,
+          "wrap_adjacent_mean": 8.9453,
+          "wrap_pixel_p95": 20,
+          "wrap_to_interior_ratio": 1.2503,
+          "wrap_percentile_among_interior_boundaries": 0.7569,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        }
+      },
+      "visual_review_status": "passed_production_review",
+      "approval_status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "game_integration": "not_performed",
+      "status": "awaiting_user_review",
+      "game_ui_integration": "not_performed",
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "qa_status": "passed_production_review",
+      "numerical_verification_status": "passed",
+      "verification_reference": "art/tex/verification.json",
+      "manifest_reference": "art/tex/manifest.json",
+      "prompt_reference": "art/tex/PROMPTS.json#road",
+      "reference_images": [
+        {
+          "path": "art/shops/lot.png",
+          "filename": "lot.png",
+          "sha256": "cb2e100161b35fec9fe4544c9236a0601ab3fdeef12c6a835fa5f23eb24f3f31",
+          "role": "style_and_palette_only"
+        },
+        {
+          "path": "art/shops/home.png",
+          "filename": "home.png",
+          "sha256": "31fbb25159ac9cd2f38f9093d3f9b517e551ebe0847fa9e4da20d41d400ace3b",
+          "role": "style_and_palette_only"
+        }
+      ],
+      "subject_prompt_original": "Packed sandy dirt road with faint cart tracks and footprints.",
+      "qa_scope": "Native/export numeric checks and 3x3 repeated-tile visual review passed; user approval and game integration are separate."
+    },
+    {
+      "id": "stone",
+      "label_ko": "기단석",
+      "category": "textures",
+      "path": "art/tex/stone.png",
+      "native_path": "art/tex/source/stone-native-256x256.png",
+      "native_size": [
+        256,
+        256
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "integer_scale": 4,
+      "unique_rgba_colors": 256,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "native_sha256": "3c89f3f6842fec635d9320cb14d9ee8592a6c1c0f1adb31c2d0c2436b43581a5",
+      "display_sha256": "7cc6781e9f1ad52b7c843128499b6a2f400c996d960e9f615add08ea4be5e2a7",
+      "native_git_blob_sha": "453a97192c727389c0b6f0432b609d5ae0cbc658",
+      "display_git_blob_sha": "a49ff358d2d241f551d8ca0549a9f395eb7cd8ff",
+      "native_bytes": 65606,
+      "display_bytes": 161424,
+      "generation_source_filename": "stone.png",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "generation_source_sha256": "cc95ebf9458011c6ae5d85a261318c1f4fe2249ebc188d8db62e80065f0daced",
+      "source_bytes_preserved": true,
+      "export_method": "Nearest-neighbor sample to 256x256, indexed palette <=256 colors without dithering; exact 4x decoded RGBA pixel replication.",
+      "exact_4x_rgba_verified": true,
+      "repeat_preview": "art/tex/review/stone-repeat-3x3.webp",
+      "repeat_pixels_preserved": true,
+      "seam_metrics": {
+        "horizontal": {
+          "interior_adjacent_mean": 13.8515,
+          "interior_boundary_p95": 21.1914,
+          "wrap_adjacent_mean": 11.181,
+          "wrap_pixel_p95": 29.6667,
+          "wrap_to_interior_ratio": 0.8072,
+          "wrap_percentile_among_interior_boundaries": 0.298,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        },
+        "vertical": {
+          "interior_adjacent_mean": 15.7589,
+          "interior_boundary_p95": 29.168,
+          "wrap_adjacent_mean": 17.0156,
+          "wrap_pixel_p95": 61.3333,
+          "wrap_to_interior_ratio": 1.0797,
+          "wrap_percentile_among_interior_boundaries": 0.5451,
+          "note": "Numerical indicator only; a 3x3 visual repeat review is required."
+        }
+      },
+      "visual_review_status": "passed_production_review",
+      "approval_status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "game_integration": "not_performed",
+      "status": "awaiting_user_review",
+      "game_ui_integration": "not_performed",
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "qa_status": "passed_production_review",
+      "numerical_verification_status": "passed",
+      "verification_reference": "art/tex/verification.json",
+      "manifest_reference": "art/tex/manifest.json",
+      "prompt_reference": "art/tex/PROMPTS.json#stone",
+      "reference_images": [
+        {
+          "path": "art/shops/lot.png",
+          "filename": "lot.png",
+          "sha256": "cb2e100161b35fec9fe4544c9236a0601ab3fdeef12c6a835fa5f23eb24f3f31",
+          "role": "style_and_palette_only"
+        },
+        {
+          "path": "art/shops/home.png",
+          "filename": "home.png",
+          "sha256": "31fbb25159ac9cd2f38f9093d3f9b517e551ebe0847fa9e4da20d41d400ace3b",
+          "role": "style_and_palette_only"
+        }
+      ],
+      "subject_prompt_original": "Rough granite foundation stones, irregular, light grey.",
+      "qa_scope": "Native/export numeric checks and 3x3 repeated-tile visual review passed; user approval and game integration are separate."
+    }
+  ],
+  "preview_metadata": {
+    "preview-all.webp": {
+      "size": [
+        1208,
+        824
+      ],
+      "bytes": 555980
+    },
+    "review/hanji-ui-legibility.webp": {
+      "size": [
+        768,
+        512
+      ],
+      "bytes": 104288
+    }
+  }
+}
