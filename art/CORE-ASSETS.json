@@ -1,0 +1,1583 @@
+{
+  "schema_version": "1.0",
+  "project": "한성가록",
+  "updated_date": "2026-12-09",
+  "scope": "Core item, portrait, and shop file inventory; production completion is separate from approval and UI integration",
+  "counts": {
+    "planned_total": 101,
+    "core_files_ready": 43,
+    "items": 21,
+    "portraits": 8,
+    "shops": 14,
+    "remaining_to_produce": 58
+  },
+  "status": "core_files_ready; review_states_mixed; UI_not_connected",
+  "approval_summary": {
+    "portraits_confirmed": 8,
+    "existing_item_entries_preserved": 20,
+    "approved_originals_with_new_exports_awaiting_review": 2,
+    "new_shops_awaiting_review": 13
+  },
+  "game_ui_integration": "not_performed",
+  "next_phase": {
+    "name": "텍스처",
+    "count": 7,
+    "paths": [
+      "art/tex/hanji-ui.png",
+      "art/tex/mudwall.png",
+      "art/tex/wood.png",
+      "art/tex/giwa.png",
+      "art/tex/thatch.png",
+      "art/tex/road.png",
+      "art/tex/stone.png"
+    ]
+  },
+  "category_manifests": {
+    "items": "art/items/manifest.json",
+    "portraits": "art/portraits/manifest.json",
+    "shops": "art/shops/manifest.json"
+  },
+  "assets": [
+    {
+      "id": "bark",
+      "label_ko": "닥 (묶음)",
+      "path": "art/items/bark.png",
+      "native_path": "art/items/source/bark-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "d57be89d205a7aae80f0456993a7c7dbca9a3026df30c6dd5d74b699bb8550bf",
+      "display_sha256": "a799640c7d5accd65b4527dd87d5ce13766b888987e3d7eb11433ac5a31fe77e",
+      "native_git_blob_sha": "6e0e7a52fc182a2f0951609b836e2be17e93df26",
+      "display_git_blob_sha": "178a7578f9990c44e4ee809e01be25ffa920db8f",
+      "generation_source_sha256": "de44f0d00e9c5ad00e8b4893f40219fafa11e2f045a821a7fe16b91b341b6873",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 254,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true,
+      "category": "items",
+      "production_status": "files_ready",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "paper",
+      "label_ko": "한지 (장)",
+      "path": "art/items/paper.png",
+      "native_path": "art/items/source/paper-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "ca6aa0e8c27b3c721304757576c55706a6e4d9b70b2e6799f40690f6af867e3a",
+      "display_sha256": "50c62919142726492616d871e50df9416bf50a8318f2d4bb05ad509f8cd43ed3",
+      "native_git_blob_sha": "c443c2ef6f73fc0fb738367e3fb25bfda26cdea7",
+      "display_git_blob_sha": "58238c533381bc72d7789031d298d9b719b6e4f3",
+      "generation_source_sha256": "a7cc2fed3f312d8394f4f47de1a26404f4be3b38e9d9ce175487e290705a23cd",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 256,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true,
+      "category": "items",
+      "production_status": "files_ready",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "thickPaper",
+      "label_ko": "장지 (장)",
+      "path": "art/items/thickPaper.png",
+      "native_path": "art/items/source/thickPaper-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "8a11f3c8f74d1f4e8d2012c41e9dff5f8387d02a6ef0041cdaf8684f567998b5",
+      "display_sha256": "a4d27a4ba511437fb4373da8cf066ec7c75028c3faa70d026026c696cc57ace3",
+      "native_git_blob_sha": "6f30d9fbc080bbd56eaf8592b785ac5eec685e5e",
+      "display_git_blob_sha": "0428df7ba9d405b3a3beea77cb2fb887743c7a95",
+      "generation_source_sha256": "da92800e7ba0d413409244a5aa513763c1702424214cccbd228e57fba3ba0646",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 256,
+      "alpha_min": 0,
+      "alpha_max": 253,
+      "exact_8x_rgba_verified": true,
+      "category": "items",
+      "production_status": "files_ready",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "patternPaper",
+      "label_ko": "능화지 (장)",
+      "path": "art/items/patternPaper.png",
+      "native_path": "art/items/source/patternPaper-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "9e871d530d60d9ede225f550ad4437fa616c84120eb47d9a7affd3699081c2d1",
+      "display_sha256": "387c0dce33b1c4fd6767adfe046ffc8e7af0c9b532ba15eb236c33743011d0fc",
+      "native_git_blob_sha": "bbb7bf837806cdc9ee8d359c11c660ae97627540",
+      "display_git_blob_sha": "561dc853bb7db9773bf07e8b421ca1f617c734d2",
+      "generation_source_sha256": "8bc418d7a502979dfb71906bc684690704fa3b77c2ac8ce120f5c69395741b65",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 255,
+      "alpha_min": 0,
+      "alpha_max": 253,
+      "exact_8x_rgba_verified": true,
+      "category": "items",
+      "production_status": "files_ready",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "ricePaste",
+      "label_ko": "쌀풀 (그릇)",
+      "path": "art/items/ricePaste.png",
+      "native_path": "art/items/source/ricePaste-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "c11b56642da325b5d3a6bfb323dfb6d3066014535405b1b7a097d5344eae62ae",
+      "display_sha256": "3c403de582ea8c92e55cdead655a8dda633d12d9b2e577db76238ce93f5e8a7d",
+      "native_git_blob_sha": "2ce77bb6302cd5677446af63d5c54888ece6653f",
+      "display_git_blob_sha": "5d8ea461d29fe3239aed0dfd5f934536c82cfd57",
+      "generation_source_sha256": "c96a0ed30c5c91102cc4421bd8477c4dd1ab60dc4afe8d24fecc2707cbec2ac2",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 256,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true,
+      "category": "items",
+      "production_status": "files_ready",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "nuruk",
+      "label_ko": "누룩 (덩이)",
+      "path": "art/items/nuruk.png",
+      "native_path": "art/items/source/nuruk-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "6a14984d086a8384c66c0850787edfd245f81a7771f4c2170d8626f404e1d37a",
+      "display_sha256": "e7c650158387a9e4553d6bd83d074cef070548461d358c8ef95b51a367b86b96",
+      "native_git_blob_sha": "8c2a13f83d23c5064849dafddaf6cef21fe6b2e2",
+      "display_git_blob_sha": "e2df6e5808e2b2b2b5dd8af6db855b74b971b0e7",
+      "generation_source_sha256": "e39def208407221cb11380d7d6374ebab768cc242718a456753d1d84c2585fae",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 255,
+      "alpha_min": 0,
+      "alpha_max": 253,
+      "exact_8x_rgba_verified": true,
+      "category": "items",
+      "production_status": "files_ready",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "liquor",
+      "label_ko": "탁주 (동이)",
+      "path": "art/items/liquor.png",
+      "native_path": "art/items/source/liquor-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "b1a6552ff2e961b0a542ced49a448b9da7027ad78875a008c927d263691d2dc8",
+      "display_sha256": "9e5531a1529bca3a99e0884db9815594719ce677a54cecbf87683bc113fb36c0",
+      "native_git_blob_sha": "9f415f3156453d63c261b575ac3dbb127c727778",
+      "display_git_blob_sha": "0f7c09f0136c4405148f9019775756ec83fbd970",
+      "generation_source_sha256": "9a983a48721f1071af20db4e007f7c8ae38419f92502d19c0802d0d7e8d04af2",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 255,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true,
+      "category": "items",
+      "production_status": "files_ready",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "clearWine",
+      "label_ko": "약주 (병)",
+      "path": "art/items/clearWine.png",
+      "native_path": "art/items/source/clearWine-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "2455569e0b66b2e1a30367084c033ec3b390e1a035ea1b775ff54e145fc9e970",
+      "display_sha256": "b1eee53c0452ccaf412360ac322ddc1aab9bb55ef5cb9fdbffe8fb3b0c81dcfd",
+      "native_git_blob_sha": "f8c47b8c0aad891bd51d7fc26e7ab88aec13a7cf",
+      "display_git_blob_sha": "f7574f6c2c981c93e318a19878fc66fef57fcb13",
+      "generation_source_sha256": "c10748667fadda8c7d4d6a9415f9e49a74c5f8e3a964378806ba4ff7e2fc2505",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 254,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true,
+      "category": "items",
+      "production_status": "files_ready",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "soju",
+      "label_ko": "소주 (병)",
+      "path": "art/items/soju.png",
+      "native_path": "art/items/source/soju-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "50f27c59a52552239edf0c468487c4b058bb81e8fd913d6625e62b08736344b3",
+      "display_sha256": "b17450ee6fb1213a611fddcda52dfbf4500e1ea326079085193249e264d07ba6",
+      "native_git_blob_sha": "096270502af6819dad74794e9a573c5094bb6c66",
+      "display_git_blob_sha": "7120c7370f1ca81a68a6e1977744790c45500809",
+      "generation_source_sha256": "69253efa82f45f23289e1be6b7a6701a3553452cb2b386d9269e023048ba4a0a",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 253,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true,
+      "category": "items",
+      "production_status": "files_ready",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "charcoal",
+      "label_ko": "숯 (섬)",
+      "path": "art/items/charcoal.png",
+      "native_path": "art/items/source/charcoal-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "fa09b48692e7b5d65d03cb15839d5a5a8c0c8f14850e412a426c9ef29ac91ba3",
+      "display_sha256": "8b1721ce6449886e267ce1e39f89ed6c0ccd0c9730705761febe602fd600d1b3",
+      "native_git_blob_sha": "9b9449de5072f058e0087ba0e19a50b21323ff40",
+      "display_git_blob_sha": "7653360e2f704e70927824a11f65b99d23cc8c32",
+      "generation_source_sha256": "93a3a5797d14961bdef2261488c3b6e6e817d4bcfa98897555b35b54b33bb05a",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 255,
+      "alpha_min": 0,
+      "alpha_max": 253,
+      "exact_8x_rgba_verified": true,
+      "category": "items",
+      "production_status": "files_ready",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "riceCake",
+      "label_ko": "시루떡 (판)",
+      "path": "art/items/riceCake.png",
+      "native_path": "art/items/source/riceCake-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "16b877fa108d5ce055003ad638918338534634d24cf2d104091919c6fb37151d",
+      "display_sha256": "97bd039b4d7a663966292ed3d8ac53dc9f37603366753fe87901ddf1bf24a264",
+      "native_git_blob_sha": "3d6f75b0521815a1cbb549363fbc1b645649b4fc",
+      "display_git_blob_sha": "0c81ecad98285942f7ed290024d8835074f41956",
+      "generation_source_sha256": "0fd79b2c22ac16f4bca2e68d332e6a8b04a81e5a4be189c0eeea0187170aea55",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 253,
+      "alpha_min": 0,
+      "alpha_max": 253,
+      "exact_8x_rgba_verified": true,
+      "category": "items",
+      "production_status": "files_ready",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "jeolpyeon",
+      "label_ko": "절편 (접시)",
+      "path": "art/items/jeolpyeon.png",
+      "native_path": "art/items/source/jeolpyeon-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "35a52a5ec8efc5bc3b2905f223cd2d1a2a273812a1ff5182ee19ca325a0a24ec",
+      "display_sha256": "b0c29f7eeb5a3f410b215f9be539385f0fbf5436c39092283847463bb47bea94",
+      "native_git_blob_sha": "7fd24cbe354ad86ba251f9f9ae08fe61ab7faad6",
+      "display_git_blob_sha": "42ac2c70347ceb785ed1e7354fb3ff4371355d10",
+      "generation_source_sha256": "6e382b8dd514d1aba703c4b2e5f62aa39bfc057b287efa328ebb0e376977b1e9",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 256,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true,
+      "category": "items",
+      "production_status": "files_ready",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "yakgwa",
+      "label_ko": "약과 (상자)",
+      "path": "art/items/yakgwa.png",
+      "native_path": "art/items/source/yakgwa-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "f25aec5bdcc94bb5363b510aa8fa7310459bc336021245a29e3e33de69d78c97",
+      "display_sha256": "971fbd073a259d461c5cfc97af804d65db9f941d05b5108690f71fa2766a7088",
+      "native_git_blob_sha": "526cdda324f8b7c8732d81f5ad6a42ede3d6956e",
+      "display_git_blob_sha": "10e07c2549d5345a33586bd650e98a62c5dd86d6",
+      "generation_source_sha256": "719debf585554e8b2ddc05afd2e4edbc97c1a6039c49b738e5eed65a7c12eea1",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 256,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true,
+      "category": "items",
+      "production_status": "files_ready",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "honey",
+      "label_ko": "꿀 (종지)",
+      "path": "art/items/honey.png",
+      "native_path": "art/items/source/honey-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "3ce745547c84c7ae3d2b96e6d0c8e0679cdfadb3abcdf1e75454a2be30ddf92d",
+      "display_sha256": "0d554ad6a6240ceccd9934440c420784efc7b933b51e64c73fcd04c7c733f5b1",
+      "native_git_blob_sha": "5b6b331780db877d16b2f7c77abefcaf3a9c6c52",
+      "display_git_blob_sha": "f2256e22af4137f3d0149595c88dc9ad03dfb4b0",
+      "generation_source_sha256": "5be57cc7a6b4ed3e2cfa05a1efb7ec81d88ba3792e22cc8e8c58bca4c3220746",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 253,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true,
+      "category": "items",
+      "production_status": "files_ready",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "sesame",
+      "label_ko": "참깨 (되)",
+      "path": "art/items/sesame.png",
+      "native_path": "art/items/source/sesame-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "b1ba3f2a459cc9fe1aea8203c404a9171a490ef188b9385f001d0c7b5e42a7c2",
+      "display_sha256": "80d819fd54f8cbf65eb2f4053d476af09f4fc8ef1c3d6e0522d141b294dbb726",
+      "native_git_blob_sha": "8fe88fb4388b7268e99127eb8e337ac790c78ab4",
+      "display_git_blob_sha": "2559a2b9f47375af4fe820a69401bd92915256d9",
+      "generation_source_sha256": "8fa15ae361c72f006f9fb878d5f1e6eea95a6ce975ea061e6072f4992181dc67",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 256,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true,
+      "category": "items",
+      "production_status": "files_ready",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "sesameOil",
+      "label_ko": "참기름 (병)",
+      "path": "art/items/sesameOil.png",
+      "native_path": "art/items/source/sesameOil-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "23a9372a62faa0656e6e3c26ea775530de0d825a13a5f9a9964688e5218d5fe5",
+      "display_sha256": "76213a17e56abb011f0b27bfd471a51ffba67a15d89214dbb002316be2b81003",
+      "native_git_blob_sha": "dd5689b4710ce02171610af7b1a9186c97ae2043",
+      "display_git_blob_sha": "2c685923d7a669818aa6f021fe91d0b16fbc68f8",
+      "generation_source_sha256": "d0c3a57220de6f78eb4fd63d9f712fda4feb0418c5cbd0f5ee85b998b0937004",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 254,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "exact_8x_rgba_verified": true,
+      "category": "items",
+      "production_status": "files_ready",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "cotton",
+      "label_ko": "목화 (근)",
+      "path": "art/items/cotton.png",
+      "native_path": "art/items/source/cotton-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "a3c62d441047fe272c97a30e1d949d7d1c568381b53018e8f4430dd60491f895",
+      "display_sha256": "c57ac1636209fe97a00d19b83b425d2e92a196cca37e7d7ed96505b1b3b77b67",
+      "native_git_blob_sha": "1018020c050cd5aa857be6f2b414f05032c70965",
+      "display_git_blob_sha": "5bec07dfa0c84c5d067a52230597d9b820b39ad2",
+      "generation_source_sha256": "ee974418f42d63f41c62a82823d3ad687fd47f14cd5bfee8f3141164524d0442",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 256,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true,
+      "category": "items",
+      "production_status": "files_ready",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "cloth",
+      "label_ko": "무명 (필)",
+      "path": "art/items/cloth.png",
+      "native_path": "art/items/source/cloth-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "cfe73bdf385004efea67469851342801a736857b2af0378a3bec446226d7b2d5",
+      "display_sha256": "8c8d85af20b1e8e7848134be3c6e9a2513340a21c3b645701886dc3466387a9d",
+      "native_git_blob_sha": "22bb8e0fd82ea1a106ce0590099deb897e155816",
+      "display_git_blob_sha": "04552ed1f06ec142d1c4558c33eaa0a19162e619",
+      "generation_source_sha256": "1eda0ce6f7871cca683002f0e8c3c373a6e3c4ea689a08435cf1d8c05cd67413",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 256,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true,
+      "category": "items",
+      "production_status": "files_ready",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "fineCloth",
+      "label_ko": "세목 (필)",
+      "path": "art/items/fineCloth.png",
+      "native_path": "art/items/source/fineCloth-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "aca4d53894eb75e335f12c63f43f6ad311f64e77433e267f10eac5f4d815df99",
+      "display_sha256": "68561efa73b58d2f7acb3ca7af2ae6ffb1b44594360d4ccb73ab700248eb3094",
+      "native_git_blob_sha": "32f68d214f83918a0e26bf2196cfce2bb2a3d158",
+      "display_git_blob_sha": "e09237db63566dc511ea6328511ef255b56ed182",
+      "generation_source_sha256": "490b0bdbc8f135f9101160992cce2c4277a1c0fc9d3e4589753ee5740790e5a1",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 255,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true,
+      "category": "items",
+      "production_status": "files_ready",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "dyedCloth",
+      "label_ko": "색무명 (필)",
+      "path": "art/items/dyedCloth.png",
+      "native_path": "art/items/source/dyedCloth-native-128x128.png",
+      "status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "native_sha256": "75fb94ab7a5682ec49c177b07f3ae24f25695a82135d31389663553059db83f2",
+      "display_sha256": "4397211a403b4d9cf1a778b02201ba20a1a708a63582c54d7418d0dcab52662c",
+      "native_git_blob_sha": "0055bbe41bbbd34143c5ccf85e91a17170a560c8",
+      "display_git_blob_sha": "5505386b1da72b1cacd78808acc031ffa0e8042e",
+      "generation_source_sha256": "5b03e2ab66cc35c469849a83c8d6e55236079b7007c060b6f06f6f87338325da",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "unique_rgba_colors": 254,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "exact_8x_rgba_verified": true,
+      "category": "items",
+      "production_status": "files_ready",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "rice",
+      "label_ko": "쌀 (되)",
+      "path": "art/items/rice.png",
+      "native_path": "art/items/source/rice-native-128x128.png",
+      "status": "source_style_approved_export_awaiting_user_review",
+      "production_status": "files_ready",
+      "source_style_approval": "accepted_by_user",
+      "export_review_status": "awaiting_user_review",
+      "native_size": [
+        128,
+        128
+      ],
+      "display_size": [
+        1024,
+        1024
+      ],
+      "scale": 8,
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": false,
+      "native_sha256": "597e73deba1615dbc064570fd4b3635f5e4c708955c61c851e2c90c43a5064f4",
+      "display_sha256": "1b9600d0c269024cf880c3474c9919516827eed8cdb1695fac7e029c57c90ce2",
+      "native_git_blob_sha": "f8382b7fc641c11e83da6416265adeb96d012050",
+      "display_git_blob_sha": "93f7e712b85e5d82e80e27f243f07acc8544eb4f",
+      "native_bytes": 9249,
+      "display_bytes": 41398,
+      "generation_source_filename": "rice.png",
+      "generation_source_sha256": "c37d2a6644d975f2df851c7246c4bcb805e9b3b77936f2632a494d84836d085d",
+      "generation_source_size": [
+        1254,
+        1254
+      ],
+      "source_bytes_preserved": true,
+      "production_kind": "export_of_existing_approved_original",
+      "unique_rgba_colors": 255,
+      "alpha_min": 0,
+      "alpha_max": 253,
+      "exact_integer_rgba_repeat_verified": true,
+      "qa_status": "passed",
+      "in_game_review": "not_performed",
+      "game_ui_integration": "not_performed",
+      "exact_8x_rgba_verified": true,
+      "category": "items",
+      "approval_status": "source_style_approved_export_awaiting_user_review"
+    },
+    {
+      "id": "headF",
+      "category": "portraits",
+      "label_ko": "여성 가주",
+      "path": "art/portraits/headF.png",
+      "native_path": "art/portraits/source/headF-native-208x156.png",
+      "native_size": [
+        208,
+        156
+      ],
+      "display_size": [
+        1456,
+        1092
+      ],
+      "scale": 7,
+      "native_sha256": "3bdf4fe3c96966b8ffd4f8f059815d71c7b00a73d40971d2e45595f61cfd45f4",
+      "display_sha256": "de62ba2b1b19cdaae135f2bad0214c0fd4fe06479c04e3e48118d6d3fc6f4107",
+      "native_git_blob_sha": "36b105c49c9a130889e64c4eb7dafcab828f800c",
+      "display_git_blob_sha": "f1d2e63df71844f65b77990b33055f8b75f73ada",
+      "production_status": "files_ready",
+      "approval_status": "accepted_by_user",
+      "status": "accepted_by_user",
+      "background_hex": "#F1E5CF",
+      "native_format": "indexed PNG",
+      "in_game_review": "not_performed",
+      "game_ui_integration": "not_performed"
+    },
+    {
+      "id": "jumo",
+      "category": "portraits",
+      "label_ko": "주모",
+      "path": "art/portraits/jumo.png",
+      "native_path": "art/portraits/source/jumo-native-208x156.png",
+      "native_size": [
+        208,
+        156
+      ],
+      "display_size": [
+        1456,
+        1092
+      ],
+      "scale": 7,
+      "native_sha256": "081b06053c8c7fda3236a6c09f1b1a4432e38d0106e977d072c93eeadad6b9af",
+      "display_sha256": "4e818ab1445a42a7ff8c41813d3256cec8ae390e3165c37047a99cb100fc8a5c",
+      "native_git_blob_sha": "1181615ccb334b224f72473c266dd217793fc1df",
+      "display_git_blob_sha": "875ec2ef6bf5d46602e54095b8227046a6cc64ec",
+      "production_status": "files_ready",
+      "approval_status": "accepted_by_user",
+      "status": "accepted_by_user",
+      "background_hex": "#F1E5CF",
+      "native_format": "indexed PNG",
+      "in_game_review": "not_performed",
+      "game_ui_integration": "not_performed"
+    },
+    {
+      "id": "elder",
+      "category": "portraits",
+      "label_ko": "늙은 장인",
+      "path": "art/portraits/elder.png",
+      "native_path": "art/portraits/source/elder-native-208x156.png",
+      "native_size": [
+        208,
+        156
+      ],
+      "display_size": [
+        1456,
+        1092
+      ],
+      "scale": 7,
+      "native_sha256": "71e4f6f1b0eab44edb89ce9bb3f280165cba8399a53373e85fb02363a77e2726",
+      "display_sha256": "b9202d8161df3761c4c77177596b433c5d8f94df62ab4433a9d574a119f37003",
+      "native_git_blob_sha": "951f088fb9d2ed19dbaece5777159c83481a5af3",
+      "display_git_blob_sha": "2a6d367c8a87a1035c1da290de39f3d5ae654939",
+      "production_status": "files_ready",
+      "approval_status": "accepted_by_user",
+      "status": "accepted_by_user",
+      "background_hex": "#F1E5CF",
+      "native_format": "indexed PNG",
+      "in_game_review": "not_performed",
+      "game_ui_integration": "not_performed"
+    },
+    {
+      "id": "cake",
+      "category": "portraits",
+      "label_ko": "떡집 가주",
+      "path": "art/portraits/cake.png",
+      "native_path": "art/portraits/source/cake-native-208x156.png",
+      "native_size": [
+        208,
+        156
+      ],
+      "display_size": [
+        1456,
+        1092
+      ],
+      "scale": 7,
+      "native_sha256": "f461d7bb5e1f73d36f6895cdc6ea50ccfbcfadefa1fff01c847ce8c0daf59758",
+      "display_sha256": "ed36008e2f72e04ca46519add38096334758ac9936c7fe730099a581dbf62ffb",
+      "native_git_blob_sha": "3a88b29187fbd0ad651c97b58a78d367047fd49b",
+      "display_git_blob_sha": "82e98f0d0781188507da8472cf9cbc237942754f",
+      "production_status": "files_ready",
+      "approval_status": "accepted_by_user",
+      "status": "accepted_by_user",
+      "background_hex": "#F1E5CF",
+      "native_format": "indexed PNG",
+      "in_game_review": "not_performed",
+      "game_ui_integration": "not_performed"
+    },
+    {
+      "id": "trader",
+      "category": "portraits",
+      "label_ko": "상인 가주",
+      "path": "art/portraits/trader.png",
+      "native_path": "art/portraits/source/trader-native-208x156.png",
+      "native_size": [
+        208,
+        156
+      ],
+      "display_size": [
+        1456,
+        1092
+      ],
+      "scale": 7,
+      "native_sha256": "b8cda040c4bcbf324277a1a40dd5f18ec54c8aac09e69ca155effef8b7ad5224",
+      "display_sha256": "de3218307e3200b7fcf3a99f0e17a866c4f8705dd152bf91d6202cb06239f07a",
+      "native_git_blob_sha": "3d11ef40e26bac50593c41a962f1099c8a4f9e63",
+      "display_git_blob_sha": "f744aa641ca27a415eb425d0e269c3317a586df9",
+      "production_status": "files_ready",
+      "approval_status": "accepted_by_user",
+      "status": "accepted_by_user",
+      "background_hex": "#F1E5CF",
+      "native_format": "indexed PNG",
+      "in_game_review": "not_performed",
+      "game_ui_integration": "not_performed"
+    },
+    {
+      "id": "maid",
+      "category": "portraits",
+      "label_ko": "여성 일꾼",
+      "path": "art/portraits/maid.png",
+      "native_path": "art/portraits/source/maid-native-208x156.png",
+      "native_size": [
+        208,
+        156
+      ],
+      "display_size": [
+        1456,
+        1092
+      ],
+      "scale": 7,
+      "native_sha256": "3135d7630b41cee431756ffeaf22177d49a9fe1b45ef00bb5c40f331fc0c6ebd",
+      "display_sha256": "027cc9588e4fa0839df53648947026bfaf3b4684c152588197e3c028c68d562a",
+      "native_git_blob_sha": "6a725b25a32aaa258df472318ce7e7f5b4880341",
+      "display_git_blob_sha": "2879c7da38310d602ca81e7305d833753ca09b48",
+      "production_status": "files_ready",
+      "approval_status": "accepted_by_user",
+      "status": "accepted_by_user",
+      "background_hex": "#F1E5CF",
+      "native_format": "indexed PNG",
+      "in_game_review": "not_performed",
+      "game_ui_integration": "not_performed"
+    },
+    {
+      "id": "official",
+      "category": "portraits",
+      "label_ko": "관아 아전",
+      "path": "art/portraits/official.png",
+      "native_path": "art/portraits/source/official-native-208x156.png",
+      "native_size": [
+        208,
+        156
+      ],
+      "display_size": [
+        1456,
+        1092
+      ],
+      "scale": 7,
+      "native_sha256": "fee3d3404195692796de256eb3908d152355fb6e700e75b2637b61ce8ab888c1",
+      "display_sha256": "ffb19eaf01aa0bd96c9c9fe8bf8ab4e307c5437285a1cdb4d37df0b5d8cad0c9",
+      "native_git_blob_sha": "c3f6f8e8e1fb01bd8df35874b13754bcaa617f9a",
+      "display_git_blob_sha": "b4eec2632173cda65de394f18633511fb33e0954",
+      "production_status": "files_ready",
+      "approval_status": "accepted_by_user",
+      "status": "accepted_by_user",
+      "background_hex": "#F1E5CF",
+      "native_format": "indexed PNG",
+      "in_game_review": "not_performed",
+      "game_ui_integration": "not_performed"
+    },
+    {
+      "id": "default",
+      "category": "portraits",
+      "label_ko": "기본 평민·빈자리 기본 얼굴",
+      "path": "art/portraits/default.png",
+      "native_path": "art/portraits/source/default-native-208x156.png",
+      "native_size": [
+        208,
+        156
+      ],
+      "display_size": [
+        1456,
+        1092
+      ],
+      "scale": 7,
+      "native_sha256": "b8ad8a2d602134c2551c92124ccf7785d00bc65b2209435e75eaea6405091fe8",
+      "display_sha256": "c42e21bcfd930ac8a5c5808e2939e929677d73a1036b39a6a7252ac7e6eb29bb",
+      "native_git_blob_sha": "da47f52fdd84c9b3199799e4625d951d533f68d3",
+      "display_git_blob_sha": "797ac37ed76f2f31d58f3774274c8047bd2eb6e0",
+      "production_status": "files_ready",
+      "approval_status": "accepted_by_user",
+      "status": "accepted_by_user",
+      "background_hex": "#F1E5CF",
+      "native_format": "indexed PNG",
+      "in_game_review": "not_performed",
+      "game_ui_integration": "not_performed"
+    },
+    {
+      "id": "paperShop-1",
+      "label_ko": "한지 공방",
+      "path": "art/shops/paperShop-1.png",
+      "native_path": "art/shops/source/paperShop-1-native-384x256.png",
+      "status": "source_style_approved_export_awaiting_user_review",
+      "production_status": "files_ready",
+      "source_style_approval": "accepted_by_user",
+      "export_review_status": "awaiting_user_review",
+      "native_size": [
+        384,
+        256
+      ],
+      "display_size": [
+        1536,
+        1024
+      ],
+      "scale": 4,
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "native_sha256": "3325940d9dfd10fe7d73d68ef12cc853ac03f6be7cce65ce64a1cf2b610c80fe",
+      "display_sha256": "8e1c9f15464cca011ce0353b25c7cea9e407f22af628b38211ffaf91e5b31157",
+      "native_git_blob_sha": "f4154123c46e581cf48381f7bd0c56aef364b78c",
+      "display_git_blob_sha": "fd58454aad6ed410c0032cd0942b6941275fd4ce",
+      "native_bytes": 72186,
+      "display_bytes": 171681,
+      "generation_source_filename": "paperShop-1.png",
+      "generation_source_sha256": "820db5e6d58acad6ee3fae5640ca267fdbc41f4c354998c0a669e2c6db031e79",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "source_bytes_preserved": true,
+      "production_kind": "export_of_existing_approved_original",
+      "unique_rgba_colors": 256,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "exact_integer_rgba_repeat_verified": true,
+      "qa_status": "passed",
+      "in_game_review": "not_performed",
+      "game_ui_integration": "not_performed",
+      "exact_4x_rgba_verified": true,
+      "category": "shops",
+      "approval_status": "source_style_approved_export_awaiting_user_review"
+    },
+    {
+      "id": "paperShop-2",
+      "label_ko": "지소",
+      "path": "art/shops/paperShop-2.png",
+      "native_path": "art/shops/source/paperShop-2-native-384x256.png",
+      "status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "source_style_approval": "awaiting_user_review",
+      "export_review_status": "awaiting_user_review",
+      "native_size": [
+        384,
+        256
+      ],
+      "display_size": [
+        1536,
+        1024
+      ],
+      "scale": 4,
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "native_sha256": "e30606aeb124d60471c2bf86f87033b6ec9a725bc1d97b85a41f351b327442da",
+      "display_sha256": "998cbe58fb1fd5e64abec2e43bebaab85a6c42338c5adaaa87d93fce165d5056",
+      "native_git_blob_sha": "ce342b9ba44fdc76c68339f4c76ccf5a65c9cf3b",
+      "display_git_blob_sha": "c075efb497c4f87fd993d48c07111601300cd32c",
+      "native_bytes": 74210,
+      "display_bytes": 175752,
+      "generation_source_filename": "paperShop-2.png",
+      "generation_source_sha256": "13c0335fdeaa9a0b327c74fa1882e9667312ad74373262eaf80bda43aa6d4a2f",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "source_bytes_preserved": true,
+      "production_kind": "new_generation_and_fixed_grid_export",
+      "unique_rgba_colors": 256,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "exact_integer_rgba_repeat_verified": true,
+      "qa_status": "passed",
+      "in_game_review": "not_performed",
+      "game_ui_integration": "not_performed",
+      "exact_4x_rgba_verified": true,
+      "category": "shops",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "paperShop-3",
+      "label_ko": "큰 지소",
+      "path": "art/shops/paperShop-3.png",
+      "native_path": "art/shops/source/paperShop-3-native-384x256.png",
+      "status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "source_style_approval": "awaiting_user_review",
+      "export_review_status": "awaiting_user_review",
+      "native_size": [
+        384,
+        256
+      ],
+      "display_size": [
+        1536,
+        1024
+      ],
+      "scale": 4,
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "native_sha256": "e1ddab9ce87e3d441caa27d543aef9b326dc29ab258e44b14041b35f36ac4354",
+      "display_sha256": "0f77293728f1065ebe69bb350fd04177d8935f48612615ed0b2c6b9f0078c53b",
+      "native_git_blob_sha": "f542a197fe80d57a10a20e915b98b3542d43ede1",
+      "display_git_blob_sha": "6500bf612ccfeb1d0b9b07293795b1afd6708447",
+      "native_bytes": 77633,
+      "display_bytes": 184513,
+      "generation_source_filename": "paperShop-3.png",
+      "generation_source_sha256": "ae4784acfd1ae23ac16f90e00877697ef6c69aab01248a684c6cda90bb9a79ac",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "source_bytes_preserved": true,
+      "production_kind": "new_generation_and_fixed_grid_export",
+      "unique_rgba_colors": 256,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "exact_integer_rgba_repeat_verified": true,
+      "qa_status": "passed",
+      "in_game_review": "not_performed",
+      "game_ui_integration": "not_performed",
+      "exact_4x_rgba_verified": true,
+      "category": "shops",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "brewery-1",
+      "label_ko": "주막",
+      "path": "art/shops/brewery-1.png",
+      "native_path": "art/shops/source/brewery-1-native-384x256.png",
+      "status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "source_style_approval": "awaiting_user_review",
+      "export_review_status": "awaiting_user_review",
+      "native_size": [
+        384,
+        256
+      ],
+      "display_size": [
+        1536,
+        1024
+      ],
+      "scale": 4,
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "native_sha256": "c0cd9e038a26ea4b22c0040f47c88766ace2eb47945519f4149bdeb672bdc9da",
+      "display_sha256": "2cbb947fc8bb3c5d67f44b957cb10b83876cddc0f1fece38b60749f3a67d52e4",
+      "native_git_blob_sha": "d217860c145f5a7473c1abac8487dcb08f46e952",
+      "display_git_blob_sha": "cfdc2514bad5717f6e8ffacc15e321b7e9120968",
+      "native_bytes": 73985,
+      "display_bytes": 176948,
+      "generation_source_filename": "brewery-1.png",
+      "generation_source_sha256": "73a9ec220ce906639aedfeebb62c8a4dc962c3a59ebbc6507114e1b4a449f927",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "source_bytes_preserved": true,
+      "production_kind": "new_generation_and_fixed_grid_export",
+      "unique_rgba_colors": 256,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "exact_integer_rgba_repeat_verified": true,
+      "qa_status": "passed",
+      "in_game_review": "not_performed",
+      "game_ui_integration": "not_performed",
+      "exact_4x_rgba_verified": true,
+      "category": "shops",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "brewery-2",
+      "label_ko": "술도가",
+      "path": "art/shops/brewery-2.png",
+      "native_path": "art/shops/source/brewery-2-native-384x256.png",
+      "status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "source_style_approval": "awaiting_user_review",
+      "export_review_status": "awaiting_user_review",
+      "native_size": [
+        384,
+        256
+      ],
+      "display_size": [
+        1536,
+        1024
+      ],
+      "scale": 4,
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "native_sha256": "8d805c4d62c5acd1f3adf0678415ceaa487d06a0a888fb79b9d78e9d023736a6",
+      "display_sha256": "b4f190aa010d122e7dae68111e6ee25afb3d4ab602ee9a7905198b78ca580a42",
+      "native_git_blob_sha": "ef2cddb6a9a32598ebfcf61a4cbbb279099e5bcd",
+      "display_git_blob_sha": "8cf8f231d531aecb233c4a039b84747ccca83ee3",
+      "native_bytes": 72210,
+      "display_bytes": 169773,
+      "generation_source_filename": "brewery-2.png",
+      "generation_source_sha256": "29365959cb29f132d438f13ca7b76a822380177e39c2cb51d8d7a04b0bc38a3d",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "source_bytes_preserved": true,
+      "production_kind": "new_generation_and_fixed_grid_export",
+      "unique_rgba_colors": 255,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "exact_integer_rgba_repeat_verified": true,
+      "qa_status": "passed",
+      "in_game_review": "not_performed",
+      "game_ui_integration": "not_performed",
+      "exact_4x_rgba_verified": true,
+      "category": "shops",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "brewery-3",
+      "label_ko": "큰 술도가",
+      "path": "art/shops/brewery-3.png",
+      "native_path": "art/shops/source/brewery-3-native-384x256.png",
+      "status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "source_style_approval": "awaiting_user_review",
+      "export_review_status": "awaiting_user_review",
+      "native_size": [
+        384,
+        256
+      ],
+      "display_size": [
+        1536,
+        1024
+      ],
+      "scale": 4,
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "native_sha256": "c2472276b0b3bbd71670ad182efc1636dc5ba016b4b867e0dfda05a00b54ad60",
+      "display_sha256": "05c4dff8654f7e97db494913cc9d83ec18ffe105037fb96c22013d93d173b909",
+      "native_git_blob_sha": "b44a2c71b978200a888c6d7882bde01270969aa6",
+      "display_git_blob_sha": "47954b4c41cd891d00abb4ad3d3aa47c8bcc20b8",
+      "native_bytes": 76044,
+      "display_bytes": 178788,
+      "generation_source_filename": "brewery-3.png",
+      "generation_source_sha256": "bbc935011d70ea03400388105c96b0b6f6f844a9c57b07e70bb3ffd439197c62",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "source_bytes_preserved": true,
+      "production_kind": "new_generation_and_fixed_grid_export",
+      "unique_rgba_colors": 256,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "exact_integer_rgba_repeat_verified": true,
+      "qa_status": "passed",
+      "in_game_review": "not_performed",
+      "game_ui_integration": "not_performed",
+      "exact_4x_rgba_verified": true,
+      "category": "shops",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "riceCake-1",
+      "label_ko": "떡집",
+      "path": "art/shops/riceCake-1.png",
+      "native_path": "art/shops/source/riceCake-1-native-384x256.png",
+      "status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "source_style_approval": "awaiting_user_review",
+      "export_review_status": "awaiting_user_review",
+      "native_size": [
+        384,
+        256
+      ],
+      "display_size": [
+        1536,
+        1024
+      ],
+      "scale": 4,
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "native_sha256": "b9d12e20c55c3ac758a8583a8b89e68d687e549ca1e5f0d0f6f08b800b3f6581",
+      "display_sha256": "19265358cc9c236c8b6e124f4f0fcdd8b59f2fde4ade70dea2537017eae153f8",
+      "native_git_blob_sha": "4b626739decadba5f426d5c9485252474fe152ba",
+      "display_git_blob_sha": "316e73ab16b589995ba212d2700a436cbacfe338",
+      "native_bytes": 73726,
+      "display_bytes": 174771,
+      "generation_source_filename": "riceCake-1.png",
+      "generation_source_sha256": "c5ce5397fbe9c3b0379319167cc977f1832cad10c60f19ea5343b4fd10d392c5",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "source_bytes_preserved": true,
+      "production_kind": "new_generation_and_fixed_grid_export",
+      "unique_rgba_colors": 255,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "exact_integer_rgba_repeat_verified": true,
+      "qa_status": "passed",
+      "in_game_review": "not_performed",
+      "game_ui_integration": "not_performed",
+      "exact_4x_rgba_verified": true,
+      "category": "shops",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "riceCake-2",
+      "label_ko": "큰 떡집",
+      "path": "art/shops/riceCake-2.png",
+      "native_path": "art/shops/source/riceCake-2-native-384x256.png",
+      "status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "source_style_approval": "awaiting_user_review",
+      "export_review_status": "awaiting_user_review",
+      "native_size": [
+        384,
+        256
+      ],
+      "display_size": [
+        1536,
+        1024
+      ],
+      "scale": 4,
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "native_sha256": "b538a595c4e966d53ab3248f49e591a81f7d624e012f1a77713a3f3373e68d37",
+      "display_sha256": "424c53b47149b4d89d1727addbc8cccaf5e5895c3a1d037dca356ec74a3d7c32",
+      "native_git_blob_sha": "a19afd519bd8e9aa6bcd2fd5750755a5065eb02e",
+      "display_git_blob_sha": "72874449181edd0492feb4de339e28fa5ec9b95d",
+      "native_bytes": 71750,
+      "display_bytes": 168240,
+      "generation_source_filename": "riceCake-2.png",
+      "generation_source_sha256": "f23cc166f57911d3478e73b0c3c5fed3a5d214d421634bc736f9d3a946b5e875",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "source_bytes_preserved": true,
+      "production_kind": "new_generation_and_fixed_grid_export",
+      "unique_rgba_colors": 256,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "exact_integer_rgba_repeat_verified": true,
+      "qa_status": "passed",
+      "in_game_review": "not_performed",
+      "game_ui_integration": "not_performed",
+      "exact_4x_rgba_verified": true,
+      "category": "shops",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "riceCake-3",
+      "label_ko": "떡전",
+      "path": "art/shops/riceCake-3.png",
+      "native_path": "art/shops/source/riceCake-3-native-384x256.png",
+      "status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "source_style_approval": "awaiting_user_review",
+      "export_review_status": "awaiting_user_review",
+      "native_size": [
+        384,
+        256
+      ],
+      "display_size": [
+        1536,
+        1024
+      ],
+      "scale": 4,
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "native_sha256": "658d5781d763ebe8bbf5bf3fae5fd3822a5230ff69e11d9cd9a584f224bc51b9",
+      "display_sha256": "3ee6432f4e78bed5642c4ab429aa8b15d6cc6dfec00b67b1e76750b5bddeaa3a",
+      "native_git_blob_sha": "b744a077f5d0b4d898c7ed3f6e42ff33a661e187",
+      "display_git_blob_sha": "96a28b3a857a74de5757dd57c2f67fcdd445ab19",
+      "native_bytes": 71811,
+      "display_bytes": 169220,
+      "generation_source_filename": "riceCake-3.png",
+      "generation_source_sha256": "a12a2167e4f8648f35197e3e5a236a33ba1b512ad8d24c071e3be2e17f51f01a",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "source_bytes_preserved": true,
+      "production_kind": "new_generation_and_fixed_grid_export",
+      "unique_rgba_colors": 254,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "exact_integer_rgba_repeat_verified": true,
+      "qa_status": "passed",
+      "in_game_review": "not_performed",
+      "game_ui_integration": "not_performed",
+      "exact_4x_rgba_verified": true,
+      "category": "shops",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "stall",
+      "label_ko": "좌판",
+      "path": "art/shops/stall.png",
+      "native_path": "art/shops/source/stall-native-384x256.png",
+      "status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "source_style_approval": "awaiting_user_review",
+      "export_review_status": "awaiting_user_review",
+      "native_size": [
+        384,
+        256
+      ],
+      "display_size": [
+        1536,
+        1024
+      ],
+      "scale": 4,
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "native_sha256": "208a5f264cbcf32a9910a81340486809f365a1448fe5c52b48aee90bf95c9636",
+      "display_sha256": "6ac8c8e66070865a26c981e2dedf6dae01a8566a57b365fbba65009f599492cb",
+      "native_git_blob_sha": "c91332eace9431d090272a9d8bc9a2f0b4545a08",
+      "display_git_blob_sha": "f4b970d9d4308b9e419814b77ccef144a1e2ada5",
+      "native_bytes": 71333,
+      "display_bytes": 173224,
+      "generation_source_filename": "stall.png",
+      "generation_source_sha256": "a231a1d81657309637d7c8ef0d9aa3e4a6659b52dd015e0bd5ad99ab5b0c5e04",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "source_bytes_preserved": true,
+      "production_kind": "new_generation_and_fixed_grid_export",
+      "unique_rgba_colors": 256,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "exact_integer_rgba_repeat_verified": true,
+      "qa_status": "passed",
+      "in_game_review": "not_performed",
+      "game_ui_integration": "not_performed",
+      "exact_4x_rgba_verified": true,
+      "category": "shops",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "lot",
+      "label_ko": "빈터",
+      "path": "art/shops/lot.png",
+      "native_path": "art/shops/source/lot-native-384x256.png",
+      "status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "source_style_approval": "awaiting_user_review",
+      "export_review_status": "awaiting_user_review",
+      "native_size": [
+        384,
+        256
+      ],
+      "display_size": [
+        1536,
+        1024
+      ],
+      "scale": 4,
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "native_sha256": "7e38d2e96048b4e01cdc25574e3713b407ac5c7ea85b6731cf3a34d193d66c68",
+      "display_sha256": "cb2e100161b35fec9fe4544c9236a0601ab3fdeef12c6a835fa5f23eb24f3f31",
+      "native_git_blob_sha": "9953b70565ad61930304ccc7c9728bcb34484eea",
+      "display_git_blob_sha": "f9cf6b7ceca898b8cc07beefd2734ab8e8acb308",
+      "native_bytes": 73217,
+      "display_bytes": 174208,
+      "generation_source_filename": "lot.png",
+      "generation_source_sha256": "99503d95f82c10864597877a8c513f0eebe18684433d612708babbf498e575b8",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "source_bytes_preserved": true,
+      "production_kind": "new_generation_and_fixed_grid_export",
+      "unique_rgba_colors": 256,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "exact_integer_rgba_repeat_verified": true,
+      "qa_status": "passed",
+      "in_game_review": "not_performed",
+      "game_ui_integration": "not_performed",
+      "exact_4x_rgba_verified": true,
+      "category": "shops",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "market",
+      "label_ko": "시전",
+      "path": "art/shops/market.png",
+      "native_path": "art/shops/source/market-native-384x256.png",
+      "status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "source_style_approval": "awaiting_user_review",
+      "export_review_status": "awaiting_user_review",
+      "native_size": [
+        384,
+        256
+      ],
+      "display_size": [
+        1536,
+        1024
+      ],
+      "scale": 4,
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "native_sha256": "5ef2e9cecc899789ec06427cbba8bbeb80ec93ac1ae21dcdd7b8d7ef9ec33125",
+      "display_sha256": "feab9534ddb9482ae384fab5ffba074313b878982d0e678ec3611f1bf662d8b6",
+      "native_git_blob_sha": "753b87088c825c899733f2db827e62f707b5e198",
+      "display_git_blob_sha": "005c57e37f98bf5e91c5fc9f2bfefc69cc7855d5",
+      "native_bytes": 72134,
+      "display_bytes": 170968,
+      "generation_source_filename": "market.png",
+      "generation_source_sha256": "2e0d47521be7616272f5505be1d76e3d83a59713b3382aa015bb8b06e7f64e40",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "source_bytes_preserved": true,
+      "production_kind": "new_generation_and_fixed_grid_export",
+      "unique_rgba_colors": 256,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "exact_integer_rgba_repeat_verified": true,
+      "qa_status": "passed",
+      "in_game_review": "not_performed",
+      "game_ui_integration": "not_performed",
+      "exact_4x_rgba_verified": true,
+      "category": "shops",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "home",
+      "label_ko": "본가",
+      "path": "art/shops/home.png",
+      "native_path": "art/shops/source/home-native-384x256.png",
+      "status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "source_style_approval": "awaiting_user_review",
+      "export_review_status": "awaiting_user_review",
+      "native_size": [
+        384,
+        256
+      ],
+      "display_size": [
+        1536,
+        1024
+      ],
+      "scale": 4,
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "native_sha256": "051b1e04ec65cf78cc0546838644a5cc8a05e9c2e0a588db3c23a7843c056727",
+      "display_sha256": "31fbb25159ac9cd2f38f9093d3f9b517e551ebe0847fa9e4da20d41d400ace3b",
+      "native_git_blob_sha": "a2be999d18b2465b6f66c4a1e51f91f543ee5a1c",
+      "display_git_blob_sha": "645be4e6e25c31066f05f6ec56b3f9bc7eee8082",
+      "native_bytes": 74250,
+      "display_bytes": 176960,
+      "generation_source_filename": "home.png",
+      "generation_source_sha256": "ad223bc45728c2d059f27d8c5330d812d392cf0803c5ec5ef7fbd9d4063b5d03",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "source_bytes_preserved": true,
+      "production_kind": "new_generation_and_fixed_grid_export",
+      "unique_rgba_colors": 255,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "exact_integer_rgba_repeat_verified": true,
+      "qa_status": "passed",
+      "in_game_review": "not_performed",
+      "game_ui_integration": "not_performed",
+      "exact_4x_rgba_verified": true,
+      "category": "shops",
+      "approval_status": "awaiting_user_review"
+    },
+    {
+      "id": "office",
+      "label_ko": "관아",
+      "path": "art/shops/office.png",
+      "native_path": "art/shops/source/office-native-384x256.png",
+      "status": "awaiting_user_review",
+      "production_status": "files_ready",
+      "source_style_approval": "awaiting_user_review",
+      "export_review_status": "awaiting_user_review",
+      "native_size": [
+        384,
+        256
+      ],
+      "display_size": [
+        1536,
+        1024
+      ],
+      "scale": 4,
+      "native_format": "indexed PNG",
+      "display_format": "PNG",
+      "palette_limit": 256,
+      "opaque": true,
+      "native_sha256": "02e41c4f67057fa88a8bf766c0ef675c8fc4a47db057d6ddf853d6626ab76f18",
+      "display_sha256": "83b37038fe6a5f478515ab5bc3bc626238c03d7e571b559ed77e51e71131c2d9",
+      "native_git_blob_sha": "bdb3af6ba3a17e713c49dd93f5cf9d814af0a492",
+      "display_git_blob_sha": "9ef31403ad632553f8794b56cc1e6369b379e232",
+      "native_bytes": 71371,
+      "display_bytes": 168347,
+      "generation_source_filename": "office.png",
+      "generation_source_sha256": "370f657b21b14f71a6f108e09e73caa13460f3808f5abde3ba460153b71240d1",
+      "generation_source_size": [
+        1536,
+        1024
+      ],
+      "source_bytes_preserved": true,
+      "production_kind": "new_generation_and_fixed_grid_export",
+      "unique_rgba_colors": 256,
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "exact_integer_rgba_repeat_verified": true,
+      "qa_status": "passed",
+      "in_game_review": "not_performed",
+      "game_ui_integration": "not_performed",
+      "exact_4x_rgba_verified": true,
+      "category": "shops",
+      "approval_status": "awaiting_user_review"
+    }
+  ]
+}

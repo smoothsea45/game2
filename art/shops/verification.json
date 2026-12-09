@@ -1,0 +1,1092 @@
+{
+  "status": "passed",
+  "records_sha256": "f7171fb51468422f28a7da1c76a3bcb74b83ffac96b0912285c63db21149f95d",
+  "image_files_modified": false,
+  "method": "Pillow decode and NumPy read/compare; exact RGBA repetition including hidden RGB",
+  "collection_checks": {
+    "shops_count_14": true,
+    "distinct_native_paths": true,
+    "distinct_display_paths": true
+  },
+  "summary": {
+    "assets_checked": 14,
+    "assets_passed": 14,
+    "assets_failed": 0
+  },
+  "assets": [
+    {
+      "id": "paperShop-1",
+      "group": "shops",
+      "passed": true,
+      "checks": {
+        "group_matches": true,
+        "source_sha256_preserved": true,
+        "native_sha256_matches_record": true,
+        "display_sha256_matches_record": true,
+        "declared_native_size_matches": true,
+        "declared_display_size_matches": true,
+        "declared_scale_matches": true,
+        "declared_opacity_matches": true,
+        "native_indexed_png": true,
+        "native_size": true,
+        "display_png": true,
+        "display_size": true,
+        "palette_entries_at_most_256": true,
+        "used_palette_indices_at_most_256": true,
+        "unique_rgba_colors_at_most_256": true,
+        "native_fully_opaque": true,
+        "display_fully_opaque": true,
+        "exact_integer_rgba_repeat": true
+      },
+      "paths": {
+        "source": "paperShop-1.png",
+        "native": "art/shops/source/paperShop-1-native-384x256.png",
+        "display": "art/shops/paperShop-1.png"
+      },
+      "actual_sha256": {
+        "source": "820db5e6d58acad6ee3fae5640ca267fdbc41f4c354998c0a669e2c6db031e79",
+        "native": "3325940d9dfd10fe7d73d68ef12cc853ac03f6be7cce65ce64a1cf2b610c80fe",
+        "display": "8e1c9f15464cca011ce0353b25c7cea9e407f22af628b38211ffaf91e5b31157"
+      },
+      "native": {
+        "mode": "P",
+        "size": [
+          384,
+          256
+        ],
+        "palette_entries": 256,
+        "used_palette_indices": 256,
+        "unique_rgba_colors": 256,
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 98304,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "display": {
+        "mode": "RGBA",
+        "size": [
+          1536,
+          1024
+        ],
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 1572864,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "rgba_repeat_comparison": {
+        "expected_scale": 4,
+        "includes_hidden_rgb": true,
+        "same_array_shape": true,
+        "pixel_mismatch_count": 0,
+        "channel_mismatch_count": 0
+      }
+    },
+    {
+      "id": "paperShop-2",
+      "group": "shops",
+      "passed": true,
+      "checks": {
+        "group_matches": true,
+        "source_sha256_preserved": true,
+        "native_sha256_matches_record": true,
+        "display_sha256_matches_record": true,
+        "declared_native_size_matches": true,
+        "declared_display_size_matches": true,
+        "declared_scale_matches": true,
+        "declared_opacity_matches": true,
+        "native_indexed_png": true,
+        "native_size": true,
+        "display_png": true,
+        "display_size": true,
+        "palette_entries_at_most_256": true,
+        "used_palette_indices_at_most_256": true,
+        "unique_rgba_colors_at_most_256": true,
+        "native_fully_opaque": true,
+        "display_fully_opaque": true,
+        "exact_integer_rgba_repeat": true
+      },
+      "paths": {
+        "source": "paperShop-2.png",
+        "native": "art/shops/source/paperShop-2-native-384x256.png",
+        "display": "art/shops/paperShop-2.png"
+      },
+      "actual_sha256": {
+        "source": "13c0335fdeaa9a0b327c74fa1882e9667312ad74373262eaf80bda43aa6d4a2f",
+        "native": "e30606aeb124d60471c2bf86f87033b6ec9a725bc1d97b85a41f351b327442da",
+        "display": "998cbe58fb1fd5e64abec2e43bebaab85a6c42338c5adaaa87d93fce165d5056"
+      },
+      "native": {
+        "mode": "P",
+        "size": [
+          384,
+          256
+        ],
+        "palette_entries": 256,
+        "used_palette_indices": 256,
+        "unique_rgba_colors": 256,
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 98304,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "display": {
+        "mode": "RGBA",
+        "size": [
+          1536,
+          1024
+        ],
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 1572864,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "rgba_repeat_comparison": {
+        "expected_scale": 4,
+        "includes_hidden_rgb": true,
+        "same_array_shape": true,
+        "pixel_mismatch_count": 0,
+        "channel_mismatch_count": 0
+      }
+    },
+    {
+      "id": "paperShop-3",
+      "group": "shops",
+      "passed": true,
+      "checks": {
+        "group_matches": true,
+        "source_sha256_preserved": true,
+        "native_sha256_matches_record": true,
+        "display_sha256_matches_record": true,
+        "declared_native_size_matches": true,
+        "declared_display_size_matches": true,
+        "declared_scale_matches": true,
+        "declared_opacity_matches": true,
+        "native_indexed_png": true,
+        "native_size": true,
+        "display_png": true,
+        "display_size": true,
+        "palette_entries_at_most_256": true,
+        "used_palette_indices_at_most_256": true,
+        "unique_rgba_colors_at_most_256": true,
+        "native_fully_opaque": true,
+        "display_fully_opaque": true,
+        "exact_integer_rgba_repeat": true
+      },
+      "paths": {
+        "source": "paperShop-3.png",
+        "native": "art/shops/source/paperShop-3-native-384x256.png",
+        "display": "art/shops/paperShop-3.png"
+      },
+      "actual_sha256": {
+        "source": "ae4784acfd1ae23ac16f90e00877697ef6c69aab01248a684c6cda90bb9a79ac",
+        "native": "e1ddab9ce87e3d441caa27d543aef9b326dc29ab258e44b14041b35f36ac4354",
+        "display": "0f77293728f1065ebe69bb350fd04177d8935f48612615ed0b2c6b9f0078c53b"
+      },
+      "native": {
+        "mode": "P",
+        "size": [
+          384,
+          256
+        ],
+        "palette_entries": 256,
+        "used_palette_indices": 256,
+        "unique_rgba_colors": 256,
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 98304,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "display": {
+        "mode": "RGBA",
+        "size": [
+          1536,
+          1024
+        ],
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 1572864,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "rgba_repeat_comparison": {
+        "expected_scale": 4,
+        "includes_hidden_rgb": true,
+        "same_array_shape": true,
+        "pixel_mismatch_count": 0,
+        "channel_mismatch_count": 0
+      }
+    },
+    {
+      "id": "brewery-1",
+      "group": "shops",
+      "passed": true,
+      "checks": {
+        "group_matches": true,
+        "source_sha256_preserved": true,
+        "native_sha256_matches_record": true,
+        "display_sha256_matches_record": true,
+        "declared_native_size_matches": true,
+        "declared_display_size_matches": true,
+        "declared_scale_matches": true,
+        "declared_opacity_matches": true,
+        "native_indexed_png": true,
+        "native_size": true,
+        "display_png": true,
+        "display_size": true,
+        "palette_entries_at_most_256": true,
+        "used_palette_indices_at_most_256": true,
+        "unique_rgba_colors_at_most_256": true,
+        "native_fully_opaque": true,
+        "display_fully_opaque": true,
+        "exact_integer_rgba_repeat": true
+      },
+      "paths": {
+        "source": "brewery-1.png",
+        "native": "art/shops/source/brewery-1-native-384x256.png",
+        "display": "art/shops/brewery-1.png"
+      },
+      "actual_sha256": {
+        "source": "73a9ec220ce906639aedfeebb62c8a4dc962c3a59ebbc6507114e1b4a449f927",
+        "native": "c0cd9e038a26ea4b22c0040f47c88766ace2eb47945519f4149bdeb672bdc9da",
+        "display": "2cbb947fc8bb3c5d67f44b957cb10b83876cddc0f1fece38b60749f3a67d52e4"
+      },
+      "native": {
+        "mode": "P",
+        "size": [
+          384,
+          256
+        ],
+        "palette_entries": 256,
+        "used_palette_indices": 256,
+        "unique_rgba_colors": 256,
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 98304,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "display": {
+        "mode": "RGBA",
+        "size": [
+          1536,
+          1024
+        ],
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 1572864,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "rgba_repeat_comparison": {
+        "expected_scale": 4,
+        "includes_hidden_rgb": true,
+        "same_array_shape": true,
+        "pixel_mismatch_count": 0,
+        "channel_mismatch_count": 0
+      }
+    },
+    {
+      "id": "brewery-2",
+      "group": "shops",
+      "passed": true,
+      "checks": {
+        "group_matches": true,
+        "source_sha256_preserved": true,
+        "native_sha256_matches_record": true,
+        "display_sha256_matches_record": true,
+        "declared_native_size_matches": true,
+        "declared_display_size_matches": true,
+        "declared_scale_matches": true,
+        "declared_opacity_matches": true,
+        "native_indexed_png": true,
+        "native_size": true,
+        "display_png": true,
+        "display_size": true,
+        "palette_entries_at_most_256": true,
+        "used_palette_indices_at_most_256": true,
+        "unique_rgba_colors_at_most_256": true,
+        "native_fully_opaque": true,
+        "display_fully_opaque": true,
+        "exact_integer_rgba_repeat": true
+      },
+      "paths": {
+        "source": "brewery-2.png",
+        "native": "art/shops/source/brewery-2-native-384x256.png",
+        "display": "art/shops/brewery-2.png"
+      },
+      "actual_sha256": {
+        "source": "29365959cb29f132d438f13ca7b76a822380177e39c2cb51d8d7a04b0bc38a3d",
+        "native": "8d805c4d62c5acd1f3adf0678415ceaa487d06a0a888fb79b9d78e9d023736a6",
+        "display": "b4f190aa010d122e7dae68111e6ee25afb3d4ab602ee9a7905198b78ca580a42"
+      },
+      "native": {
+        "mode": "P",
+        "size": [
+          384,
+          256
+        ],
+        "palette_entries": 256,
+        "used_palette_indices": 255,
+        "unique_rgba_colors": 255,
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 98304,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "display": {
+        "mode": "RGBA",
+        "size": [
+          1536,
+          1024
+        ],
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 1572864,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "rgba_repeat_comparison": {
+        "expected_scale": 4,
+        "includes_hidden_rgb": true,
+        "same_array_shape": true,
+        "pixel_mismatch_count": 0,
+        "channel_mismatch_count": 0
+      }
+    },
+    {
+      "id": "brewery-3",
+      "group": "shops",
+      "passed": true,
+      "checks": {
+        "group_matches": true,
+        "source_sha256_preserved": true,
+        "native_sha256_matches_record": true,
+        "display_sha256_matches_record": true,
+        "declared_native_size_matches": true,
+        "declared_display_size_matches": true,
+        "declared_scale_matches": true,
+        "declared_opacity_matches": true,
+        "native_indexed_png": true,
+        "native_size": true,
+        "display_png": true,
+        "display_size": true,
+        "palette_entries_at_most_256": true,
+        "used_palette_indices_at_most_256": true,
+        "unique_rgba_colors_at_most_256": true,
+        "native_fully_opaque": true,
+        "display_fully_opaque": true,
+        "exact_integer_rgba_repeat": true
+      },
+      "paths": {
+        "source": "brewery-3.png",
+        "native": "art/shops/source/brewery-3-native-384x256.png",
+        "display": "art/shops/brewery-3.png"
+      },
+      "actual_sha256": {
+        "source": "bbc935011d70ea03400388105c96b0b6f6f844a9c57b07e70bb3ffd439197c62",
+        "native": "c2472276b0b3bbd71670ad182efc1636dc5ba016b4b867e0dfda05a00b54ad60",
+        "display": "05c4dff8654f7e97db494913cc9d83ec18ffe105037fb96c22013d93d173b909"
+      },
+      "native": {
+        "mode": "P",
+        "size": [
+          384,
+          256
+        ],
+        "palette_entries": 256,
+        "used_palette_indices": 256,
+        "unique_rgba_colors": 256,
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 98304,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "display": {
+        "mode": "RGBA",
+        "size": [
+          1536,
+          1024
+        ],
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 1572864,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "rgba_repeat_comparison": {
+        "expected_scale": 4,
+        "includes_hidden_rgb": true,
+        "same_array_shape": true,
+        "pixel_mismatch_count": 0,
+        "channel_mismatch_count": 0
+      }
+    },
+    {
+      "id": "riceCake-1",
+      "group": "shops",
+      "passed": true,
+      "checks": {
+        "group_matches": true,
+        "source_sha256_preserved": true,
+        "native_sha256_matches_record": true,
+        "display_sha256_matches_record": true,
+        "declared_native_size_matches": true,
+        "declared_display_size_matches": true,
+        "declared_scale_matches": true,
+        "declared_opacity_matches": true,
+        "native_indexed_png": true,
+        "native_size": true,
+        "display_png": true,
+        "display_size": true,
+        "palette_entries_at_most_256": true,
+        "used_palette_indices_at_most_256": true,
+        "unique_rgba_colors_at_most_256": true,
+        "native_fully_opaque": true,
+        "display_fully_opaque": true,
+        "exact_integer_rgba_repeat": true
+      },
+      "paths": {
+        "source": "riceCake-1.png",
+        "native": "art/shops/source/riceCake-1-native-384x256.png",
+        "display": "art/shops/riceCake-1.png"
+      },
+      "actual_sha256": {
+        "source": "c5ce5397fbe9c3b0379319167cc977f1832cad10c60f19ea5343b4fd10d392c5",
+        "native": "b9d12e20c55c3ac758a8583a8b89e68d687e549ca1e5f0d0f6f08b800b3f6581",
+        "display": "19265358cc9c236c8b6e124f4f0fcdd8b59f2fde4ade70dea2537017eae153f8"
+      },
+      "native": {
+        "mode": "P",
+        "size": [
+          384,
+          256
+        ],
+        "palette_entries": 256,
+        "used_palette_indices": 255,
+        "unique_rgba_colors": 255,
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 98304,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "display": {
+        "mode": "RGBA",
+        "size": [
+          1536,
+          1024
+        ],
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 1572864,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "rgba_repeat_comparison": {
+        "expected_scale": 4,
+        "includes_hidden_rgb": true,
+        "same_array_shape": true,
+        "pixel_mismatch_count": 0,
+        "channel_mismatch_count": 0
+      }
+    },
+    {
+      "id": "riceCake-2",
+      "group": "shops",
+      "passed": true,
+      "checks": {
+        "group_matches": true,
+        "source_sha256_preserved": true,
+        "native_sha256_matches_record": true,
+        "display_sha256_matches_record": true,
+        "declared_native_size_matches": true,
+        "declared_display_size_matches": true,
+        "declared_scale_matches": true,
+        "declared_opacity_matches": true,
+        "native_indexed_png": true,
+        "native_size": true,
+        "display_png": true,
+        "display_size": true,
+        "palette_entries_at_most_256": true,
+        "used_palette_indices_at_most_256": true,
+        "unique_rgba_colors_at_most_256": true,
+        "native_fully_opaque": true,
+        "display_fully_opaque": true,
+        "exact_integer_rgba_repeat": true
+      },
+      "paths": {
+        "source": "riceCake-2.png",
+        "native": "art/shops/source/riceCake-2-native-384x256.png",
+        "display": "art/shops/riceCake-2.png"
+      },
+      "actual_sha256": {
+        "source": "f23cc166f57911d3478e73b0c3c5fed3a5d214d421634bc736f9d3a946b5e875",
+        "native": "b538a595c4e966d53ab3248f49e591a81f7d624e012f1a77713a3f3373e68d37",
+        "display": "424c53b47149b4d89d1727addbc8cccaf5e5895c3a1d037dca356ec74a3d7c32"
+      },
+      "native": {
+        "mode": "P",
+        "size": [
+          384,
+          256
+        ],
+        "palette_entries": 256,
+        "used_palette_indices": 256,
+        "unique_rgba_colors": 256,
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 98304,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "display": {
+        "mode": "RGBA",
+        "size": [
+          1536,
+          1024
+        ],
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 1572864,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "rgba_repeat_comparison": {
+        "expected_scale": 4,
+        "includes_hidden_rgb": true,
+        "same_array_shape": true,
+        "pixel_mismatch_count": 0,
+        "channel_mismatch_count": 0
+      }
+    },
+    {
+      "id": "riceCake-3",
+      "group": "shops",
+      "passed": true,
+      "checks": {
+        "group_matches": true,
+        "source_sha256_preserved": true,
+        "native_sha256_matches_record": true,
+        "display_sha256_matches_record": true,
+        "declared_native_size_matches": true,
+        "declared_display_size_matches": true,
+        "declared_scale_matches": true,
+        "declared_opacity_matches": true,
+        "native_indexed_png": true,
+        "native_size": true,
+        "display_png": true,
+        "display_size": true,
+        "palette_entries_at_most_256": true,
+        "used_palette_indices_at_most_256": true,
+        "unique_rgba_colors_at_most_256": true,
+        "native_fully_opaque": true,
+        "display_fully_opaque": true,
+        "exact_integer_rgba_repeat": true
+      },
+      "paths": {
+        "source": "riceCake-3.png",
+        "native": "art/shops/source/riceCake-3-native-384x256.png",
+        "display": "art/shops/riceCake-3.png"
+      },
+      "actual_sha256": {
+        "source": "a12a2167e4f8648f35197e3e5a236a33ba1b512ad8d24c071e3be2e17f51f01a",
+        "native": "658d5781d763ebe8bbf5bf3fae5fd3822a5230ff69e11d9cd9a584f224bc51b9",
+        "display": "3ee6432f4e78bed5642c4ab429aa8b15d6cc6dfec00b67b1e76750b5bddeaa3a"
+      },
+      "native": {
+        "mode": "P",
+        "size": [
+          384,
+          256
+        ],
+        "palette_entries": 256,
+        "used_palette_indices": 254,
+        "unique_rgba_colors": 254,
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 98304,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "display": {
+        "mode": "RGBA",
+        "size": [
+          1536,
+          1024
+        ],
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 1572864,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "rgba_repeat_comparison": {
+        "expected_scale": 4,
+        "includes_hidden_rgb": true,
+        "same_array_shape": true,
+        "pixel_mismatch_count": 0,
+        "channel_mismatch_count": 0
+      }
+    },
+    {
+      "id": "stall",
+      "group": "shops",
+      "passed": true,
+      "checks": {
+        "group_matches": true,
+        "source_sha256_preserved": true,
+        "native_sha256_matches_record": true,
+        "display_sha256_matches_record": true,
+        "declared_native_size_matches": true,
+        "declared_display_size_matches": true,
+        "declared_scale_matches": true,
+        "declared_opacity_matches": true,
+        "native_indexed_png": true,
+        "native_size": true,
+        "display_png": true,
+        "display_size": true,
+        "palette_entries_at_most_256": true,
+        "used_palette_indices_at_most_256": true,
+        "unique_rgba_colors_at_most_256": true,
+        "native_fully_opaque": true,
+        "display_fully_opaque": true,
+        "exact_integer_rgba_repeat": true
+      },
+      "paths": {
+        "source": "stall.png",
+        "native": "art/shops/source/stall-native-384x256.png",
+        "display": "art/shops/stall.png"
+      },
+      "actual_sha256": {
+        "source": "a231a1d81657309637d7c8ef0d9aa3e4a6659b52dd015e0bd5ad99ab5b0c5e04",
+        "native": "208a5f264cbcf32a9910a81340486809f365a1448fe5c52b48aee90bf95c9636",
+        "display": "6ac8c8e66070865a26c981e2dedf6dae01a8566a57b365fbba65009f599492cb"
+      },
+      "native": {
+        "mode": "P",
+        "size": [
+          384,
+          256
+        ],
+        "palette_entries": 256,
+        "used_palette_indices": 256,
+        "unique_rgba_colors": 256,
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 98304,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "display": {
+        "mode": "RGBA",
+        "size": [
+          1536,
+          1024
+        ],
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 1572864,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "rgba_repeat_comparison": {
+        "expected_scale": 4,
+        "includes_hidden_rgb": true,
+        "same_array_shape": true,
+        "pixel_mismatch_count": 0,
+        "channel_mismatch_count": 0
+      }
+    },
+    {
+      "id": "lot",
+      "group": "shops",
+      "passed": true,
+      "checks": {
+        "group_matches": true,
+        "source_sha256_preserved": true,
+        "native_sha256_matches_record": true,
+        "display_sha256_matches_record": true,
+        "declared_native_size_matches": true,
+        "declared_display_size_matches": true,
+        "declared_scale_matches": true,
+        "declared_opacity_matches": true,
+        "native_indexed_png": true,
+        "native_size": true,
+        "display_png": true,
+        "display_size": true,
+        "palette_entries_at_most_256": true,
+        "used_palette_indices_at_most_256": true,
+        "unique_rgba_colors_at_most_256": true,
+        "native_fully_opaque": true,
+        "display_fully_opaque": true,
+        "exact_integer_rgba_repeat": true
+      },
+      "paths": {
+        "source": "lot.png",
+        "native": "art/shops/source/lot-native-384x256.png",
+        "display": "art/shops/lot.png"
+      },
+      "actual_sha256": {
+        "source": "99503d95f82c10864597877a8c513f0eebe18684433d612708babbf498e575b8",
+        "native": "7e38d2e96048b4e01cdc25574e3713b407ac5c7ea85b6731cf3a34d193d66c68",
+        "display": "cb2e100161b35fec9fe4544c9236a0601ab3fdeef12c6a835fa5f23eb24f3f31"
+      },
+      "native": {
+        "mode": "P",
+        "size": [
+          384,
+          256
+        ],
+        "palette_entries": 256,
+        "used_palette_indices": 256,
+        "unique_rgba_colors": 256,
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 98304,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "display": {
+        "mode": "RGBA",
+        "size": [
+          1536,
+          1024
+        ],
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 1572864,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "rgba_repeat_comparison": {
+        "expected_scale": 4,
+        "includes_hidden_rgb": true,
+        "same_array_shape": true,
+        "pixel_mismatch_count": 0,
+        "channel_mismatch_count": 0
+      }
+    },
+    {
+      "id": "market",
+      "group": "shops",
+      "passed": true,
+      "checks": {
+        "group_matches": true,
+        "source_sha256_preserved": true,
+        "native_sha256_matches_record": true,
+        "display_sha256_matches_record": true,
+        "declared_native_size_matches": true,
+        "declared_display_size_matches": true,
+        "declared_scale_matches": true,
+        "declared_opacity_matches": true,
+        "native_indexed_png": true,
+        "native_size": true,
+        "display_png": true,
+        "display_size": true,
+        "palette_entries_at_most_256": true,
+        "used_palette_indices_at_most_256": true,
+        "unique_rgba_colors_at_most_256": true,
+        "native_fully_opaque": true,
+        "display_fully_opaque": true,
+        "exact_integer_rgba_repeat": true
+      },
+      "paths": {
+        "source": "market.png",
+        "native": "art/shops/source/market-native-384x256.png",
+        "display": "art/shops/market.png"
+      },
+      "actual_sha256": {
+        "source": "2e0d47521be7616272f5505be1d76e3d83a59713b3382aa015bb8b06e7f64e40",
+        "native": "5ef2e9cecc899789ec06427cbba8bbeb80ec93ac1ae21dcdd7b8d7ef9ec33125",
+        "display": "feab9534ddb9482ae384fab5ffba074313b878982d0e678ec3611f1bf662d8b6"
+      },
+      "native": {
+        "mode": "P",
+        "size": [
+          384,
+          256
+        ],
+        "palette_entries": 256,
+        "used_palette_indices": 256,
+        "unique_rgba_colors": 256,
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 98304,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "display": {
+        "mode": "RGBA",
+        "size": [
+          1536,
+          1024
+        ],
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 1572864,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "rgba_repeat_comparison": {
+        "expected_scale": 4,
+        "includes_hidden_rgb": true,
+        "same_array_shape": true,
+        "pixel_mismatch_count": 0,
+        "channel_mismatch_count": 0
+      }
+    },
+    {
+      "id": "home",
+      "group": "shops",
+      "passed": true,
+      "checks": {
+        "group_matches": true,
+        "source_sha256_preserved": true,
+        "native_sha256_matches_record": true,
+        "display_sha256_matches_record": true,
+        "declared_native_size_matches": true,
+        "declared_display_size_matches": true,
+        "declared_scale_matches": true,
+        "declared_opacity_matches": true,
+        "native_indexed_png": true,
+        "native_size": true,
+        "display_png": true,
+        "display_size": true,
+        "palette_entries_at_most_256": true,
+        "used_palette_indices_at_most_256": true,
+        "unique_rgba_colors_at_most_256": true,
+        "native_fully_opaque": true,
+        "display_fully_opaque": true,
+        "exact_integer_rgba_repeat": true
+      },
+      "paths": {
+        "source": "home.png",
+        "native": "art/shops/source/home-native-384x256.png",
+        "display": "art/shops/home.png"
+      },
+      "actual_sha256": {
+        "source": "ad223bc45728c2d059f27d8c5330d812d392cf0803c5ec5ef7fbd9d4063b5d03",
+        "native": "051b1e04ec65cf78cc0546838644a5cc8a05e9c2e0a588db3c23a7843c056727",
+        "display": "31fbb25159ac9cd2f38f9093d3f9b517e551ebe0847fa9e4da20d41d400ace3b"
+      },
+      "native": {
+        "mode": "P",
+        "size": [
+          384,
+          256
+        ],
+        "palette_entries": 256,
+        "used_palette_indices": 255,
+        "unique_rgba_colors": 255,
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 98304,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "display": {
+        "mode": "RGBA",
+        "size": [
+          1536,
+          1024
+        ],
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 1572864,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "rgba_repeat_comparison": {
+        "expected_scale": 4,
+        "includes_hidden_rgb": true,
+        "same_array_shape": true,
+        "pixel_mismatch_count": 0,
+        "channel_mismatch_count": 0
+      }
+    },
+    {
+      "id": "office",
+      "group": "shops",
+      "passed": true,
+      "checks": {
+        "group_matches": true,
+        "source_sha256_preserved": true,
+        "native_sha256_matches_record": true,
+        "display_sha256_matches_record": true,
+        "declared_native_size_matches": true,
+        "declared_display_size_matches": true,
+        "declared_scale_matches": true,
+        "declared_opacity_matches": true,
+        "native_indexed_png": true,
+        "native_size": true,
+        "display_png": true,
+        "display_size": true,
+        "palette_entries_at_most_256": true,
+        "used_palette_indices_at_most_256": true,
+        "unique_rgba_colors_at_most_256": true,
+        "native_fully_opaque": true,
+        "display_fully_opaque": true,
+        "exact_integer_rgba_repeat": true
+      },
+      "paths": {
+        "source": "office.png",
+        "native": "art/shops/source/office-native-384x256.png",
+        "display": "art/shops/office.png"
+      },
+      "actual_sha256": {
+        "source": "370f657b21b14f71a6f108e09e73caa13460f3808f5abde3ba460153b71240d1",
+        "native": "02e41c4f67057fa88a8bf766c0ef675c8fc4a47db057d6ddf853d6626ab76f18",
+        "display": "83b37038fe6a5f478515ab5bc3bc626238c03d7e571b559ed77e51e71131c2d9"
+      },
+      "native": {
+        "mode": "P",
+        "size": [
+          384,
+          256
+        ],
+        "palette_entries": 256,
+        "used_palette_indices": 256,
+        "unique_rgba_colors": 256,
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 98304,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "display": {
+        "mode": "RGBA",
+        "size": [
+          1536,
+          1024
+        ],
+        "alpha": {
+          "min": 255,
+          "max": 255,
+          "fully_transparent_pixels": 0,
+          "fully_opaque_pixels": 1572864,
+          "partial_alpha_pixels": 0
+        }
+      },
+      "rgba_repeat_comparison": {
+        "expected_scale": 4,
+        "includes_hidden_rgb": true,
+        "same_array_shape": true,
+        "pixel_mismatch_count": 0,
+        "channel_mismatch_count": 0
+      }
+    }
+  ],
+  "visual_review": {
+    "status": "passed_by_agent",
+    "reviewed_sheets": [
+      "preview-growth-full.webp",
+      "art/shops/preview-places.webp"
+    ],
+    "growth_series": {
+      "paperShop": "초가 1수조→기와 2수조·건조장·닥창고·판매대→여러 기와동·작업자·압착설비·종이 적재수레로 성장. 시점·광원·재질 표현이 이어짐.",
+      "brewery": "초가 주막의 평상·주모·옹기→기와 술도가의 발효독·누룩실·운반 작업→소줏고리·화덕·많은 독·큰 술청으로 성장. 앞왼쪽 술청과 우측 독 구역의 구도가 이어짐.",
+      "riceCake": "시루1설비·떡판·떡메→시루2설비·절편 도장 작업·쌀창고→긴 진열대·약과상자·대기 손님으로 성장. 같은 전면 작업/판매 구도와 기와 증축이 이어짐."
+    },
+    "common_facilities": {
+      "stall": "짚자리·낮은 목재 진열대·종이/옹기/떡·갓 쓴 상인과 손님 확인.",
+      "lot": "담장·돌기초·말뚝·잡초·글자 없는 팻말 확인. 사람이나 건물이 없는 공터로 읽힘.",
+      "market": "긴 기와 상점열·열린 셔터·여러 물품·군중 확인.",
+      "home": "기와 본채·마당·장독대·널린 빨래 확인.",
+      "office": "관아 대문·관리·물품을 받는 책상과 서리 확인. 대문 현판에 글자 없음."
+    },
+    "common_findings": [
+      "동일 계열의 따뜻한 목재/황토/기와 색감과 좌상단 광원.",
+      "3/4 내려다보는 시점이 유지되고 단계별 기능과 규모가 구별됨.",
+      "주요 대상 잘림·그림 안 글자·현대 물건 등 명확한 오류 없음."
+    ],
+    "clear_errors": [],
+    "additional_generation_recommended": false
+  },
+  "notes": [
+    "All 14 shop exports are opaque. The rice export is recorded separately in art/items/rice-export.json.",
+    "The full growth review sheet was a local review artifact; repository previews are preview-growth.webp and the three per-industry detail sheets."
+  ],
+  "scope": "14 shop exports; numerical evidence copied from the completed 15-asset verification report",
+  "created_date": "2026-12-09",
+  "source_report": {
+    "filename": "verification.json",
+    "sha256": "24cde115094b9eeba95992e5de4ecf5c490ccae23301dcd3c98102642c3b22dd",
+    "summary": {
+      "assets_checked": 15,
+      "assets_passed": 15,
+      "assets_failed": 0
+    },
+    "collection_checks": {
+      "exactly_15_records": true,
+      "shops_count_14": true,
+      "rice_item_count_1": true,
+      "distinct_native_paths": true,
+      "distinct_display_paths": true
+    }
+  },
+  "source_export_records": {
+    "filename": "export-records.json",
+    "sha256": "f7171fb51468422f28a7da1c76a3bcb74b83ffac96b0912285c63db21149f95d"
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "schema_version": "1.0",
+  "project": "한성가록",
+  "created_date": "2026-12-09",
+  "scope": "rice fixed-grid export only; existing 20-item PROMPTS.json and verification.json are unchanged",
+  "regenerated": false,
+  "source_style_approval": "accepted_by_user",
+  "export_review_status": "awaiting_user_review",
+  "source_original": {
+    "filename": "rice.png",
+    "sha256": "c37d2a6644d975f2df851c7246c4bcb805e9b3b77936f2632a494d84836d085d",
+    "size": [
+      1254,
+      1254
+    ],
+    "bytes_preserved": true
+  },
+  "asset": {
+    "id": "rice",
+    "label_ko": "쌀 (되)",
+    "path": "art/items/rice.png",
+    "native_path": "art/items/source/rice-native-128x128.png",
+    "status": "source_style_approved_export_awaiting_user_review",
+    "production_status": "files_ready",
+    "source_style_approval": "accepted_by_user",
+    "export_review_status": "awaiting_user_review",
+    "native_size": [
+      128,
+      128
+    ],
+    "display_size": [
+      1024,
+      1024
+    ],
+    "scale": 8,
+    "native_format": "indexed PNG",
+    "display_format": "PNG",
+    "palette_limit": 256,
+    "opaque": false,
+    "native_sha256": "597e73deba1615dbc064570fd4b3635f5e4c708955c61c851e2c90c43a5064f4",
+    "display_sha256": "1b9600d0c269024cf880c3474c9919516827eed8cdb1695fac7e029c57c90ce2",
+    "native_git_blob_sha": "f8382b7fc641c11e83da6416265adeb96d012050",
+    "display_git_blob_sha": "93f7e712b85e5d82e80e27f243f07acc8544eb4f",
+    "native_bytes": 9249,
+    "display_bytes": 41398,
+    "generation_source_filename": "rice.png",
+    "generation_source_sha256": "c37d2a6644d975f2df851c7246c4bcb805e9b3b77936f2632a494d84836d085d",
+    "generation_source_size": [
+      1254,
+      1254
+    ],
+    "source_bytes_preserved": true,
+    "production_kind": "export_of_existing_approved_original",
+    "unique_rgba_colors": 255,
+    "alpha_min": 0,
+    "alpha_max": 253,
+    "exact_integer_rgba_repeat_verified": true,
+    "qa_status": "passed",
+    "in_game_review": "not_performed",
+    "game_ui_integration": "not_performed",
+    "exact_8x_rgba_verified": true
+  },
+  "qa": {
+    "id": "rice",
+    "group": "items",
+    "passed": true,
+    "checks": {
+      "group_matches": true,
+      "source_sha256_preserved": true,
+      "native_sha256_matches_record": true,
+      "display_sha256_matches_record": true,
+      "declared_native_size_matches": true,
+      "declared_display_size_matches": true,
+      "declared_scale_matches": true,
+      "declared_opacity_matches": true,
+      "native_indexed_png": true,
+      "native_size": true,
+      "display_png": true,
+      "display_size": true,
+      "palette_entries_at_most_256": true,
+      "used_palette_indices_at_most_256": true,
+      "unique_rgba_colors_at_most_256": true,
+      "native_real_transparent_alpha": true,
+      "display_real_transparent_alpha": true,
+      "exact_integer_rgba_repeat": true
+    },
+    "paths": {
+      "source": "rice.png",
+      "native": "art/items/source/rice-native-128x128.png",
+      "display": "art/items/rice.png"
+    },
+    "actual_sha256": {
+      "source": "c37d2a6644d975f2df851c7246c4bcb805e9b3b77936f2632a494d84836d085d",
+      "native": "597e73deba1615dbc064570fd4b3635f5e4c708955c61c851e2c90c43a5064f4",
+      "display": "1b9600d0c269024cf880c3474c9919516827eed8cdb1695fac7e029c57c90ce2"
+    },
+    "native": {
+      "mode": "P",
+      "size": [
+        128,
+        128
+      ],
+      "palette_entries": 256,
+      "used_palette_indices": 255,
+      "unique_rgba_colors": 255,
+      "alpha": {
+        "min": 0,
+        "max": 253,
+        "fully_transparent_pixels": 7537,
+        "fully_opaque_pixels": 0,
+        "partial_alpha_pixels": 8847
+      }
+    },
+    "display": {
+      "mode": "RGBA",
+      "size": [
+        1024,
+        1024
+      ],
+      "alpha": {
+        "min": 0,
+        "max": 253,
+        "fully_transparent_pixels": 482368,
+        "fully_opaque_pixels": 0,
+        "partial_alpha_pixels": 566208
+      }
+    },
+    "rgba_repeat_comparison": {
+      "expected_scale": 8,
+      "includes_hidden_rgb": true,
+      "same_array_shape": true,
+      "pixel_mismatch_count": 0,
+      "channel_mismatch_count": 0
+    }
+  },
+  "source_verification_report": {
+    "filename": "verification.json",
+    "sha256": "24cde115094b9eeba95992e5de4ecf5c490ccae23301dcd3c98102642c3b22dd",
+    "assets_checked": 15,
+    "assets_passed": 15
+  },
+  "note": "The approved rice original was preserved. This is a new fixed-grid export, not a new generation. Native alpha range is 0–253; transparent background and visible foreground are present. User review and game UI integration remain pending."
+}
